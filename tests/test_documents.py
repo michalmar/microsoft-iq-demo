@@ -1,4 +1,5 @@
 import copy
+import shutil
 import tempfile
 import tomllib
 import unittest
@@ -52,8 +53,41 @@ class GenerationTest(unittest.TestCase):
     def test_cli_writes_files(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
             self.assertEqual(docs.main(["--out", d]), 0)
-            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), sorted(docs.FILENAMES))
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()),
+                             sorted(docs.FILENAMES + docs.PDF_FILENAMES))
             self.assertEqual(main(["--documents", d]), 0)
+
+    def test_no_pdf_flag_writes_docx_only(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            docs.main(["--out", d, "--no-pdf"])
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), sorted(docs.FILENAMES))
+
+
+@unittest.skipUnless(shutil.which("soffice") and shutil.which("pdftotext"), "needs LibreOffice and poppler")
+class PdfTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.s = scenario()
+        cls.files = docs.build_all(cls.s)
+
+    def test_pdfs_are_byte_deterministic(self):
+        self.assertEqual(docs.build_pdfs(docs.build_documents(self.s)),
+                         {n: self.files[n] for n in docs.PDF_FILENAMES})
+
+    def test_pdfs_match_their_docx_and_validate(self):
+        self.assertEqual(sorted(self.files), sorted(docs.FILENAMES + docs.PDF_FILENAMES))
+        self.assertEqual(validate_documents(self.s, self.files, require_pdf=True), [])
+
+    def test_missing_or_wrong_pdf_is_named(self):
+        files = dict(self.files)
+        del files[docs.PDF_FILENAMES[0]]
+        self.assertIn(f"doc-present-{docs.PDF_FILENAMES[0]}", facts(self.s, files) | {
+            f.fact for f in validate_documents(self.s, files, require_pdf=True)})
+        files = dict(self.files)
+        files[docs.PDF_FILENAMES[1]] = self.files[docs.PDF_FILENAMES[2]]
+        self.assertEqual(facts(self.s, files), {f"pdf-matches-docx-{docs.FILENAMES[1]}"})
+        files[docs.PDF_FILENAMES[1]] = b"nope"
+        self.assertEqual(facts(self.s, files), {f"pdf-matches-docx-{docs.FILENAMES[1]}"})
 
 
 class ValidationTest(unittest.TestCase):

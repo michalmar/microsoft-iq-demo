@@ -2,13 +2,15 @@
 
     python3 -m miq_demo.documents [--out generated/documents] [--date YYYY-MM-DD] [--pdf]
 
-DOCX output is byte-deterministic for a given scenario and DEMO_DATE. ``--pdf`` additionally converts
-the DOCX files with LibreOffice (for reading/printing; PDFs are not part of the determinism guarantee).
+DOCX and PDF output is byte-deterministic for a given scenario, DEMO_DATE and LibreOffice build: the PDFs
+are converted from the DOCX files with LibreOffice, whose only varying bytes (timestamps and file ID) are
+pinned afterwards. ``--no-pdf`` skips the PDFs (they need LibreOffice).
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +29,7 @@ NORTHWIND_CONTRACT = "02-smlouva-northwind.docx"
 DIRECTIVE = "03-smernice-nouzove-nakupy.docx"
 REGISTER = "04-registr-kvalifikovanych-dodavatelu.docx"
 FILENAMES = (FABRIKAM_CONTRACT, NORTHWIND_CONTRACT, DIRECTIVE, REGISTER)
+PDF_FILENAMES = tuple(Path(n).with_suffix(".pdf").name for n in FILENAMES)
 
 
 def num(value: Decimal | int, decimals: int | None = None) -> str:
@@ -188,37 +191,63 @@ def build_documents(s: Scenario) -> dict[str, bytes]:
     return {name: build_docx(title, make(s)) for name, (title, make) in specs.items()}
 
 
-def write_documents(s: Scenario, out: Path) -> list[Path]:
+_PDF_STAMP = re.compile(rb"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d")
+_PDF_DATE = re.compile(rb"D:\d{14}[+-Z]\d\d'\d\d'")
+_PDF_ID = re.compile(rb"(/ID \[[^\]]*\])")
+_PDF_CHECKSUM = re.compile(rb"(/DocChecksum /)([0-9A-Fa-f]+)")
+_HEX32 = re.compile(rb"[0-9A-Fa-f]{32}")
+
+
+def pin_pdf(pdf: bytes) -> bytes:
+    """Replace the timestamps and file ID by constants of identical length (keeps xref offsets valid)."""
+    pdf = _PDF_STAMP.sub(b"2000-01-01T00:00:00+00:00", pdf)
+    pdf = _PDF_DATE.sub(b"D:20000101000000+00'00'", pdf)
+    pdf = _PDF_CHECKSUM.sub(lambda m: m[1] + b"0" * len(m[2]), pdf)
+    return _PDF_ID.sub(lambda m: _HEX32.sub(b"0" * 32, m[1]), pdf)
+
+
+def build_pdfs(files: dict[str, bytes]) -> dict[str, bytes]:
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        raise RuntimeError("LibreOffice (soffice) is required to generate the PDFs (or pass --no-pdf)")
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out, profile = Path(tmp, "src"), Path(tmp, "out"), Path(tmp, "profile")
+        src.mkdir()
+        for name, data in files.items():
+            (src / name).write_bytes(data)
+        subprocess.run([soffice, f"-env:UserInstallation=file://{profile}", "--headless", "--convert-to", "pdf",
+                        "--outdir", str(out), *(str(src / n) for n in files)], check=True, capture_output=True)
+        return {Path(n).with_suffix(".pdf").name: pin_pdf((out / Path(n).with_suffix(".pdf").name).read_bytes())
+                for n in files}
+
+
+def build_all(s: Scenario, pdf: bool = True) -> dict[str, bytes]:
+    """The DOCX files and (unless ``pdf`` is false) their PDF renditions."""
+    files = build_documents(s)
+    if pdf:
+        files |= build_pdfs(files)
+    return files
+
+
+def write_documents(s: Scenario, out: Path, pdf: bool = True) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
+    files = build_all(s, pdf)
     paths = []
-    for name, data in build_documents(s).items():
+    for name, data in files.items():
         path = out / name
         path.write_bytes(data)
         paths.append(path)
     return paths
 
 
-def convert_pdfs(docx_paths: list[Path], out: Path) -> list[Path]:
-    soffice = shutil.which("soffice") or shutil.which("libreoffice")
-    if not soffice:
-        raise RuntimeError("LibreOffice (soffice) is required for --pdf")
-    with tempfile.TemporaryDirectory() as profile:
-        subprocess.run([soffice, f"-env:UserInstallation=file://{profile}", "--headless", "--convert-to", "pdf",
-                        "--outdir", str(out), *map(str, docx_paths)], check=True, capture_output=True)
-    return [out / p.with_suffix(".pdf").name for p in docx_paths]
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="miq_demo.documents", description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=Path("generated/documents"))
     ap.add_argument("--date", default=os.environ.get("DEMO_DATE"), help="DEMO_DATE (default: scenario default)")
-    ap.add_argument("--pdf", action="store_true", help="also convert to PDF with LibreOffice")
+    ap.add_argument("--no-pdf", action="store_true", help="skip the PDF files (they need LibreOffice)")
     args = ap.parse_args(argv)
     s = load_scenario(date.fromisoformat(args.date) if args.date else None)
-    paths = write_documents(s, args.out)
-    if args.pdf:
-        paths += convert_pdfs(paths, args.out)
-    for p in paths:
+    for p in write_documents(s, args.out, pdf=not args.no_pdf):
         print(p)
     return 0
 

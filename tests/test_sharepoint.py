@@ -81,6 +81,7 @@ class FakeSharePoint:
 
 def run(fake, **kw):
     s = load_scenario(date(2026, 11, 26))
+    kw.setdefault("files", docs.build_documents(s))
     return run_stage(fake, fake.put, s, fake.users["admin@" + DOMAIN.lower()], DOMAIN, sleep=fake.sleep, **kw)
 
 
@@ -107,6 +108,15 @@ class SharePointStageTest(unittest.TestCase):
         self.assertEqual(sorted(u["itemId"] for u in first["uploads"]), sorted(u["itemId"] for u in second["uploads"]))
         self.assertEqual(second["library"]["duplicates"], [])
         self.assertEqual(len(fake.items), 4)
+
+    def test_pdfs_are_uploaded_alongside_docx_without_duplicates(self):
+        fake = FakeSharePoint()
+        files = {n: b"x" for n in docs.FILENAMES + docs.PDF_FILENAMES}
+        run(fake, files=files)
+        r = run(fake, files=files)
+        self.assertEqual(len(fake.items), 8)
+        self.assertEqual(r["library"]["duplicates"], [])
+        self.assertEqual(r["library"]["missing"], [])
 
     def test_missing_member_is_added_on_rerun(self):
         fake = FakeSharePoint()

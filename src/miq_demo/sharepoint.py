@@ -179,9 +179,10 @@ class SharePointTransport(LiveTransport):
 
 
 def run_stage(http: Transport, put: PutBytes, s: Scenario, operator_id: str, domain: str, *,
-              jana_check: bool = True, sleep: Sleep = time.sleep) -> dict:
+              jana_check: bool = True, files: Mapping[str, bytes] | None = None,
+              sleep: Sleep = time.sleep) -> dict:
     name = s.data["documents"]["team_name"]
-    files = documents.build_documents(s)
+    files = files if files is not None else documents.build_all(s)
     upns = [f"{p.alias}@{domain}".lower() for p in PERSONAS]
     group = ensure_group(http, name, _users(http, upns), operator_id)
     report: dict = {"team": name, "groupId": group["id"], "group": group["status"],

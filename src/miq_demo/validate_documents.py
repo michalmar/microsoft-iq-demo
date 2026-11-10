@@ -6,6 +6,8 @@ generator's formatting. Cross-artifact checks compare the documents with the sce
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from collections.abc import Callable, Mapping
 from datetime import timedelta
 from decimal import Decimal
@@ -71,8 +73,34 @@ def _cross_checks(s: Scenario, t: Mapping[str, str]) -> list[tuple[str, Callable
     ]
 
 
-def validate_documents(s: Scenario, files: Mapping[str, bytes]) -> list[Failure]:
-    """Validate document bytes (``filename -> DOCX bytes``) against the scenario."""
+def pdf_text(pdf: bytes) -> str:
+    """Text of a PDF via poppler's ``pdftotext``, whitespace collapsed."""
+    if not shutil.which("pdftotext"):
+        raise RuntimeError("pdftotext (poppler) is required to validate PDFs")
+    out = subprocess.run(["pdftotext", "-raw", "-", "-"], input=pdf, capture_output=True, check=True).stdout
+    return re.sub(r"\s+", " ", out.decode("utf-8").replace("\u00a0", " "))
+
+
+def _pdf_failures(docx_text: str, name: str, pdf: bytes) -> list[Failure]:
+    """Every paragraph and table cell of the DOCX must be present in its PDF rendition."""
+    fact = f"pdf-matches-docx-{name}"
+    if not pdf.startswith(b"%PDF-"):
+        return [Failure(fact, "PDF file", "not a PDF")]
+    try:
+        text = pdf_text(pdf)
+    except Exception as e:
+        return [Failure(fact, "readable PDF", f"{type(e).__name__}: {e}")]
+    segments = [seg.strip() for line in docx_text.splitlines() for seg in line.split(" | ") if seg.strip()]
+    missing = [seg for seg in segments if re.sub(r"\s+", " ", seg) not in text]
+    return [Failure(fact, "all DOCX text present in PDF", f"missing: {missing[:3]}")] if missing else []
+
+
+def validate_documents(s: Scenario, files: Mapping[str, bytes], require_pdf: bool = False) -> list[Failure]:
+    """Validate documents (``filename -> bytes``) against the scenario.
+
+    The DOCX files are checked clause by clause; each PDF present (all of them when ``require_pdf``)
+    must carry the full text of its DOCX.
+    """
     failures: list[Failure] = []
     texts: dict[str, str] = {}
     for name in docs.FILENAMES:
@@ -85,6 +113,11 @@ def validate_documents(s: Scenario, files: Mapping[str, bytes]) -> list[Failure]
             failures.append(Failure(f"doc-readable-{name}", "readable DOCX", f"{type(e).__name__}: {e}"))
     if len(texts) != len(docs.FILENAMES):
         return failures
+    for docx_name, pdf_name in zip(docs.FILENAMES, docs.PDF_FILENAMES):
+        if pdf_name in files:
+            failures += _pdf_failures(texts[docx_name], docx_name, files[pdf_name])
+        elif require_pdf:
+            failures.append(Failure(f"doc-present-{pdf_name}", "present", "missing"))
     for fact, name, pattern in _doc_checks(s, texts):
         if not _has(texts[name], pattern):
             failures.append(Failure(fact, f"{name} matches /{pattern}/", "clause not found"))

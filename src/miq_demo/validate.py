@@ -120,9 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     failures = validate(s)
     from miq_demo import documents
     from miq_demo.validate_documents import validate_documents
-    files = ({n: (args.documents / n).read_bytes() for n in documents.FILENAMES if (args.documents / n).is_file()}
+    names = documents.FILENAMES + documents.PDF_FILENAMES
+    files = ({n: (args.documents / n).read_bytes() for n in names if (args.documents / n).is_file()}
              if args.documents else documents.build_documents(s))
-    failures += validate_documents(s, files)
+    failures += validate_documents(s, files, require_pdf=bool(args.documents))
     for f in failures:
         print(f)
     if failures:

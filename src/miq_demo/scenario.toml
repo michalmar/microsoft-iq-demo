@@ -19,6 +19,10 @@ stock_units = 3000
 daily_consumption_units = 600
 delay_days = 21                       # 3 weeks
 purchase_units = 10000
+finished_good_code = "CM-100"         # sold to Fabrikam; one K-200 per unit
+finished_good_name = "Řídicí modul CM-100"
+bom_units_per_finished_good = 1
+primary_supplier = "northwind"
 
 [[people]]
 key = "jana"

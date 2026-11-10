@@ -31,3 +31,18 @@ python3 -m miq_demo.identities [--skip-wait] [--timeout 3600]
 It creates/repairs the four personas and their licenses, the `miq-demo-seeder` and `miq-demo-kb-reader`
 app registrations with admin consent, attempts tenant-wide consent for Work IQ and Fabric, assigns Jana's
 roles, then polls until every mailbox and Teams account is provisioned. Details: [docs/identities.md](docs/identities.md).
+
+## Work IQ content seeding and reset (ticket #12)
+
+Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:
+
+```sh
+python3 -m miq_demo.workiq_seed seed   [--date YYYY-MM-DD] [--non-interactive]
+python3 -m miq_demo.workiq_seed verify [--date YYYY-MM-DD]
+python3 -m miq_demo.workiq_seed reset          # marker-scoped; then `seed --date <new>` to reseed
+python3 -m miq_demo.workiq_seed auth lukas martina   # one-time device-code sign-in for Teams senders
+```
+
+It seeds the Northwind and Klaus emails as received mail with backdated MAPI timestamps, Lukáš's and Martina's
+Teams messages posted by the senders themselves, Martina's out-of-office naming Pavel, and Jana's 14:00 meeting.
+Details, reset scope and auth gates: [docs/workiq-seed.md](docs/workiq-seed.md).

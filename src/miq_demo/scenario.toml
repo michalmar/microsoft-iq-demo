@@ -1,0 +1,128 @@
+# Single source of truth for the whole story. Nothing else may define story facts.
+# Money is a decimal string; dates are day offsets from DEMO_DATE ("today").
+# Sections [workiq] hold content that exists ONLY in Work IQ (email/Teams/calendar),
+# never in Fabric data.
+
+[meta]
+default_demo_date = "2026-11-26"      # Thursday
+timezone = "Europe/Prague"
+meeting_time = "14:00"
+question = "Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00."
+
+[company]
+name = "Contoso Moravia a.s."
+city = "Zlín"
+
+[product]
+component = "K-200"
+stock_units = 3000
+daily_consumption_units = 600
+delay_days = 21                       # 3 weeks
+purchase_units = 10000
+
+[[people]]
+key = "jana"
+name = "Jana Králová"
+role = "Provozní ředitelka"
+
+[[people]]
+key = "lukas"
+name = "Lukáš"
+role = "Nákup"
+
+[[people]]
+key = "martina"
+name = "Martina"
+role = "CFO"
+
+[[people]]
+key = "pavel"
+name = "Pavel"
+role = "Zástupce CFO"
+
+[[customers]]
+key = "fabrikam"
+name = "Fabrikam Auto"
+contact = "Klaus Weber"
+
+[[suppliers]]
+key = "northwind"
+name = "Northwind Connectors"
+role = "current"
+
+[[suppliers]]
+key = "tailwind"
+name = "Tailwind Components"
+role = "alternative"
+otif_percent = 96
+price_eur = "9.20"
+approved_second_source = true
+
+[[suppliers]]
+key = "litware"
+name = "Litware Supply"
+role = "alternative"
+price_eur = "9.80"                    # incl. air freight
+
+[[orders]]
+id = "4711"
+customer = "fabrikam"
+value_czk = "8900000"
+due_in_days = 16                      # 12. 12. for the default DEMO_DATE
+[[orders]]
+id = "4712"
+customer = "fabrikam"
+value_czk = "4100000"
+due_in_days = 12
+[[orders]]
+id = "4715"
+customer = "fabrikam"
+value_czk = "3200000"
+due_in_days = 19
+[[orders]]
+id = "4718"
+customer = "fabrikam"
+value_czk = "2500000"
+due_in_days = 23
+[[orders]]
+id = "4720"
+customer = "fabrikam"
+value_czk = "1700000"
+due_in_days = 27
+[[orders]]
+id = "4723"
+customer = "fabrikam"
+value_czk = "1220000"
+due_in_days = 33
+
+[contract]                            # Fabrikam framework contract
+penalty_rate_per_day_percent = "0.5"
+penalty_cap_percent = "10"
+penalty_order = "4711"
+notice_hours = 24
+
+[northwind_contract]
+force_majeure_proof_hours = 48
+
+[directive]                           # emergency-purchase directive
+cfo_approval_above_czk = "2000000"
+
+[notice]                              # Northwind delay notice
+sent_day_offset = -1
+sent_time = "22:14"
+
+[single_source]                       # v3 option: everything from Tailwind
+tailwind_units = 10000
+threshold_decimals = 1                # displayed precision of the Kč/€ threshold
+
+[split]                               # recommended finale (v4)
+tailwind_units = 6000
+litware_units = 4000
+threshold_decimals = 2
+
+[workiq]
+tailwind_december_capacity_units = 6000    # Lukáš on Teams
+cfo_on_leave = "martina"
+deputy = "pavel"
+customer_quote = "December is critical"
+customer_quote_author = "Klaus Weber"

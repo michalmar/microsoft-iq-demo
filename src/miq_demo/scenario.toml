@@ -129,3 +129,55 @@ cfo_on_leave = "martina"
 deputy = "pavel"
 customer_quote = "December is critical"
 customer_quote_author = "Klaus Weber"
+
+# --- Work IQ seed content (#12). Rendered by miq_demo.m365_content; Work IQ only, never Fabric. ---
+# External senders use the reserved .example domain (RFC 2606): fictional and undeliverable.
+# Placeholders: {jana_name}, {order_4711_due}, {deputy_name}, {deputy_upn}, {leave_until}, {cfo_limit_mil}.
+[workiq.emails.northwind]                  # the delay notice: received at notice.sent_day_offset/sent_time
+from_name = "Martin Kučera (Northwind Connectors)"
+from_address = "martin.kucera@northwind.example"
+subject = "Oznámení o zpoždění dodávek K-200 – vyšší moc"
+body = """Vážená paní Králová,
+
+z důvodu požáru výrobní linky v našem závodě musíme posunout všechny dodávky konektorů K-200 o 3 týdny (21 dní).
+Tuto skutečnost Vám oznamujeme jako událost vyšší moci. Velice se omlouváme a o dalším vývoji Vás budeme informovat.
+
+S pozdravem
+Martin Kučera
+Key Account Manager, Northwind Connectors"""
+
+[workiq.emails.klaus]
+day_offset = -1
+time = "16:35"
+from_name = "Klaus Weber (Fabrikam Auto)"
+from_address = "klaus.weber@fabrikam.example"
+subject = "Prosincové dodávky – objednávka #4711"
+body = """Dobrý den, paní Králová,
+
+prosinec je kritický – December is critical. Objednávka #4711 musí dorazit nejpozději {order_4711_due}, jinak se nám zastaví linka.
+Pokud by hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete.
+
+S pozdravem
+Klaus Weber
+Head of Purchasing, Fabrikam Auto"""
+
+[workiq.chats.lukas]                       # posted by Lukáš himself into his 1:1 chat with Jana
+sender = "lukas"
+text = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K-200, víc ne. Tailwind max 6 000 ks v prosinci."
+
+[workiq.chats.martina]
+sender = "martina"
+text = "Ahoj Jano, tento a příští týden jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."
+
+[workiq.out_of_office]                     # Martina's auto-reply, internal only
+user = "martina"
+leave_until_day_offset = 8
+message = "Dobrý den, do {leave_until} jsem na dovolené. Po dobu mé nepřítomnosti mě zastupuje {deputy_name} ({deputy_upn}), který schvaluje i nákupy nad {cfo_limit_mil} mil. Kč."
+
+[workiq.meeting]                           # Jana is the organizer; at meta.meeting_time today
+organizer = "jana"
+attendees = ["pavel", "lukas"]
+subject = "Porada vedení"
+duration_minutes = 60
+location = "Zasedačka Zlín"
+body = "Pravidelná porada vedení. Hlavní bod: dodávky K-200 od Northwind Connectors a dopad na prosincové zakázky."

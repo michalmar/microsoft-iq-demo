@@ -90,9 +90,14 @@ def _at(d: date, offset: int, hh: int, mm: int) -> datetime:
     return datetime.combine(d + timedelta(days=offset), time(hh, mm))
 
 
+def all_checks(s: Scenario) -> list[tuple[str, Callable[[], tuple[Any, Any]]]]:
+    from miq_demo.m365_content import m365_checks  # Work IQ seed content (#12)
+    return _checks(s) + m365_checks(s)
+
+
 def validate(s: Scenario) -> list[Failure]:
     failures = []
-    for fact, thunk in _checks(s):
+    for fact, thunk in all_checks(s):
         try:
             expected, actual = thunk()
         except Exception as e:  # a missing/garbled field is also a broken fact
@@ -120,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     if failures:
         print(f"{len(failures)} story fact(s) broken for DEMO_DATE={s.demo_date}")
         return 1
-    print(f"OK: {len(_checks(s))} story facts verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
+    print(f"OK: {len(all_checks(s))} story facts verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
     return 0
 
 

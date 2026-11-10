@@ -1,0 +1,13 @@
+name: microsoft-iq-demo
+infra:
+  provider: bicep
+  path: infra
+  module: main
+hooks:
+  preprovision:
+    posix:
+      shell: sh
+      run: PYTHONPATH=src python3 -m miq_demo.preflight
+    windows:
+      shell: pwsh
+      run: $env:PYTHONPATH="src"; python -m miq_demo.preflight

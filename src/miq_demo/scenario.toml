@@ -111,13 +111,16 @@ cfo_approval_above_czk = "2000000"
 sent_day_offset = -1
 sent_time = "22:14"
 
-[single_source]                       # v3 option: everything from Tailwind
-tailwind_units = 10000
+# Purchase demand is product.purchase_units only. Quantities of both options are derived:
+# single source = all demand from Tailwind; split = Tailwind up to its Work IQ capacity,
+# the rest from Litware.
+[single_source]                       # v3 option
+supplier = "tailwind"
 threshold_decimals = 1                # displayed precision of the Kč/€ threshold
 
 [split]                               # recommended finale (v4)
-tailwind_units = 6000
-litware_units = 4000
+primary = "tailwind"
+secondary = "litware"
 threshold_decimals = 2
 
 [workiq]

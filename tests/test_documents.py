@@ -1,0 +1,105 @@
+import copy
+import tempfile
+import tomllib
+import unittest
+from contextlib import redirect_stdout
+from datetime import date
+from io import StringIO
+from pathlib import Path
+
+from miq_demo import documents as docs
+from miq_demo.docx_writer import build_docx, extract_text
+from miq_demo.scenario import SCENARIO_FILE, load_scenario
+from miq_demo.validate import main
+from miq_demo.validate_documents import validate_documents
+
+
+def scenario(edit=None, demo_date=date(2026, 11, 26)):
+    with SCENARIO_FILE.open("rb") as f:
+        data = tomllib.load(f)
+    if edit:
+        edit(data)
+    return load_scenario(demo_date, data=copy.deepcopy(data))
+
+
+def facts(s, files):
+    return {f.fact for f in validate_documents(s, files)}
+
+
+class GenerationTest(unittest.TestCase):
+    def test_four_documents_generated_deterministically(self):
+        a, b = docs.build_documents(scenario()), docs.build_documents(scenario())
+        self.assertEqual(list(a), list(docs.FILENAMES))
+        self.assertEqual(a, b)
+
+    def test_documents_are_valid_for_several_demo_dates(self):
+        for d in (date(2026, 11, 26), date(2026, 11, 30), date(2027, 1, 4), date(2028, 2, 29)):
+            with self.subTest(d=d):
+                s = scenario(demo_date=d)
+                self.assertEqual(validate_documents(s, docs.build_documents(s)), [])
+
+    def test_dates_follow_demo_date(self):
+        a = extract_text(docs.build_documents(scenario())[docs.FABRIKAM_CONTRACT])
+        b = extract_text(docs.build_documents(scenario(demo_date=date(2026, 12, 3)))[docs.FABRIKAM_CONTRACT])
+        self.assertIn("12. 12. 2026", a)
+        self.assertIn("19. 12. 2026", b)
+
+    def test_clauses_are_czech_text(self):
+        t = extract_text(docs.build_documents(scenario())[docs.NORTHWIND_CONTRACT])
+        self.assertIn("48 hodin", t)
+        self.assertIn("vyšší moci", t)
+
+    def test_cli_writes_files(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            self.assertEqual(docs.main(["--out", d]), 0)
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), sorted(docs.FILENAMES))
+            self.assertEqual(main(["--documents", d]), 0)
+
+
+class ValidationTest(unittest.TestCase):
+    def test_scenario_change_without_regeneration_is_named(self):
+        files = docs.build_documents(scenario())
+        cases = {
+            "doc-fabrikam-notice-24h": lambda d: d["contract"].update(notice_hours=48),
+            "doc-fabrikam-penalty-0.5-percent-per-day": lambda d: d["contract"].update(
+                penalty_rate_per_day_percent="0.6"),
+            "doc-fabrikam-penalty-cap-10-percent": lambda d: d["contract"].update(penalty_cap_percent="12"),
+            "doc-northwind-force-majeure-proof-48h": lambda d: d["northwind_contract"].update(
+                force_majeure_proof_hours=72),
+            "doc-directive-cfo-approval-above-2M": lambda d: d["directive"].update(
+                cfo_approval_above_czk="3000000"),
+            "doc-register-tailwind-otif-96-price-9.20-approved": lambda d: d["suppliers"][1].update(
+                otif_percent=90),
+            "doc-fabrikam-approved-subsupplier-tailwind": lambda d: d["suppliers"][1].update(
+                approved_second_source=False),
+        }
+        for fact, edit in cases.items():
+            with self.subTest(fact=fact):
+                s = scenario(edit)
+                self.assertIn(fact, facts(s, docs.build_documents(s)))
+
+    def test_tampered_document_is_named(self):
+        s = scenario()
+        files = docs.build_documents(s)
+        files[docs.FABRIKAM_CONTRACT] = build_docx("x", [("p", "Smlouva bez pokut.")])
+        self.assertIn("doc-fabrikam-penalty-cap-10-percent", facts(s, files))
+        self.assertIn("doc-fabrikam-annex-lists-exactly-the-6-at-risk-orders", facts(s, files))
+
+    def test_missing_and_garbage_files_are_named(self):
+        s = scenario()
+        files = docs.build_documents(s)
+        del files[docs.REGISTER]
+        files[docs.DIRECTIVE] = b"not a zip"
+        self.assertEqual(facts(s, files), {f"doc-present-{docs.REGISTER}", f"doc-readable-{docs.DIRECTIVE}"})
+
+    def test_leaks_are_caught(self):
+        s = scenario()
+        for leak in ("Kapacita Tailwind v prosinci je 6 000 ks.", "Martina je na dovolené."):
+            files = docs.build_documents(s)
+            files[docs.REGISTER] = build_docx("r", [("p", leak)])
+            with self.subTest(leak=leak):
+                self.assertTrue(facts(s, files) & {"doc-no-december-capacity-leak", "doc-no-cfo-leave-leak"})
+
+
+if __name__ == "__main__":
+    unittest.main()

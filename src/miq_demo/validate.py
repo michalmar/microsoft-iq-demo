@@ -13,6 +13,7 @@ import sys
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Callable
 
 from miq_demo.scenario import Scenario, load_scenario
@@ -112,15 +113,22 @@ def check(s: Scenario) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="miq_demo.validate", description=__doc__)
     ap.add_argument("--date", default=os.environ.get("DEMO_DATE"), help="DEMO_DATE (default: scenario default)")
+    ap.add_argument("--documents", type=Path, help="validate the DOCX files in this directory instead of "
+                                                   "freshly generated ones")
     args = ap.parse_args(argv)
     s = load_scenario(date.fromisoformat(args.date) if args.date else None)
     failures = validate(s)
+    from miq_demo import documents
+    from miq_demo.validate_documents import validate_documents
+    files = ({n: (args.documents / n).read_bytes() for n in documents.FILENAMES if (args.documents / n).is_file()}
+             if args.documents else documents.build_documents(s))
+    failures += validate_documents(s, files)
     for f in failures:
         print(f)
     if failures:
         print(f"{len(failures)} story fact(s) broken for DEMO_DATE={s.demo_date}")
         return 1
-    print(f"OK: {len(_checks(s))} story facts verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
+    print(f"OK: {len(_checks(s))} story facts + documents verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
     return 0
 
 

@@ -81,6 +81,12 @@ class InfraTemplateTest(unittest.TestCase):
         self.assertEqual(self.t["parameters"]["fabricSku"]["defaultValue"], "F2")
         self.assertIn("administration", caps[0]["properties"])
 
+    def test_admin_and_jana_are_capacity_admins_and_unset_entries_are_dropped(self):
+        params = json.loads((ROOT / "infra" / "main.parameters.json").read_text())["parameters"]
+        self.assertEqual(params["fabricAdmins"]["value"], ["${MIQ_FABRIC_ADMIN}", "${MIQ_JANA_UPN}"])
+        members = _of_type(self.t, "Microsoft.Fabric/capacities")[0]["properties"]["administration"]["members"]
+        self.assertIn("filter(", members)
+
     def test_monitoring_and_storage_exist_without_shared_keys(self):
         self.assertEqual(len(_of_type(self.t, "Microsoft.OperationalInsights/workspaces")), 1)
         self.assertEqual(len(_of_type(self.t, "Microsoft.Insights/components")), 1)

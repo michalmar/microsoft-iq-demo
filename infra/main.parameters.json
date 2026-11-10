@@ -7,7 +7,7 @@
     "chatModelName": { "value": "${MIQ_CHAT_MODEL=gpt-5.5}" },
     "searchSku": { "value": "${MIQ_SEARCH_SKU=basic}" },
     "fabricSku": { "value": "${MIQ_FABRIC_SKU=F2}" },
-    "fabricAdmins": { "value": ["${MIQ_FABRIC_ADMIN}"] },
+    "fabricAdmins": { "value": ["${MIQ_FABRIC_ADMIN}", "${MIQ_JANA_UPN}"] },
     "principalId": { "value": "${AZURE_PRINCIPAL_ID}" }
   }
 }

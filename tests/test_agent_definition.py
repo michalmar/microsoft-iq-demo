@@ -1,0 +1,56 @@
+import unittest
+
+from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name, build_agent_definition, instructions
+from miq_demo.config import ConfigError, load_settings
+
+
+class SharedInstructionsTest(unittest.TestCase):
+    def test_v0_is_a_prompt_agent_on_the_configured_chat_model_without_tools(self):
+        d = build_agent_definition("v0", load_settings({}))
+        self.assertEqual(d["kind"], "prompt")
+        self.assertEqual(d["model"], "gpt-5.5")
+        self.assertEqual(d["tools"], [])
+        self.assertEqual(d["instructions"], instructions())
+
+
+    def test_instructions_carry_the_presenter_rules_in_czech(self):
+        text = instructions()
+        for icon in "📊📚🌐👥":
+            self.assertIn(icon, text)
+        for rule in ("citaci", "termín", "Kvantifikuj riziko", "koncept", "Nikdy nic neodesílej", "výslovného potvrzení"):
+            self.assertIn(rule, text)
+        self.assertIn("Contoso Moravia a.s.", text)
+
+    def test_instructions_contain_no_story_numbers(self):
+        text = instructions()
+        for fact in ("21,62", "4711", "22:14", "890", "9,20", "6 000"):
+            self.assertNotIn(fact, text)
+
+    def test_fallback_model_flows_into_every_definition(self):
+        d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
+        self.assertEqual(d["model"], "gpt-5.4-mini")
+
+
+class ToolLadderTest(unittest.TestCase):
+    def test_versions_are_karel_v0_to_v4(self):
+        self.assertEqual([agent_name(v) for v in AGENT_VERSIONS],
+                         ["karel-v0", "karel-v1", "karel-v2", "karel-v3", "karel-v4"])
+
+    def test_each_version_adds_exactly_one_iq_tool(self):
+        self.assertEqual(VERSION_TOOLS["v0"], ())
+        self.assertEqual(VERSION_TOOLS["v1"], ("fabric",))
+        self.assertEqual(VERSION_TOOLS["v2"], ("fabric", "foundry_iq"))
+        self.assertEqual(VERSION_TOOLS["v3"], ("fabric", "foundry_iq", "web"))
+        self.assertEqual(VERSION_TOOLS["v4"], ("fabric", "foundry_iq", "web", "work_iq"))
+
+    def test_tool_versions_refuse_to_build_without_their_connections(self):
+        with self.assertRaisesRegex(ConfigError, "fabric"):
+            build_agent_definition("v1", load_settings({}))
+
+    def test_unknown_version_is_refused(self):
+        with self.assertRaises(ConfigError):
+            build_agent_definition("v9", load_settings({}))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
+WORKIQ_ONLY_SECTIONS = frozenset({"workiq"})
 SCENARIO_FILE = Path(__file__).with_name("scenario.toml")
 
 
@@ -83,8 +84,7 @@ class Scenario:
     @property
     def shortage_units(self) -> int:
         p = self.data["product"]
-        uncovered_days = p["delay_days"] - self.stock_cover_days
-        return max(uncovered_days, 0) * p["daily_consumption_units"]
+        return max(p["delay_days"] * p["daily_consumption_units"] - p["stock_units"], 0)
 
     @property
     def penalty_per_day_czk(self) -> Decimal:
@@ -96,20 +96,32 @@ class Scenario:
         cap = Decimal(self.data["contract"]["penalty_cap_percent"])
         return self.order(self.data["contract"]["penalty_order"]).value_czk * cap / 100
 
-    def _option(self, section: str) -> PurchaseOption:
-        d = self.data[section]
-        units = {k.removesuffix("_units"): v for k, v in d.items() if k.endswith("_units")}
-        cost = sum((self.supplier(k).price_eur * v for k, v in units.items()), Decimal(0))
+    def _option(self, section: str, units: dict[str, int]) -> PurchaseOption:
+        cost = Decimal(0)
+        for key, n in units.items():
+            price = self.supplier(key).price_eur
+            if price is None:
+                raise ValueError(f"supplier {key!r} has no price_eur")
+            cost += price * n
         limit = Decimal(self.data["directive"]["cfo_approval_above_czk"])
-        return PurchaseOption(units, cost, limit, d["threshold_decimals"])
+        return PurchaseOption(units, cost, limit, self.data[section]["threshold_decimals"])
+
+    @property
+    def purchase_units(self) -> int:
+        return self.data["product"]["purchase_units"]
 
     @property
     def single_source_option(self) -> PurchaseOption:
-        return self._option("single_source")
+        d = self.data["single_source"]
+        return self._option("single_source", {d["supplier"]: self.purchase_units})
 
     @property
     def split_option(self) -> PurchaseOption:
-        return self._option("split")
+        d = self.data["split"]
+        capacity = self.data["workiq"]["tailwind_december_capacity_units"]
+        primary = min(capacity, self.purchase_units)
+        units = {d["primary"]: primary, d["secondary"]: self.purchase_units - primary}
+        return self._option("split", units)
 
     @property
     def is_working_day(self) -> bool:
@@ -136,9 +148,8 @@ class Scenario:
 
     @property
     def fabric_data(self) -> dict[str, Any]:
-        """Scenario sections that may be published as Fabric tables (never Work IQ content)."""
-        keys = ("customers", "suppliers", "orders", "product", "notice")
-        return {k: self.data[k] for k in keys if k in self.data}
+        """Everything that may feed Fabric tables: all sections except Work IQ-only content."""
+        return {k: v for k, v in self.data.items() if k not in WORKIQ_ONLY_SECTIONS}
 
     @property
     def at_risk_orders(self) -> list[Order]:

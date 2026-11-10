@@ -36,17 +36,27 @@ class ScenarioValidationError(AssertionError):
         super().__init__("\n".join(str(f) for f in failures))
 
 
+CAPACITY_NUMBER = re.compile(r"(?<![\d.,])6[ _\u00a0.,]?000(?![\d])")
+CAPACITY_WORD = re.compile(r"kapacit|capacity", re.IGNORECASE)
+
+
+def _mentions_capacity(node: Any) -> bool:
+    if isinstance(node, dict):
+        return any(_mentions_capacity(k) or _mentions_capacity(v) for k, v in node.items())
+    if isinstance(node, (list, tuple)):
+        return any(_mentions_capacity(v) for v in node)
+    text = str(node)
+    return bool(CAPACITY_WORD.search(text) or CAPACITY_NUMBER.search(text))
+
+
 def _leak_free(s: Scenario) -> tuple[Any, Any]:
-    text = json.dumps(s.fabric_data, ensure_ascii=False).lower()
-    leaked = bool(re.search(r"kapacit|capacity|6[ \u00a0.,]?000(?!\d)", text.replace("6000000", "")))
-    # Only the Work IQ section may carry the capacity.
+    leaked = _mentions_capacity(s.fabric_data)
     in_workiq = s.data.get("workiq", {}).get("tailwind_december_capacity_units") == 6000
     return (False, True), (leaked, in_workiq)
 
 
 def _checks(s: Scenario) -> list[tuple[str, Callable[[], tuple[Any, Any]]]]:
     d = s.demo_date
-    single, split = s.single_source_option, s.split_option
     return [
         ("demo-date-is-working-day", lambda: (True, s.is_working_day)),
         ("at-risk-orders-count-6", lambda: (6, len(s.at_risk_orders))),
@@ -54,6 +64,7 @@ def _checks(s: Scenario) -> list[tuple[str, Callable[[], tuple[Any, Any]]]]:
         ("order-4711-8.9M-CZK", lambda: (D("8900000"), s.order("4711").value_czk)),
         # 12. 12. for the default DEMO_DATE, i.e. 16 days after "today"
         ("order-4711-due-12-12", lambda: (d + timedelta(days=16), s.order("4711").due_date)),
+        ("purchase-demand-10000-units", lambda: (10000, s.purchase_units)),
         ("stock-covers-5-days", lambda: (5, s.stock_cover_days)),
         ("shortage-9600-units", lambda: (9600, s.shortage_units)),
         ("tailwind-otif-96", lambda: (96, s.supplier("tailwind").otif_percent)),
@@ -63,10 +74,10 @@ def _checks(s: Scenario) -> list[tuple[str, Callable[[], tuple[Any, Any]]]]:
         ("penalty-0.5-percent-per-day-44500-CZK", lambda: (D("44500"), s.penalty_per_day_czk)),
         ("penalty-cap-10-percent-890k-CZK", lambda: (D("890000"), s.penalty_cap_czk)),
         ("cfo-approval-above-2M-CZK", lambda: (D("2000000"), D(s.data["directive"]["cfo_approval_above_czk"]))),
-        ("single-source-92000-EUR", lambda: (D("92000"), single.cost_eur)),
-        ("single-source-92000-EUR-threshold-21.7", lambda: (D("21.7"), single.threshold_rate)),
-        ("split-94400-EUR", lambda: (D("94400"), split.cost_eur)),
-        ("split-94400-EUR-threshold-21.19", lambda: (D("21.19"), split.threshold_rate)),
+        ("single-source-92000-EUR", lambda: (D("92000"), s.single_source_option.cost_eur)),
+        ("single-source-92000-EUR-threshold-21.7", lambda: (D("21.7"), s.single_source_option.threshold_rate)),
+        ("split-94400-EUR", lambda: (D("94400"), s.split_option.cost_eur)),
+        ("split-94400-EUR-threshold-21.19", lambda: (D("21.19"), s.split_option.threshold_rate)),
         ("notice-sent-d-1-22:14", lambda: (_at(d, -1, 22, 14), s.notice_sent_at)),
         ("notice-deadline-today-22:14", lambda: (_at(d, 0, 22, 14), s.notice_deadline)),
         ("force-majeure-proof-within-48h", lambda: (_at(d, 1, 22, 14), s.force_majeure_proof_deadline)),

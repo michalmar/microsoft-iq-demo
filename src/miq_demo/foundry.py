@@ -80,6 +80,9 @@ class FoundryClient:
         return self._call("POST", f"/agents/{quote(name)}/versions", {"definition": definition},
                           f"create version of {name}")
 
+    def delete_agent(self, name: str) -> None:
+        self._call("DELETE", f"/agents/{quote(name)}", None, f"delete agent {name}", ok_404=True)
+
     def create_response(self, agent: str, text: str) -> dict:
         body = {"input": [{"role": "user", "content": text}]}
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,

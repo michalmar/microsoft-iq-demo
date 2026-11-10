@@ -20,3 +20,5 @@ dist/
 
 # ticket worktrees live inside the integration root; never stage them
 .ticket-worktrees/
+
+node_modules/

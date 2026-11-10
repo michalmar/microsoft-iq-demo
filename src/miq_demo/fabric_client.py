@@ -72,7 +72,13 @@ class FabricClient:
         if body is not None:
             data, h["Content-Type"] = json.dumps(body).encode(), "application/json"
         for attempt in range(5):
-            r = self._http(method, url, h, data)
+            try:
+                r = self._http(method, url, h, data)
+            except OSError:  # transient connection errors (seen as ECONNREFUSED from the local network path)
+                if attempt == 4:
+                    raise
+                self._sleep(2 ** attempt)
+                continue
             if r.status != 429:
                 return r
             self._sleep(float(r.headers.get("retry-after", 2 ** attempt)))
@@ -99,7 +105,10 @@ class FabricClient:
             if op.status == 200 and isinstance(op.body, dict) and "status" in op.body:
                 st = op.body["status"]
                 if st == "Succeeded":
-                    res = self.raw("GET", f"{loc.rstrip('/')}/result")
+                    try:
+                        res = self.raw("GET", f"{loc.rstrip('/')}/result")
+                    except OSError:  # operations without a result resource (e.g. table load)
+                        return op.body
                     return res.body if res.status == 200 else op.body
                 if st in ("Failed", "Cancelled"):
                     raise FabricError(200, "LRO", loc, json.dumps(op.body))

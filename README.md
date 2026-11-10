@@ -19,3 +19,15 @@ python3 -m miq_demo.agents                                          # create/upd
 python3 -m miq_demo.smoke --versions v0 [--azure-config-dir DIR --as-user UPN]
 python3 -m unittest discover -s tests
 ```
+
+## Demo identities and consent (ticket #4)
+
+Run as Global Admin from the repo root holding the azd env (idempotent; safe to re-run):
+
+```sh
+python3 -m miq_demo.identities [--skip-wait] [--timeout 3600]
+```
+
+It creates/repairs the four personas and their licenses, the `miq-demo-seeder` and `miq-demo-kb-reader`
+app registrations with admin consent, attempts tenant-wide consent for Work IQ and Fabric, assigns Jana's
+roles, then polls until every mailbox and Teams account is provisioned. Details: [docs/identities.md](docs/identities.md).

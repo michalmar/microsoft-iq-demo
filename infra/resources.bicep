@@ -152,7 +152,7 @@ resource fabric 'Microsoft.Fabric/capacities@2023-11-01' = {
   tags: tags
   sku: { name: fabricSku, tier: 'Fabric' }
   properties: {
-    administration: { members: fabricAdmins }
+    administration: { members: filter(fabricAdmins, a => !empty(a)) }
   }
 }
 

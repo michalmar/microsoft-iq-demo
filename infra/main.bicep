@@ -20,7 +20,7 @@ param searchSku string = 'basic'
 @allowed(['F2', 'F4', 'F8'])
 param fabricSku string = 'F2'
 
-@description('UPNs of Fabric capacity administrators.')
+@description('UPNs of Fabric capacity administrators (admin and Jana); empty entries are ignored.')
 param fabricAdmins array
 
 @description('Object id of the deploying user (granted Azure AI User on the Foundry account).')

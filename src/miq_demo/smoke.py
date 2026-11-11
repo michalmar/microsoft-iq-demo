@@ -1224,28 +1224,43 @@ def _context_dates(text: str) -> set[date]:
     return out | {date(int(y), 12, 31) for y in _YEAR.findall(rest)}
 
 
-# A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …") bounds the whole message.
+# A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …").
 _VALIDITY = re.compile(r"(?<!\w)(?:plat[íin]\w*|valid\w*|expir\w*|until)(?!\w)", re.IGNORECASE)
+# A sentence opening with a demonstrative ("Tato nabídka …", "This offer …") is about the sentence before it.
+_ANAPHOR = re.compile(r"^\W*(?:tato|tento|toto|tyto|ta|ten|to|this|that|these|it)(?!\w)", re.IGNORECASE)
 
 
-def _governing_dates(part: str, text: str) -> set[date] | None:
-    """The dated context that governs a yearless ``part`` of ``text``: the explicitly dated sentence(s) nearest to
-    it (all of them on a tie), so an unrelated date elsewhere ("audit 30. 6. 2027") cannot stand in for the
-    commitment's own date. None when the message names no date at all."""
-    dated = _dated_sentences(text)
-    here = next((i for i, x in enumerate(dated) if part.strip() in x), None)
-    context = [(i, d) for i, x in enumerate(dated) if (d := _context_dates(x))]
-    if not context:
-        return None
-    if here is None:
-        return set().union(*(d for _, d in context))
-    nearest = min(abs(i - here) for i, _ in context)
-    return set().union(*(d for i, d in context if abs(i - here) == nearest))
+def _subjects(sentence: str) -> set[str]:
+    """What a sentence is about, as far as text can tell: codes (K-200, #4711) and names (capitalised words after
+    its first word)."""
+    words = re.findall(r"#?[\w-]+", sentence)
+    return {w.lower() for i, w in enumerate(words) if (re.search(r"\d", w) and re.search(r"[^\W\d_]|#", w))
+            or (i and w[:1].isupper() and len(w) > 2)}
 
 
-def _expired(text: str, when: date) -> bool:
-    """The message bounds its own validity with a date before the scenario day."""
-    return any(_VALIDITY.search(x) and (d := _context_dates(x)) and max(d) < when for x in _dated_sentences(text))
+def _governing(part: str, text: str) -> tuple[list[str], list[str]]:
+    """The sentences of ``text`` that govern ``part``'s period: (bound, fallback). Bound sentences are about the same
+    subject (a shared code or name) or refer back to it ("Tato nabídka …"); an unrelated sentence elsewhere ("audit
+    faktur …", "certifikát ISO …") is not. Fallback: the dated sentences of its own paragraph."""
+    paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+    for paragraph in paragraphs:
+        dated = _dated_sentences(paragraph)
+        here = next((i for i, x in enumerate(dated) if part.strip() in x), None)
+        if here is not None:
+            break
+    else:
+        return [], [x for x in _dated_sentences(text)]
+    own = _subjects(dated[here])
+    everywhere = _dated_sentences(text)
+    bound = [x for x in everywhere if x is not dated[here] and own & _subjects(x)]
+    bound += [dated[here]] + ([dated[here + 1]] if here + 1 < len(dated) and _ANAPHOR.search(dated[here + 1]) else [])
+    return bound, dated
+
+
+def _current(sentences: list[str], when: date) -> bool | None:
+    """Whether the explicitly dated ones among ``sentences`` are all still current on ``when`` (None if none is)."""
+    dates = set().union(*(_context_dates(x) for x in sentences)) if sentences else set()
+    return all(d >= when for d in dates) if dates else None
 
 
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
@@ -1254,10 +1269,11 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
     dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
     the end of that day whose sentence is about the scenario: every year the sentence names is the scenario year; a
-    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from the nearest
-    explicitly dated sentence(s) of its message, which must still be current on the scenario day (e.g. an order due
-    "16. 1. 2027" for a 2026-12-31 scenario); with no dated context at all, it is about the year it was sent in. A
-    message whose validity statement ("platí pouze do …") has expired by the scenario day certifies nothing."""
+    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from the dated
+    sentences that govern it (see ``_governing``: same subject or a back-reference, else its own paragraph), which
+    must all still be current on the scenario day (e.g. an order due "16. 1. 2027" for a 2026-12-31 scenario);
+    with no governing date, it is about the year it was sent in. A governing validity statement ("Tato nabídka
+    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1273,12 +1289,14 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     def ok(part: str, r: WorkIqRecord) -> bool:
         if not (all(c.search(part) for c in compiled) and not (veto and veto.search(part))):
             return False
-        if not r.active and _expired(r.text, when):
+        bound, paragraph = _governing(part, r.text)
+        if not r.active and _current([x for x in bound if _VALIDITY.search(x)], when) is False:
             return False
         if years := _YEAR.findall(part):
             return all(y == str(when.year) for y in years)
-        if (context := _governing_dates(part, r.text)) is not None:
-            return all(d >= when for d in context)
+        for context in (bound, paragraph):
+            if (current := _current(context, when)) is not None:
+                return current
         return bool(r.active) or r.at.year == when.year
 
     def matches(records: list[WorkIqRecord]) -> list[WorkIqRecord]:

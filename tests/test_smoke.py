@@ -1220,6 +1220,24 @@ class WorkIqProvenanceTest(unittest.TestCase):
         work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2025-11-11T07:40:15Z")
         self.assertFalse(self.provenance(work=work))
 
+    def lukas_says(self, text):
+        original = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6&nbsp;000 ks K-200, víc ne."
+        return self.provenance(work=self.graph(1, original, json.dumps(text, ensure_ascii=False)[1:-1]))
+
+    def test_a_dated_period_governs_only_the_proposition_it_is_about(self):
+        capacity = "Tailwind v prosinci zvládne dodat max 6 000 ks K-200."
+        scope = "Následující kapacita K-200 se týká výhradně prosince 2025.\n"
+        audit = "Samostatný audit faktur je naplánován na 30. 11. 2026.\n"
+        current = "Tailwind v prosinci 2026 zvládne dodat max 6 000 ks K-200."
+        for stale in (scope + capacity, scope + audit + capacity, capacity + "\n" + audit + scope,
+                      capacity + "\nTato nabídka platí jen do 31. 12. 2025.\n" + audit,
+                      current + "\nTato nabídka platí jen do 31. 12. 2025."):
+            self.assertTrue(self.lukas_says(stale), stale)
+        for fresh in (current, current + "\nStarý certifikát ISO byl platný do 31. 12. 2025.",
+                      capacity + "\nKapacita K-200 platí do 31. 12. 2026.\nStarý certifikát ISO byl platný do 31. 12. 2025.",
+                      capacity + "\n\nStarý certifikát ISO byl platný do 31. 12. 2025."):
+            self.assertFalse(self.lukas_says(fresh), fresh)
+
     def test_a_result_without_success_status_certifies_nothing(self):
         for status in ('"statusCode": 403', '"statusCode": "200"', '"statusCode": null'):
             prov = self.provenance(work=self.graph(1, '"statusCode": 200', status))

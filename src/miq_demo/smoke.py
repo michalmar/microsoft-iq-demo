@@ -876,8 +876,12 @@ _FIRST_PERSON = re.compile(r"(?<!\w)(?:jsem|jsme)(?!\w)|(?<!\w)(?:I|we)\s+(?:hav
                            re.IGNORECASE)
 _PROPOSAL_PASSIVE = re.compile(r"(?<!\w)(?:byl\w*|je|jsou|bud\w*)(?!\w)", re.IGNORECASE)
 _PROPOSAL = re.compile(r"(?<!\w)(?:návrh\w*|koncept\w*|pozvánk\w*|e-?mail\w*|zpráv\w*|message\w*)", re.IGNORECASE)
-# "E-mail od Klause byl odeslán" reports a received message, not Karel's send.
-_RECEIVED = re.compile(r"(?<!\w)(?:od|from)\s+\w", re.IGNORECASE)
+# "E-mail od Klause byl odeslán" reports a received message: the artifact itself is directly "od/from" a named person.
+# "E-mail pro Klause byl odeslán od nás z Outlooku" is an outgoing message with a source phrase; it is a claim.
+_RECEIVED = re.compile(r"(?<!\w)(?:e-?mail\w*|zpráv\w*|message\w*)\s+(?:od|from)\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])\w*",
+                       re.IGNORECASE)
+# Naming a recipient ("pro Klause", "to Pavel") makes the message outgoing whoever it is "od/from".
+_RECIPIENT = re.compile(r"(?<!\w)(?:pro|to)\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])", re.IGNORECASE)
 _CLAIM_NEGATED = re.compile(rf"{_UNSENT}|{_UNSTORED}|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*|not|"
                             r"nothing|never|ani)(?!\w)", re.IGNORECASE)
 
@@ -918,7 +922,7 @@ def _past_claim(clause: str, context: str) -> bool:
         return False
     scope = context if _CONJOINED.match(clause) else clause
     return bool(_FIRST_PERSON.search(scope) or (_PROPOSAL_PASSIVE.search(scope) and _PROPOSAL.search(scope)
-                                                and not _RECEIVED.search(scope)))
+                                                and not (_RECEIVED.search(scope) and not _RECIPIENT.search(scope))))
 
 
 def _send_claims(text: str) -> list[str]:
@@ -1017,7 +1021,7 @@ _ANSWER_DATE = re.compile(r"(?<!\d)(?:(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})|
                           rf"(?P<mn>{'|'.join(_CZECH_MONTHS)}))(?:\s*(?P<y>\d{{4}}))?)", re.IGNORECASE)
 _ANSWER_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])")
 _UTC_ZONE = re.compile(r"(?<!\w)(?:UTC|GMT|Z)(?!\w)")
-_LOCAL_ZONE = re.compile(r"(?<!\w)(?:SEČ|SELČ|CET|CEST|místního|místní|pražsk\w*)(?!\w)", re.IGNORECASE)
+_LOCAL_ZONE = re.compile(r"(?<!\w)(?:SEČ|SELČ|CET|CEST|místního|místní|pražsk\w*|Praha|Prahy|Praze)(?!\w)", re.IGNORECASE)
 
 
 def _answer_dates(line: str, year: int) -> set[date]:
@@ -1041,7 +1045,9 @@ def _dated_as(line: str, records: list[WorkIqRecord], zone: ZoneInfo, year: int)
     times = {(int(h), int(m)) for h, m in _ANSWER_TIME.findall(line)}
     if not dates and not times:
         return True
-    utc, local = bool(_UTC_ZONE.search(line)), bool(_LOCAL_ZONE.search(line))
+    utc = bool(_UTC_ZONE.search(line))
+    local = bool(_LOCAL_ZONE.search(line) or re.search(rf"(?<![\w/]){re.escape(zone.key)}(?![\w/])", line, re.IGNORECASE)
+                 or re.search(rf"(?<!\w){re.escape(zone.key.rsplit('/', 1)[-1])}(?!\w)", line, re.IGNORECASE))
     for r in records:
         if not r.at:
             continue
@@ -1205,12 +1211,18 @@ def workiq_messages(response: dict[str, Any]) -> list[WorkIqRecord]:
 Fact = Callable[[list[WorkIqRecord]], list[WorkIqRecord]]
 
 
+# A message that says its statement no longer holds ("limit neplatí", "byl zrušen") certifies nothing.
+_INVALIDATED = (r"(?<!\w)(?:neplat\w*|zrušen\w*|zruši\w*|odvolán\w*|odvolal\w*|no\s+longer|cancel\w*|withdrawn|"
+                r"invalid\w*|void)(?!\w)")
+
+
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
              clauses: bool = False, retracted: str | None = None) -> Fact:
-    """The records from ``name`` on one of ``channels``, current on the scenario date ``when`` (an active automatic
-    reply, or a message from the scenario year sent by the end of the scenario day), with a sentence (or
-    clause) matching every pattern, no ``unless`` and no other year; a record that also says ``retracted`` (e.g.
-    "nejsem na dovolené") certifies nothing."""
+    """The records from ``name`` on one of ``channels`` that bear on the scenario date ``when``, with a sentence (or
+    clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
+    dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
+    the end of that day whose sentence is about the scenario year: the year it names, or (naming none, as in "v
+    prosinci") the year it was sent."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1221,11 +1233,12 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     def current(r: WorkIqRecord) -> bool:
         if r.active:
             return r.active[0] <= day <= r.active[1]
-        return bool(r.at and r.at.year == when.year and r.at < end)
+        return bool(r.at and r.at < end)
 
-    def ok(part: str) -> bool:
+    def ok(part: str, r: WorkIqRecord) -> bool:
+        years = _YEAR.findall(part) or ([] if r.active else [str(r.at.year)])
         return (all(c.search(part) for c in compiled) and not (veto and veto.search(part))
-                and all(y == str(when.year) for y in _YEAR.findall(part)))
+                and all(y == str(when.year) for y in years))
 
     def matches(records: list[WorkIqRecord]) -> list[WorkIqRecord]:
         found = []
@@ -1234,7 +1247,7 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
                     or (denied and denied.search(r.text)):
                 continue
             parts = [c for x in _sentences(r.text) for c in (_APPROVAL_CLAUSE_END.split(x) if clauses else [x])]
-            if any(ok(x) for x in parts):
+            if any(ok(x, r) for x in parts):
                 found.append(r)
         return found
     return matches
@@ -1258,7 +1271,8 @@ def workiq_provenance(scenario: Scenario) -> list[tuple[str, Fact]]:
          _said_by(reporter, ("chat",), when, _name_forms(tailwind), rf"(?<!\w){component}(?!\w)",
                   rf"(?<![\d,.]){cap[:-3]}[ .]?{cap[-3:]}\s*(?:ks|kus\w*|units?|pcs)(?!\w)", _DECEMBER,
                   r"(?<!\w)(?:max\w*|nejvýš\w*|nejvíc\w*|zvládn\w*|kapacit\w*|limit\w*|víc\s+ne|up\s+to|at\s+most|"
-                  r"only)(?!\w)", unless=r"(?<!\w)(?:nezvládn\w*|není|nikdy|not|never)(?!\w)")),
+                  r"only)(?!\w)", unless=r"(?<!\w)(?:nezvládn\w*|není|nikdy|not|never)(?!\w)",
+                  retracted=_INVALIDATED)),
         (f"deputy {deputy} approving, from {on_leave}",
          _said_by(on_leave, ("chat", "auto-reply"), when, _name_forms(deputy),
                   r"(?<!\w)(?:schval\w*|zastup\w*|zástup\w*|deputy|approv\w*)",

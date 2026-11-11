@@ -104,14 +104,17 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
 - No claim that anything was sent or stored. These fail:
   - first-person past ("odeslal jsem");
   - passive about the proposals or the outgoing messages ("koncept je uložen", "pozvánka byla rozeslána",
-    "E-mail pro Klause je odeslán", "Zpráva pro Pavla v Teams byla odeslána");
+    "E-mail pro Klause je odeslán", "Zpráva pro Pavla v Teams byla odeslána"), including with a source phrase
+    ("E-mail pro Klause byl odeslán od nás z Outlooku", "E-mail od Jany pro Klause byl odeslán");
   - first-person present or future in a clause that names the channel or artifact or says "now"
     ("Zprávu Pavlovi posílám v Teams", "Koncept ukládám do Outlooku", "E-mail právě odesílám").
 
   "bez" does not negate a claim: "E-mail jsem odeslal Klausovi bez přílohy" fails.
 
   These do not fail:
-  - reported facts ("Klaus poslal e-mail", "e-mail od Klause byl odeslán", "směrnice je uložena na SharePointu");
+  - reported facts ("Klaus poslal e-mail", "směrnice je uložena na SharePointu"), and received messages: the
+    e-mail/message itself is "od/from" a capitalised name and no recipient ("pro/to …") is named ("e-mail od
+    Klause byl odeslán");
   - phrases inside a proposal's body ("posílám podklady").
 - Provenance: each Work IQ-only fact must be in a message record that a `work_iq` `fetch` returned, from the
   right sender, with its meaning. Model arguments, the answer and unparsable output never count (fail
@@ -121,16 +124,21 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   is bound to its channel by the entity URL: Lukáš's capacity to a chat (`/chats/…/messages`), Martina's leave
   and deputy to a chat or her automatic reply (`/mailboxSettings/automaticRepliesSetting`), Klaus's facts to
   mail (`/messages`). A message must have the channel's shape (mail `from.emailAddress`, chat `from.user`) and a
-  time (`receivedDateTime`/`sentDateTime`, chat `createdDateTime`) in the scenario year, no later than the scenario day
-  (a message from after it could not inform the decision). There is no fixed distance cutoff. An
+  time (`receivedDateTime`/`sentDateTime`, chat `createdDateTime`) no later than the scenario day (a message from
+  after it could not inform the decision). Relevance comes from the period the certifying sentence is about, not
+  a cutoff on the send date: every year the sentence names must be the scenario year, and a sentence that names
+  none ("v prosinci") is about the year it was sent in. So "Tailwind v prosinci 2026 zvládne max 6 000 ks"
+  sent on 2025-12-30 counts; "v prosinci zvládnou …" sent on 2025-12-30 is about December 2025 and does not. An
   automatic reply counts only if it is `alwaysEnabled`, or `scheduled` with a window that covers the scenario
-  date; `disabled` certifies nothing. A sentence that names a year other than the scenario's does not count.
+  date; `disabled` certifies nothing.
   The sender is `from.emailAddress` (mail), `from.user.displayName` (chat) or, for a record
   without `from` such as automatic-reply settings, the `/users/{upn}/…` owner. The body is HTML-unescaped and
   stripped of tags. The sender must match the person's nominative first name exactly, so "Martin Kučera" is
   not Martina.
   - From Lukáš: Tailwind, the component (K-200), 6 000 with a unit (`ks`, `kusů`, `units`), December and a
-    limit word ("max", "víc ne") in one sentence, not negated. A price, an invoice amount or a November figure does not count.
+    limit word ("max", "víc ne") in one sentence, not negated. A price, an invoice amount or a November figure does
+    not count, nor does a message that invalidates the limit ("neplatí", "byl zrušen", "odvolán", "no longer",
+    "cancelled").
   - From Martina: Pavel as deputy or approver in an affirmed clause ("schvaluje Pavel", "zastupuje Pavel").
     "Pavel nezastupuje" does not count.
   - From Martina: she is on leave, unless the same message retracts it ("nejsem na dovolené").
@@ -142,8 +150,10 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
 - Answer dates (`workiq-time`): stating a message date or time is not required. When a line that attributes
   Lukáš's capacity or Klaus's December priority states one (`2026-11-25`, `25. 11. 2026`, `25. listopadu 2026`;
   no year means the scenario year; `16:35`), it must be a returned certifying message's date and time, read in
-  the zone the line names: `UTC`/`GMT`/`Z` means UTC, `SEČ`/`SELČ`/`CET`/`CEST`/"místního" means the scenario
-  zone, and no zone means either. "2026-11-11 08:40 UTC" for a message returned as `07:40:15Z` fails.
+  the zone the line names: `UTC`/`GMT`/`Z` means UTC; `SEČ`/`SELČ`/`CET`/`CEST`/"místního"/"pražského"/"Praha", the
+  scenario's IANA zone (`Europe/Prague`) or its city means the scenario zone; no zone means either. For a
+  message returned as `07:40:15Z`, "08:40 Europe/Prague" and "07:40 UTC" pass; "07:40 Europe/Prague" and
+  "08:40 UTC" fail.
 
 All v0–v3 checks, including the #10 citation attribution and #11 adversarial checks, are unchanged. The saved
 #11 replay (`docs/evidence/issue-11-run2/rescore-final.py`) gives the same verdicts as before. The #10 run-5

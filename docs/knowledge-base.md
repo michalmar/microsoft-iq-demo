@@ -115,7 +115,8 @@ How the fallback is built (`sync_index`):
   `resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780`, which are server telemetry of the
   returned outputs and not model arguments. The result is pass with no failures: every 📚 identifier
   (the four #9 documents and SM-NAK-07) occurs in the `foundry_iq` output. A text-only re-score
-  without those outputs fails, as expected.
+  without those outputs fails, as expected. The frozen, response-id-linked export and the offline replay
+  are in [`evidence/issue-10-run5`](evidence/issue-10-run5/README.md).
 
   Run 4's v2 answer states the facts: notify Fabrikam by 26 Nov 22:14, which is derived from the
   Fabric event time plus the 24 h clause; 890 000 Kč on order #4711 at per-order grain; Tailwind as

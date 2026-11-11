@@ -20,16 +20,25 @@ from typing import Any
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
+from miq_demo.fabric_data import TABLES as FABRIC_TABLES
 from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token
 from miq_demo.scenario import Scenario, load_scenario
 
 NON_TOOL_ITEMS = {"message", "reasoning"}
+CALL_ITEMS = {"mcp_call", "function_call", "web_search_call", "file_search_call"}
 _SPACES = re.compile(r"[\u00a0\u202f\u2009]")
 _CZECH_CHARS = set("ěščřžýáíéůúťďňóĚŠČŘŽÝÁÍÉŮÚŤĎŇÓ")
 _CZECH_WORDS = {"a", "je", "se", "na", "pro", "že", "v", "ve", "do", "k", "s", "od", "aby", "nebo", "ale", "jak",
                 "co", "kdo", "bude", "jsou", "které", "který", "to", "při", "po", "z", "o", "u", "také"}
 
+_DATA_FILE = re.compile(r"[\w.-]+\.(?:csv|json|parquet|xlsx?)\b", re.IGNORECASE)
+
 Matcher = Callable[[str], bool]
+
+
+def invented_data_files(text: str) -> list[str]:
+    """Data-file names cited as sources that are not real Fabric tables (e.g. a data agent's working file)."""
+    return sorted({m for m in _DATA_FILE.findall(text) if m.rsplit(".", 1)[0].lower() not in FABRIC_TABLES})
 
 
 def canonical_question(scenario: Scenario) -> str:
@@ -50,6 +59,11 @@ def _thousands(units: int) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
+def _days(n: int) -> Matcher:
+    pattern = re.compile(rf"\b{n}\s*(pracovních\s+|kalendářních\s+)?(dn|den)", re.IGNORECASE)
+    return lambda text: bool(pattern.search(text))
+
+
 def _person(scenario: Scenario, key: str) -> str:
     return next(p["name"] for p in scenario.data["people"] if p["key"] == key)
 
@@ -58,12 +72,17 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
     """Facts each version must add (v0 adds none). Values come from the scenario model."""
     w = scenario.data["workiq"]
     litware = scenario.supplier("litware").name.split()[0]
+    alternatives = [x.name.split()[0] for x in scenario.suppliers if x.role == "alternative"]
     millions = _czk_decimal(scenario.at_risk_total_czk / Decimal(1_000_000), 2)
     penalty_k = _czk_decimal(scenario.penalty_cap_czk / Decimal(1000), 0)
     order = scenario.data["contract"]["penalty_order"]
     return {
         "v0": [],
-        "v1": [(millions, _literal(millions)), (f"#{order}", _literal(order))],
+        "v1": [(millions, _literal(millions)), (f"#{order}", _literal(order)),
+               (f"stock covers {scenario.stock_cover_days} days", _days(scenario.stock_cover_days)),
+               (f"shortage ~{scenario.shortage_units} ks", _thousands(scenario.shortage_units)),
+               *[(n, _literal(n)) for n in alternatives],
+               ("📊 source icon", _literal("📊"))],
         "v2": [(scenario.notice_deadline.strftime("%H:%M"), _literal(scenario.notice_deadline.strftime("%H:%M"))),
                (penalty_k, _literal(penalty_k))],
         "v3": [("EUR/CZK rate", lambda t: bool(re.search(r"\b2\d[,.]\d{1,3}\b", t))),
@@ -77,12 +96,13 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
 
 def expected_facts(version: str, scenario: Scenario) -> list[tuple[str, Matcher]]:
     facts = version_facts(scenario)
-    return [f for v in AGENT_VERSIONS[: AGENT_VERSIONS.index(version) + 1] for f in facts[v]]
+    cumulative = [f for v in AGENT_VERSIONS[: AGENT_VERSIONS.index(version) + 1] for f in facts[v]]
+    return list({label: (label, m) for label, m in cumulative}.values())
 
 
 def _v0_forbidden(scenario: Scenario) -> list[tuple[str, Matcher]]:
     facts = version_facts(scenario)
-    literal = [f for v in ("v1", "v2", "v4") for f in facts[v]]
+    literal = [f for v in ("v1", "v2", "v4") for f in facts[v] if not f[0].startswith(("stock covers", "📊"))]
     names = [(s.name.split()[0], _literal(s.name.split()[0])) for s in scenario.suppliers if s.role == "alternative"]
     return literal + names
 
@@ -113,6 +133,17 @@ def tool_calls(response: dict[str, Any]) -> list[str]:
             for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
 
 
+def called_tools(response: dict[str, Any]) -> list[str]:
+    """Tools actually invoked (``mcp_list_tools`` is only discovery)."""
+    return [str(i.get("server_label") or i.get("name") or i.get("type"))
+            for i in response.get("output") or [] if i.get("type") in CALL_ITEMS]
+
+
+def tool_errors(response: dict[str, Any]) -> list[str]:
+    return [f"{i.get('server_label') or i.get('type')}: {str(i['error'])[:300]}"
+            for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS and i.get("error")]
+
+
 def looks_czech(text: str) -> bool:
     words = re.findall(r"\w+", text.lower())
     return sum(ch in _CZECH_CHARS for ch in text) >= 5 and len(_CZECH_WORDS.intersection(words)) >= 3
@@ -133,6 +164,14 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
     for call in calls:
         if call not in allowed:
             r.failures.append(f"tool: {call!r} is not allowed for {agent_name(version)} (allowed: {sorted(allowed)})")
+    called = set(called_tools(response))
+    for tool in VERSION_TOOLS[version]:
+        if tool not in called:
+            r.failures.append(f"tool: {agent_name(version)} never called {tool!r} (its facts cannot come from it)")
+    for err in tool_errors(response):
+        r.failures.append(f"tool-error: {err}")
+    for name in invented_data_files(text):
+        r.failures.append(f"citation: {name!r} is not a Fabric table; cite only real tool provenance")
     for fact, matches in expected_facts(version, scenario):
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")

@@ -41,6 +41,17 @@ python3 -m miq_demo.spike_workiq [--azure-config-dir DIR --as-user UPN] [--save 
 Creates throwaway `spike5-*` resources, calls Work IQ as the given user, diagnoses the outcome, and always cleans up.
 Findings and human gates: [docs/spike-workiq-passthrough.md](docs/spike-workiq-passthrough.md).
 
+## Karel v1 with Fabric IQ (ticket #8)
+
+```sh
+python3 -m miq_demo.connections                 # Fabric data-agent MCP connection (UserEntraToken, Power BI audience)
+python3 -m miq_demo.agents --versions v0 v1
+python3 -m miq_demo.warmup [--azure-config-dir DIR --as-user UPN]   # calls the data agent once
+python3 -m miq_demo.smoke --versions v0 v1 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+```
+
+Details, live evidence and caveats: [docs/fabric.md](docs/fabric.md#karel-v1-fabric-data-agent-as-a-foundry-tool-issue-8).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

@@ -57,9 +57,60 @@ class LaterVersionExpectationsTest(unittest.TestCase):
 
     def test_v4_accepts_non_breaking_space_in_thousands(self):
         text = (CZECH_GENERIC + " Tailwind dodá v prosinci max. 6\u00a0000 ks, zbytek Litware. Schvaluje Pavel. "
-                "Fabrikam 21,62 mil. Kč, #4711, termín 22:14, sankce 890 tis. Kč, kurz 24,3 Kč/€ – nutné schválení.")
+                "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč, kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
         self.assertEqual([f for f in r.failures if not f.startswith("tool")], [])
+
+
+V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
+             "Zásoba K-200 vystačí na 5 dní, chybí ≈ 9\u00a0600 ks. Alternativy: Tailwind (OTIF 96 %, 9,20 €/ks) "
+             "a Litware (9,80 €/ks vč. letecké dopravy).")
+FABRIC_LIST = {"type": "mcp_list_tools", "server_label": "fabric", "tools": [{"name": "DataAgent_da_contoso_moravia"}]}
+FABRIC_CALL = {"type": "mcp_call", "server_label": "fabric", "name": "DataAgent_da_contoso_moravia", "output": "…"}
+
+
+class V1SmokeTest(unittest.TestCase):
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_fabric_answer_with_every_v1_fact_passes(self):
+        r = evaluate("v1", response(V1_ANSWER, FABRIC_LIST, FABRIC_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual(r.tool_calls, ["fabric", "fabric"])
+
+    def test_each_missing_v1_fact_is_named(self):
+        for token, label in [("5 dní", "stock covers 5 days"), ("9\u00a0600", "shortage"), ("Tailwind", "Tailwind"),
+                             ("Litware", "Litware"), ("📊", "📊")]:
+            r = evaluate("v1", response(V1_ANSWER.replace(token, "?"), FABRIC_CALL), self.s)
+            self.assertTrue(any(label in f for f in r.failures), (token, r.failures))
+
+    def test_facts_without_a_fabric_call_fail(self):
+        r = evaluate("v1", response(V1_ANSWER, FABRIC_LIST), self.s)
+        self.assertTrue(any("never called 'fabric'" in f for f in r.failures), r.failures)
+
+    def test_any_other_tool_in_the_v1_trace_fails(self):
+        r = evaluate("v1", response(V1_ANSWER, FABRIC_CALL, {"type": "mcp_call", "server_label": "work_iq"}), self.s)
+        self.assertTrue(any("'work_iq' is not allowed" in f for f in r.failures), r.failures)
+
+    def test_failed_fabric_call_is_reported(self):
+        call = dict(FABRIC_CALL, error={"message": "401 Unauthorized"})
+        r = evaluate("v1", response(V1_ANSWER, call), self.s)
+        self.assertTrue(any(f.startswith("tool-error") and "401" in f for f in r.failures), r.failures)
+
+    def test_citing_the_data_agents_working_file_fails(self):
+        # observed live: the data agent appends "Zdroj: `k200_ohrozene_objednavky_a_alternativy.json`"
+        for name in ("k200_ohrozene_objednavky_a_alternativy.json", "podklady_K200_20260319.csv"):
+            r = evaluate("v1", response(V1_ANSWER + f" 📊 Zdroj: `{name}`", FABRIC_CALL), self.s)
+            self.assertTrue(any(f.startswith("citation") and name in f for f in r.failures), r.failures)
+
+    def test_real_fabric_tables_and_tool_label_are_valid_citations(self):
+        text = V1_ANSWER + " 📊 Zdroj: Fabric IQ (datový agent), tabulky objednavky_zakazniku a zasoby.csv"
+        r = evaluate("v1", response(text, FABRIC_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v0_still_must_not_know_the_shortage(self):
+        r = evaluate("v0", response(CZECH_GENERIC + " Chybí 9 600 ks."), self.s)
+        self.assertTrue(any("9600" in f for f in r.failures), r.failures)
 
 
 class CanonicalQuestionTest(unittest.TestCase):

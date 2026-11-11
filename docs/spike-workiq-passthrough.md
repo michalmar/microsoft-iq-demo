@@ -55,6 +55,10 @@ The command exits with 0 only when Work IQ returned data. In that case it prints
 
 ## Consequences for #8 (Fabric) and #13 (connections/agents)
 
+**#8 outcome (2026-11-11):** the Fabric data-agent connection uses `UserEntraToken` with the Power BI audience, and
+`karel-v1` answered the canonical question through Responses as Jana with only the Fabric tool in the trace (see
+[docs/fabric.md](fabric.md#karel-v1-fabric-data-agent-as-a-foundry-tool-issue-8)). Jana's sign-in-log row and the Playground remain unverified.
+
 - **The Work IQ UserEntraToken pattern is proven for admin and Jana through Responses.** The original admin sign-in log records the OBO exchange (client `18a66f5f-…`); Jana's returned `/me` establishes her tool identity, not a separately captured Jana sign-in-log row. We expect, but have not verified, that the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It would need the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
 - **#8: Fabric is expected to run as the caller (unverified; this spike tested only Work IQ).** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
 - **Every passthrough call needs an MFA-backed user token.** This rules out ROPC for smoke tests, Teams seeding as Lukáš/Martina (#12) and SharePoint checks as Jana (#9). Plan device-code or interactive sign-in into dedicated `AZURE_CONFIG_DIR` profiles.

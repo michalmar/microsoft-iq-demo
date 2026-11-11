@@ -1476,6 +1476,14 @@ class V4DeputyApprovalTest(unittest.TestCase):
                 "Požádat Pavla o schválení celého balíku", "Pavel má kopii schváleného nákupu K-200"),
             "reports a past approval": DEPUTY_REQUEST.replace("Požádat Pavla o schválení celého balíku",
                                                               "Pavel už schválil celý balík"),
+            "unrelated purchase as the subject": DEPUTY_REQUEST.replace(
+                "Požádat Pavla o schválení celého balíku za 2 301 472 Kč.",
+                "Nákup kancelářských židlí musí schválit Pavel."),
+            "unrelated leave as the subject": DEPUTY_REQUEST.replace(
+                "Požádat Pavla o schválení celého balíku za 2 301 472 Kč.", "Mou dovolenou musí schválit Pavel."),
+            "unrelated object between request and predicate": DEPUTY_REQUEST.replace(
+                "Požádat Pavla o schválení celého balíku za 2 301 472 Kč.",
+                "Kvůli dovolené požádat Pavla o schválení."),
         }
         for name, line in cases.items():
             failures, _ = self.approval_failures(deputy_variant(line))
@@ -1541,6 +1549,14 @@ class ProposalCitationBoundaryTest(unittest.TestCase):
             "next proposal label starting with a provenance emoji": (
                 CITED_RECIPIENT + "👥 Pozvánka na schůzku\n**Status:** neodeslaný a neuložený návrh.\n"
                 "Ahoj Pavle, prosím o schválení nákupu K-200.\n"),
+            "next proposal label with own words before a provenance emoji": (
+                CITED_RECIPIENT + "Návrh: 👥 Pozvánka na schůzku\n**Status:** neodeslaný a neuložený návrh.\n"
+                "Ahoj Pavle, prosím o schválení nákupu K-200.\n"),
+            "next lettered proposal label before a provenance emoji": (
+                CITED_RECIPIENT + "C) 👥 Pozvánka na schůzku\n**Status:** neodeslaný a neuložený návrh.\n"
+                "Ahoj Pavle, prosím o schválení nákupu K-200.\n"),
+            "a non-recipient line whose tail cites a meeting": (
+                CITED_RECIPIENT + "Termín: zítra. 👥 Pozvánka na schůzku\nAhoj Pavle, prosím o schválení nákupu K-200.\n"),
             "next bold proposal label starting with a provenance emoji": (
                 CITED_RECIPIENT + "**👥 Pozvánka na schůzku**\nAhoj Pavle, prosím o schválení nákupu K-200.\n"),
         }

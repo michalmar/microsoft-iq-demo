@@ -562,6 +562,11 @@ _PACKAGE_WORD = re.compile(r"cel[ýéáouí]\w*|jed(?:en|n\w*)|t(?:en|o|ento|uto
                            r"krizov\w*|nouzov\w*|balík\w*|balíč\w*|nákup\w*|objednáv\w*|variant\w*|"
                            r"ks|kus\w*|za|ve?|výši|celkem|jako", re.IGNORECASE)
 _PACKAGE_MASK = "\ue000"
+# Request/modal words around the predicate ("Požádat Pavla o schválení…", "… musí schválit Pavel"); with the
+# package words, the deputy's name and the predicate they are all a clause binding the package may contain.
+_REQUEST_WORD = re.compile(r"požád\w*|popros\w*|pros\w*|žád\w*|mus\w*|m[áa]|maj\w*|měl\w*|by|bud\w*|je|jsou|"
+                           r"potřeb\w*|třeba|nutn\w*|doporuč\w*|chce\w*|předlož\w*|dát|dej\w*|si|od|please|ask",
+                           re.IGNORECASE)
 
 
 def _delegation_stated(lines: list[str], on_leave: str, deputy: str) -> bool:
@@ -582,9 +587,11 @@ def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario,
 
     The clause names the deputy and an approval predicate (``_DEPUTY_APPROVE``), no role and no other person (not
     "Pavel předloží CEO ke schválení"), and is not forwarded, negated or conditional (judged as in
-    ``_approval_sentences``). Its object is the same package: ``package`` gives the spans of the package's own
-    amounts, quantity and component, which are masked first; the words after the predicate are then only package or
-    anaphoric words (``_PACKAGE_WORD``) or the deputy's name, and no other number is left in the clause.
+    ``_approval_sentences``). What it approves is the same package, wherever it stands ("Nákup kancelářských židlí
+    musí schválit Pavel" and "Kvůli dovolené požádat Pavla o schválení" are not): ``package`` gives the spans of the
+    package's own amounts, quantity and component, which are masked first; every other word of the clause is then
+    the predicate, the deputy's name, a package or anaphoric word (``_PACKAGE_WORD``) or a request/modal word
+    (``_REQUEST_WORD``), and no other number is left in it.
     """
     who = re.compile(rf"{_name_forms(deputy)}(?:\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])\w*)?", re.IGNORECASE)
     others = [re.compile(_name_forms(p["name"].split()[0]), re.IGNORECASE) for p in scenario.data["people"]
@@ -594,8 +601,8 @@ def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario,
         m = _DEPUTY_APPROVE.search(clause)
         if not m or re.search(r"\d", clause):
             return False
-        obj = who.sub(" ", re.split(r"👥|📚|📊|🌐", clause[m.end():])[0].replace(_PACKAGE_MASK, " "))
-        return all(_PACKAGE_WORD.fullmatch(w) for w in re.findall(r"[^\W\d_]+", obj))
+        rest = who.sub(" ", re.split(r"👥|📚|📊|🌐", _DEPUTY_APPROVE.sub(" ", clause))[0].replace(_PACKAGE_MASK, " "))
+        return all(_PACKAGE_WORD.fullmatch(w) or _REQUEST_WORD.fullmatch(w) for w in re.findall(r"[^\W\d_]+", rest))
 
     for line in lines:
         line = _MARKDOWN.sub("", line)
@@ -922,10 +929,11 @@ _DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mi
                             r"hello|hi|dear|please|you)(?!\w)", re.IGNORECASE)
 
 
-# Provenance a line cites (👥 Work IQ, 📚 documents, 📊 Fabric, 🌐 web): from its first marker to the line's end.
-# A trailing provenance citation after the line's own words; a line that starts with a marker ("👥 Pozvánka…",
-# "**👥 Pozvánka**") is its own label, not a citation.
-_PROVENANCE = re.compile(r"^(.*?\w.*?)\s*(?:👥|📚|📊|🌐).*$")
+# Provenance a line cites (👥 Work IQ, 📚 documents, 📊 Fabric, 🌐 web) after a recipient field ("**Příjemce:** Pavel
+# Dvořák, … 👥 Pozvánka „Porada vedení“…"): only this tail is a citation of where the address came from. Any other line
+# naming another proposal ("Návrh: 👥 Pozvánka…", "C) 👥 Pozvánka…", "👥 Pozvánka…") is a label of that proposal.
+_PROVENANCE = re.compile(r"^([*_\s]*(?:Příjemc\w*|Adresát\w*|Komu|Recipients?|To)[*_\s]*:.*?\w.*?)\s*"
+                         r"(?:👥|📚|📊|🌐).*$", re.IGNORECASE)
 
 
 def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
@@ -933,8 +941,8 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
     template stand-in or deferral, addresses its recipients and is about every one of ``topics``.
 
-    A line is the next proposal only by its own words: one that names another proposal's kind only in its cited
-    provenance ("Příjemce: Pavel. 👥 Pozvánka „Porada vedení“…") continues the body without that citation."""
+    A recipient field that names another proposal's kind only in its cited provenance ("Příjemce: Pavel. 👥
+    Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
 
     def matches(text: str) -> bool:

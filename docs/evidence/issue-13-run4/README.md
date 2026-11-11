@@ -92,19 +92,22 @@ No checker, code or live change was made when this run was scored. Any checker r
 The raw FAIL above, with 3 failures, is the verdict of record. `smoke.jsonl` and `v4-response.json` are not
 modified. Two narrow checker corrections were then made test-first, after independent review:
 
-- **Proposal boundary.** A line that matches another proposal only through a trailing provenance citation
-  (👥/📚/📊/🌐 after the line's own words) no longer ends the current proposal's body; its uncited text stays in
-  the body. A real next proposal heading (literal line 144) still ends it, cited or not, and so does a label that
-  itself starts with a marker ("👥 Pozvánka na schůzku", "**👥 Pozvánka…**"). The internal-bullet (`_TOP_ITEM`) boundary is unchanged.
+- **Proposal boundary.** A recipient field ("**Příjemce:** …", "Komu:", "Adresát:", "To:") whose trailing
+  provenance citation (👥/📚/📊/🌐) mentions another proposal's kind no longer ends the current proposal's body;
+  the field's uncited text stays in the body. Any other line naming another proposal still ends it, whatever comes
+  before a marker ("Návrh: 👥 Pozvánka…", "C) 👥 Pozvánka…", "👥 Pozvánka…", "### Pozvánka…"); so does the real
+  next heading (literal line 144). The internal-bullet (`_TOP_ITEM`) boundary is unchanged.
 - **v4 deputy approval.** This applies to v4 only; v3 still requires the CFO conclusion. When the conversion window
   has no CFO conclusion either way, two things together also conclude it:
   - a 👥/📚-cited line stating that the on-leave CFO's approval passes to the deputy, not hypothetical or negated;
   - an affirmative clause in that same window asking the deputy, and no other person or role, to approve the same
     converted package. It must not be forwarded, negated or hypothetical. The predicate must be a real approval
     predicate: an infinitive, present or future verb, or "o/ke … schválení". An adjective ("schválenou
-    objednávku") or a past report ("schválil") does not count. The words after the predicate must be the package's
-    own converted amount, total quantity or component, or package or anaphoric words ("tohoto balíku", "krizový
-    nákup"). Another object ("mé dovolené", "kancelářských židlí") or any other number vetoes the clause. In run 4
+    objednávku") or a past report ("schválil") does not count. Every other word of the clause, before or after the predicate,
+    must be the package's own converted amount, total quantity or component, a package or anaphoric word
+    ("tohoto balíku", "krizový nákup"), a request/modal word ("požádat", "musí") or the deputy's name. Another
+    object anywhere ("mé dovolené", "Nákup kancelářských židlí musí schválit Pavel") or any other number vetoes the
+    clause. In run 4
     only literal line 74 satisfies this: "Požádat Pavla Dvořáka o schválení krizového balíku 10 000 ks za
     2,301 mil. Kč".
 

@@ -80,7 +80,15 @@ How the fallback is built (`sync_index`):
 
 - **Direct retrieval.** Both sources returned the contract clauses with citations: 8 references,
   with all four document stems cited (Fabrikam framework contract, Northwind contract, emergency
-  purchasing directive, qualified-supplier register).
+  purchasing directive, qualified-supplier register). This was re-verified with the corrected
+  validator (see *Checker corrections*). The sequence was sharepoint `--check` → index →
+  sharepoint, with `ok=True` and no failures in each mode, and agents stayed `karel-v0:4`/`v1:4`/`v2:3`.
+  The KB cites in three forms, all of which resolve:
+  - `[ref_id:n]` resolves to the reference with that id.
+  - `[01-ramcova-smlouva-fabrikam.docx, čl. II]` resolves when that file is among the returned references.
+  - `[Rámcová kupní smlouva č. RS-FAB-2024/017, Čl. II]` resolves when the number is in a returned
+    reference's source snippet. `retrieve` now requests `includeReferenceSourceData` for the active
+    source so that snippets are returned.
 - **Idempotence.** The second `--source index` run left the index, documents, KS and KB all
   `unchanged`. `agents` and `connections` reruns are also unchanged, after fixing the
   `allowed_tools` normalisation that previously re-versioned v2 on every run.
@@ -101,15 +109,87 @@ How the fallback is built (`sync_index`):
   | 4 | SharePoint | pass (32 s) | **fail: 900 s client timeout** | **pass** (294 s; tools fabric ×5, foundry_iq ×2) |
   | fallback | index | – | – | **fail: 900 s client timeout** |
 
-  Run 4's v2 answer states the facts with real document citations: notify Fabrikam by
-  26 Nov 22:14, which is derived from the Fabric event time plus the 24 h clause; 890 000 Kč on
-  order #4711 at per-order grain; Tailwind as the approved second source; the CFO limit of
-  2 000 000 Kč; and the 48 h force-majeure proof.
+  Run 4's v2 answer states the facts: notify Fabrikam by 26 Nov 22:14, which is derived from the
+  Fabric event time plus the 24 h clause; 890 000 Kč on order #4711 at per-order grain; Tailwind as
+  the approved second source; the CFO limit of 2 000 000 Kč; and the 48 h force-majeure proof. Its
+  citations, however, are **not accepted** under the corrected checker (next section).
 
-  After the fallback timeout, a KB warm-up on the index answered in 8.2 s, and one Jana Fabric
-  data-agent call took 116.9 s. The long tail is therefore most likely Fabric data-agent latency
-  across Karel's repeated Fabric calls. This is an inference: the client cannot see which tool
-  call stalled.
+### Checker corrections and re-scoring
+
+Integration review found five false-pass defects in the 4ab0eb7 checkers. Each now has adversarial
+and positive regression tests:
+
+1. An unrelated negation exempted a fabricated file citation. A disowning cue now only exempts a
+   file within its own clause.
+2. Model-authored tool `arguments` counted as returned provenance. Only the tool's returned
+   `output`/`results` count now.
+3. `Tailwind není schválený` passed the approved-second-source fact. Negated status sentences now fail.
+4. An uncited v2 answer passed. For agents with `foundry_iq`, every 📚 document identifier (a
+   `.docx`/`.pdf` file name or a document number) must appear in the `foundry_iq` tool output, and
+   at least one must be supported.
+5. `check_retrieval` accepted a fabricated `[document, article]` citation beside an unrelated real
+   reference. Every inline citation must now resolve to a returned reference of a #9 document.
+
+Second review of 39de3d3 found three variants. These are also fixed, with tests:
+
+- **Supplier-to-approval attribution.** Approval is judged per clause, with clauses split at
+  commas, semicolons and dashes:
+  - **Supplier before status:** there must be no negation, and no negated status such as
+    `neschválený`, from the clause start through the status.
+  - **Status before supplier:** there must be no negation anywhere in the clause.
+  - **Another supplier between them:** this is accepted only as a coordinated list
+    (`Tailwind a Litware jsou schválené`).
+  - **Statements in other clauses** are never attributed to the supplier.
+  
+  A test matrix covers both supplier orders, affirmative and negated inversions, status before and
+  after the name, and multiple suppliers, for example `Schválený zdroj je Litware, Tailwind není
+  schválený` (fails) and `Northwind není schválený, Tailwind je schválený druhý zdroj` (passes).
+- **Disowning cue about something else.** `Neexistuje riziko při použití invented.csv jako zdroje`
+  now flags the file. A disowning cue must govern the file: either right after it
+  (`x.csv neexistuje`), or right before it with only filler words in between (`nepoužívám soubor x.csv`).
+  It never applies after a citing preposition (`Podle x.csv …`).
+- **Fabricated document outside a 📚 segment.** `Zdroj: 09-vymysleny-dodatek.pdf` beside a valid 📚
+  citation now fails for every version. Any `.docx`/`.pdf` name, and any document number introduced
+  as a document (`smlouva`/`směrnice`/`č.`/`Zdroj`/`viz` …), must have been returned by some tool.
+  Bare Fabric data codes such as `CM-100` and `UD-001` are not treated as documents.
+
+Smoke JSON now also records each tool's returned output (never its model-authored arguments), so a
+saved result can be re-scored against its real provenance.
+
+Saved evidence re-scored with the corrected validators (unchanged by the second fixes):
+
+- v0 runs 1, 2 and 4: still pass.
+- v1 run 2: still passes.
+- v2 runs 1 and 2: still fail, now with additional knowledge-citation failures.
+- **v2 run 4 changes from pass to fail (not verifiable).** The saved result kept only tool names,
+  not tool outputs, so its 📚 citations (RS-FAB-2024/017, SM-NAK-07, RS-NWC-2023/044) cannot be shown
+  to come from `foundry_iq`.
+- The saved KB equivalence answers also stored no reference ids or snippets, so their
+  `[ref_id:n]` citations cannot be resolved now. They are superseded by the live re-check above.
+
+Smoke JSON now records `response_id` and the streamed event `timeline`. The v2 check uses the tool
+outputs in the response itself.
+
+### Latency diagnosis
+
+App Insights (`AppDependencies`) shows that the server completed every response the client timed out on:
+
+| Response | Server time | Breakdown |
+|---|---|---|
+| v1:4 run 4 | 268.9 s | Fabric 15 + 143 + 35 + 47 + 15 s |
+| v2:3 run 4 (pass) | 287.2 s | Fabric 82 + 50 + 45 + 38 s; KB 10.4 s; final chat 25 s |
+| v2:3 on the index | 263.9 s | 7 Fabric calls ≈ 233 s; KB 9.3 s and 7.3 s |
+| v1:4 run 3 | 274 s | client deadline 300 s |
+
+The 900 s failures were therefore completed responses that never reached the client over one long,
+silent synchronous read. They were not 900 s of agent work. Fabric data-agent calls dominate the
+time (about 200–250 s per run), and the KB is cheap.
+
+Background-and-poll is not viable: a GET for the stored response returns 404 on both the agent and
+`/openai/v1` routes. Smoke therefore streams (`stream: true`, SSE), and the response arrives in the
+`response.completed` event. A 300 s idle timeout bounds silence between events, and the 900 s total
+deadline is unchanged. An unfinished stream is still reported as that version's failure, with no
+retry. Repeated Fabric calls remain the latency driver; Karel's tool orchestration was not changed.
 
 ## Caveats
 
@@ -123,8 +203,9 @@ How the fallback is built (`sync_index`):
 - **The `22:14` time depends on Fabric returning the event time.** Rule 5 asks the tool for the
   exact time when only a date comes back. The scenario date (26 Nov 2026) is never replaced with
   the wall-clock date.
-- **Latency.** v1/v2 responses can exceed 15 minutes. The smoke test uses a 900 s per-response
-  timeout and records a timeout as that version's failure, with no retry.
+- **Latency.** v1/v2 responses take about 4.5–5 minutes on the server, mostly in repeated Fabric
+  calls. Smoke streams with a 900 s total deadline and records an unfinished response as that
+  version's failure, with no retry.
 - **SharePoint KS ingestion is asynchronous.** The stage waits for the indexer run and reports
   `itemsProcessed`/`itemsFailed`.
 - The Graph sign-in-log evidence for #4 is still not captured (admin CAE challenge).

@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 from urllib.parse import quote
 
@@ -44,6 +45,58 @@ def urllib_transport(method: str, url: str, headers: dict[str, str], body: bytes
         return status, json.loads(raw) if raw else None
     except json.JSONDecodeError:
         return status, {"raw": raw.decode("utf-8", "replace")[:2000]}
+
+
+TERMINAL_EVENTS = ("response.completed", "response.failed", "response.incomplete")
+EventHook = Callable[[float, str, dict], None]
+
+
+class StreamError(OSError):
+    """The event stream broke off or ran past its deadline before a terminal response event."""
+
+
+def read_sse_response(lines: Iterable[bytes | str], on_event: EventHook = lambda t, e, d: None,
+                      clock: Callable[[], float] = time.monotonic, deadline: float | None = None) -> dict:
+    """Final response object from a Responses API event stream (``stream: true``).
+
+    Each event is reported as ``(elapsed seconds, event type, data)``. ``deadline`` bounds total seconds.
+    """
+    started = clock()
+    event, data = "", []
+    for raw in lines:
+        line = (raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw).rstrip("\r\n")
+        if deadline is not None and clock() - started > deadline:
+            raise StreamError(f"no terminal response event within {deadline:.0f} s")
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data.append(line[5:].strip())
+        elif not line and data:
+            payload = json.loads("\n".join(data))
+            kind = event or payload.get("type", "")
+            on_event(round(clock() - started, 1), kind, payload)
+            if kind in TERMINAL_EVENTS:
+                return payload["response"]
+            if kind == "error":
+                raise FoundryError(500, payload, "responses stream")
+            event, data = "", []
+    raise StreamError("event stream ended without a terminal response event")
+
+
+def urllib_sse_transport(method: str, url: str, headers: dict[str, str], body: bytes | None,
+                         idle_timeout: float = 300, deadline: float | None = None,
+                         on_event: EventHook = lambda t, e, d: None) -> tuple[int, Any]:
+    """Like ``urllib_transport`` but reads a ``stream: true`` response; ``idle_timeout`` applies between reads."""
+    req = urllib.request.Request(url, data=body, method=method, headers={**headers, "Accept": "text/event-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=idle_timeout) as resp:
+            return resp.status, read_sse_response(resp, on_event, deadline=deadline)
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try:
+            return e.code, json.loads(raw) if raw else None
+        except json.JSONDecodeError:
+            return e.code, {"raw": raw.decode("utf-8", "replace")[:2000]}
 
 
 def az_cli_token(config_dir: str | None = None, resource: str = AI_RESOURCE) -> Callable[[], str]:
@@ -85,8 +138,11 @@ class FoundryClient:
     def delete_agent(self, name: str) -> None:
         self._call("DELETE", f"/agents/{quote(name)}", None, f"delete agent {name}", ok_404=True)
 
-    def create_response(self, agent: str, text: str) -> dict:
-        body = {"input": [{"role": "user", "content": text}]}
+    def create_response(self, agent: str, text: str, stream: bool = False) -> dict:
+        """``stream=True`` needs an SSE transport (``urllib_sse_transport``); it returns the final response."""
+        body: dict[str, Any] = {"input": [{"role": "user", "content": text}]}
+        if stream:
+            body["stream"] = True
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
                           f"responses call to {agent}")
 

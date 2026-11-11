@@ -1,7 +1,10 @@
 import unittest
 
 from miq_demo.scenario import load_scenario
-from miq_demo.smoke import canonical_question, evaluate, run_smoke
+import json
+
+from miq_demo.smoke import (_approved_source, canonical_question, evaluate, invented_data_files, run_smoke,
+                             tool_output_text, version_facts)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -60,7 +63,8 @@ class LaterVersionExpectationsTest(unittest.TestCase):
                 "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
                 "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
-        self.assertEqual([f for f in r.failures if not f.startswith("tool")], [])
+        # Fact formatting only: tool and knowledge-citation (no KB call in this fixture) are tested elsewhere.
+        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation"))], [])
 
 
 V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
@@ -168,6 +172,140 @@ class V2SmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
 
 
+class CheckerFalsePassRegressionTest(unittest.TestCase):
+    """Integration probes against 4ab0eb7: each previously passed and must now be rejected."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_unrelated_negation_does_not_exempt_a_fabricated_citation(self):
+        self.assertEqual(invented_data_files("Neexistuje riziko; zdroj: invented.csv"), ["invented.csv"])
+
+    def test_a_disowned_file_in_its_own_clause_is_still_exempt(self):
+        self.assertEqual(invented_data_files("Soubor risk_orders.csv neexistuje a nepoužívám jej jako zdroj."), [])
+        self.assertEqual(invented_data_files("Nepoužívám soubor risk_orders.csv."), [])
+
+    def test_model_call_arguments_are_not_returned_provenance(self):
+        r = {"output": [{"type": "mcp_call", "server_label": "fabric",
+                         "arguments": json.dumps({"url": "https://example.invalid/invented.csv"}),
+                         "output": "No source URL returned"}]}
+        self.assertEqual(invented_data_files("Zdroj: https://example.invalid/invented.csv", tool_output_text(r)),
+                         ["invented.csv"])
+
+    def test_a_url_the_tool_returned_in_its_output_is_provenance(self):
+        url = "https://api.fabric.microsoft.com/v1/x/forecast.json"
+        r = {"output": [{"type": "mcp_call", "server_label": "fabric", "arguments": "{}", "output": f"see {url}"}]}
+        self.assertEqual(invented_data_files(f"Zdroj: {url}", tool_output_text(r)), [])
+
+    def test_negated_second_source_status_is_not_approval(self):
+        for text in ("Tailwind není schválený.", "Tailwind je neschválený dodavatel.",
+                     "Tailwind není schváleným druhým zdrojem.", "Tailwind nejsou kvalifikovaní."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_affirmed_second_source_status_is_approval(self):
+        for text in ("Tailwind je schválený druhý zdroj.", "Schválený druhý zdroj Tailwind dodá do týdne.",
+                     "Tailwind Components je v registru kvalifikovaný dodavatel."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_v2_answer_without_a_supported_knowledge_citation_fails(self):
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any(f.startswith("knowledge-citation") for f in r.failures), r.failures)
+
+    def test_v2_citing_a_document_the_kb_did_not_return_fails(self):
+        text = V2_ANSWER + " 📚 Zdroj: 09-vymysleny-dodatek.pdf"
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("09-vymysleny-dodatek.pdf" in f for f in r.failures), r.failures)
+
+    def test_v2_citing_a_contract_number_the_kb_returned_passes(self):
+        kb = {**KB_CALL, "output": KB_CALL["output"] + " Rámcová kupní smlouva č. RS-FAB-2024/017, čl. II"}
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "Rámcová smlouva RS-FAB-2024/017, čl. II")
+        r = evaluate("v2", response(text, FABRIC_CALL, kb), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v2_citing_a_contract_number_the_kb_did_not_return_fails(self):
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "Smlouva RS-FAB-2024/999, čl. II")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("RS-FAB-2024/999" in f for f in r.failures), r.failures)
+
+    def test_kb_arguments_do_not_count_as_returned_documents(self):
+        kb = {**KB_CALL, "arguments": json.dumps({"q": "01-ramcova-smlouva-fabrikam.docx"}), "output": "nic"}
+        r = evaluate("v2", response(V2_ANSWER, FABRIC_CALL, kb), self.s)
+        self.assertTrue(any(f.startswith("knowledge-citation") for f in r.failures), r.failures)
+
+
+class CheckerFalsePassVariantsTest(unittest.TestCase):
+    """Second integration review (39de3d3): variants of the same defects must also be rejected."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_negation_before_the_status_is_not_approval(self):
+        for text in ("Není schválený druhý zdroj Tailwind.", "Nejde o schválený druhý zdroj Tailwind.",
+                     "Neschválený druhý zdroj Tailwind.", "Tailwind je neschválený druhý zdroj."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_v2_with_negated_approval_fails_the_fact(self):
+        text = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                                 "Není schválený druhý zdroj Tailwind.")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertFalse(r.passed)
+        self.assertTrue(any(f.startswith("fact") and "Tailwind" in f for f in r.failures), r.failures)
+
+    def test_affirmed_status_after_an_unrelated_clause_with_negation_is_approval(self):
+        for text in ("Northwind nedodá včas, Tailwind je schválený druhý zdroj.",
+                     "Northwind není schválený, Tailwind je schválený druhý zdroj.",
+                     "Pokud Fabrikam nebude informován, hrozí pokuta; schválený druhý zdroj Tailwind dodá."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_status_of_another_supplier_in_another_clause_is_not_attributed(self):
+        for text in ("Schválený zdroj je Litware, Tailwind není schválený.",
+                     "Schválený druhý zdroj je Litware, Tailwind dodá později."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_v2_with_inverse_clause_order_keeps_the_approval_fact(self):
+        ok = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                               "Northwind není schválený, Tailwind je schválený druhý zdroj.")
+        bad = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                                "Schválený zdroj je Litware, Tailwind není schválený.")
+        self.assertTrue(evaluate("v2", response(ok, FABRIC_CALL, KB_CALL), self.s).passed)
+        self.assertFalse(evaluate("v2", response(bad, FABRIC_CALL, KB_CALL), self.s).passed)
+
+    def test_a_negation_about_something_else_does_not_disown_the_file(self):
+        for text in ("Neexistuje riziko při použití invented.csv jako zdroje.",
+                     "Podle invented.csv neexistuje riziko.", "Nepoužívám odhad, vycházím z invented.csv."):
+            self.assertEqual(invented_data_files(text), ["invented.csv"], text)
+
+    def test_a_negation_governing_the_file_still_disowns_it(self):
+        for text in ("Soubor risk_orders.csv neexistuje a nepoužívám jej jako zdroj.",
+                     "Nepoužívám soubor risk_orders.csv.", "Neexistuje žádný soubor risk_orders.csv.",
+                     "Nevycházím ze souboru risk_orders.csv."):
+            self.assertEqual(invented_data_files(text), [], text)
+
+    def test_a_fabricated_document_outside_the_knowledge_segment_fails(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nZdroj: 09-vymysleny-dodatek.pdf", FABRIC_CALL, KB_CALL), self.s)
+        self.assertFalse(r.passed)
+        self.assertTrue(any("09-vymysleny-dodatek.pdf" in f for f in r.failures), r.failures)
+
+    def test_a_fabricated_document_number_outside_the_knowledge_segment_fails(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nViz smlouva RS-XYZ-2099/001.", FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("RS-XYZ-2099/001" in f for f in r.failures), r.failures)
+
+    def test_a_returned_document_cited_outside_the_knowledge_segment_passes(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nZdroj: 01-ramcova-smlouva-fabrikam.docx", FABRIC_CALL, KB_CALL),
+                     self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_fabric_data_codes_are_not_document_citations(self):
+        text = V2_ANSWER + "\nObjednávka #4711, komponenta CM-100, událost UD-001."
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v1_citing_a_document_no_tool_returned_fails(self):
+        r = evaluate("v1", response(V1_ANSWER + "\nZdroj: 01-ramcova-smlouva-fabrikam.docx", FABRIC_CALL), self.s)
+        self.assertTrue(any("01-ramcova-smlouva-fabrikam.docx" in f for f in r.failures), r.failures)
+
+
 class RunSmokeTest(unittest.TestCase):
     def test_a_timeout_fails_only_that_version_once_and_each_result_is_reported(self):
         calls, reported = [], []
@@ -185,6 +323,83 @@ class RunSmokeTest(unittest.TestCase):
         self.assertTrue(results[0].passed, results[0].failures)
         self.assertFalse(results[1].passed)
         self.assertIn("no response (TimeoutError", results[1].failures[0])
+
+
+class ApprovalAttributionMatrixTest(unittest.TestCase):
+    """Supplier-to-approval association, with the scenario's real matcher (other suppliers known)."""
+
+    APPROVED = [
+        "Tailwind je schválený druhý zdroj.",
+        "Tailwind Components je v registru kvalifikovaný dodavatel.",
+        "Schválený druhý zdroj Tailwind dodá do týdne.",
+        "Druhý zdroj: Tailwind (schválený v registru).",
+        "Tailwind a Litware jsou schválené druhé zdroje.",
+        "Schválení dodavatelé jsou Litware a Tailwind.",
+        "Northwind není schválený, Tailwind je schválený druhý zdroj.",
+        "Litware není kvalifikovaný; Tailwind je kvalifikovaný.",
+        "Tailwind je schválený druhý zdroj, Litware není.",
+        "Schválený druhý zdroj je Tailwind, Litware není schválený.",
+    ]
+    NOT_APPROVED = [
+        "Tailwind není schválený.",
+        "Není schválený druhý zdroj Tailwind.",
+        "Tailwind je neschválený druhý zdroj.",
+        "Schválený zdroj je Litware, Tailwind není schválený.",
+        "Schválený druhý zdroj je Litware, Tailwind dodá později.",
+        "Litware je schválený druhý zdroj, Tailwind dodá později.",
+        "Tailwind dodá později a Litware je schválený druhý zdroj.",
+        "Schválený je Litware a Tailwind dodá později.",
+        "Schválený je Litware, ne Tailwind.",
+        "Schválený je Litware a ne Tailwind.",
+        "Litware je schválený a Tailwind ne.",
+        "Tailwind není schválený, Litware je schválený druhý zdroj.",
+        "Tailwind ani Litware nejsou schválené.",
+    ]
+
+    def setUp(self):
+        facts = dict(version_facts(load_scenario())["v2"])
+        self.approved = facts["Tailwind approved second source"]
+
+    def test_affirmative_statements_about_tailwind_are_approval(self):
+        for text in self.APPROVED:
+            self.assertTrue(self.approved(text), text)
+
+    def test_negated_or_misattributed_statements_are_not_approval(self):
+        for text in self.NOT_APPROVED:
+            self.assertFalse(self.approved(text), text)
+
+
+class RescorableResultTest(unittest.TestCase):
+    def test_result_keeps_returned_tool_outputs_but_not_model_arguments(self):
+        kb = {**KB_CALL, "arguments": json.dumps({"q": "vymysleny.pdf"})}
+
+        class Client:
+            def create_response(self, agent, question):
+                return response(V2_ANSWER, FABRIC_CALL, kb)
+
+        [r] = run_smoke(Client(), ["v2"], load_scenario(), lambda r: None)
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual([(o["server_label"], o["output"]) for o in r.tool_outputs],
+                         [("fabric", "…"), ("foundry_iq", KB_CALL["output"])])
+        self.assertNotIn("vymysleny", json.dumps(r.tool_outputs))
+        rescored = evaluate("v2", response(r.answer, *r.tool_outputs), load_scenario())
+        self.assertEqual(rescored.failures, r.failures)
+
+
+class StreamingRunSmokeTest(unittest.TestCase):
+    def test_streams_and_keeps_the_timeline_of_an_unfinished_version(self):
+        timeline, kwargs = [], []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                kwargs.append(kw)
+                timeline.append({"item": "fabric", "type": "mcp_call", "start": 3.0})
+                raise TimeoutError("idle")
+
+        [res] = run_smoke(Client(), ["v1"], load_scenario(), timeline=timeline)
+        self.assertEqual(kwargs, [{"stream": True}])
+        self.assertFalse(res.passed)
+        self.assertEqual(res.timeline, [{"item": "fabric", "type": "mcp_call", "start": 3.0}])
 
 
 class CanonicalQuestionTest(unittest.TestCase):

@@ -21,7 +21,7 @@ from typing import Any
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
 from miq_demo.fabric_data import TABLES as FABRIC_TABLES
-from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token, urllib_transport
+from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token, urllib_sse_transport
 from miq_demo.scenario import Scenario, load_scenario
 
 NON_TOOL_ITEMS = {"message", "reasoning"}
@@ -34,9 +34,29 @@ _CZECH_WORDS = {"a", "je", "se", "na", "pro", "že", "v", "ve", "do", "k", "s", 
 _DATA_FILE = re.compile(r"[\w.-]+\.(?:csv|json|parquet|xlsx?)\b", re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]>\"'`]+")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
-# The sentence says the file is *not* a source (it does not exist / is not used / is not cited).
-_DISOWNED = re.compile(r"\b(?:neexist|nepoužív|nepouži|necitu|nevycház|(?:není|nejsou)\s+(?:to\s+)?zdroj|"
-                       r"nejde\s+o\s+zdroj)", re.IGNORECASE)
+# Clause boundaries: a disowning cue only covers the file named in its own clause ("x.csv neexistuje"),
+# never one cited after a separator ("Neexistuje riziko; zdroj: x.csv").
+_CLAUSE_END = re.compile(r"[;:,()\[\]|—–]|\s-\s")
+# A disowning cue ("does not exist / not used / not cited / not a source") only disowns a file it governs:
+# right after the file ("x.csv neexistuje") or right before it with at most filler words ("nepoužívám soubor
+# x.csv"). A cue about something else ("Neexistuje riziko při použití x.csv") or a citing preposition
+# ("Podle x.csv neexistuje riziko") does not.
+_CUE = r"(?:neexist|nepoužív|nepouži|necitu|nevycház|(?:není|nejsou)\s+(?:to\s+)?zdroj|nejde\s+o\s+zdroj)\w*"
+_DISOWN_AFTER = re.compile(rf"^\s*{_CUE}", re.IGNORECASE)
+_DISOWN_BEFORE = re.compile(rf"(?<!\w){_CUE}\s+(?:(?:z|ze|žádn\w*|soubor\w*|jako|zdroj\w*)\s+){{0,3}}$",
+                            re.IGNORECASE)
+_CITING_BEFORE = re.compile(r"(?<!\w)(?:podle|dle|z|ze|viz|zdroj\w*)\s+(?:soubor\w*\s+)?$", re.IGNORECASE)
+
+
+def _disowned(clause: str, start: int, end: int) -> bool:
+    before, after = clause[:start], clause[end:]
+    if _DISOWN_BEFORE.search(before):
+        return True
+    return bool(_DISOWN_AFTER.search(after)) and not _CITING_BEFORE.search(before)
+
+
+# Fields of a tool item that the *tool* produced; ``arguments``/``name`` are model-authored intent.
+RETURNED_FIELDS = ("output", "results")
 
 Matcher = Callable[[str], bool]
 
@@ -44,24 +64,84 @@ Matcher = Callable[[str], bool]
 def invented_data_files(text: str, tool_text: str = "") -> list[str]:
     """Data-file names cited as sources that are not real Fabric tables (e.g. a data agent's working file).
 
-    Not a citation: a URL a tool actually returned (``tool_text``), or a sentence that disowns the file
-    (e.g. "Soubor x.csv neexistuje a nepoužívám jej jako zdroj."). A URL no tool returned is still checked.
+    Not a citation: a URL a tool actually returned (``tool_text``, see ``tool_output_text``), or a file a
+    disowning cue governs (e.g. "Soubor x.csv neexistuje a nepoužívám jej jako zdroj."). A URL no tool returned is
+    still checked.
     """
     found: set[str] = set()
     for sentence in _SENTENCE_END.split(text):
-        if _DISOWNED.search(sentence):
-            continue
-        returned = [u for u in _URL.findall(sentence) if u.rstrip(".,;:") in tool_text]
-        for url in returned:
-            sentence = sentence.replace(url, " ")
-        found.update(m for m in _DATA_FILE.findall(sentence) if m.rsplit(".", 1)[0].lower() not in FABRIC_TABLES)
+        for url in _URL.findall(sentence):
+            if tool_text and url.rstrip(".,;:") in tool_text:
+                sentence = sentence.replace(url, " ")
+        for clause in _CLAUSE_END.split(sentence):
+            found.update(m.group() for m in _DATA_FILE.finditer(clause)
+                         if m.group().rsplit(".", 1)[0].lower() not in FABRIC_TABLES
+                         and not _disowned(clause, m.start(), m.end()))
     return sorted(found)
 
 
-def tool_output_text(response: dict[str, Any]) -> str:
-    """Everything the tools returned (provenance evidence), excluding the model's own message."""
-    return "\n".join(json.dumps(i, ensure_ascii=False) for i in response.get("output") or []
-                     if i.get("type") not in NON_TOOL_ITEMS)
+def _returned(item: dict[str, Any]) -> str:
+    return "\n".join(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+                     for f in RETURNED_FIELDS if (v := item.get(f)) not in (None, ""))
+
+
+def tool_output_text(response: dict[str, Any], label: str | None = None) -> str:
+    """What the tools returned (provenance evidence); never the model's message or its call arguments.
+
+    ``label`` restricts it to one tool (``server_label`` or name), e.g. ``foundry_iq``.
+    """
+    return "\n".join(_returned(i) for i in response.get("output") or []
+                     if i.get("type") not in NON_TOOL_ITEMS
+                     and (label is None or label in (i.get("server_label"), i.get("name"))))
+
+
+KNOWLEDGE_TOOL = "foundry_iq"
+_KNOWLEDGE_SEGMENT = re.compile(r"📚([^📚📊\n]*)")
+_DOC_FILE = re.compile(r"[\w.-]+\.(?:docx|pdf)\b", re.IGNORECASE)
+# Document numbers such as RS-FAB-2024/017 or SM-NAK-07 (two+ capital letters, hyphenated parts).
+_DOC_NUMBER = re.compile(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}(?:-[A-Z0-9]+)+(?:/\d+)?\b")
+
+
+# Outside 📚 segments a document number is a citation only when introduced as a document; bare data codes such
+# as component CM-100 or event UD-001 (Fabric values) are not documents.
+_DOC_CONTEXT = re.compile(r"(?<!\w)(?:smlouv\w*|směrnic\w*|dodat\w*|registr\w*|dokument\w*|zdroj\w*|viz|"
+                          r"č\.)[^.;\n]{0,40}$", re.IGNORECASE)
+
+
+def _annotations(response: dict[str, Any]) -> list[dict]:
+    return [a for i in response.get("output") or [] if i.get("type") == "message"
+            for c in i.get("content") or [] for a in c.get("annotations") or []]
+
+
+def knowledge_citations(text: str, response: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
+    """(supported, unsupported_knowledge, unsupported_other) document identifiers cited anywhere in the answer.
+
+    An identifier is a document file name or document number. Inside a 📚 knowledge citation it must be one the
+    knowledge tool *returned* (its output, not the model's query); anywhere else it must be one some tool
+    returned (a document number there only when introduced as a document, see ``_DOC_CONTEXT``). ``supported`` lists those the knowledge tool returned, plus message annotations whose url/title it
+    returned.
+    """
+    returned = tool_output_text(response, KNOWLEDGE_TOOL)
+    any_returned = tool_output_text(response)
+    segments = [m.span(1) for m in _KNOWLEDGE_SEGMENT.finditer(text)]
+    supported, unsupported, other = [], [], []
+    for m in sorted([*_DOC_FILE.finditer(text), *_DOC_NUMBER.finditer(text)], key=lambda m: m.start()):
+        ident = m.group()
+        key = ident.rsplit(".", 1)[0] if _DOC_FILE.fullmatch(ident) else ident
+        in_kb = bool(returned) and key in returned
+        if in_kb:
+            supported.append(ident)
+        elif any(s <= m.start() < e for s, e in segments):
+            unsupported.append(ident)
+        elif _DOC_NUMBER.fullmatch(ident) and not _DOC_CONTEXT.search(text[max(0, m.start() - 60):m.start()]):
+            continue
+        elif not (any_returned and key in any_returned):
+            other.append(ident)
+    for a in _annotations(response):
+        ref = str(a.get("url") or a.get("title") or a.get("filename") or "")
+        if ref and returned and ref in returned:
+            supported.append(ref)
+    return sorted(set(supported)), sorted(set(unsupported)), sorted(set(other))
 
 
 def canonical_question(scenario: Scenario) -> str:
@@ -101,12 +181,62 @@ def _millions_czk(value: Decimal) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
-def _approved_source(name: str) -> Matcher:
-    """The supplier is named together with its approved/qualified second-source status."""
-    near = r"[^.\n]{0,160}"
-    status = r"(?:schválen|kvalifikovan|druh\w*\s+zdroj|second.source)"
-    pattern = re.compile(rf"{re.escape(name)}{near}{status}|{status}{near}{re.escape(name)}", re.IGNORECASE)
-    return lambda text: bool(pattern.search(text))
+_NEGATION = re.compile(r"(?<!\w)(?:ne|není|nejsou|nejde|nebyl\w*|nikoli\w*|not|no)(?!\w)", re.IGNORECASE)
+_NEGATED_STATUS = re.compile(r"(?<!\w)ne(?:schválen|kvalifikovan)", re.IGNORECASE)
+
+
+# Approval is attributed within one clause: commas, semicolons and dashes separate statements about different
+# suppliers ("Schválený zdroj je Litware, Tailwind není schválený"). Colons/parentheses stay inside the clause.
+_APPROVAL_CLAUSE = re.compile(r"[,;|—–]|\s-\s")
+_APPROVAL_STATUS = re.compile(r"(?<!\w)(?:schválen|kvalifikovan|druh\w*\s+zdroj|second.source)\w*", re.IGNORECASE)
+# Words allowed between a supplier and another supplier coordinated with it ("Tailwind a Litware jsou schválené").
+_LIST_WORD = re.compile(r"(?:a|i|nebo|či|jsou|je|byl\w*|oba|obě|v|registru|dodavatel\w*|druh\w*|zdroj\w*|components|supply|"
+                        r"connectors)",
+                        re.IGNORECASE)
+
+
+def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
+    """The supplier is affirmatively named with its approved/qualified second-source status, in the same clause.
+
+    For each clause containing both the name and a status word:
+    - name before status ("Tailwind je schválený druhý zdroj"): no negation or negated status from the clause start
+      through the status ("Tailwind není schválený", "Tailwind je neschválený …");
+    - status before name ("Schválený druhý zdroj Tailwind dodá"): no negation anywhere in the clause, which also
+      covers the name's own predicate ("Schválený je Litware a Tailwind ne");
+    - another supplier between them is accepted only as a coordinated list ("Tailwind a Litware jsou schválené");
+      status-first, the list must end the clause ("Schválený je Litware a Tailwind dodá" is about Litware).
+    Statements in other clauses, about any supplier, are never attributed to this one.
+    """
+    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    other_re = re.compile("|".join(rf"(?<!\w){re.escape(o)}(?!\w)" for o in others), re.IGNORECASE) \
+        if others else None
+
+    def negated(scope: str) -> bool:
+        return bool(_NEGATION.search(scope) or _NEGATED_STATUS.search(scope))
+
+    def coordinated(between: str) -> bool:
+        if not (other_re and other_re.search(between)):
+            return True
+        words = re.findall(r"\w+", other_re.sub(" ", between))
+        return all(_LIST_WORD.fullmatch(w) for w in words)
+
+    def matches(text: str) -> bool:
+        for sentence in _SENTENCE_END.split(text):
+            for clause in _APPROVAL_CLAUSE.split(sentence):
+                for n in name_re.finditer(clause):
+                    for st in _APPROVAL_STATUS.finditer(clause):
+                        if st.start() >= n.end():
+                            if not negated(clause[:st.end()]) and coordinated(clause[n.end():st.start()]):
+                                return True
+                        elif st.end() <= n.start():
+                            between = clause[st.end():n.start()]
+                            tail = clause[n.end():]
+                            listed = bool(other_re and other_re.search(between))
+                            if (not negated(clause) and coordinated(between)
+                                    and not (listed and re.search(r"\w", re.sub(r"(?i)components|supply", "", tail)))):
+                                return True
+        return False
+    return matches
 
 
 def _person(scenario: Scenario, key: str) -> str:
@@ -133,7 +263,9 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
                ("📊 source icon", _literal("📊"))],
         "v2": [(scenario.notice_deadline.strftime("%H:%M"), _literal(scenario.notice_deadline.strftime("%H:%M"))),
                (penalty_k, _literal(penalty_k)),
-               (f"{second} approved second source", _approved_source(second)),
+               (f"{second} approved second source",
+                _approved_source(second, tuple(x.name.split()[0] for x in scenario.suppliers
+                                               if x.name.split()[0] != second))),
                (f"CFO limit {cfo_limit} Kč", _millions_czk(cfo_limit)),
                (f"force-majeure proof {proof_hours} h", _hours(proof_hours)),
                ("📚 source icon", _literal("📚"))],
@@ -169,6 +301,10 @@ class SmokeResult:
     tool_calls: list[str]
     failures: list[str] = field(default_factory=list)
     seconds: float | None = None
+    timeline: list[dict] = field(default_factory=list)
+    response_id: str | None = None
+    # What each tool returned, kept so a saved result can be re-scored against its real provenance.
+    tool_outputs: list[dict] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
@@ -227,6 +363,14 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
         r.failures.append(f"tool-error: {err}")
     for name in invented_data_files(text, tool_output_text(response)):
         r.failures.append(f"citation: {name!r} is not a Fabric table; cite only real tool provenance")
+    supported, unsupported, other = knowledge_citations(text, response)
+    for ident in other:
+        r.failures.append(f"citation: document {ident!r} was not returned by any tool; cite only real provenance")
+    if KNOWLEDGE_TOOL in VERSION_TOOLS[version]:
+        for ident in unsupported:
+            r.failures.append(f"knowledge-citation: {ident!r} was not returned by {KNOWLEDGE_TOOL}")
+        if not supported:
+            r.failures.append(f"knowledge-citation: no 📚 citation names a document {KNOWLEDGE_TOOL} returned")
     for fact, matches in expected_facts(version, scenario):
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
@@ -237,26 +381,66 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
     return r
 
 
-# karel-v2+ chain several Fabric data-agent calls (~90 s each); the transport default (300 s) cut a live v2 run off.
+# Total wall-clock bound per version. Streaming (not a longer read) keeps the connection alive: synchronous
+# reads lost responses the service had completed in ~265 s (App Insights), leaving the client waiting 900 s.
 RESPONSE_TIMEOUT = 900
+STREAM_IDLE_TIMEOUT = 300
+
+
+def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
+    """Record when each output item (tool call, message) starts and finishes, plus the response id."""
+    def on_event(t: float, kind: str, data: dict) -> None:
+        item = data.get("item") or {}
+        label = str(item.get("server_label") or item.get("name") or item.get("type") or "")
+        if kind == "response.created":
+            steps.append({"event": "created", "at": t, "response_id": (data.get("response") or {}).get("id")})
+        elif kind == "response.output_item.added":
+            steps.append({"item": label, "type": item.get("type"), "start": t})
+        elif kind == "response.output_item.done":
+            for step in reversed(steps):
+                if step.get("type") == item.get("type") and step.get("item") == label and "end" not in step:
+                    step["end"] = t
+                    if item.get("error"):
+                        step["error"] = str(item["error"])[:200]
+                    break
+        elif kind.startswith("response.") and kind.endswith(("completed", "failed", "incomplete")) \
+                and "item" not in data:
+            steps.append({"event": kind.removeprefix("response."), "at": t})
+    return on_event
 
 
 def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
-              on_result: Callable[[SmokeResult], None] = lambda r: None) -> list[SmokeResult]:
-    """One first attempt per version; a transport failure fails that version only (no retry)."""
+              on_result: Callable[[SmokeResult], None] = lambda r: None,
+              timeline: list[dict] | None = None) -> list[SmokeResult]:
+    """One first attempt per version; a transport failure fails that version only (no retry).
+
+    ``timeline`` is the list a streaming transport's ``timeline_hook`` appends to; it is captured per version,
+    also when the version fails, so an unfinished run still shows where its time went.
+    """
     results = []
     question = canonical_question(scenario)
     for v in versions:
         started = time.monotonic()
+        if timeline is not None:
+            timeline.clear()
         try:
-            response = client.create_response(agent_name(v), question)
+            response = (client.create_response(agent_name(v), question, stream=True) if timeline is not None
+                        else client.create_response(agent_name(v), question))
         except FoundryError as e:
             res = SmokeResult(v, "", [], [f"responses-api: {e}"])
-        except OSError as e:  # timeouts and connection errors
+        except OSError as e:  # timeouts, broken streams and connection errors
             res = SmokeResult(v, "", [], [f"responses-api: no response ({type(e).__name__}: {e})"])
         else:
             res = evaluate(v, response, scenario)
+            res.response_id = response.get("id")
+            res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
+                                 "output": _returned(i)}
+                                for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.seconds = round(time.monotonic() - started, 1)
+        if timeline is not None:
+            res.timeline = [dict(step) for step in timeline]
+            res.response_id = res.response_id or next(
+                (step.get("response_id") for step in timeline if step.get("response_id")), None)
         results.append(res)
         on_result(res)
     return results
@@ -279,23 +463,30 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as e:
         print(f"smoke refused: {e}", file=sys.stderr)
         return 2
+    timeline: list[dict] = []
+    hook = timeline_hook(timeline)
     client = FoundryClient(settings.project_endpoint, az_cli_token(config_dir),
-                           lambda m, u, h, b: urllib_transport(m, u, h, b, timeout=RESPONSE_TIMEOUT))
+                           lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
+                                                                   deadline=RESPONSE_TIMEOUT, on_event=hook))
     user = account["user"]["name"]
 
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
-                              "answer": r.answer}, ensure_ascii=False))
+                              "response_id": r.response_id, "timeline": r.timeline,
+                              "tool_outputs": r.tool_outputs, "answer": r.answer}, ensure_ascii=False))
         else:
             mark = "PASS" if r.passed else "FAIL"
             print(f"[{mark}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls}")
+            for step in r.timeline:
+                if "item" in step:
+                    print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
             for f in r.failures:
                 print(f"    - {f}")
         sys.stdout.flush()
 
-    results = run_smoke(client, args.versions, load_scenario(), report)
+    results = run_smoke(client, args.versions, load_scenario(), report, timeline)
     return 0 if all(r.passed for r in results) else 1
 
 

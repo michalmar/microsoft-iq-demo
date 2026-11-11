@@ -141,9 +141,14 @@ searches. Azure Monitor showed only 15–22k processed prompt tokens per minute,
 reserved output tokens per turn.
 
 With the user's approval, only the chat deployment was raised to capacity 200 (200k TPM, 200 RPM). The model,
-version, RAI policy and upgrade option are unchanged. `infra` keeps this with a chat-only `chatModelCapacity`
-(default 200); the other deployments stay at `modelCapacity` 50. `search_context_size: low` keeps each search
-cheap.
+version, RAI policy and upgrade option are unchanged. `infra` keeps this with a chat-only `chatModelCapacity`; the
+other deployments stay at `modelCapacity` 50.
+
+Later, karel-v4 (Work IQ, #13 run 2) failed with `rate_limit_exceeded` at 200k TPM. The user then approved
+raising the same chat deployment to capacity 500 (500k TPM). This was a capacity-only change: model, version,
+SKU and RAI policy are unchanged. `chatModelCapacity` now defaults to 500, and no other deployment changed.
+
+`search_context_size: low` keeps each search cheap.
 
 ## Evidence
 

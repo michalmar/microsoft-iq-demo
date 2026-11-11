@@ -195,7 +195,28 @@ Rule 11 (generic, shared by all versions, no story facts or IDs) asks Karel to:
 - check the automatic replies of people who should approve or act, if the tool exposes them. The probe-1
   schema listing did not show `mailboxSettings`, so whether Work IQ exposes automatic replies is unverified;
 - derive date windows from dates in retrieved messages and in the user's question, not only from today; never
-  change dates, and state any difference between the situation date and today.
+  change dates, and state any difference between the situation date and today;
+- select mail fields that prove a fact (`id`, `from`, `receivedDateTime`, `subject`, `bodyPreview`), and add
+  recipients only when the question is about recipients.
+
+Run 2 (see [context-reduction-proposal.md](evidence/issue-13-run2/context-reduction-proposal.md)) stopped on
+`rate_limit_exceeded`. The issues observed were:
+
+- two mail searches that returned the same 10 items (9 of them invitation notices) with recipient fields added;
+- a second Foundry IQ retrieval that repeated 8 chunks from the first.
+
+Rule 12 (generic, no story facts) adds:
+
+- don't repeat an identical query;
+- when a search returns the same messages as before, move to another term or source;
+- ask Foundry IQ one concise, complete question covering the related rules. Ask again only if a needed document or
+  reference is missing (rule 4) or the topic differs;
+- keep source, sender and time for every fact.
+
+Graph KQL `kind:email` is documented, but it is not used: Work IQ passthrough is unverified and has no
+authorized probe. The shared knowledge base keeps its settings. With the user's approval, the chat deployment
+alone was raised from 200k to 500k TPM ([web-grounding.md](web-grounding.md#quota)). The savings estimates
+remain hypotheses, not measured usage.
 
 Deploying a changed rule 11 creates new agent versions. Deploying only v4 (`agents.py --versions`) would leave
 v0–v3 on the earlier instructions, so their accepted runs still describe their deployed versions.

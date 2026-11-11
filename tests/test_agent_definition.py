@@ -62,6 +62,21 @@ class SharedInstructionsTest(unittest.TestCase):
             self.assertNotIn(story, rule)
         self.assertIsNone(re.search(r"\b20\d\d-\d\d-\d\d\b", rule), "no date may be injected")
 
+    def test_work_iq_mail_selection_keeps_provenance_fields_and_omits_recipients_by_default(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("11."))
+        for field in ("id", "from", "receivedDateTime", "subject", "bodyPreview"):
+            self.assertIn(field, rule)
+        self.assertIn("příjemce jen", rule)
+
+    def test_retrieval_economy_rule_avoids_repeated_queries_without_blocking_needed_follow_ups(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("12."))
+        for guidance in ("stejný dotaz", "neopakuj", "Foundry IQ", "jednou úplnou otázkou", "jen když",
+                         "pravidlo 4", "odesílatel"):
+            self.assertIn(guidance, rule)
+        for story in ("Tailwind", "Litware", "Northwind", "Fabrikam", "Lukáš", "Klaus", "Martin", "Pavel", "K-200",
+                      "SM-NAK", "6 000", "4711", "listopad", "prosin", "@", "kind:"):
+            self.assertNotIn(story, rule)
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

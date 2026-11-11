@@ -92,8 +92,9 @@ is where both failures occurred. Using gpt-5.5 for this is documented.
 
 Unverified for this repository, to be settled offline first and then by one authorized run:
 
-- **Endpoint.** The docs examples use `{project}/openai/v1/responses` with an `agent_reference`. The smoke test
-  calls `/agents/{name}/endpoint/protocols/openai/responses`, and background support there is not documented.
+- **Endpoint.** Settled offline. The documented Python and C# samples use the same agent endpoint the smoke test
+  calls (see "Background transport: contract and the #10 GET 404" below). Whether a background response can be
+  read back there is still unverified live.
 - **Streaming.** Background mode plus SSE is not documented for Foundry. Polling would lose the per-item SSE
   timeline. The stored response still has every output item, call id and error, but not the timing.
 - **Approvals.** The v4 do_action approval gate in background mode needs a test: the response stops with an
@@ -117,3 +118,100 @@ earlier broad questions succeeded at 97–128 s, so it is not clearly targeted a
 
 **Escalation path (owner decision, not submitted):** a Foundry support case giving the response id, the call ids,
 both Fabric response ids, the timestamps and the RuntimeError result.
+
+## Background transport: contract and the #10 GET 404 (offline feasibility, implemented opt-in)
+
+### Endpoint contract from primary sources
+
+- [Connect agents to MCP server endpoints, "Run background mode with code"](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/model-context-protocol#long-running-operations-preview)
+  (ms.date 2026-10-28):
+  - **Python:** `project.get_openai_client(agent_name=AGENT_NAME)`, then `responses.create(input=…, background=True)`,
+    then `responses.retrieve(response.id)` while the status is `queued` or `in_progress`.
+  - **C#:** `GetProjectResponsesClientForAgent(agentName)` with the same create, `Background = true` and
+    retrieve loop.
+  - **REST, JavaScript and Java** instead post to the project route `{project}/openai/v1/responses` with an agent
+    reference. The samples disagree on the body key: REST uses `"agent"`, JavaScript uses `"agent_reference"`.
+- `azure-ai-projects` 2.10.0 (PyPI wheel, `azure/ai/projects/_patch.py`, `_resolve_openai_base_url` and
+  `_resolve_openai_query_params`):
+  - with `agent_name`, `base_url` is `{endpoint}/agents/{agent_name}/endpoint/protocols/openai`;
+  - the default query is `api-version` = the client default `v1`.
+- So the documented Python sample sends `POST /agents/{name}/endpoint/protocols/openai/responses?api-version=v1`,
+  then `GET …/responses/{id}?api-version=v1`. That is the smoke test's existing target, so the transport target
+  does not change. The project route is not used: its samples disagree on the body key, and using it would move
+  the target.
+- **Header difference.** With `agent_name`, the SDK also sends a `Foundry-Features` header that opts into preview
+  agent kinds: workflow, external, draft, voice, digital worker, GitHub Copilot and skills. `karel-v4` is a prompt
+  agent, and the existing non-background calls on this endpoint work without the header. The smoke client does
+  not send it. Whether background mode needs it is unverified, and it is not added without evidence.
+
+### The #10 GET 404, reconciled from the saved #10 probe output
+
+The #10 session's tool output is saved in its own session state; nothing was re-run. It read two responses that
+had been created synchronously, with no `background` and no `stream`, on the agent endpoint as Jana. In both
+cases the client had timed out while the server finished:
+
+| Request (Jana, `https://ai.azure.com` token) | Result |
+|---|---|
+| `GET /agents/karel-v1/endpoint/protocols/openai/responses/resp_08e6c37e…?api-version=v1` | 404 "Response with id … not found." (request id `fbb57f14…`) |
+| `GET /openai/responses/resp_08e6c37e…?api-version=v1` | 400 "api-version=v1 is not allowed. Use /v1 path instead." |
+| `GET /openai/v1/responses/resp_08e6c37e…?api-version=v1` | 400 "api-version query parameter is not allowed when using /v1 path" |
+| `GET /openai/v1/responses/resp_08e6c37e…` and `…/resp_0e090c14…` | 404 "not found" (request ids `1b7432eb…`, `a1ba48d8…`) |
+
+- **Same as the background poll:** the path, the `api-version`, the user and the token audience.
+- **Different from the background poll:**
+  - those responses were not background responses;
+  - their returned objects carry `background: false` and `store: null` (run 3's response looks the same);
+  - their client connection had dropped before they completed.
+- Run 3's response record also shows `previous_response_id: null`. Its approval continuation, `respond_to_approvals`, sends `previous_response_id` and works on the same endpoint (probes 2 and 3 in `docs/evidence/issue-13-probes/probes.json`). So the service keeps continuation state even for responses that a GET does not return.
+- **Conclusion:** the 404 shows that a non-background response cannot be read back with a GET. It neither
+  confirms nor refutes reading a background response, which the documentation says can be read back.
+- **If it recurs:** the poll fails at once as `responses-api: get response … failed: HTTP 404`. The response id is
+  kept, and there is no retry and no new POST.
+- `store` is not sent, because the documented samples do not set it.
+
+### What is implemented (opt-in; streaming stays the default)
+
+- **`FoundryClient`:**
+  - `create_response(..., background=True)` and `respond_to_approvals(..., background=True)` add
+    `"background": true` to the existing body on the same agent endpoint.
+  - `get_response(agent, id)` sends a GET to `…/responses/{id}?api-version=v1`.
+- **`wait_for_response`:**
+  - It polls only while the status is `queued` or `in_progress`.
+  - It sends only GETs: it never re-posts and never cancels (a cancel endpoint is not documented here).
+  - Any other status (`completed`, `failed`, `incomplete`, `cancelled`) goes to the existing evaluation.
+  - A GET error such as a 404 raises at once.
+  - A pending response without an id fails.
+  - The poll interval is 5 s, as in the documented sample.
+- **`run_smoke(..., background=True)`:**
+  - The same agent, tools, `include`, evaluation, trace safety, approval denial and continuation checks apply.
+  - One total `RESPONSE_TIMEOUT` (900 s) covers the whole version, including the first response and every
+    denial continuation.
+  - A response still pending at the deadline fails the version as `responses-api: no response (PollTimeout …)`,
+    keeping its id.
+  - The timeline records each response's status changes, with seconds and response id. It does not record
+    per-item timing: the stored output items, call ids and errors are kept, but their start and end times are not.
+- **CLI:**
+  - `python3 -m miq_demo.smoke --versions v4 --background …` uses plain requests, each bounded to 120 s.
+  - JSON output records `"transport": "background"` or `"stream"`.
+- **Tests:** `tests/test_foundry_background.py` (13 tests, written to fail first). They cover:
+  - the endpoint, body and GET path;
+  - a 404 with no retry;
+  - the polling states and terminal statuses;
+  - the deadline and the missing id;
+  - a v4 background run whose `do_action` is denied and continued with background;
+  - a timeout or failed response that is not re-posted;
+  - the CLI being opt-in.
+- The full suite passes, and all frozen #10, #11 and #13 replays produce byte-identical output.
+
+### Still unverified (only an authorized live run can settle these)
+
+1. Whether a background response can be read back with a GET on the agent endpoint. The docs say yes; the #10
+   404 involved non-background responses only.
+2. Whether a denial continuation (`previous_response_id` plus `background: true`) is accepted. The docs show no
+   continuation example.
+3. Whether the Fabric call really takes the MCP-task path (`io.modelcontextprotocol/related-task`) and avoids
+   the result-return failure. Evidence would come from the stored output items and the #7 telemetry.
+4. Whether the `Foundry-Features` header is needed.
+
+Nothing was deployed or sent, and no live request was made. A trial needs integration review and then a user
+decision.

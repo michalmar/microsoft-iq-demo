@@ -138,11 +138,17 @@ class FoundryClient:
     def delete_agent(self, name: str) -> None:
         self._call("DELETE", f"/agents/{quote(name)}", None, f"delete agent {name}", ok_404=True)
 
-    def create_response(self, agent: str, text: str, stream: bool = False) -> dict:
-        """``stream=True`` needs an SSE transport (``urllib_sse_transport``); it returns the final response."""
+    def create_response(self, agent: str, text: str, stream: bool = False, include: list[str] | None = None) -> dict:
+        """``stream=True`` needs an SSE transport (``urllib_sse_transport``); it returns the final response.
+
+        ``include`` asks for extra returned fields, e.g. ``web_search_call.action.sources`` (the URLs a web
+        search returned, kept as provenance evidence).
+        """
         body: dict[str, Any] = {"input": [{"role": "user", "content": text}]}
         if stream:
             body["stream"] = True
+        if include:
+            body["include"] = list(include)
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
                           f"responses call to {agent}")
 

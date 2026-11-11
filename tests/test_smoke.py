@@ -3,8 +3,11 @@ import unittest
 from miq_demo.scenario import load_scenario
 import json
 
-from miq_demo.smoke import (_approved_source, canonical_question, evaluate, invented_data_files, run_smoke,
-                             tool_output_text, version_facts)
+from datetime import date
+from decimal import Decimal
+
+from miq_demo.smoke import (CnbRate, _approved_source, canonical_question, evaluate, invented_data_files,
+                             parse_cnb_eur, run_smoke, tool_output_text, version_facts)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -61,10 +64,10 @@ class LaterVersionExpectationsTest(unittest.TestCase):
     def test_v4_accepts_non_breaking_space_in_thousands(self):
         text = (CZECH_GENERIC + " Tailwind dodá v prosinci max. 6\u00a0000 ks, zbytek Litware. Schvaluje Pavel. "
                 "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
-                "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. Kurz 24,3 Kč/€ – nutné schválení.")
+                "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. 🌐 Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
         # Fact formatting only: tool and knowledge-citation (no KB call in this fixture) are tested elsewhere.
-        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation"))], [])
+        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation", "web"))], [])
 
 
 V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
@@ -402,6 +405,279 @@ class StreamingRunSmokeTest(unittest.TestCase):
         self.assertEqual(res.timeline, [{"item": "fabric", "type": "mcp_call", "start": 3.0}])
 
 
+ORACLE = CnbRate(date(2026, 11, 11), Decimal("24.380"), "https://api.cnb.cz/cnbapi/exrates/daily?date=2026-11-11&lang=EN")
+CNB_URL = "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/"
+CHMI_URL = "https://www.chmi.cz/vystrahy"
+WEB_LINES = (
+    f"\n🌐 Kurz ČNB k 11. 11. 2026: 24,380 Kč/€ ([cnb.cz]({CNB_URL}?utm_source=openai)).\n"
+    "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč, což přesahuje limit, takže nákup musí schválit CFO.\n"
+    f"🌐 Na trase do Zlína platí výstraha ČHMÚ před náledím ([chmi.cz]({CHMI_URL}?utm_source=openai)).")
+V3_ANSWER = V2_ANSWER + WEB_LINES
+
+
+def web_call(*urls):
+    return {"type": "web_search_call", "status": "completed",
+            "action": {"type": "search", "query": "kurz ČNB", "sources": [{"type": "url", "url": u} for u in urls]}}
+
+
+def annotated(text, *urls):
+    """A response whose message carries url_citation annotations over each URL's span (as Foundry returns)."""
+    anns = []
+    for u in urls:
+        start = text.index(u)
+        anns.append({"type": "url_citation", "url": u + "?utm_source=openai", "title": u,
+                     "start_index": start, "end_index": start + len(u)})
+    r = response(text, FABRIC_CALL, KB_CALL, web_call())
+    r["output"][-1]["content"][0]["annotations"] = anns
+    return r
+
+
+def web_failures(r):
+    return [f for f in r.failures if f.startswith("web")]
+
+
+class CnbOracleTest(unittest.TestCase):
+    def test_parses_the_eur_fixing_and_its_validity_date(self):
+        payload = {"rates": [{"currencyCode": "USD", "rate": 21.0, "amount": 1, "validFor": "2026-11-11"},
+                             {"currencyCode": "EUR", "rate": 24.38, "amount": 1, "validFor": "2026-11-11"}]}
+        rate = parse_cnb_eur(payload, "https://api.cnb.cz/x")
+        self.assertEqual(rate, CnbRate(date(2026, 11, 11), Decimal("24.38"), "https://api.cnb.cz/x"))
+
+    def test_missing_eur_is_an_error(self):
+        with self.assertRaises(ValueError):
+            parse_cnb_eur({"rates": []}, "u")
+
+
+class V3WebSmokeTest(unittest.TestCase):
+    def setUp(self):
+        self.s = load_scenario()
+
+    def check(self, text, *items, oracle=ORACLE):
+        return evaluate("v3", response(text, FABRIC_CALL, KB_CALL, *items), self.s, oracle=oracle)
+
+    def test_rate_conversion_approval_and_alerts_with_returned_sources_pass(self):
+        r = self.check(V3_ANSWER, web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual(r.tool_calls, ["fabric", "foundry_iq", "web"])
+
+    def test_annotations_alone_are_returned_provenance_when_a_web_search_ran(self):
+        r = evaluate("v3", annotated(V3_ANSWER, CNB_URL, CHMI_URL), self.s, oracle=ORACLE)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_web_search_is_the_web_tool_and_forbidden_before_v3(self):
+        r = evaluate("v2", response(V2_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL)), self.s)
+        self.assertTrue(any("'web' is not allowed" in f for f in r.failures), r.failures)
+
+    def test_webiq_mcp_output_urls_are_returned_provenance(self):
+        mcp = {"type": "mcp_call", "server_label": "web", "name": "search",
+               "output": json.dumps({"results": [{"url": CNB_URL}, {"url": CHMI_URL}]})}
+        r = self.check(V3_ANSWER, mcp)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v3_without_a_web_call_fails(self):
+        r = self.check(V3_ANSWER)
+        self.assertTrue(any("never called 'web'" in f for f in r.failures), r.failures)
+
+    def test_v3_without_an_oracle_fails(self):
+        r = self.check(V3_ANSWER, web_call(CNB_URL, CHMI_URL), oracle=None)
+        self.assertTrue(any(f.startswith("web-oracle") for f in r.failures), r.failures)
+
+    def test_a_rate_other_than_the_oracle_fixing_fails(self):
+        for wrong in ("24,370", "24,3 ", "24,39"):
+            r = self.check(V3_ANSWER.replace("24,380 ", wrong), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-rate") for f in web_failures(r)), (wrong, r.failures))
+
+    def test_two_decimal_display_of_the_fixing_passes(self):
+        r = self.check(V3_ANSWER.replace("24,380 Kč/€ (", "24,38 Kč/€ ("), web_call(CNB_URL, CHMI_URL))
+        self.assertEqual(web_failures(r), [])
+
+    def test_rate_without_the_fixing_date_fails(self):
+        r = self.check(V3_ANSWER.replace("k 11. 11. 2026", "dnes"), web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-rate") for f in r.failures), r.failures)
+
+    def test_rate_citing_a_url_no_tool_returned_fails(self):
+        r = self.check(V3_ANSWER, web_call(CHMI_URL))
+        self.assertTrue(any(f.startswith("web-rate") and "source" in f for f in r.failures), r.failures)
+
+    def test_rate_citing_a_returned_non_cnb_url_fails(self):
+        text = V3_ANSWER.replace(f"[cnb.cz]({CNB_URL}", "[kurzy.cz](https://www.kurzy.cz/kurzy-men/")
+        r = self.check(text, web_call("https://www.kurzy.cz/kurzy-men/", CHMI_URL))
+        self.assertTrue(any(f.startswith("web-rate") for f in r.failures), r.failures)
+
+    def test_annotation_without_any_web_call_is_not_provenance(self):
+        r = annotated(V3_ANSWER, CNB_URL, CHMI_URL)
+        r["output"] = [i for i in r["output"] if i["type"] != "web_search_call"]
+        res = evaluate("v3", r, self.s, oracle=ORACLE)
+        self.assertTrue(any(f.startswith("web-rate") for f in res.failures), res.failures)
+
+    def test_wrong_or_missing_conversion_fails(self):
+        for old, new in (("2 242 960 Kč", "2 235 600 Kč"), ("2 242 960 Kč", "přibližně tolik"),
+                         ("92 000 €", "zakázka")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+
+    def test_conversion_in_millions_with_two_decimals_passes(self):
+        r = self.check(V3_ANSWER.replace("2 242 960 Kč", "2,24 mil. Kč"), web_call(CNB_URL, CHMI_URL))
+        self.assertEqual(web_failures(r), [])
+
+    def test_negated_or_missing_cfo_approval_fails(self):
+        for old, new in (("nákup musí schválit CFO", "schválení CFO není nutné"),
+                         ("nákup musí schválit CFO", "nákup CFO nepotřebuje schvalovat"),
+                         ("nákup musí schválit CFO", "nákup může proběhnout")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_rate_in_the_wrong_direction_or_without_a_czk_per_eur_unit_fails(self):
+        for new in ("24,380 €/Kč", "24,380 EUR/CZK za 1 Kč", "24,380 Kč", "24,380 €", "24,380 Kč/USD"):
+            r = self.check(V3_ANSWER.replace("24,380 Kč/€", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-rate") for f in r.failures), (new, r.failures))
+
+    def test_czech_ways_of_writing_czk_per_eur_pass(self):
+        for new in ("24,380 Kč/EUR", "24,380 CZK/EUR", "24,380 Kč za 1 €", "24,380 Kč za euro",
+                    "EUR/CZK 24,380", "1 € = 24,380 Kč", "1 EUR = 24,380 CZK"):
+            r = self.check(V3_ANSWER.replace("24,380 Kč/€", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_purchase_in_the_wrong_currency_or_detached_from_the_conversion_fails(self):
+        for old, new in (("92 000 €", "92 000 Kč"), ("92 000 €", "92 000 USD"), ("92 000 €", "92 000 ks")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+        detached = V3_ANSWER.replace("92 000 € × 24,38 Kč/€ = ", "Přepočet: ") + "\nZáloha 92 000 € je jiná platba."
+        r = self.check(detached, web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), r.failures)
+
+    def test_purchase_in_eur_written_in_czech_variants_passes(self):
+        for new in ("92 000 EUR", "92.000 €", "92000 eur"):
+            r = self.check(V3_ANSWER.replace("92 000 €", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+        split = V3_ANSWER.replace("92 000 € × 24,38 Kč/€ = ", "Nákup za 92 000 € při kurzu 24,38 Kč/€.\n🌐 To je ")
+        self.assertEqual(web_failures(self.check(split, web_call(CNB_URL, CHMI_URL))), [])
+
+    def test_any_negated_cfo_approval_is_not_the_affirmative_conclusion(self):
+        for new in ("CFO tento nákup nesmí schválit", "CFO nákup neschvaluje", "CFO nákup neschválí",
+                    "CFO ho nemá schvalovat", "nákup nejde přes CFO ke schválení", "CFO ho nemůže schválit"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_affirmative_czech_cfo_approval_variants_pass(self):
+        for new in ("je nezbytné schválení CFO", "nákup podléhá schválení CFO", "schvaluje ho CFO Martina Horáková",
+                    "nejprve ho musí schválit CFO", "schválení CFO je nutné"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_currency_tokens_must_be_whole_euro_words_not_prefixes_or_ratios(self):
+        for old, new, prefix in (("24,380 Kč/€", "24,380 Kč/eurocent", "web-rate"),
+                                 ("92 000 €", "92 000 eurocentů", "web-conversion"),
+                                 ("92 000 €", "92 000 €/Kč", "web-conversion")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith(prefix) for f in r.failures), (new, r.failures))
+
+    def test_czech_euro_inflections_pass(self):
+        for old, new in (("24,380 Kč/€", "24,380 Kč za jedno euro"), ("92 000 €", "92 000 eur"),
+                         ("92 000 €", "92 000 euro")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_approval_must_be_attributed_to_the_cfo_not_another_role(self):
+        for new in ("nákup musí schválit CEO, ne CFO", "nákup musí schválit CEO a CFO jen informovat",
+                    "nákup schvaluje vedoucí nákupu; CFO dostane kopii"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_negation_in_another_clause_does_not_deny_the_cfo_approval(self):
+        for new in ("CFO musí nákup schválit, protože není pod limitem",
+                    "nákup musí schválit CFO, jelikož limit nestačí",
+                    "musí ho schválit CFO Martina Horáková, případně zástupce CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_czk_amounts_and_equation_units_must_be_terminal_current_czk(self):
+        for old, new, prefix in (("2 242 960 Kč", "2 242 960 Kč/€", "web-conversion"),
+                                 ("2 242 960 Kč", "2 242 960 Kčs", "web-conversion"),
+                                 ("2 242 960 Kč", "2 242 960 CZK/EUR", "web-conversion"),
+                                 ("2 242 960 Kč", "2,24 mil. Kč/€", "web-conversion"),
+                                 ("24,380 Kč/€", "1 € = 24,380 Kč/USD", "web-rate"),
+                                 ("24,380 Kč/€", "1 € = 24,380 Kčs", "web-rate"),
+                                 ("24,380 Kč/€", "24,380 Kčs/€", "web-rate")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith(prefix) for f in r.failures), (new, r.failures))
+
+    def test_approval_predicate_binds_to_its_own_coordinated_clause(self):
+        for new in ("CEO musí nákup schválit a CFO pouze informovat", "schvaluje ho CEO místo CFO",
+                    "nákup schválí CEO nebo CFO podepíše objednávku", "nákup schválí jednatel i CFO ho uvidí"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("nákup musí schválit CFO a podepsat jednatel", "schvaluje CFO nebo zástupce CFO",
+                    "Doporučení pro vedení: nákup musí schválit CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_approval_must_be_a_predicate_performed_or_required_by_the_cfo(self):
+        for new in ("CFO bude o schválení pouze informován", "CFO o schválení jen informujeme",
+                    "CFO dostane kopii schválení", "schválení pošleme CFO na vědomí"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("Nákup musí odsouhlasit CFO", "nákup vyžaduje souhlas CFO", "nákup vyžaduje schválení od CFO",
+                    "CFO nákup schválí", "nákup podléhá odsouhlasení finančního ředitele"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_cfo_as_recipient_of_the_approval_is_not_the_approver(self):
+        for new in ("schválení finančnímu řediteli pošleme na vědomí", "schválení CFO pošleme na vědomí",
+                    "schválení CFO předáme pro informaci", "kopii schválení zašleme CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("nákup vyžaduje schválení CFO", "nákup vyžaduje schválení finančního ředitele",
+                    "schválení CFO je nutné"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
+        r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
+                       web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-approval") for f in r.failures), r.failures)
+
+    def test_alerts_need_a_returned_non_cnb_source(self):
+        for item in (web_call(CNB_URL), web_call(CNB_URL, "https://www.chmi.cz/jine")):
+            r = self.check(V3_ANSWER, item)
+            self.assertTrue(any(f.startswith("web-alerts") for f in r.failures), r.failures)
+
+    def test_missing_alerts_fail(self):
+        text = V2_ANSWER + WEB_LINES.rsplit("\n", 1)[0]
+        r = self.check(text, web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-alerts") for f in r.failures), r.failures)
+
+    def test_model_query_is_not_provenance(self):
+        call = web_call()
+        call["action"]["query"] = f"{CNB_URL} {CHMI_URL}"
+        r = self.check(V3_ANSWER, call)
+        self.assertTrue(any(f.startswith("web-rate") for f in r.failures), r.failures)
+
+    def test_v3_rescores_from_the_saved_result(self):
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return annotated(V3_ANSWER, CNB_URL, CHMI_URL)
+
+        [res] = run_smoke(Client(), ["v3"], self.s, lambda r: None, oracle=ORACLE)
+        self.assertTrue(res.passed, res.failures)
+        self.assertEqual(res.oracle, {"valid_for": "2026-11-11", "rate": "24.380", "url": ORACLE.url})
+        rebuilt = response(res.answer, *res.tool_outputs)
+        rebuilt["output"][-1]["content"][0]["annotations"] = res.annotations
+        self.assertEqual(evaluate("v3", rebuilt, self.s, oracle=ORACLE).failures, [])
+
+    def test_web_versions_request_returned_sources(self):
+        kwargs = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                kwargs.append(kw)
+                return response(CZECH_GENERIC)
+
+        run_smoke(Client(), ["v2", "v3"], self.s, timeline=[], oracle=ORACLE)
+        self.assertEqual(kwargs, [{"stream": True},
+                                  {"stream": True, "include": ["web_search_call.action.sources"]}])
+
+
 class CanonicalQuestionTest(unittest.TestCase):
     def test_question_comes_from_the_scenario(self):
         self.assertTrue(canonical_question(load_scenario()).startswith("Northwind posouvá dodávky K-200 o 3 týdny."))
@@ -409,3 +685,22 @@ class CanonicalQuestionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModuleNamesTest(unittest.TestCase):
+    def test_no_module_level_name_in_smoke_is_bound_twice(self):
+        """A second binding silently replaces the first checker's regex (e.g. #10 provenance vs #11 web checks)."""
+        import ast
+        from pathlib import Path
+        import miq_demo.smoke as smoke
+        tree = ast.parse(Path(smoke.__file__).read_text(encoding="utf-8"))
+        seen, dupes = set(), []
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else (
+                [node.target] if isinstance(node, ast.AnnAssign) else [])
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                names = [node.name]
+            dupes += [n for n in names if n in seen]
+            seen.update(names)
+        self.assertEqual(dupes, [])

@@ -18,6 +18,19 @@ class ChatModelSelectionTest(unittest.TestCase):
         self.assertIn("gpt-5.4-mini", str(ctx.exception))
 
 
+class WebProviderSelectionTest(unittest.TestCase):
+    def test_web_provider_defaults_to_bing_until_the_web_iq_key_step_is_done(self):
+        self.assertEqual(load_settings({}).web_provider, "bing")
+
+    def test_operator_can_switch_to_web_iq(self):
+        self.assertEqual(load_settings({"WEB_PROVIDER": "webiq"}).web_provider, "webiq")
+
+    def test_unknown_web_provider_is_rejected_with_allowed_list(self):
+        with self.assertRaises(ConfigError) as ctx:
+            load_settings({"WEB_PROVIDER": "google"})
+        self.assertIn("webiq", str(ctx.exception))
+
+
 DEMO_ACCOUNT = {
     "tenantId": "a7b1484c-f66a-496a-b1cf-35631a50396c",
     "id": "7bc68c68-f434-49ad-ab3e-b883ec39da86",

@@ -24,6 +24,11 @@ CHAT_MODEL_PRIMARY = "gpt-5.5"
 CHAT_MODEL_FALLBACK = "gpt-5.4-mini"
 CHAT_MODELS = (CHAT_MODEL_PRIMARY, CHAT_MODEL_FALLBACK)
 
+# Web tool for v3+: Foundry's built-in Web search (Bing) until the Web IQ key (manual step M1, #16) is in the azd env.
+WEB_PROVIDERS = ("bing", "webiq")
+WEB_PROVIDER_DEFAULT = "bing"
+WEBIQ_KEY_VARIABLE = "WEBIQ_API_KEY"
+
 PINNED = {
     "AZURE_TENANT_ID": TENANT_ID,
     "AZURE_SUBSCRIPTION_ID": SUBSCRIPTION_ID,
@@ -46,6 +51,7 @@ class Settings:
     resource_group: str = RESOURCE_GROUP
     location: str = LOCATION
     azure_config_dir: str = AZURE_CONFIG_DIR
+    web_provider: str = WEB_PROVIDER_DEFAULT
 
 
 def load_settings(env: Mapping[str, str]) -> Settings:
@@ -56,8 +62,12 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     chat_model = env.get("MIQ_CHAT_MODEL") or CHAT_MODEL_PRIMARY
     if chat_model not in CHAT_MODELS:
         raise ConfigError(f"MIQ_CHAT_MODEL={chat_model!r} is not deployed; allowed: {', '.join(CHAT_MODELS)}")
+    web_provider = (env.get("WEB_PROVIDER") or WEB_PROVIDER_DEFAULT).lower()
+    if web_provider not in WEB_PROVIDERS:
+        raise ConfigError(f"WEB_PROVIDER={web_provider!r} is unknown; allowed: {', '.join(WEB_PROVIDERS)}")
     return Settings(
         chat_model=chat_model,
+        web_provider=web_provider,
         project_endpoint=env.get("AZURE_AI_PROJECT_ENDPOINT", "").rstrip("/"),
         fabric_capacity_name=env.get("FABRIC_CAPACITY_NAME", ""),
         azure_config_dir=env.get("AZURE_CONFIG_DIR") or AZURE_CONFIG_DIR,
@@ -119,5 +129,5 @@ def load_environment(root: Path, extra_files: Iterable[str] = (".env",)) -> dict
         path = root / name
         if path.is_file():
             env.update(parse_dotenv(path.read_text(encoding="utf-8")))
-    env.update({k: v for k, v in os.environ.items() if k.startswith(("MIQ_", "AZURE_", "FABRIC_"))})
+    env.update({k: v for k, v in os.environ.items() if k.startswith(("MIQ_", "AZURE_", "FABRIC_", "WEB_", "WEBIQ_"))})
     return env

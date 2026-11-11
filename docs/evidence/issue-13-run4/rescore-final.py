@@ -55,6 +55,9 @@ controls = {
         (package + "Pavlu Dvořákovi", package + "Lukáši Novákovi"),
         ("Požádat Pavla Dvořáka" + request, "Požádat Lukáše Nováka" + request),
     ],
+    "deputy asked to approve an unrelated object": [
+        ("o schválení krizového balíku 10 000 ks za 2,301 mil. Kč", "o schválení mé dovolené"),
+    ],
     "deputy approval negated": [
         (package + "Pavlu Dvořákovi", "ne" + package + "Pavlu Dvořákovi"),
         ("Požádat Pavla Dvořáka" + request, "Nežádat Pavla Dvořáka" + request),

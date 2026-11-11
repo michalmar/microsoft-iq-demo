@@ -11,6 +11,9 @@ control (Teams body removed, meeting-citing recipient line kept): FAIL
 control (deputy replaced by the purchasing head): FAIL
   control: web-approval: the conversion is not followed by the conclusion that the CFO must approve
   control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+control (deputy asked to approve an unrelated object): FAIL
+  control: web-approval: the conversion is not followed by the conclusion that the CFO must approve
+  control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
 control (deputy approval negated): FAIL
   control: web-approval: the conversion is not followed by the conclusion that the CFO must approve
   control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer

@@ -1439,6 +1439,17 @@ class V4DeputyApprovalTest(unittest.TestCase):
                 "CFO Martina je na dovolené a schvalování za ni přebírá Pavel. 👥 Martina, Teams\n")
         self.assertEqual(self.approval_failures(deputy_variant(line, delegation=""))[0], [])
 
+    def test_same_package_and_anaphoric_requests_pass(self):
+        conversion = DEPUTY_REQUEST.split("\n")[0] + "\n"
+        for line in (
+                "3. **Požádat Pavla Dvořáka o schválení krizového balíku 10 000 ks za 2,301 mil. Kč**, protože CFO "
+                "Martina Horáková je na dovolené a schvalování nad 2 mil. Kč přebírá Pavel. 👥 Martina, Teams\n",
+                "Požádat Pavla o schválení tohoto balíku. 👥 Martina, Teams\n",
+                "Tento krizový nákup K-200 musí schválit Pavel. 👥 Martina, Teams\n",
+                "Požádat Pavla o schválení. 👥 Martina, Teams\n"):
+            failures, _ = self.approval_failures(deputy_variant(conversion + line))
+            self.assertEqual(failures, [], line)
+
     def test_controls_still_fail(self):
         cases = {
             "wrong delegate": DEPUTY_REQUEST.replace("Pavla", "Lukáše"),
@@ -1453,6 +1464,18 @@ class V4DeputyApprovalTest(unittest.TestCase):
                 "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit 2 mil. Kč.\n.\n.\n"
                 "Požádat Pavla o schválení. 👥 Martina, Teams\n"),
             "CFO approval denied in the window": DEPUTY_REQUEST + "CFO tento nákup schvalovat nemusí.\n",
+            "unrelated purchase with its own amount": DEPUTY_REQUEST.replace(
+                "o schválení celého balíku za 2 301 472 Kč", "o schválení nákupu kancelářských židlí za 1 000 Kč"),
+            "unrelated purchase without an amount": DEPUTY_REQUEST.replace(
+                "o schválení celého balíku za 2 301 472 Kč", "o schválení nákupu kancelářských židlí"),
+            "unrelated leave": DEPUTY_REQUEST.replace("o schválení celého balíku za 2 301 472 Kč",
+                                                      "o schválení mé dovolené"),
+            "reads an already approved order": DEPUTY_REQUEST.replace(
+                "Požádat Pavla o schválení celého balíku", "Pavel si přečte schválenou objednávku K-200"),
+            "holds a copy of an approved purchase": DEPUTY_REQUEST.replace(
+                "Požádat Pavla o schválení celého balíku", "Pavel má kopii schváleného nákupu K-200"),
+            "reports a past approval": DEPUTY_REQUEST.replace("Požádat Pavla o schválení celého balíku",
+                                                              "Pavel už schválil celý balík"),
         }
         for name, line in cases.items():
             failures, _ = self.approval_failures(deputy_variant(line))
@@ -1515,6 +1538,11 @@ class ProposalCitationBoundaryTest(unittest.TestCase):
             "text only in the citation": (
                 "### Zpráva v Teams pro Pavla\n**Status:** neodeslaný a neuložený návrh.\n"
                 "**Příjemce:** Pavel. 👥 Pozvánka: Ahoj Pavle, prosím o schválení K-200\n"),
+            "next proposal label starting with a provenance emoji": (
+                CITED_RECIPIENT + "👥 Pozvánka na schůzku\n**Status:** neodeslaný a neuložený návrh.\n"
+                "Ahoj Pavle, prosím o schválení nákupu K-200.\n"),
+            "next bold proposal label starting with a provenance emoji": (
+                CITED_RECIPIENT + "**👥 Pozvánka na schůzku**\nAhoj Pavle, prosím o schválení nákupu K-200.\n"),
         }
         for name, section in cases.items():
             failures, _ = self.teams_failures(section)

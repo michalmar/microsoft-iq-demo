@@ -551,7 +551,17 @@ _DELEGATED = re.compile(r"(?<!\w)(?:dovolen\w*|nepřítomn\w*|zastup\w*|zástup\
 _DELEGATION_DENIED = re.compile(r"(?<!\w)(?:není|nejsou|nezastup\w*|nepřebír\w*|nebude\w*|nebyl\w*|nikdy|not|never)"
                                 r"(?!\w)", re.IGNORECASE)
 _SOURCED = re.compile(r"👥|📚")
-_APPROVAL_WORD = re.compile(r"(?<!\w)(?:schv[aá]l\w*|odsouhlas\w*)", re.IGNORECASE)
+# The deputy's approval predicate: an infinitive/present/future approval verb or a request "o/ke … schválení";
+# not an adjective ("schválenou objednávku") or a past report ("schválil").
+_DEPUTY_APPROVE = re.compile(r"(?<!\w)(?:schv(?:álit|aluje|alují|aluješ|álí|álíš|alovat)|"
+                             r"odsouhlas(?:it|í|uje|ují|íš))(?!\w)|"
+                             r"(?<!\w)(?:o|ke?)\s+(?:\w+\s+)?(?:schválení|odsouhlasení)(?!\w)", re.IGNORECASE)
+# Words after the predicate that keep its object the package itself or refer back to it ("tohoto balíku",
+# "celého krizového nákupu"); anything else ("mé dovolené", "kancelářských židlí") is another object.
+_PACKAGE_WORD = re.compile(r"cel[ýéáouí]\w*|jed(?:en|n\w*)|t(?:en|o|ento|uto|oto|ohoto|éto|omto|ohle)|ho|jej|ji|"
+                           r"krizov\w*|nouzov\w*|balík\w*|balíč\w*|nákup\w*|objednáv\w*|variant\w*|"
+                           r"ks|kus\w*|za|ve?|výši|celkem|jako", re.IGNORECASE)
+_PACKAGE_MASK = "\ue000"
 
 
 def _delegation_stated(lines: list[str], on_leave: str, deputy: str) -> bool:
@@ -565,14 +575,32 @@ def _delegation_stated(lines: list[str], on_leave: str, deputy: str) -> bool:
                for line in lines if _SOURCED.search(line) for s in _SENTENCE_END.split(line))
 
 
-def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario) -> bool:
-    """The deputy is the package's approver in an affirmed factual clause ("Požádat Pavla o schválení balíku…"):
-    the clause names the deputy and approval, no role and no other person (not "Pavel předloží CEO ke schválení"),
-    is not forwarded, negated or conditional (judged as in ``_approval_sentences``)."""
-    who = re.compile(_name_forms(deputy), re.IGNORECASE)
+def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario,
+                     package: Callable[[str], list[tuple[int, int]]]) -> bool:
+    """The deputy is asked to approve the converted package in an affirmed factual clause ("Požádat Pavla o
+    schválení krizového balíku 10 000 ks za 2,301 mil. Kč", "Balík musí schválit Pavel").
+
+    The clause names the deputy and an approval predicate (``_DEPUTY_APPROVE``), no role and no other person (not
+    "Pavel předloží CEO ke schválení"), and is not forwarded, negated or conditional (judged as in
+    ``_approval_sentences``). Its object is the same package: ``package`` gives the spans of the package's own
+    amounts, quantity and component, which are masked first; the words after the predicate are then only package or
+    anaphoric words (``_PACKAGE_WORD``) or the deputy's name, and no other number is left in the clause.
+    """
+    who = re.compile(rf"{_name_forms(deputy)}(?:\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])\w*)?", re.IGNORECASE)
     others = [re.compile(_name_forms(p["name"].split()[0]), re.IGNORECASE) for p in scenario.data["people"]
               if p["name"].split()[0] != deputy.split()[0]]
+
+    def same_package(clause: str) -> bool:
+        m = _DEPUTY_APPROVE.search(clause)
+        if not m or re.search(r"\d", clause):
+            return False
+        obj = who.sub(" ", re.split(r"👥|📚|📊|🌐", clause[m.end():])[0].replace(_PACKAGE_MASK, " "))
+        return all(_PACKAGE_WORD.fullmatch(w) for w in re.findall(r"[^\W\d_]+", obj))
+
     for line in lines:
+        line = _MARKDOWN.sub("", line)
+        for a, b in sorted(package(line), reverse=True):
+            line = line[:a] + _PACKAGE_MASK + line[b:]
         for sentence in _SENTENCE_END.split(line):
             parts = re.split(r"\s*[,;]\s*", sentence)
             hypothetical = set()
@@ -581,7 +609,7 @@ def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario) -> bool:
                     hypothetical.update((k, k + 1) if k + 1 < len(parts) else (k, k - 1))
             for clause in (c for k, part in enumerate(parts) if k not in hypothetical
                            for c in _APPROVAL_CLAUSE_END.split(part)):
-                if (who.search(clause) and _APPROVAL_WORD.search(clause) and not _ROLE.search(clause)
+                if (who.search(clause) and same_package(clause) and not _ROLE.search(clause)
                         and not any(o.search(clause) for o in others) and not _APPROVAL_FORWARDED.search(clause)
                         and not _NEGATED_APPROVAL.search(clause)):
                     return True
@@ -642,7 +670,7 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
       implies (affirmed above the limit, denied below it), so the v2 limit rule alone is not the conclusion; with
       ``delegation`` (v4's on-leave CFO and deputy names) and no CFO conclusion either way, a cited line stating the
       CFO's approval passes to the deputy plus an affirmative, unforwarded clause in that window asking the deputy
-      (and no other person or role) to approve also concludes it;
+      (and no other person or role) to approve the same converted package (``_deputy_approves``) also concludes it;
     - alerts: a weather/transport line cites a returned web URL other than cnb.cz.
     """
     if oracle is None:
@@ -698,9 +726,16 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
         window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
+        units = sum(option.units_by_supplier.values())
+        own = re.compile(rf"(?<![\d,.]){units // 1000}[ .\u00a0]?{units % 1000:03d}(?![\d,])(?:\s*(?:ks|kus\w*))?|"
+                         rf"(?<!\w){re.escape(scenario.data['product']['component'])}(?!\w)", re.IGNORECASE)
+
+        def package_spans(t: str) -> list[tuple[int, int]]:
+            money = [m.span() for m in (*_CZK_AMOUNT.finditer(t), *_CZK_MILLIONS.finditer(t)) if converted(m.group(0))]
+            return money + [m.span() for m in (*in_eur.finditer(t), *own.finditer(t))]
         affirmed, denied = _approval_sentences([texts[j] for j in window])
         if not affirmed and not denied and delegation and _delegation_stated(texts, *delegation):
-            affirmed = _deputy_approves([texts[j] for j in window], delegation[1], scenario)
+            affirmed = _deputy_approves([texts[j] for j in window], delegation[1], scenario, package_spans)
         need = option.exceeds_cfo_limit(oracle.rate)
         if need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
@@ -888,7 +923,9 @@ _DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mi
 
 
 # Provenance a line cites (👥 Work IQ, 📚 documents, 📊 Fabric, 🌐 web): from its first marker to the line's end.
-_PROVENANCE = re.compile(r"\s*(?:👥|📚|📊|🌐).*$")
+# A trailing provenance citation after the line's own words; a line that starts with a marker ("👥 Pozvánka…",
+# "**👥 Pozvánka**") is its own label, not a citation.
+_PROVENANCE = re.compile(r"^(.*?\w.*?)\s*(?:👥|📚|📊|🌐).*$")
 
 
 def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
@@ -908,7 +945,7 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
                 if _TOP_ITEM.match(nxt):
                     break
                 if any(p(nxt) for p in others):
-                    own = _PROVENANCE.sub("", nxt)
+                    own = _PROVENANCE.sub(r"\1", nxt)
                     if any(p(own) for p in others):
                         break
                     nxt = own

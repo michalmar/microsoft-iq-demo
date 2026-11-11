@@ -452,12 +452,18 @@ _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMO
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 # An approval predicate, not just the word: a finite/infinitive approval verb ("schválit", "schvaluje", "schválí",
 # "odsouhlasit"; "ne-" forms are kept so a negated predicate is found and denied), or the approval noun whose
-# genitive agent follows it ("schválení CFO", "souhlas CFO", "odsouhlasení od CFO"). "CFO bude o schválení
-# informován" has no approval performed or required by the CFO.
+# genitive agent follows it ("schválení CFO", "souhlas CFO", "odsouhlasení od CFO", "schválení finančního
+# ředitele"; not the dative recipient "finančnímu řediteli"). "CFO bude o schválení informován" has no approval
+# performed or required by the CFO.
 _APPROVE = re.compile(r"(?<!\w)(?:ne)?(?:schv[aá]l(?:it|í|ím|íme|íte|uje|ují|ujeme|ovat|oval\w*|il\w*)|"
                       r"odsouhlas(?:it|í|ím|uje|ují|ovat|il\w*))(?!\w)|"
                       r"(?<!\w)(?:schválení|odsouhlasení|souhlas(?:u|em)?)\s+(?:od\s+|ze\s+strany\s+)?"
-                      r"(?=CFO(?!\w)|finančn)", re.IGNORECASE)
+                      r"(?=CFO(?!\w)|finančního\s+ředitele|finanční\s+ředitelky)", re.IGNORECASE)
+# A clause that forwards the approval or sends it for information makes the CFO its recipient, not its approver:
+# "schválení CFO pošleme na vědomí", "kopii schválení zašleme CFO".
+_APPROVAL_FORWARDED = re.compile(r"na\s+vědomí|pro\s+informaci|(?<!\w)informov\w*|(?<!\w)kopi\w*|"
+                                 r"(?<!\w)(?:po|za|ode|pře(?:po)?|před)šl\w*|(?<!\w)(?:po|za|ode)šle\w*|"
+                                 r"(?<!\w)předá\w*", re.IGNORECASE)
 _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodléh\w*|nenutn\w*|"
                           r"(?:není|nejsou|nebude)\s+(?:\w+\s+)?(?:třeba|nutn\w*|potřeb\w*)|bez\s+schválení)",
                           re.IGNORECASE)
@@ -484,8 +490,9 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     A clause is a sentence part between commas, semicolons, or a coordinating/contrastive conjunction (a, i,
     nebo, ani, ale, avšak, ne, nikoli, místo), so each clause carries one predicate. The approval predicate
     (``_APPROVE``, or a "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO:
-    "CEO musí schválit a CFO informovat" or "schvaluje CEO místo CFO" is not. A negated word in that clause
-    denies it; a negation in another clause ("…, protože není pod limitem") does not.
+    "CEO musí schválit a CFO informovat" or "schvaluje CEO místo CFO" is not, nor is a clause that forwards the
+    approval to the CFO (``_APPROVAL_FORWARDED``). A negated word in that clause denies it; a negation in another
+    clause ("…, protože není pod limitem") does not.
     """
     affirmed = denied = False
     for line in lines:
@@ -494,7 +501,7 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
                 anchors = [m.start() for m in _APPROVE.finditer(clause)]
                 anchors += [m.start() for m in _NO_APPROVAL.finditer(clause)]
                 roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
-                if not anchors or not roles or not all(roles):
+                if not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause):
                     continue
                 if _NEGATED_APPROVAL.search(clause):
                     denied = True

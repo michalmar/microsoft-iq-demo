@@ -90,9 +90,12 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   commas, semicolons and coordinating or contrastive conjunctions (`a`, `i`, `nebo`, `ani`, `ale`, `avšak`,
   `ne`, `nikoli`, `místo`). Approval needs a predicate of approval performed or required by the CFO: an
   approval verb (`schválit`, `schvaluje`, `schválí`, `odsouhlasit`, ...) or the approval noun with the CFO as
-  its agent right after it (`schválení CFO`, `souhlas CFO`, `odsouhlasení od CFO`). It counts only in a clause
-  whose sole named role is the CFO. So "schválit CEO, ne CFO", "CEO musí schválit a CFO informovat", "CEO místo
-  CFO" and "CFO bude o schválení informován" fail. Any negated word in that clause (`nesmí`,
+  its genitive agent right after it (`schválení CFO`, `souhlas CFO`, `odsouhlasení od CFO`, `schválení
+  finančního ředitele`). A clause that forwards the approval or sends it for information (`na vědomí`, `pro
+  informaci`, `informovat`, `kopii`, `pošleme`/`zašleme`/`předáme`) makes the CFO a recipient, not the
+  approver. It counts only in a clause whose sole named role is the CFO. So "schválit CEO, ne CFO", "CEO musí
+  schválit a CFO informovat", "CEO místo CFO", "CFO bude o schválení informován" and "schválení CFO pošleme na
+  vědomí" fail. Any negated word in that clause (`nesmí`,
   `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; a negation in another clause
   ("…, protože není pod limitem") does not. Words that merely start with "ne" (`nebo`, `než`, `nejen`,
   `nezbytné`, `nej-` superlatives) are not negations.

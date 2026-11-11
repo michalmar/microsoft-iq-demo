@@ -622,6 +622,16 @@ class V3WebSmokeTest(unittest.TestCase):
             r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
             self.assertEqual(web_failures(r), [], new)
 
+    def test_cfo_as_recipient_of_the_approval_is_not_the_approver(self):
+        for new in ("schválení finančnímu řediteli pošleme na vědomí", "schválení CFO pošleme na vědomí",
+                    "schválení CFO předáme pro informaci", "kopii schválení zašleme CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("nákup vyžaduje schválení CFO", "nákup vyžaduje schválení finančního ředitele",
+                    "schválení CFO je nutné"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
                        web_call(CNB_URL, CHMI_URL))

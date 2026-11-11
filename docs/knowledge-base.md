@@ -132,9 +132,18 @@ and positive regression tests:
 
 Second review of 39de3d3 found three variants. These are also fixed, with tests:
 
-- **Negation before the status.** `Není schválený druhý zdroj Tailwind` now fails. A negation or a
-  negated status (`neschválený`) anywhere in the clause up to the name fails, while a negation in an
-  unrelated clause does not.
+- **Supplier-to-approval attribution.** Approval is judged per clause, with clauses split at
+  commas, semicolons and dashes:
+  - **Supplier before status:** there must be no negation, and no negated status such as
+    `neschválený`, from the clause start through the status.
+  - **Status before supplier:** there must be no negation anywhere in the clause.
+  - **Another supplier between them:** this is accepted only as a coordinated list
+    (`Tailwind a Litware jsou schválené`).
+  - **Statements in other clauses** are never attributed to the supplier.
+  
+  A test matrix covers both supplier orders, affirmative and negated inversions, status before and
+  after the name, and multiple suppliers, for example `Schválený zdroj je Litware, Tailwind není
+  schválený` (fails) and `Northwind není schválený, Tailwind je schválený druhý zdroj` (passes).
 - **Disowning cue about something else.** `Neexistuje riziko při použití invented.csv jako zdroje`
   now flags the file. A disowning cue must govern the file: either right after it
   (`x.csv neexistuje`), or right before it with only filler words in between (`nepoužívám soubor x.csv`).

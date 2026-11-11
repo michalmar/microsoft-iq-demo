@@ -185,24 +185,56 @@ _NEGATION = re.compile(r"(?<!\w)(?:ne|není|nejsou|nejde|nebyl\w*|nikoli\w*|not|
 _NEGATED_STATUS = re.compile(r"(?<!\w)ne(?:schválen|kvalifikovan)", re.IGNORECASE)
 
 
-def _approved_source(name: str) -> Matcher:
-    """The supplier is affirmatively named with its approved/qualified second-source status.
+# Approval is attributed within one clause: commas, semicolons and dashes separate statements about different
+# suppliers ("Schválený zdroj je Litware, Tailwind není schválený"). Colons/parentheses stay inside the clause.
+_APPROVAL_CLAUSE = re.compile(r"[,;|—–]|\s-\s")
+_APPROVAL_STATUS = re.compile(r"(?<!\w)(?:schválen|kvalifikovan|druh\w*\s+zdroj|second.source)\w*", re.IGNORECASE)
+# Words allowed between a supplier and another supplier coordinated with it ("Tailwind a Litware jsou schválené").
+_LIST_WORD = re.compile(r"(?:a|i|nebo|či|jsou|je|byl\w*|oba|obě|v|registru|dodavatel\w*|druh\w*|zdroj\w*|components|supply|"
+                        r"connectors)",
+                        re.IGNORECASE)
 
-    Neither the status nor the name may be negated: no negation (or a negated status such as "neschválený")
-    between them or earlier in the same clause ("Tailwind není schválený", "Není schválený druhý zdroj
-    Tailwind"). A negation in an unrelated clause ("Northwind nedodá, Tailwind je schválený") does not count.
+
+def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
+    """The supplier is affirmatively named with its approved/qualified second-source status, in the same clause.
+
+    For each clause containing both the name and a status word:
+    - name before status ("Tailwind je schválený druhý zdroj"): no negation or negated status from the clause start
+      through the status ("Tailwind není schválený", "Tailwind je neschválený …");
+    - status before name ("Schválený druhý zdroj Tailwind dodá"): no negation anywhere in the clause, which also
+      covers the name's own predicate ("Schválený je Litware a Tailwind ne");
+    - another supplier between them is accepted only as a coordinated list ("Tailwind a Litware jsou schválené");
+      status-first, the list must end the clause ("Schválený je Litware a Tailwind dodá" is about Litware).
+    Statements in other clauses, about any supplier, are never attributed to this one.
     """
-    near = r"[^.\n]{0,160}?"
-    status = r"(?<!\w)(?:schválen|kvalifikovan|druh\w*\s+zdroj|second.source)"
-    pattern = re.compile(rf"{re.escape(name)}{near}{status}|{status}{near}{re.escape(name)}", re.IGNORECASE)
+    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    other_re = re.compile("|".join(rf"(?<!\w){re.escape(o)}(?!\w)" for o in others), re.IGNORECASE) \
+        if others else None
+
+    def negated(scope: str) -> bool:
+        return bool(_NEGATION.search(scope) or _NEGATED_STATUS.search(scope))
+
+    def coordinated(between: str) -> bool:
+        if not (other_re and other_re.search(between)):
+            return True
+        words = re.findall(r"\w+", other_re.sub(" ", between))
+        return all(_LIST_WORD.fullmatch(w) for w in words)
 
     def matches(text: str) -> bool:
         for sentence in _SENTENCE_END.split(text):
-            for m in pattern.finditer(sentence):
-                bounds = [b.end() for b in _CLAUSE_END.finditer(sentence, 0, m.start())]
-                scope = sentence[bounds[-1] if bounds else 0:m.end()]
-                if not (_NEGATION.search(scope) or _NEGATED_STATUS.search(scope)):
-                    return True
+            for clause in _APPROVAL_CLAUSE.split(sentence):
+                for n in name_re.finditer(clause):
+                    for st in _APPROVAL_STATUS.finditer(clause):
+                        if st.start() >= n.end():
+                            if not negated(clause[:st.end()]) and coordinated(clause[n.end():st.start()]):
+                                return True
+                        elif st.end() <= n.start():
+                            between = clause[st.end():n.start()]
+                            tail = clause[n.end():]
+                            listed = bool(other_re and other_re.search(between))
+                            if (not negated(clause) and coordinated(between)
+                                    and not (listed and re.search(r"\w", re.sub(r"(?i)components|supply", "", tail)))):
+                                return True
         return False
     return matches
 
@@ -231,7 +263,9 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
                ("📊 source icon", _literal("📊"))],
         "v2": [(scenario.notice_deadline.strftime("%H:%M"), _literal(scenario.notice_deadline.strftime("%H:%M"))),
                (penalty_k, _literal(penalty_k)),
-               (f"{second} approved second source", _approved_source(second)),
+               (f"{second} approved second source",
+                _approved_source(second, tuple(x.name.split()[0] for x in scenario.suppliers
+                                               if x.name.split()[0] != second))),
                (f"CFO limit {cfo_limit} Kč", _millions_czk(cfo_limit)),
                (f"force-majeure proof {proof_hours} h", _hours(proof_hours)),
                ("📚 source icon", _literal("📚"))],

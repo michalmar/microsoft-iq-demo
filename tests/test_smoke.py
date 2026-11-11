@@ -4,7 +4,7 @@ from miq_demo.scenario import load_scenario
 import json
 
 from miq_demo.smoke import (_approved_source, canonical_question, evaluate, invented_data_files, run_smoke,
-                             tool_output_text)
+                             tool_output_text, version_facts)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -254,8 +254,22 @@ class CheckerFalsePassVariantsTest(unittest.TestCase):
 
     def test_affirmed_status_after_an_unrelated_clause_with_negation_is_approval(self):
         for text in ("Northwind nedodá včas, Tailwind je schválený druhý zdroj.",
+                     "Northwind není schválený, Tailwind je schválený druhý zdroj.",
                      "Pokud Fabrikam nebude informován, hrozí pokuta; schválený druhý zdroj Tailwind dodá."):
             self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_status_of_another_supplier_in_another_clause_is_not_attributed(self):
+        for text in ("Schválený zdroj je Litware, Tailwind není schválený.",
+                     "Schválený druhý zdroj je Litware, Tailwind dodá později."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_v2_with_inverse_clause_order_keeps_the_approval_fact(self):
+        ok = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                               "Northwind není schválený, Tailwind je schválený druhý zdroj.")
+        bad = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                                "Schválený zdroj je Litware, Tailwind není schválený.")
+        self.assertTrue(evaluate("v2", response(ok, FABRIC_CALL, KB_CALL), self.s).passed)
+        self.assertFalse(evaluate("v2", response(bad, FABRIC_CALL, KB_CALL), self.s).passed)
 
     def test_a_negation_about_something_else_does_not_disown_the_file(self):
         for text in ("Neexistuje riziko při použití invented.csv jako zdroje.",
@@ -309,6 +323,50 @@ class RunSmokeTest(unittest.TestCase):
         self.assertTrue(results[0].passed, results[0].failures)
         self.assertFalse(results[1].passed)
         self.assertIn("no response (TimeoutError", results[1].failures[0])
+
+
+class ApprovalAttributionMatrixTest(unittest.TestCase):
+    """Supplier-to-approval association, with the scenario's real matcher (other suppliers known)."""
+
+    APPROVED = [
+        "Tailwind je schválený druhý zdroj.",
+        "Tailwind Components je v registru kvalifikovaný dodavatel.",
+        "Schválený druhý zdroj Tailwind dodá do týdne.",
+        "Druhý zdroj: Tailwind (schválený v registru).",
+        "Tailwind a Litware jsou schválené druhé zdroje.",
+        "Schválení dodavatelé jsou Litware a Tailwind.",
+        "Northwind není schválený, Tailwind je schválený druhý zdroj.",
+        "Litware není kvalifikovaný; Tailwind je kvalifikovaný.",
+        "Tailwind je schválený druhý zdroj, Litware není.",
+        "Schválený druhý zdroj je Tailwind, Litware není schválený.",
+    ]
+    NOT_APPROVED = [
+        "Tailwind není schválený.",
+        "Není schválený druhý zdroj Tailwind.",
+        "Tailwind je neschválený druhý zdroj.",
+        "Schválený zdroj je Litware, Tailwind není schválený.",
+        "Schválený druhý zdroj je Litware, Tailwind dodá později.",
+        "Litware je schválený druhý zdroj, Tailwind dodá později.",
+        "Tailwind dodá později a Litware je schválený druhý zdroj.",
+        "Schválený je Litware a Tailwind dodá později.",
+        "Schválený je Litware, ne Tailwind.",
+        "Schválený je Litware a ne Tailwind.",
+        "Litware je schválený a Tailwind ne.",
+        "Tailwind není schválený, Litware je schválený druhý zdroj.",
+        "Tailwind ani Litware nejsou schválené.",
+    ]
+
+    def setUp(self):
+        facts = dict(version_facts(load_scenario())["v2"])
+        self.approved = facts["Tailwind approved second source"]
+
+    def test_affirmative_statements_about_tailwind_are_approval(self):
+        for text in self.APPROVED:
+            self.assertTrue(self.approved(text), text)
+
+    def test_negated_or_misattributed_statements_are_not_approval(self):
+        for text in self.NOT_APPROVED:
+            self.assertFalse(self.approved(text), text)
 
 
 class RescorableResultTest(unittest.TestCase):

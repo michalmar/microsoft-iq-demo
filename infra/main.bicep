@@ -29,8 +29,8 @@ param principalId string = ''
 @description('Tokens per minute (thousands) for each model deployment.')
 param modelCapacity int = 50
 
-@description('Tokens per minute (thousands) for the chat model deployment: karel-v3 web-search turns exceed 50k TPM.')
-param chatModelCapacity int = 200
+@description('Tokens per minute (thousands) for the chat model deployment: karel-v3 web-search turns exceed 50k TPM and karel-v4 Work IQ turns hit 200k.')
+param chatModelCapacity int = 500
 
 var token = toLower(uniqueString(subscription().id, resourceGroupName))
 var tags = { 'azd-env-name': 'microsoft-iq-demo', project: 'microsoft-iq-demo' }

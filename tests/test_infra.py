@@ -61,9 +61,10 @@ class InfraTemplateTest(unittest.TestCase):
             self.assertEqual(d["sku"]["name"], "GlobalStandard")
 
     def test_chat_deployment_has_its_own_capacity_for_web_grounded_turns(self):
-        # karel-v3's fast web-search turns exceeded 50k TPM; only the chat deployment was approved for 200k.
+        # karel-v3's fast web-search turns exceeded 50k TPM (approved 200k); karel-v4's Work IQ run then hit the
+        # 200k limit, and the user approved 500k for the chat deployment only.
         p = self.t["parameters"]
-        self.assertEqual(p["chatModelCapacity"]["defaultValue"], 200)
+        self.assertEqual(p["chatModelCapacity"]["defaultValue"], 500)
         self.assertEqual(p["modelCapacity"]["defaultValue"], 50)
         caps = {d["name"]: d["sku"]["capacity"] for d in _of_type(self.t, "Microsoft.CognitiveServices/accounts/deployments")}
         chat = [n for n in caps if "chatModelName" in n]

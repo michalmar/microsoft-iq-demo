@@ -1,0 +1,48 @@
+{
+  "etag": "\"1f1e63ef-1b4e-4b20-b588-c05edb1e55da\"",
+  "id": "/subscriptions/7bc68c68-f434-49ad-ab3e-b883ec39da86/resourceGroups/rg-microsoft-iq-demo/providers/Microsoft.CognitiveServices/accounts/ais-miq-wpztnyltbku34/deployments/gpt-5.5",
+  "name": "gpt-5.5",
+  "properties": {
+    "capabilities": {
+      "agentsV2": "true",
+      "area": "EUR",
+      "assistants": "true",
+      "chatCompletion": "true",
+      "responses": "true"
+    },
+    "currentCapacity": 200,
+    "model": {
+      "format": "OpenAI",
+      "name": "gpt-5.5",
+      "version": "2026-04-24"
+    },
+    "provisioningState": "Succeeded",
+    "raiPolicyName": "Microsoft.DefaultV2",
+    "rateLimits": [
+      {
+        "count": 200,
+        "key": "request",
+        "renewalPeriod": 60
+      },
+      {
+        "count": 200000,
+        "key": "token",
+        "renewalPeriod": 60
+      }
+    ],
+    "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+  },
+  "sku": {
+    "capacity": 200,
+    "name": "GlobalStandard"
+  },
+  "systemData": {
+    "createdAt": "2026-11-10T22:00:21.0971648Z",
+    "createdBy": "admin@MngEnvMCAP372348.onmicrosoft.com",
+    "createdByType": "User",
+    "lastModifiedAt": "2026-11-11T16:34:29.3896721Z",
+    "lastModifiedBy": "admin@MngEnvMCAP372348.onmicrosoft.com",
+    "lastModifiedByType": "User"
+  },
+  "type": "Microsoft.CognitiveServices/accounts/deployments"
+}

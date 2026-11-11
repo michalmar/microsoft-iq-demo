@@ -133,13 +133,26 @@ class WaitForResponseTest(unittest.TestCase):
 
     def test_a_polled_response_must_carry_a_known_status_and_the_polled_id(self):
         for bad in ({"id": "r"}, {"id": "r", "status": "mystery"}, {"id": "other", "status": "completed"},
-                    {"status": "completed"}, None):
+                    {"status": "completed"}, None, {"id": ["r"], "status": "completed"},
+                    {"id": "r", "status": "completed", "error": {"code": "server_error", "message": "failed"}},
+                    {"id": "r", "status": "in_progress", "error": {"code": "server_error"}}):
             class Client:
                 def get_response(self, agent, rid, **kw):
                     return bad
             with self.subTest(bad=bad), self.assertRaises(PollError):
                 wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900,
                                   clock=FakeClock().clock, sleep=lambda s: None)
+
+    def test_a_failed_response_may_carry_its_error_and_a_null_error_is_fine(self):
+        for ok in ({"id": "r", "status": "failed", "error": {"code": "server_error"}},
+                   {"id": "r", "status": "completed", "error": None}):
+            self.assertIs(wait_for_response(object(), "a", ok, deadline_at=9, clock=lambda: 0, sleep=None), ok)
+
+    def test_a_non_string_or_empty_id_is_rejected_before_polling(self):
+        for bad in ({"id": ["r1"], "status": "queued"}, {"id": 7, "status": "completed"},
+                    {"id": "", "status": "completed"}):
+            with self.subTest(bad=bad), self.assertRaises(PollError):
+                wait_for_response(object(), "a", bad, deadline_at=9, clock=lambda: 0, sleep=None)
 
     def test_a_returned_response_without_known_status_is_rejected_before_polling(self):
         with self.assertRaises(PollError):
@@ -296,6 +309,45 @@ class BackgroundDeadlineAndIdentityTest(unittest.TestCase):
                 self.assertFalse(res.passed)
                 self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"), res.failures)
                 self.assertEqual(res.response_ids, ["r1"])
+
+    def test_malformed_created_responses_fail_as_structured_failures(self):
+        from tests.test_smoke import V4_ANSWER, FABRIC_CALL, KB_CALL, WORKIQ_LIST, GRAPH_WORKIQ, CNB_URL, \
+            CHMI_URL, web_call, response
+        for label, edit, ids in (
+                ("error envelope", {"error": {"code": "server_error", "message": "failed"}}, ["r1"]),
+                ("list id", {"id": ["r1"]}, []),
+                ("int id", {"id": 7}, [])):
+            full = {**response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST,
+                               *GRAPH_WORKIQ), "id": "r1", **edit}
+
+            class Client:
+                def create_response(self, agent, question, **kw):
+                    return full
+            with self.subTest(label):
+                res = self.run_v4(Client(), FakeClock(), None)
+                self.assertFalse(res.passed)
+                self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"), res.failures)
+                self.assertEqual(res.response_ids, ids)
+
+    def test_a_polled_or_continued_error_envelope_fails_with_ids_kept(self):
+        from tests.test_smoke import approval_request
+        err = {"code": "server_error", "message": "failed"}
+        for where in ("get", "continuation"):
+            class Client:
+                def create_response(self, agent, question, **kw):
+                    if where == "get":
+                        return {"id": "r1", "status": "queued"}
+                    return {"id": "r1", "status": "completed", "output": [approval_request("/me/messages")]}
+
+                def respond_to_approvals(self, *a, **kw):
+                    return {"id": "r2", "status": "completed", "error": err, "output": [ANSWER]}
+
+                def get_response(self, agent, rid, **kw):
+                    return {"id": rid, "status": "completed", "error": err, "output": [ANSWER]}
+            with self.subTest(where):
+                res = self.run_v4(Client(), FakeClock(), None)
+                self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"), res.failures)
+                self.assertEqual(res.response_ids, ["r1"] if where == "get" else ["r1", "r2"])
 
     def test_known_ids_survive_a_404_without_a_timeline(self):
         fc = FakeClock()

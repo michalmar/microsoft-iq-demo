@@ -198,13 +198,21 @@ class PollTimeout(PollError):
 
 
 def check_response(response: Any, expected_id: str | None = None) -> dict:
-    """``response`` if it has an id (``expected_id`` when given) and a known status; ``PollError`` otherwise."""
-    if not isinstance(response, dict) or not response.get("id"):
-        raise PollError(f"response has no id: {json.dumps(response, ensure_ascii=False)[:200]}")
-    if expected_id is not None and response["id"] != expected_id:
-        raise PollError(f"polled {expected_id} but got response {response['id']!r}")
+    """``response`` if it is a well-formed envelope, ``PollError`` otherwise.
+
+    Well-formed: a non-empty string id (``expected_id`` when given), a known status, and no ``error`` unless the
+    status is ``failed`` (a non-failed response carrying an error is contradictory, so it is not evaluated).
+    """
+    rid = response.get("id") if isinstance(response, dict) else None
+    if not isinstance(rid, str) or not rid:
+        raise PollError(f"response has no string id: {json.dumps(response, ensure_ascii=False)[:200]}")
+    if expected_id is not None and rid != expected_id:
+        raise PollError(f"polled {expected_id} but got response {rid!r}")
     if response.get("status") not in KNOWN_STATUSES:
-        raise PollError(f"response {response['id']} has unknown status {response.get('status')!r}")
+        raise PollError(f"response {rid} has unknown status {response.get('status')!r}")
+    if response.get("error") and response["status"] != "failed":
+        raise PollError(f"response {rid} has status {response['status']!r} but carries an error: "
+                        f"{json.dumps(response['error'], ensure_ascii=False)[:300]}")
     return response
 
 

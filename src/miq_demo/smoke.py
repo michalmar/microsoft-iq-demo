@@ -1518,7 +1518,7 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         seen_ids: list[str] = []
 
         def track(r: dict) -> dict:
-            if r.get("id") and r["id"] not in seen_ids:
+            if isinstance(r.get("id"), str) and r["id"] and r["id"] not in seen_ids:
                 seen_ids.append(r["id"])
             if background and timeline is not None:
                 last = next((st for st in reversed(timeline) if st.get("response_id") == r.get("id")), None)
@@ -1587,7 +1587,8 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.approvals = approvals
-        res.response_ids = list(dict.fromkeys([c["id"] for c in chain if c.get("id")] + seen_ids))
+        res.response_ids = list(dict.fromkeys([c["id"] for c in chain if isinstance(c.get("id"), str) and c["id"]]
+                                              + seen_ids))
         if background:
             res.response_id = res.response_id or next(iter(res.response_ids), None)
         if WEB_TOOL in VERSION_TOOLS[v] and oracle is not None:

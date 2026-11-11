@@ -186,8 +186,11 @@ cases the client had timed out while the server finished:
   - It polls only while the status is `queued` or `in_progress`.
   - It sends only GETs: it never re-posts and never cancels (a cancel endpoint is not documented here).
   - Any other known status (`completed`, `failed`, `incomplete`, `cancelled`) goes to the existing evaluation.
-  - Every returned or polled response must have an id and a known status. A poll must return the polled id.
-    Otherwise it fails closed as `PollError` (a missing or unknown status, or an unrelated id).
+  - Every returned or polled response must have a non-empty string id and a known status. A poll must return
+    the polled id. A response that is not `failed` must not carry an `error` (a contradictory envelope).
+    Otherwise it fails closed as `PollError`: a missing or unknown status, a non-string or unrelated id, or a
+    `completed` or pending response with an error. This applies to the created response, every poll and every
+    continuation.
   - The deadline is total:
     - no GET starts at or after it, including after the sleep that reaches it;
     - a GET that returns after it is not accepted (`PollTimeout`);
@@ -212,8 +215,8 @@ cases the client had timed out while the server finished:
   - `python3 -m miq_demo.smoke --versions v4 --background …` uses plain requests. Each is bounded by the
     smaller of 120 s and the version's remaining budget.
   - JSON output records `"transport": "background"` or `"stream"`.
-- **Tests:** `tests/test_foundry_background.py` (24 tests, written to fail first; 11 of them were added after
-  the review of `95b5e3c`). They cover:
+- **Tests:** `tests/test_foundry_background.py` (28 tests, written to fail first). 11 were added after the
+  review of `95b5e3c` and 4 after the review of `374a5e5`. They cover:
   - the endpoint, body and GET path;
   - a 404 with no retry;
   - the polling states and terminal statuses;
@@ -222,6 +225,7 @@ cases the client had timed out while the server finished:
   - no denial continuation posted after the deadline;
   - request timeouts bounded by the remaining budget;
   - missing or unknown status and an uncorrelated poll id;
+  - non-string or empty ids, and error envelopes on a non-`failed` response (on create, poll and continuation);
   - ids kept on a 404 without a timeline, including a continuation id;
   - a failed first response not hidden by its continuation;
   - a v4 background run whose `do_action` is denied and continued with background;

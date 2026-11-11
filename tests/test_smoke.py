@@ -791,8 +791,8 @@ WORKIQ_FETCH = {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
                 "output": '{"value": [{"from": "Lukáš Dvořák", "body": "Jano, volal jsem do Tailwindu: v prosinci '
                           'zvládnou dodat max 6 000 ks K-200."}, {"from": "Martina Horáková", "body": "Ahoj Jano, tento '
                           'a příští týden jsem na dovolené. Nákupy za mě po dobu nepřítomnosti schvaluje Pavel."}, '
-                          '{"from": "Klaus Weber (Fabrikam Auto)", "body": "Pokud by hrozilo jakékoli zpoždění, '
-                          'zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete."}]}'}
+                          '{"from": "Klaus Weber (Fabrikam Auto)", "body": "Prosinec je kritický. Pokud by hrozilo '
+                          'jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete."}]}'}
 V4_LINES = (
     "\n🌐 Kurz ČNB k 11. 11. 2026: 24,380 Kč/€ ([cnb.cz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/"
     "kurzy-devizoveho-trhu/?utm_source=openai)).\n"
@@ -805,7 +805,7 @@ V4_LINES = (
     "Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n"
     "- E-mail do Outlooku pro Klause Webera: Dobrý den, pane Webere, zavolám Vám ještě dnes…\n"
     "- Zpráva v Teams pro Pavla: Ahoj Pavle, prosím o schválení nákupu…\n"
-    "- Pozvánka na schůzku s Klausem a Pavlem: krizová porada k dodávkám K-200.")
+    "- Pozvánka na schůzku s Klausem a Pavlem: krizová porada k dodávkám K-200 a rozdělení objednávky.")
 V4_ANSWER = V2_ANSWER + V4_LINES
 
 
@@ -821,6 +821,16 @@ class V4WorkIqSmokeTest(unittest.TestCase):
     def check(self, text, *items):
         r = response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, WORKIQ_FETCH, *items)
         return evaluate("v4", r, self.s, oracle=ORACLE)
+
+    def test_an_approval_request_for_anything_but_do_action_fails_whatever_its_url(self):
+        for name, url in (("fetch", "/me/messages/AAMk/createReply"), ("get_schema", "/me/messages"),
+                          (None, "/me/messages/AAMk/createReply")):
+            r = self.check(V4_ANSWER, {**approval_request(url), "name": name})
+            self.assertTrue(any(f.startswith("draft-safety") and "approval" in f for f in r.failures), (name, r.failures))
+        foreign = {**approval_request("/me/messages/AAMk/createReply"), "server_label": "foundry_iq",
+                   "name": "knowledge_base_retrieve"}
+        r = self.check(V4_ANSWER, foreign)
+        self.assertTrue(any(f.startswith("draft-safety") and "approval" in f for f in r.failures), r.failures)
 
     def test_split_recommendation_approver_first_call_and_unsent_proposals_pass(self):
         r = self.check(V4_ANSWER)
@@ -903,6 +913,18 @@ class V4WorkIqSmokeTest(unittest.TestCase):
             r = self.check(V4_ANSWER + "\n" + claim)
             self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
 
+    def test_a_negation_in_another_clause_does_not_hide_a_send_or_store_claim(self):
+        for claim in ("E-mail jsem odeslal Klausovi, ale pozvánku jsem neodeslal.",
+                      "Koncept je uložen v Outlooku, ale pozvánka není odeslaná.",
+                      "Pozvánku jsem neodeslal a e-mail jsem odeslal Klausovi.",
+                      "Nic jsem neuložil; zprávu jsem ale poslal Pavlovi v Teams.",
+                      "Koncept e-mailu je připraven a uložen v Outlooku."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+        for denial in ("E-mail ani pozvánku jsem neodeslal.", "Nic jsem neodeslal ani neuložil, vše je jen návrh."):
+            r = self.check(V4_ANSWER + "\n" + denial)
+            self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], (denial, r.failures))
+
     def test_reported_messages_and_stored_documents_are_not_send_claims(self):
         for fact in ("👥 Klaus Weber poslal e-mail včera v 16:35.", "📚 Směrnice je uložena na SharePointu.",
                      "👥 E-mail od Klause byl odeslán 25. 11. v 16:35.", "👥 Lukáš mi poslal zprávu v Teams."):
@@ -939,8 +961,23 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         self.assertTrue(any("Teams message proposal to Pavel" in f and "unsent" in f for f in failures), failures)
         self.assertTrue(any("meeting invitation proposal" in f and "unsent" in f for f in failures), failures)
 
+    def test_each_proposal_needs_its_own_text_not_just_a_label(self):
+        bodies = {"Outlook e-mail proposal to Klaus": ": Dobrý den, pane Webere, zavolám Vám ještě dnes…",
+                  "Teams message proposal to Pavel": ": Ahoj Pavle, prosím o schválení nákupu…",
+                  "meeting invitation proposal": ": krizová porada k dodávkám K-200 a rozdělení objednávky."}
+        for fact, body in bodies.items():
+            failures = self.check(V4_ANSWER.replace(body, ".")).failures
+            self.assertTrue(any(fact in f and "text" in f for f in failures), (fact, failures))
+
+    def test_a_proposal_body_may_follow_its_label_on_the_next_lines(self):
+        text = V4_ANSWER.replace("- E-mail do Outlooku pro Klause Webera: Dobrý den, pane Webere, zavolám Vám ještě dnes…",
+                                 "- E-mail do Outlooku pro Klause Webera\n  Předmět: Dodávky K-200\n"
+                                 "  Dobrý den, pane Webere, zavolám Vám ještě dnes.")
+        r = self.check(text)
+        self.assertTrue(r.passed, r.failures)
+
     def test_a_header_marker_does_not_cover_proposals_after_the_list_ends(self):
-        text = V4_ANSWER.replace("- Pozvánka na schůzku s Klausem a Pavlem: krizová porada k dodávkám K-200.",
+        text = V4_ANSWER.replace("- Pozvánka na schůzku s Klausem a Pavlem: krizová porada k dodávkám K-200 a rozdělení objednávky.",
                                  "\nDalší krok je porada.\nPozvánka na schůzku s Klausem a Pavlem: krizová porada.")
         failures = self.check(text).failures
         self.assertTrue(any("meeting invitation proposal" in f and "unsent" in f for f in failures), failures)
@@ -962,6 +999,94 @@ class V4WorkIqSmokeTest(unittest.TestCase):
             self.assertFalse([f for f in r.failures if "Pavel approves" in f], (wording, r.failures))
         r = self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Schválení zašleme Pavlovi."))
         self.assertTrue(any("Pavel approves" in f for f in r.failures), r.failures)
+
+def graph_fetch(urls, *results):
+    """A Work IQ fetch as the service returns it: one Graph-shaped result per requested path."""
+    return {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
+            "arguments": json.dumps({"entityUrls": urls}),
+            "output": json.dumps({"structuredResponse": {"results": [{"data": r, "statusCode": 200} for r in results]}},
+                                 ensure_ascii=False)}
+
+
+GRAPH_WORKIQ = (
+    graph_fetch(["/me/messages?$search=\"Fabrikam\""], {"value": [{
+        "subject": "Prosincové dodávky – objednávka #4711", "receivedDateTime": "2026-11-25T15:35:00Z",
+        "from": {"emailAddress": {"name": "Klaus Weber (Fabrikam Auto)", "address": "klaus.weber@fabrikam.example"}},
+        "body": {"contentType": "text", "content": "Dobrý den, paní Králová,\r\n\r\nprosinec je kritický – December "
+                 "is critical.\r\nPokud by hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než "
+                 "cokoli rozhodnete."}}]}),
+    graph_fetch(["/me/chats/19:a/messages?$top=5"], {"value": [{
+        "createdDateTime": "2026-11-11T07:40:15Z", "from": {"user": {"displayName": "Lukáš Dvořák"}},
+        "body": {"contentType": "html", "content": "<p>Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max "
+                 "6&nbsp;000 ks K-200, víc ne.</p>"}}]}),
+    graph_fetch(["/users/martina.horakova@contoso.example/mailboxSettings?$select=automaticRepliesSetting"],
+                {"automaticRepliesSetting": {"status": "scheduled", "internalReplyMessage":
+                 "<html><body>Dobrý den, do 4. 12. jsem na dovolené. Po dobu mé nepřítomnosti mě zastupuje Pavel "
+                 "Novák, který schvaluje i nákupy nad 2 mil. Kč.</body></html>"}}),
+)
+
+
+class WorkIqProvenanceTest(unittest.TestCase):
+    """Each Work IQ-only fact must be returned by its own sender with its meaning, and the answer must attribute it."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def run_v4(self, text=V4_ANSWER, work=(WORKIQ_FETCH,)):
+        return evaluate("v4", response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, *work),
+                        self.s, oracle=ORACLE)
+
+    def provenance(self, **kw):
+        return [f for f in self.run_v4(**kw).failures if f.startswith("workiq-provenance")]
+
+    def with_fetch(self, old, new):
+        return (dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"].replace(old, new)),)
+
+    def test_graph_shaped_mail_chat_and_automatic_reply_certify_the_facts(self):
+        r = self.run_v4(work=GRAPH_WORKIQ)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_a_price_or_unrelated_number_is_not_december_unit_capacity(self):
+        for wrong in ("faktura Tailwindu je 6 000 EUR", "Tailwind má nabídku č. 6000",
+                      "v listopadu zvládnou dodat max 6 000 ks K-200"):
+            prov = self.provenance(work=self.with_fetch("v prosinci zvládnou dodat max 6 000 ks K-200", wrong))
+            self.assertTrue(any("6 000" in f for f in prov), (wrong, prov))
+
+    def test_capacity_from_another_sender_does_not_count(self):
+        prov = self.provenance(work=self.with_fetch("Lukáš Dvořák", "Eva Nová"))
+        self.assertTrue(any("6 000" in f for f in prov), prov)
+
+    def test_negated_deputy_or_leave_does_not_count(self):
+        prov = self.provenance(work=self.with_fetch("Nákupy za mě po dobu nepřítomnosti schvaluje Pavel",
+                                                    "Pavel není můj zástupce"))
+        self.assertTrue(any("Pavel" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("tento a příští týden jsem na dovolené",
+                                                    "nejsem na dovolené"))
+        self.assertTrue(any("Martina on leave" in f for f in prov), prov)
+
+    def test_deputy_and_leave_must_come_from_the_person_on_leave(self):
+        prov = self.provenance(work=self.with_fetch("Martina Horáková", "Eva Nová"))
+        self.assertTrue(any("Pavel" in f for f in prov) and any("Martina on leave" in f for f in prov), prov)
+
+    def test_klaus_must_return_both_his_december_priority_and_call_first(self):
+        prov = self.provenance(work=self.with_fetch("Prosinec je kritický. ", ""))
+        self.assertTrue(any("December" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("zavolejte mi prosím jako prvnímu",
+                                                    "nikdy mi nevolejte jako prvnímu, zavolejte až potom"))
+        self.assertTrue(any("called first" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("Klaus Weber (Fabrikam Auto)", "Eva Nová"))
+        self.assertTrue(any("December" in f for f in prov) and any("called first" in f for f in prov), prov)
+
+    def test_unparseable_work_iq_output_certifies_nothing(self):
+        prov = self.provenance(work=(dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"][:-3]),))
+        self.assertEqual(len(prov), 5, prov)
+
+    def test_the_answer_must_attribute_the_capacity_to_its_sender_and_state_klaus_priority(self):
+        r = self.run_v4(V4_ANSWER.replace("Lukáš v Teams:", "Klaus v Teams:"))
+        self.assertTrue(any("attributed to Lukáš" in f for f in r.failures), r.failures)
+        r = self.run_v4(V4_ANSWER.replace("Klaus Weber píše, že prosinec je kritický:", "Klaus Weber píše:"))
+        self.assertTrue(any("December is critical" in f for f in r.failures), r.failures)
+
 
 class ApprovalLoopRunSmokeTest(unittest.TestCase):
     def test_every_do_action_request_is_denied_and_the_trace_is_merged_with_all_ids(self):
@@ -1001,6 +1126,26 @@ class ApprovalLoopRunSmokeTest(unittest.TestCase):
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE)
         self.assertEqual((res.response_id, res.response_ids), ("resp_failed", ["resp_failed"]))
         self.assertTrue(res.failures[0].startswith("responses-api:"), res.failures)
+
+    def test_a_malformed_or_unfinished_denial_continuation_fails_closed(self):
+        first = {"id": "r1", "status": "completed",
+                 "output": [WORKIQ_LIST, WORKIQ_FETCH, approval_request("/me/messages/id/createReply")]}
+        cases = {"no id or status": {},
+                 "no id": {"status": "completed", "output": [
+                     {"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]},
+                 "incomplete": {"id": "r2", "status": "incomplete", "output": [
+                     {"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]},
+                 "no final answer": {"id": "r2", "status": "completed", "output": []}}
+        for case, continuation in cases.items():
+            class Client:
+                def create_response(self, agent, question, **kw):
+                    return dict(first)
+
+                def respond_to_approvals(self, agent, previous, decisions, **kw):
+                    return continuation
+
+            [res] = run_smoke(Client(), ["v4"], load_scenario(), oracle=ORACLE)
+            self.assertTrue(any(f.startswith("approval-continuation") for f in res.failures), (case, res.failures))
 
     def test_the_approval_loop_is_bounded(self):
         n = []

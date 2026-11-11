@@ -52,6 +52,16 @@ class SharedInstructionsTest(unittest.TestCase):
         for rule in ("Work IQ", "jen ke čtení", "neodesílej", "neukládej"):
             self.assertIn(rule, workiq)
 
+    def test_work_iq_retrieval_rule_is_generic_and_bounded(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("11."))
+        for guidance in ("fetch", "$select", "$top", "get_schema jen", "jeden výrazný pojem", "/me/chats/{id}/messages",
+                         "automatick", "časov", "dnešní", "neměň"):
+            self.assertIn(guidance, rule)
+        for story in ("Tailwind", "Litware", "Northwind", "Fabrikam", "Lukáš", "Klaus", "Martin", "Pavel", "K-200",
+                      "6 000", "6000", "4711", "26.", "listopad", "prosin", "19:", "@"):
+            self.assertNotIn(story, rule)
+        self.assertIsNone(re.search(r"\b20\d\d-\d\d-\d\d\b", rule), "no date may be injected")
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

@@ -40,3 +40,29 @@ python3 -m miq_demo.spike_workiq [--azure-config-dir DIR --as-user UPN] [--save 
 
 Creates throwaway `spike5-*` resources, calls Work IQ as the given user, diagnoses the outcome, and always cleans up.
 Findings and human gates: [docs/spike-workiq-passthrough.md](docs/spike-workiq-passthrough.md).
+
+## Work IQ content seeding and reset (ticket #12)
+
+Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:
+
+```sh
+python3 -m miq_demo.workiq_seed seed   [--date YYYY-MM-DD] [--non-interactive]
+python3 -m miq_demo.workiq_seed verify [--date YYYY-MM-DD]
+python3 -m miq_demo.workiq_seed reset          # marker-scoped; then `seed --date <new>` to reseed
+python3 -m miq_demo.workiq_seed auth lukas martina   # one-time device-code sign-in for Teams senders
+```
+
+It seeds the Northwind and Klaus emails as received mail with backdated MAPI timestamps, Lukáš's and Martina's
+Teams messages posted by the senders themselves, Martina's out-of-office naming Pavel, and Jana's 14:00 meeting.
+Details, reset scope and auth gates: [docs/workiq-seed.md](docs/workiq-seed.md).
+
+## Combined offline validation
+
+With `PYTHONPATH=src`, run `python3 -m unittest discover -s tests` and
+`python3 -m miq_demo.validate [--date YYYY-MM-DD] [--documents DIR]`.
+The validator retains scenario, generated Fabric CSV, Work IQ content and document checks together.
+See [Fabric generation](docs/fabric.md) and [DOCX/PDF generation](docs/documents-sharepoint.md).
+Offline success does not satisfy the remaining live acceptance gates: Jana's MFA/passthrough and
+SharePoint visibility, delegated Teams sender MFA, Work IQ portal billing configuration, or Fabric
+data-agent creation diagnosis in #7. The [corrected spike findings](docs/spike-workiq-passthrough.md)
+retain #13's draft-only path, pending real safe-draft testing.

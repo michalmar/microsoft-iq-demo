@@ -78,6 +78,19 @@ tool. The smoke test checks v3's rate, conversion, CFO conclusion and route aler
 and the URLs the web tool returned. Switching to Web IQ (#16), key handling, quota and evidence:
 [docs/web-grounding.md](docs/web-grounding.md).
 
+## Work IQ and Karel v4 (ticket #13)
+
+```sh
+python3 -m miq_demo.connections --only work_iq      # work-iq: UserEntraToken, Work IQ audience
+python3 -m miq_demo.agents --versions v0 v1 v2 v3 v4
+python3 -m miq_demo.smoke --versions v0 v1 v2 v3 v4 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+```
+
+`karel-v4` is v3 plus Work IQ, limited to `do_action`, `get_schema` and `fetch`. Every `do_action` waits for
+approval, and the smoke test denies it. The e-mail, the Teams message and the meeting invitation are unsent,
+unstored proposals in the answer. Nothing is sent or stored. Details, observed tenant limits and evidence:
+[docs/work-iq.md](docs/work-iq.md).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

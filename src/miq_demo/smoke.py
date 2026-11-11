@@ -450,6 +450,17 @@ _RATE_CZK_PER_EUR = re.compile(
 _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
+# "quantity × unit price × rate = CZK" with three factors in any order, each a number with an optional unit; the
+# result must be a stated CZK amount (not a ratio).
+_NUMBER = r"\d{1,3}(?:[ .]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?"
+_FACTOR = rf"({_NUMBER})\s*((?:[^\W\d_]|€)+(?:\s*/\s*(?:[^\W\d_]|€)+)?)?"
+_TIMES = r"\s*(?:[×·]|\s\*\s|\sx\s)\s*"
+_PRODUCT = re.compile(rf"(?<![\d,.]){_FACTOR}{_TIMES}{_FACTOR}{_TIMES}{_FACTOR}\s*=\s*\**\s*({_NUMBER})\s*{_KC_AMOUNT}",
+                      re.IGNORECASE)
+_NUMBER_TOKEN = re.compile(rf"(?<![\d,.])(?:{_NUMBER})(?![\d])")
+_QUANTITY_UNITS = {"", "ks", "kusů", "kusy", "kus"}
+_PRICE_UNITS = {"", "€", "eur", "€/ks", "eur/ks", "€/kus", "eur/kus"}
+_RATE_UNITS = {"", "kč/€", "kč/eur", "czk/eur", "czk/€"}
 # An approval predicate, not just the word: a finite/infinitive approval verb ("schválit", "schvaluje", "schválí",
 # "odsouhlasit"; "ne-" forms are kept so a negated predicate is found and denied), or the approval noun whose
 # genitive agent follows it ("schválení CFO", "souhlas CFO", "odsouhlasení od CFO", "schválení finančního
@@ -475,6 +486,10 @@ _APPROVAL_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:a|i|nebo|ani|ale|avšak|
                                   re.IGNORECASE)
 _ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
                    r"manažer\w*|jednatel\w*|nákupčí\w*|představenstv\w*)(?!\w)", re.IGNORECASE)
+# A conditional clause ("pokud CFO neschválí…", "kdyby CFO schválil…") is hypothetical: it neither concludes nor
+# denies the approval.
+_HYPOTHETICAL = re.compile(r"(?<!\w)(?:pokud|jestliže|jestli|když|kdyby\w*|v\s+případě)(?!\w)|\w-li(?!\w)",
+                           re.IGNORECASE)
 _ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
                     r"nehod|kolon|objížď|ŘSD|ČHMÚ|chmi|rsd|dopravniinfo", re.IGNORECASE)
 
@@ -491,8 +506,9 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     nebo, ani, ale, avšak, ne, nikoli, místo), so each clause carries one predicate. The approval predicate
     (``_APPROVE``, or a "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO:
     "CEO musí schválit a CFO informovat" or "schvaluje CEO místo CFO" is not, nor is a clause that forwards the
-    approval to the CFO (``_APPROVAL_FORWARDED``). A negated word in that clause denies it; a negation in another
-    clause ("…, protože není pod limitem") does not.
+    approval to the CFO (``_APPROVAL_FORWARDED``). A conditional clause ("pokud CFO neschválí…") is hypothetical
+    and counts neither way. A negated word in that clause denies it; a negation in another clause ("…, protože
+    není pod limitem") does not.
     """
     affirmed = denied = False
     for line in lines:
@@ -501,7 +517,8 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
                 anchors = [m.start() for m in _APPROVE.finditer(clause)]
                 anchors += [m.start() for m in _NO_APPROVAL.finditer(clause)]
                 roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
-                if not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause):
+                if (not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause)
+                        or _HYPOTHETICAL.search(clause)):
                     continue
                 if _NEGATED_APPROVAL.search(clause):
                     denied = True
@@ -510,12 +527,47 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     return affirmed, denied
 
 
+def _number(text: str) -> Decimal:
+    return Decimal(re.sub(r"[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
+
+
+def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, returned: str) -> bool:
+    """Whether the line converts the purchase as quantity × € unit price × ČNB rate = its CZK total.
+
+    Each operand must be the purchase quantity, the unit price in € or the oracle fixing in Kč/€, each once; a unit,
+    when written, must be that operand's unit. The quantity and the unit price must be in what Fabric or the
+    knowledge base returned (its JSON escapes such as ``10\\u00A0000`` decoded), and the result must equal the
+    product.
+    """
+    returned = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda e: chr(int(e.group(1), 16)), returned)
+    returned = re.sub(r"\\+[nrt]", " ", returned)
+    returned_numbers = {_number(n) for n in _NUMBER_TOKEN.findall(_SPACES.sub(" ", returned))}
+    for m in _PRODUCT.finditer(line):
+        kinds = []
+        for value, unit in ((m.group(1), m.group(2)), (m.group(3), m.group(4)), (m.group(5), m.group(6))):
+            unit = re.sub(r"\s+", "", unit or "").lower()
+            number = _number(value)
+            decimals = value.split(",")[-1] if "," in value else ""
+            if number == units and unit in _QUANTITY_UNITS and number in returned_numbers:
+                kinds.append("quantity")
+            elif number == price and unit in _PRICE_UNITS and number in returned_numbers:
+                kinds.append("price")
+            elif (decimals and unit in _RATE_UNITS
+                  and oracle.rate.quantize(Decimal(1).scaleb(-len(decimals)), ROUND_HALF_UP) == number):
+                kinds.append("rate")
+        if sorted(kinds) == ["price", "quantity", "rate"]:
+            if abs(_number(m.group(7)) - units * price * oracle.rate) <= units * price * Decimal("0.005") + 1:
+                return True
+    return False
+
+
 def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None) -> list[str]:
     """v3+ web facts against the ČNB oracle and the web tool's returned sources.
 
     - rate: a line naming ČNB states the oracle fixing (≥2 decimals, rounded half up), its validity date and cites
       a returned cnb.cz URL (inline or annotation);
-    - conversion: the purchase in € and its CZK amount ≈ cost × fixing (rounding of a 2-decimal rate allowed);
+    - conversion: the purchase in € (or as returned quantity × € unit price × fixing) and its CZK amount ≈ cost ×
+      fixing (rounding of a 2-decimal rate allowed);
     - approval: on the conversion line or the two after it, a sentence concludes the CFO approval the oracle
       implies (affirmed above the limit, denied below it), so the v2 limit rule alone is not the conclusion;
     - alerts: a weather/transport line cites a returned web URL other than cnb.cz.
@@ -559,7 +611,11 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
 
     conv = [i for i, t in enumerate(texts) if converted(t)]
     in_eur = re.compile(rf"(?<![\d,.]){int(cost) // 1000}[ .]?{int(cost) % 1000:03d}(?:,0+)?\s*{_EUR}", re.IGNORECASE)
-    purchase = {i for i, t in enumerate(texts) if in_eur.search(t)}
+    option = scenario.single_source_option
+    (units,) = option.units_by_supplier.values()
+    returned_text = "\n".join(tool_output_text(response, label) for label in ("fabric", KNOWLEDGE_TOOL))
+    purchase = {i for i, t in enumerate(texts)
+                if in_eur.search(t) or _per_unit_purchase(t, units, cost / units, oracle, returned_text)}
     if not purchase:
         failures.append(f"web-conversion: the purchase of {cost} € is not stated")
     if not conv:

@@ -84,7 +84,10 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   web tool returned.
 - **conversion:** the answer states the scenario purchase as 92 000 **€/EUR** (not Kč or units) on the line of
   a CZK amount ≈ 92 000 × the fixing, or on the line before it. The allowed slack covers a 2-decimal rate, or
-  "x,yy mil. Kč".
+  "x,yy mil. Kč". An explicit per-unit conversion also states the purchase: quantity × € unit price × the
+  fixing = the CZK amount, in any order. The quantity and price must equal the scenario values and appear in
+  what Fabric or the knowledge base returned. A written unit must fit its operand (`ks`; `€`, `€/ks`; `Kč/€`),
+  and the result must be a Kč amount equal to the product.
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
   implies. The v2 limit rule elsewhere in the answer does not count. Approval is judged per clause, split at
   commas, semicolons and coordinating or contrastive conjunctions (`a`, `i`, `nebo`, `ani`, `ale`, `avšak`,
@@ -95,10 +98,12 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   informaci`, `informovat`, `kopii`, `pošleme`/`zašleme`/`předáme`) makes the CFO a recipient, not the
   approver. It counts only in a clause whose sole named role is the CFO. So "schválit CEO, ne CFO", "CEO musí
   schválit a CFO informovat", "CEO místo CFO", "CFO bude o schválení informován" and "schválení CFO pošleme na
-  vědomí" fail. Any negated word in that clause (`nesmí`,
-  `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; a negation in another clause
-  ("…, protože není pod limitem") does not. Words that merely start with "ne" (`nebo`, `než`, `nejen`,
-  `nezbytné`, `nej-` superlatives) are not negations.
+  vědomí" fail. Any negated word in that clause (`nesmí`, `neschválí`, `nemá`, `není`, `nejde`, `bez
+  schválení`, ...) makes it a denial; a negation in another clause ("…, protože není pod limitem") does not.
+  Words that merely start with "ne" (`nebo`, `než`, `nejen`, `nezbytné`, `nej-` superlatives) are not
+  negations. A conditional clause (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) is hypothetical and
+  counts neither way, so "Pokud CFO neschválí nákup dnes, …" does not deny and "kdyby CFO schválil" does not
+  affirm.
 - **currency tokens:** €, EUR, Kč and CZK count only as whole words (or Czech inflections of euro), so
   `eurocent` and `Kčs` do not count. An amount ends with its currency: `€/Kč`, `Kč/€` or `Kč/USD` after an
   amount, or after the result of `1 € = …`, is a ratio, not an amount.
@@ -139,9 +144,9 @@ cheap.
 `bing`, streamed, single first attempt.
 
 [`evidence/issue-11-run2`](evidence/issue-11-run2/README.md) holds the second run, after the purchase-demand
-seed was integrated and the generic instructions (with the cnb.cz rule) were deployed. v0, v1 and v2 pass. v3
-cites the current ČNB rate and a transport alert, and computes 2 242 960 Kč with CFO approval, but converts
-per unit without stating the 92 000 € purchase, so the checker fails it.
+seed was integrated and the generic instructions (with the cnb.cz rule) were deployed. At run time v0, v1 and
+v2 passed and v3 failed: it converted per unit (10 000 × 9,20 × 24,380 = 2 242 960 Kč) without stating the
+92 000 € total, and a hypothetical "Pokud CFO neschválí…" was read as a denial. Review judged both checker false
+negatives; with the corrected checker the same frozen artifact passes v0–v3 (`rescore-final.py`).
 
-**Acceptance is not met yet.** Whether that per-unit conversion is enough is pending acceptance review; the
-checker was not changed after the run. Live Web IQ switching is pending #16.
+**#11 stays open** pending final acceptance review. Live Web IQ switching is pending #16.

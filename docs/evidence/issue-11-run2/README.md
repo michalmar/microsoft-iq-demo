@@ -20,10 +20,12 @@
 |---|---|---|
 | `smoke.jsonl` | `68f01a52878147df401d2a27fa0cc88bd45be9ecd3e0b9f25b982503cbb9ca13` | The smoke output, verbatim: one JSON line per agent with its answer, tool calls, returned tool outputs, url_citation annotations, oracle, response id and timeline. |
 | `stderr.txt`, `started.txt`, `exit.txt` | — | Run metadata; stderr is empty. |
-| `rescore.py` | — | Offline re-score of the saved artifact; makes no cloud calls. |
+| `rescore.py` | — | Offline re-score against the saved run-time verdicts; makes no cloud calls. |
+| `rescore-final.py` | — | Offline re-score with the current checker, printing saved vs current verdict. |
 
-To re-score: `PYTHONPATH=src python3 docs/evidence/issue-11-run2/rescore.py`. It reproduces each
-agent's verdict and failures (`True` on every line).
+`PYTHONPATH=src python3 docs/evidence/issue-11-run2/rescore.py` reproduces the saved run-time verdicts
+(`True` on every line) at code `1ac05b6`, the checker the run used. With the corrected checker (below) it prints
+`False` for karel-v3 by design, because that verdict changed; `rescore-final.py` shows the change.
 
 ## Results
 
@@ -53,9 +55,37 @@ Not met:
   purchase. The checker requires the EUR purchase on the conversion line (or the line before it), so
   `web-conversion` fails, and `web-approval` fails because it must follow that conversion.
 
-The CZK result, the rate and the CFO conclusion are correct. Whether a per-unit conversion without the
-stated EUR total satisfies "converts 92 000 EUR to CZK" is an acceptance decision; the checker was not
-changed after the run.
+The CZK result, the rate and the CFO conclusion are correct. The run-time verdict above is kept unchanged.
+
+## Checker correction after review
+
+Independent review judged the conversion requirement substantively met and found two checker false
+negatives. The coordinator approved fixing both narrowly, with no instruction change and no new live run:
+
+1. **Per-unit conversion.** "quantity × € unit price × ČNB rate = CZK total" now states the purchase, in any
+   factor order. Each operand must be the purchase quantity (10 000), the unit price (9,20 €) or the oracle
+   fixing, each once; a written unit must be that operand's unit (`ks`; `€`, `€/ks`; `Kč/€`). The quantity
+   and price must appear in what Fabric or the knowledge base returned (JSON escapes such as `10\u00A0000`
+   decoded). The result must be a terminal Kč amount equal to the product. Wrong quantity, price, rate,
+   currency, inverse rate, unsupported operand, wrong result or a ratio result all still fail.
+2. **Hypothetical refusal.** v3's "Pokud CFO neschválí nákup dnes, nákup se může zdržet…" was read as a
+   denial. A conditional clause (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) now counts
+   neither as approval nor as denial. An explicit denial or a CFO recipient still fails.
+
+`rescore-final.py` with the corrected checker:
+
+| Agent | Saved verdict | Current verdict | Current failures |
+|---|---|---|---|
+| karel-v0 | PASS | PASS | — |
+| karel-v1 | PASS | PASS | — |
+| karel-v2 | PASS | PASS | — |
+| karel-v3 | FAIL | PASS | — |
+
+The run-1 replay is unchanged (v0 PASS, v1 FAIL, v2 PASS, v3 FAIL).
+
+Provenance limits: the saved web outputs hold the returned URLs, not page bodies. The rate check proves that
+the cited cnb.cz URL was returned and that the stated value equals the independently fetched ČNB oracle; it
+does not prove the page content itself.
 
 The answer also flags that Fabric dates the Northwind notice 25. 11. 2026 while today is 11. 11. 2026. That
 is the deliberate scenario-vs-rehearsal date gap, reported honestly rather than hidden.
@@ -65,8 +95,8 @@ is the deliberate scenario-vs-rehearsal date gap, reported honestly rather than 
 | Criterion | Status |
 |---|---|
 | Current ČNB EUR/CZK rate | Met |
-| 92 000 € converted to CZK | Not met by the checker: correct CZK total, EUR total not stated |
-| CFO approval concluded | Stated, but not tied to a recognised conversion |
+| 92 000 € converted to CZK | Met with the corrected checker (per-unit conversion with returned operands) |
+| CFO approval concluded | Met with the corrected checker |
 | Route weather/transport alerts | Met (transport) |
 | Provider switch changes only the web tool | Offline tests only; live Web IQ pending #16 |
-| Smoke v0–v3 passes | Not met (v3) |
+| Smoke v0–v3 passes | Run-time: not met (v3). Corrected checker on the same artifact: all pass; pending final review |

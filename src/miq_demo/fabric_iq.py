@@ -340,7 +340,8 @@ SM_FEWSHOTS = [
 
 
 def data_agent_definition(workspace_id: str, semantic_model_id: str, ontology_id: str, lakehouse_id: str) -> dict:
-    stage = {"$schema": "1.0.0", "aiInstructions": INSTRUCTIONS}
+    # Preview runtime (fabric-data-agent-sdk enable_preview_runtime); published agents keep the publish-time runtime
+    stage = {"$schema": "1.0.0", "aiInstructions": INSTRUCTIONS, "experimental": {"enableExperimentalFeatures": True}}
     sources = {
         f"semantic_model-{SEMANTIC_MODEL_NAME}": {
             "$schema": "1.0.0", "artifactId": semantic_model_id, "workspaceId": workspace_id, "displayName": SEMANTIC_MODEL_NAME,

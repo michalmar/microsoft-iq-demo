@@ -235,6 +235,13 @@ class DataAgentTest(unittest.TestCase):
         for word in ("česky", "ohrožen", "pokrytí", "alternativ"):
             self.assertIn(word, instr.lower())
 
+    def test_published_agent_runs_on_the_preview_runtime(self):
+        # live 2026-11-11: only after the Preview runtime switch did 5/5 first attempts attribute alternatives
+        # correctly; a redeploy without this flag would silently publish the Standard runtime again
+        for stage in ("draft", "published"):
+            cfg = json.loads(self.p[f"Files/Config/{stage}/stage_config.json"])
+            self.assertIs(cfg.get("experimental", {}).get("enableExperimentalFeatures"), True)
+
     def test_numbers_are_routed_to_the_semantic_model_not_the_ontology(self):
         # live Fabric: ontology-only answers returned wrong totals (1 248 orders) or "0 at-risk orders"
         instr = json.loads(self.p["Files/Config/published/stage_config.json"])["aiInstructions"]

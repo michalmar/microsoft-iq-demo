@@ -140,6 +140,11 @@ def validate_all(s: Scenario) -> list[Failure]:
     return validate(s) + validate_fabric_csvs(s, generate_csvs(s))
 
 
+def all_checks(s: Scenario) -> list[tuple[str, Callable[[], tuple[Any, Any]]]]:
+    from miq_demo.m365_content import m365_checks  # Work IQ seed content (#12)
+    return _checks(s) + m365_checks(s)
+
+
 def _run(checks: list[tuple[str, Callable[[], tuple[Any, Any]]]]) -> list[Failure]:
     failures = []
     for fact, thunk in checks:
@@ -154,7 +159,7 @@ def _run(checks: list[tuple[str, Callable[[], tuple[Any, Any]]]]) -> list[Failur
 
 
 def validate(s: Scenario) -> list[Failure]:
-    return _run(_checks(s))
+    return _run(all_checks(s))
 
 
 def check(s: Scenario) -> None:
@@ -182,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     if failures:
         print(f"{len(failures)} story fact(s) broken for DEMO_DATE={s.demo_date}")
         return 1
-    print(f"OK: {len(_checks(s)) + len(_fabric_checks(s, generate_csvs(s)))} story facts + documents verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
+    print(f"OK: {len(all_checks(s)) + len(_fabric_checks(s, generate_csvs(s)))} story facts + documents verified for DEMO_DATE={s.demo_date} ({s.demo_date:%A})")
     return 0
 
 

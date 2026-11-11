@@ -68,7 +68,7 @@ The model ran on the real date, 2026-11-11, while the seeded story is set on 202
 | Work IQ call | Result | Interpretation |
 |---|---|---|
 | fetch `/me/messages` `$search="K-200 Northwind"` | 10 items: Northwind notice (2026-11-25T21:14Z) and nine "Porada vedení"/"Canceled" reseed artefacts | Northwind found. The reseed history uses up the 10-item page. |
-| `$search` "Fabrikam K-200", "Tailwind K-200", "Litware K-200" (and one more) | 0 each | **Query artefact.** The Klaus mail ("Prosincové dodávky – objednávka #4711") contains "Fabrikam" only in the signature and does not contain "K-200", so a two-term AND search misses it. The Tailwind cap is in a Teams chat, not in mail. |
+| `$search` "Fabrikam K-200", "Tailwind K-200", "Litware K-200" (and one more) | 0 each | **Query artefact.** The Klaus mail ("Prosincové dodávky – objednávka #4711") has "Fabrikam" only in the sender name and signature and no "K-200", so a two-term AND search misses it. The Tailwind cap is in a Teams chat, not in mail. |
 | calendarView for 2026-11-11 only | 0 | **Wrong window.** The seeded meeting is on the scenario date. Nothing about absence on 26 Nov was observed. |
 | fetch `/me/chats` | 2 one-on-one chats (lastUpdated 2026-11-11T07:40Z), no preview | The chats exist. `lastMessagePreview` was in `$select` but needs `$expand`. Messages (`/me/chats/{id}/messages`) were never fetched before the failure. |
 | Martina's automatic reply / out-of-office | not queried | Not observed in either direction. |

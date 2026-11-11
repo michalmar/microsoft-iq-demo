@@ -128,8 +128,9 @@ intermittently returned JSON-RPC -32603.
   `--ask-only`; the culture part with the AI instructions was confirmed present beforehand). First-attempt canonical asks:
   p1 admin pass, p2 Jana pass, p3 admin pass, p4 Jana **fail**, p5 admin pass. That is **4 of 5**, so **#7 is not accepted**.
   p4 had the correct count, total, #4711 and dates, and 5 days of stock, but the alternatives were cross-joined: both
-  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". This means the alternatives query did not use the
-  `Alternativní dodavatelé` measure. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
+  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". MCP returns no per-run DAX, so the exact cause
+  is unknown. Not using the measure alone does not explain it: passing trace10 read OTIF and price from the same
+  `vykonnost_dodavatelu` row through `RELATED(dodavatele[nazev])`. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
 - Fourth run after adding a verified answer (2026-11-11, F8 kept; no redeploy, `--ask-only`). The verified answer is on
   report `rpt_contoso_moravia` (3341c956-c7d0-4abc-b71f-e5644d1a4391): one Table visual with only the
   `Alternativní dodavatelé` measure and three Czech alternatives phrases (see [M7 §3](manual/M7-prep-for-ai.md)).
@@ -138,6 +139,21 @@ intermittently returned JSON-RPC -32603.
   but cross-joined the alternatives: both Litware and Tailwind were given "OTIF 96 %, 9,20 EUR/ks" plus 9,80 EUR/ks.
   The checker first passed q1 and q5. It now also fails an alternative that is given another supplier's
   OTIF or price. Re-scored offline, run 3 is still 4 of 5. So the verified answer did not make alternatives reliable over MCP.
+- Fifth run after switching the data agent to the **Preview runtime** (2026-11-11 14:02, F8, no model/report/VA/ontology
+  change). Microsoft says a published agent keeps the runtime selected at publish time
+  ([data agent runtime](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-runtime)).
+  The switch used the public API that fabric-data-agent-sdk calls for `enable_preview_runtime`:
+  1. Before: staging and published `settings` had only `aiInstructions`, so the Standard runtime was in use.
+  2. `PATCH .../dataAgents/{id}/staging/settings` with `{"experimental": {"enableExperimentalFeatures": true}}`.
+  3. `POST .../staging/publish` on the same agent. Draft and published were identical beforehand, so only the runtime changed.
+  4. After: both `stage_config.json` parts carry the flag. The service also re-serialized the ontology source as
+     `ontologies/onto_contoso_moravia/ontology.json`.
+  First-attempt canonical asks with the strict cross-attribution checker: r1 admin, r2 Jana, r3 admin, r4 Jana and
+  r5 admin all **pass (5 of 5)**. Each answer has 6 orders, 21,62 mil. Kč, every order with its correct due date
+  (#4711 12. 12. 2026), 5 days of stock, Tailwind OTIF 96 %/9,20 € and Litware "OTIF v datech chybí"/9,80 € with the
+  air-freight note. `data_agent_definition` now writes the same flag, so a redeploy keeps the Preview runtime.
+  Earlier runs on the Standard runtime scored 3/5, 3/5, 4/5 and 3/5. This is evidence for a preview feature,
+  not a guarantee: AI answers can still vary. The Fabric Playground was not tested.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

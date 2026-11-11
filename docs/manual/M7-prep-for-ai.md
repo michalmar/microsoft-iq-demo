@@ -100,6 +100,9 @@ so `keep_portal_parts` cannot preserve it. Whether it survives a model `updateDe
 **Prep data for AI > Verified answers** after any deploy. Over MCP it did not prevent cross-joined alternatives
 (trial: 3 of 5, see docs/fabric.md).
 
+The data agent itself runs on the **Preview runtime**. This, not the verified answer, is what fixed supplier
+attribution: 5 of 5 first attempts passed (see docs/fabric.md). The deploy code sets it in `stage_config.json`.
+
 ## 4. Keep the configuration (important)
 
 Applied in the portal on 2026-11-11 (F8 window 11:37-11:47, then restored to F2). Both Apply steps were reopened and checked:

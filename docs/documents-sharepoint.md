@@ -1,5 +1,12 @@
 # Contract documents and SharePoint (#9)
 
+**Live evidence update (2026-11-11): #9 is closed.** A genuinely delegated Jana token from an isolated,
+MFA-backed device-code sign-in returned `/me` as Jana and listed all 8 documents (4 DOCX + 4 PDF) in the
+Contoso Moravia – Provoz library. Idempotent re-uploads overwrote the existing items without duplicates.
+The temporary token/profile was discarded. See [#9 verification](https://github.com/michalmar/microsoft-iq-demo/issues/9#issuecomment-6789760950).
+This was a separate delegated verification, not evidence that the CLI's ROPC check below works with MFA;
+no additional code merge was needed.
+
 ## Documents
 
 `python3 -m miq_demo.documents [--out generated/documents] [--date YYYY-MM-DD] [--no-pdf]` writes four Czech
@@ -38,4 +45,5 @@ SharePoint reported, not local sizes.
 
 Jana's view is checked with her delegated token (ROPC on the seeder app). If tenant policy requires MFA
 enrollment (AADSTS50079) the stage reports `janaView.error` and exits 3; resolve via M2 (Jana's first interactive
-sign-in/MFA enrollment and consent), then re-run.
+sign-in/MFA enrollment and any required consent), then verify with an MFA-backed delegated token.
+Completing MFA does not make the ROPC check compatible with that policy.

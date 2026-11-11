@@ -13,6 +13,8 @@ from miq_demo.fabric_iq import (
     CHAIN,
     ONTOLOGY_NAME,
     SEMANTIC_MODEL_NAME,
+    SM_MEASURES,
+    TABLE_DESCRIPTIONS,
     TABLE_SCHEMA,
     answer_failures,
     data_agent_definition,
@@ -70,6 +72,27 @@ class SemanticModelTest(unittest.TestCase):
 
     def test_definition_is_deterministic(self):
         self.assertEqual(semantic_model_definition(WS, LH), semantic_model_definition(WS, LH))
+
+    def test_query_guidance_is_in_native_model_descriptions(self):
+        orders = self.p["definition/tables/objednavky_zakazniku.tmdl"]
+        for name in ("Počet ohrožených objednávek", "Hodnota ohrožených objednávek (Kč)"):
+            desc = next(desc for measure, _, _, desc in SM_MEASURES["objednavky_zakazniku"] if measure == name)
+            self.assertIn("TODAY()", desc)
+            self.assertIn(f"\t/// {desc}\n\tmeasure '{name}'", orders)
+        components = self.p["definition/tables/komponenty.tmdl"]
+        self.assertIn("Pouze současný dodavatel komponenty, nikoli alternativy", components)
+        suppliers = self.p["definition/tables/dodavatele.tmdl"]
+        self.assertIn("nefiltruj je přes komponenty.dodavatel_id", suppliers)
+        self.assertIn('FORMAT(..., "d. m. yyyy")', orders)
+
+    def test_native_query_guidance_fits_the_first_200_characters(self):
+        descriptions = [
+            *TABLE_DESCRIPTIONS.values(),
+            *(c.description for cols in TABLE_SCHEMA.values() for c in cols),
+            *(desc for measures in SM_MEASURES.values() for _, _, _, desc in measures),
+        ]
+        for desc in descriptions:
+            self.assertLessEqual(len(desc), 200, desc)
 
 
 class SemanticModelCultureTest(unittest.TestCase):

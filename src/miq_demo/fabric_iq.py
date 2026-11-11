@@ -60,14 +60,18 @@ TABLE_SCHEMA: dict[str, list[Column]] = {
     "dodavatele": [_c("dodavatel_id", "string", "Klíč dodavatele"), _c("nazev", "string", "Název dodavatele"),
                    _c("role", "string", "stávající = současný dodavatel, alternativa = možný náhradní dodavatel")],
     "komponenty": [_c("komponenta_id", "string", "Kód komponenty, např. K-200"), _c("nazev", "string", "Název komponenty"),
-                   _c("jednotka", "string", "Měrná jednotka"), _c("dodavatel_id", "string", "Současný dodavatel komponenty")],
+                   _c("jednotka", "string", "Měrná jednotka"),
+                   _c("dodavatel_id", "string", "Pouze současný dodavatel komponenty, nikoli alternativy. Alternativní dodavatele "
+                      "hledej podle dodavatele[role], bez spojení přes tento sloupec.")],
     "kusovnik": [_c("vyrobek_id", "string", "Kód hotového výrobku"), _c("vyrobek_nazev", "string", "Název výrobku"),
                  _c("komponenta_id", "string", "Komponenta potřebná pro výrobek"),
                  _c("mnozstvi_na_kus", "int64", "Počet komponent na jeden výrobek")],
     "objednavky_zakazniku": [_c("cislo_objednavky", "int64", "Číslo zákaznické objednávky"),
                              _c("zakaznik", "string", "Název zákazníka"), _c("vyrobek_id", "string", "Objednaný výrobek"),
                              _c("hodnota_czk", "int64", "Hodnota objednávky v Kč"),
-                             _c("termin_dodani", "dateTime", "Smluvní termín dodání"), _c("stav", "string", "Stav objednávky")],
+                             _c("termin_dodani", "dateTime", "Smluvní termín dodání, nikoli filtr ohrožení. Pro textový výstup použij "
+                                "FORMAT(..., \"d. m. yyyy\"), ne převod číselného sériového data."),
+                             _c("stav", "string", "Stav objednávky")],
     "zasoby": [_c("komponenta_id", "string", "Komponenta na skladě"), _c("sklad_ks", "int64", "Zásoba na skladě v ks"),
                _c("spotreba_ks_denne", "int64", "Denní spotřeba ve výrobě v ks"),
                _c("pokryti_dnu", "int64", "Na kolik dní výroby vystačí zásoba"), _c("datum_stavu", "dateTime", "Datum stavu zásob")],
@@ -80,12 +84,14 @@ TABLE_SCHEMA: dict[str, list[Column]] = {
                             _c("zpozdeni_dni", "int64", "Zpoždění dodávek ve dnech"), _c("popis", "string", "Popis události")],
 }
 TABLE_DESCRIPTIONS = {
-    "dodavatele": "Dodavatelé komponent (stávající i alternativní).",
-    "komponenty": "Nakupované komponenty a jejich současný dodavatel.",
+    "dodavatele": "Stávající i alternativní dodavatelé. Alternativy: role = alternativa; nefiltruj je přes "
+                  "komponenty.dodavatel_id, který obsahuje pouze současného dodavatele.",
+    "komponenty": "Nakupované komponenty; dodavatel_id označuje pouze současného dodavatele, nikoli alternativní dodavatele.",
     "kusovnik": "Kusovník: které komponenty jsou ve kterém výrobku.",
     "objednavky_zakazniku": "Otevřené zákaznické objednávky výrobků.",
     "zasoby": "Skladové zásoby komponent a jejich pokrytí ve dnech.",
-    "vykonnost_dodavatelu": "OTIF a ceny dodavatelů (EUR/ks).",
+    "vykonnost_dodavatelu": "OTIF a ceny dodavatelů (EUR/ks), bez vazby na komponentu. Pro alternativy použij měru "
+                           "'Alternativní dodavatelé'; nespojuj je přes současného dodavatele komponenty.",
     "udalosti_dodavatelu": "Události u dodavatelů, např. zpoždění dodávek.",
 }
 # many-to-one, from the fact side to the lookup side
@@ -101,9 +107,11 @@ _AT_RISK = "TREATAS(VALUES(udalosti_dodavatelu[komponenta_id]), kusovnik[kompone
 SM_MEASURES = {
     "objednavky_zakazniku": [
         ("Počet ohrožených objednávek", f"CALCULATE(COUNTROWS(objednavky_zakazniku), {_AT_RISK})", "0",
-         "Objednávky výrobků, jejichž komponentu zasáhla událost u dodavatele"),
+         "Počet ohrožených objednávek: výrobek obsahuje zasaženou komponentu. Použij tuto měru; "
+         "ohrožení nezávisí na termínu dodání ani TODAY()."),
         ("Hodnota ohrožených objednávek (Kč)", f"CALCULATE(SUM(objednavky_zakazniku[hodnota_czk]), {_AT_RISK})", "#,0",
-         "Celková hodnota ohrožených objednávek v Kč"),
+         "Hodnota ohrožených objednávek v Kč podle zasažené komponenty. Použij tuto měru, bez filtru termínu "
+         "dodání nebo TODAY(); nesčítej spojení s kusovníkem."),
     ],
     "zasoby": [
         ("Pokrytí zásob (dny)", "DIVIDE(SUM(zasoby[sklad_ks]), SUM(zasoby[spotreba_ks_denne]))", "0",
@@ -117,7 +125,8 @@ SM_MEASURES = {
          'RELATED(dodavatele[nazev]) & ": OTIF " & IF(ISBLANK(vykonnost_dodavatelu[otif_procent]), "neuvedeno", '
          'FORMAT(vykonnost_dodavatelu[otif_procent], "0") & " %") & ", cena " & FORMAT(vykonnost_dodavatelu[cena_eur_ks], "0.00") '
          '& " EUR/ks" & IF(vykonnost_dodavatelu[poznamka] <> "", " (" & vykonnost_dodavatelu[poznamka] & ")"), "; ")',
-         "", "Alternativní dodavatelé s OTIF a cenou; platí pro jakoukoli komponentu (filtr komponenty ignoruje)"),
+         "", "Použij pro alternativní dodavatele s OTIF a cenou. Měra ignoruje filtr komponenty; "
+         "komponenty.dodavatel_id obsahuje pouze současného dodavatele, nikoli alternativy."),
     ],
 }
 

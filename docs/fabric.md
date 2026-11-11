@@ -52,6 +52,21 @@ is missing story facts; 2 means a refused or failed call. Items are upserted by 
 | Ontology | `onto_contoso_moravia` | Dodavatel→Komponenta→Vyrobek→Objednavka→Zakaznik plus UdalostDodavatele, StavZasob, VykonnostDodavatele |
 | DataAgent | `da_contoso_moravia` | Czech instructions; sources: semantic model (with verified DAX fewshots) + ontology; published |
 
+## Semantic-model query guidance
+
+The [source support matrix](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-add-datasources#tab/dax)
+does **not** support data-source instructions, descriptions or example queries for semantic models.
+The generated agent definition still includes these fields, but a successful round-trip does not prove that
+NL2DAX consumes them. [Microsoft's semantic-model guidance](https://learn.microsoft.com/en-us/fabric/data-science/semantic-model-best-practices)
+says query generation uses native model metadata and Prep for AI; agent instructions guide routing and response formatting.
+
+The native TMDL descriptions therefore explain that at-risk measures are not delivery-date windows and that
+`komponenty.dodavatel_id` is the current supplier only, not a component-to-alternative-supplier mapping.
+Guidance stays within 200 characters per description. This is a query-generation mitigation, not a guarantee:
+it needs fresh first-attempt live answers and generated-query inspection before calling reliability fixed.
+For stronger instruction or example controls, configure AI Instructions or Verified Answers in the semantic
+model's **Prep data for AI** experience; do not assume agent-side `fewshots.json` provides that control.
+
 MCP endpoint: `https://api.fabric.microsoft.com/v1/mcp/workspaces/{ws}/dataagents/{agent}/agent`
 (tool `DataAgent_da_contoso_moravia`, argument `userQuestion`). The client uses MCP tasks
 (`tools/call` with `task.ttl`, then `tasks/get` / `tasks/result`) because long synchronous calls

@@ -1,10 +1,12 @@
 # Spike #5: UserEntraToken MCP passthrough for prompt agents (Work IQ)
 
-**Update (2026-11-11, admin re-run): billing gate cleared.** After the user configured metered Work IQ billing in the portal, `python3 -m miq_demo.spike_workiq --as-user admin@…` returned outcome **`data`** (exit code 0). Work IQ `fetch` returned Graph `/me` with status 200 and `userPrincipalName: admin@MngEnvMCAP372348.onmicrosoft.com`, plus the admin's calendarView (status 200, empty). The tool therefore ran as the caller: admin. **Jana is still unverified.** M2 (MFA enrollment and first sign-in) is still pending, and Fabric was not tested. Throwaway resources were cleaned up again.
+**Update (2026-11-11, admin re-run): billing gate cleared for admin only.** After the user configured metered Work IQ billing in the portal, `python3 -m miq_demo.spike_workiq --as-user admin@…` returned outcome **`data`** (exit code 0). Work IQ `fetch` returned Graph `/me` with status 200 and `userPrincipalName: admin@MngEnvMCAP372348.onmicrosoft.com`, plus the admin's calendarView (status 200, empty). The tool therefore ran as the caller: admin. **Jana is still unverified, including her billing coverage.** M2 (MFA enrollment and first sign-in) is still pending, and Fabric was not tested. Throwaway resources were cleaned up again.
 
 **Original result (2026-11-10): clearly diagnosed failure. Two separate human gates block a Work IQ answer as Jana.
 The passthrough mechanism itself works.** No Work IQ data was returned for any caller, so this spike does not claim
 end-to-end success.
+
+The following table records the original 2026-11-10 observations; its billing failure and Playground prediction predate the admin-only success above and are not the current admin outcome.
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -43,7 +45,7 @@ The command exits with 0 only when Work IQ returned data. In that case it prints
 
 ## Human gates (in order)
 
-1. **Work IQ billing (new; this must happen before M2 can prove anything). Status 2026-11-11: configured by the user and verified by the admin re-run (outcome `data`).** In the Microsoft 365 admin center, go to **Copilot → Cost management** and set up Copilot Credits usage-based billing (pay-as-you-go). Connect subscription `7bc68c68-…` and a resource group, then create a spending policy that covers the **Work IQ API** for Jana (and admin for testing). This is a metered-billing decision. It's only available in the portal and is not scriptable today: the Graph `/copilot/costManagement` API manages spending policies but not the billing connection. The existing `billing-policy-us` (`Microsoft.Syntex/accounts`, service SPO) does not cover Work IQ. It was not modified.
+1. **Work IQ billing (new; this must happen before M2 can prove anything). Status 2026-11-11: configured by the user and verified for admin only by the admin re-run (outcome `data`); Jana's billing coverage remains unverified.** In the Microsoft 365 admin center, go to **Copilot → Cost management** and set up Copilot Credits usage-based billing (pay-as-you-go). Connect subscription `7bc68c68-…` and a resource group, then create a spending policy that covers the **Work IQ API** for Jana (and admin for testing). This is a metered-billing decision. It's only available in the portal and is not scriptable today: the Graph `/copilot/costManagement` API manages spending policies but not the billing connection. The existing `billing-policy-us` (`Microsoft.Syntex/accounts`, service SPO) does not cover Work IQ. It was not modified.
 2. **M2: Jana's first interactive sign-in.** Jana must enroll in MFA, as the tenant CA policy requires (this is not a script bypass). Then:
    1. Sign in to `ai.azure.com` as Jana.
    2. Run the Jana command above.

@@ -646,7 +646,8 @@ class V3WebSmokeTest(unittest.TestCase):
     def test_per_unit_conversion_with_returned_quantity_and_price_states_the_purchase(self):
         for line in (self.PER_UNIT,
                      "🌐 10 000 ks × 9,20 €/ks × 24,380 Kč/€ = 2 242 960 Kč, takže nákup musí schválit CFO.",
-                     "🌐 24,38 Kč/EUR × 9,20 EUR × 10 000 ks = **2 242 960 Kč**, takže nákup musí schválit CFO."):
+                     "🌐 24,38 Kč/EUR × 9,20 EUR × 10 000 ks = **2 242 960 Kč**, takže nákup musí schválit CFO.",
+                     self.PER_UNIT.replace("24,380", "24.38"), self.PER_UNIT.replace("`10 000", "**`10 000")):
             self.assertEqual(web_failures(self.per_unit(line)), [], line)
 
     def test_per_unit_conversion_rejects_wrong_or_unsupported_operands(self):
@@ -664,9 +665,14 @@ class V3WebSmokeTest(unittest.TestCase):
     def test_per_unit_conversion_is_the_whole_stated_product(self):
         for old, new in (("10 000 ×", "2 × 10 000 ×"), ("10 000 ×", "-10 000 ×"), ("10 000 ×", "−10 000 ×"),
                          ("2 242 960 Kč`", "2 242 960 Kč × 2`"), ("× 24,380", "× 24,4"),
-                         ("× 24,380", "× 24,38 × 1,0")):
+                         ("× 24,380", "× 24,38 × 1,0"), ("10 000 ×", "2*10 000 ×"),
+                         ("2 242 960 Kč`", "2 242 960 Kč*2`"), ("`10 000", "−**10 000"),
+                         ("10 000 ×", "2 * **10 000** ×")):
             r = self.per_unit(self.PER_UNIT.replace(old, new))
             self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+        bold_minus = self.PER_UNIT.replace("`10 000", "−**10 000").replace("Kč`", "Kč**")
+        r = self.per_unit(bold_minus)
+        self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (bold_minus, r.failures))
 
     def test_per_unit_conversion_keeps_rate_and_approval_guards(self):
         for line, check in ((self.PER_UNIT.replace("musí schválit CFO", "CFO nesmí schválit"), "web-approval"),

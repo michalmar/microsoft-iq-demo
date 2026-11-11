@@ -457,10 +457,11 @@ _FACTOR = rf"({_NUMBER})\s*((?:[^\W\d_]|€)+(?:\s*/\s*(?:[^\W\d_]|€)+)?)?"
 _TIMES = r"\s*(?:[×·]|\s\*\s|\sx\s)\s*"
 _PRODUCT = re.compile(rf"(?<![\d,.]){_FACTOR}{_TIMES}{_FACTOR}{_TIMES}{_FACTOR}\s*=\s*\**\s*({_NUMBER})\s*{_KC_AMOUNT}",
                       re.IGNORECASE)
-# The product is the whole expression: no factor, sign or operator before it and no operator after its result.
-# ("*" is an operator only when spaced, as in ``_TIMES``; "**" is bold).
-_PRODUCT_BEFORE = re.compile(r"(?:[×·+\-−–/÷]|\s[*x]|[\d,.])\s*$")
-_PRODUCT_AFTER = re.compile(r"\s*\**(?:\s*[×·+\-−–/÷]|\s+[*x]\s)")
+# The product is the whole expression: no factor, sign or operator before it and no operator after its result,
+# judged with Markdown emphasis/code markers removed so "**" or "`" cannot hide a sign or an operator.
+_MARKDOWN = re.compile(r"\*\*|__|`")
+_PRODUCT_BEFORE = re.compile(r"(?:[×·*+\-−–/÷]|\sx|[\d,.])\s*$")
+_PRODUCT_AFTER = re.compile(r"\s*(?:[×·*+\-−–/÷]|x\s)")
 _NUMBER_TOKEN = re.compile(rf"(?<![\d,.])(?:{_NUMBER})(?![\d])")
 _QUANTITY_UNITS = {"", "ks", "kusů", "kusy", "kus"}
 _PRICE_UNITS = {"", "€", "eur", "€/ks", "eur/ks", "€/kus", "eur/kus"}
@@ -546,15 +547,16 @@ def _number(text: str) -> Decimal:
 def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, returned: str) -> bool:
     """Whether the line converts the purchase as quantity × € unit price × ČNB rate = its CZK total.
 
-    The three factors are the whole product (no extra factor, sign or operator around it). Each operand must be the
-    purchase quantity, the unit price in € or the oracle fixing in Kč/€ (≥2 decimals, rounded half up), each once; a
-    unit, when written, must be that operand's unit. The quantity and the unit price must be in what Fabric or the
+    The three factors are the whole product (no extra factor, sign or operator around it, Markdown markers
+    ignored). Each operand must be the purchase quantity, the unit price in € or the oracle fixing in Kč/€ (≥2
+    decimals in either notation, rounded half up), each once; a unit, when written, must be that operand's unit. The quantity and the unit price must be in what Fabric or the
     knowledge base returned (its JSON escapes such as ``10\\u00A0000`` decoded), and the result must equal the
     product of the stated factors (to 1 Kč).
     """
     returned = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda e: chr(int(e.group(1), 16)), returned)
     returned = re.sub(r"\\+[nrt]", " ", returned)
     returned_numbers = {_number(n) for n in _NUMBER_TOKEN.findall(_SPACES.sub(" ", returned))}
+    line = _MARKDOWN.sub("", line)
     for m in _PRODUCT.finditer(line):
         if _PRODUCT_BEFORE.search(line[:m.start()]) or _PRODUCT_AFTER.match(line, m.end()):
             continue
@@ -562,14 +564,14 @@ def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, r
         for value, unit in ((m.group(1), m.group(2)), (m.group(3), m.group(4)), (m.group(5), m.group(6))):
             unit = re.sub(r"\s+", "", unit or "").lower()
             number = _number(value)
-            decimals = value.split(",")[-1] if "," in value else ""
+            decimals = max(0, -number.as_tuple().exponent)
             product *= number
             if number == units and unit in _QUANTITY_UNITS and number in returned_numbers:
                 kinds.append("quantity")
             elif number == price and unit in _PRICE_UNITS and number in returned_numbers:
                 kinds.append("price")
-            elif (len(decimals) >= 2 and unit in _RATE_UNITS
-                  and oracle.rate.quantize(Decimal(1).scaleb(-len(decimals)), ROUND_HALF_UP) == number):
+            elif (decimals >= 2 and unit in _RATE_UNITS
+                  and oracle.rate.quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP) == number):
                 kinds.append("rate")
         if sorted(kinds) == ["price", "quantity", "rate"]:
             if abs(_number(m.group(7)) - product) <= 1:

@@ -86,8 +86,10 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   a CZK amount ≈ 92 000 × the fixing, or on the line before it. The allowed slack covers a 2-decimal rate, or
   "x,yy mil. Kč". An explicit per-unit conversion also states the purchase: quantity × € unit price × the
   fixing = the CZK amount, in any order. The three factors must be the whole product: no extra factor, sign or
-  operator before it or after its result. The quantity and price must equal the scenario values and appear in
-  what Fabric or the knowledge base returned. The rate must be the fixing with at least 2 decimals. A written
+  operator (including an unspaced `*`) before it or after its result, judged with Markdown `**`, `__` and `` ` ``
+  removed so formatting cannot hide a sign. The quantity and price must equal the scenario values and appear in
+  what Fabric or the knowledge base returned. The rate must be the fixing with at least 2 decimals (`24,38` or `24.38`; a
+  dot before exactly 3 digits, as in `24.380`, reads as a thousands separator and is rejected). A written
   unit must fit its operand (`ks`; `€`, `€/ks`; `Kč/€`), and the result must be a Kč amount equal to the product
   of the stated factors (to 1 Kč).
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle

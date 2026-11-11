@@ -298,6 +298,17 @@ class AnswerTest(unittest.TestCase):
         self.assertIn("Tailwind OTIF 96", fails)
         self.assertIn("Litware price 9,80", fails)
 
+    def test_alternative_must_not_carry_another_suppliers_otif_or_price(self):
+        # live q1/q5 2026-11-11: both alternatives listed as "OTIF 96 %, 9,20 EUR/ks" (cross-joined query)
+        cross = GOOD.replace("Tailwind Components (OTIF 96 %, 9,20 €/ks) a Litware Supply (9,80 €/ks)",
+                             "Litware Supply (OTIF 96 %, 9,20 €/ks, 9,80 €/ks) a Tailwind Components (OTIF 96 %, 9,20 €/ks, 9,80 €/ks)")
+        fails = " ".join(answer_failures(cross, S))
+        self.assertIn("Litware OTIF not stated", fails)
+        self.assertIn("Litware price not 9,20", fails)
+        self.assertIn("Tailwind price not 9,80", fails)
+        unstated = GOOD.replace("Litware Supply (9,80 €/ks)", "Litware Supply (OTIF v datech neuvedeno, 9,80 €/ks)")
+        self.assertEqual(answer_failures(unstated, S), [])
+
     def test_order_count_must_be_tied_to_orders(self):
         # "0 ohrožených objednávek" plus an unrelated 6 (e.g. a date) must not pass
         bad = GOOD.replace("Ohroženo je 6 objednávek", "Ohroženo je 0 objednávek, stav k 6. 12.")

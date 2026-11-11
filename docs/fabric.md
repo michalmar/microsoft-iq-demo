@@ -130,6 +130,14 @@ intermittently returned JSON-RPC -32603.
   p4 had the correct count, total, #4711 and dates, and 5 days of stock, but the alternatives were cross-joined: both
   Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". This means the alternatives query did not use the
   `Alternativní dodavatelé` measure. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
+- Fourth run after adding a verified answer (2026-11-11, F8 kept; no redeploy, `--ask-only`). The verified answer is on
+  report `rpt_contoso_moravia` (3341c956-c7d0-4abc-b71f-e5644d1a4391): one Table visual with only the
+  `Alternativní dodavatelé` measure and three Czech alternatives phrases (see [M7 §3](manual/M7-prep-for-ai.md)).
+  First-attempt canonical asks: q1 admin **fail**, q2 Jana pass, q3 admin pass, q4 Jana pass, q5 admin **fail**.
+  That is **3 of 5**, so **#7 is not accepted**. q1 and q5 had the correct count, total, #4711 and date, and stock,
+  but cross-joined the alternatives: both Litware and Tailwind were given "OTIF 96 %, 9,20 EUR/ks" plus 9,80 EUR/ks.
+  The checker first passed q1 and q5. It now also fails an alternative that is given another supplier's
+  OTIF or price. Re-scored offline, run 3 is still 4 of 5. So the verified answer did not make alternatives reliable over MCP.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

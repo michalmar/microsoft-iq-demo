@@ -511,6 +511,13 @@ def answer_failures(answer: str, s: Scenario) -> list[str]:
             checks[f"{short} price {p1} EUR"] = any(v in seg for v in variants)
         if x.otif_percent is not None:
             checks[f"{short} OTIF {x.otif_percent} %"] = re.search(rf"\b{x.otif_percent}\s*%", seg) is not None
+        else:  # no OTIF in the data: a stated percentage is another supplier's value
+            checks[f"{short} OTIF not stated (none in data)"] = re.search(r"otif[^\n%]{0,20}?\d+([,.]\d+)?\s*%", seg) is None
+        for y in alts:
+            if y is not x and y.price_eur is not None and y.price_eur != x.price_eur:
+                q = f"{y.price_eur:.2f}".replace(".", ",")
+                checks[f"{short} price not {q} EUR ({y.name.split()[0]}'s)"] = not any(
+                    re.search(rf"(?<![\d,.]){re.escape(v)}(?![\d])", seg) for v in {q, q.replace(",", ".")})
     return [f"data agent answer misses {fact}" for fact, ok in checks.items() if not ok]
 
 

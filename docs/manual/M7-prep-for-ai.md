@@ -86,6 +86,20 @@ That does not force `FORMAT` dates or a measure total in the final answer text.
 3. Optionally add a second Table or Card with the `Alternativní dodavatelé` measure, with triggers like
    "Jací jsou alternativní dodavatelé (OTIF, cena)?".
 
+**Configured 2026-11-11 (alternatives only).** Report `rpt_contoso_moravia`, id
+`3341c956-c7d0-4abc-b71f-e5644d1a4391`, page `3b0b2edeac3446a6980c`. One Table visual with only
+`vykonnost_dodavatelu[Alternativní dodavatelé]`, with no value filters. It shows Tailwind OTIF 96 %/9,20 € and
+Litware OTIF not stated/9,80 €. One verified answer has three phrases:
+- Jací jsou alternativní dodavatelé a jaké mají OTIF a ceny?
+- Jaké alternativní dodavatele máme pro komponentu K-200?
+- Porovnej Tailwind Components a Litware Supply podle OTIF a ceny.
+
+The verified answer is **not in any exportable definition**: the model getDefinition is byte-identical to the export
+taken before it was added, and none of the 8 report definition parts contains the phrases. It is stored service-side,
+so `keep_portal_parts` cannot preserve it. Whether it survives a model `updateDefinition` is unknown. Re-check it in
+**Prep data for AI > Verified answers** after any deploy. Over MCP it did not prevent cross-joined alternatives
+(trial: 3 of 5, see docs/fabric.md).
+
 ## 4. Keep the configuration (important)
 
 Applied in the portal on 2026-11-11 (F8 window 11:37-11:47, then restored to F2). Both Apply steps were reopened and checked:

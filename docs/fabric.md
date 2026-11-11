@@ -113,6 +113,15 @@ intermittently returned JSON-RPC -32603.
   data-source instructions and relies on the semantic model's metadata and Prep for AI (AI instructions,
   verified answers). More instruction tuning is therefore not a supported fix; the next step is Prep for AI
   set up in the semantic model.
+- Second F8 run (2026-11-11, F2→F8 11:03-11:21, then restored to F2): only the semantic model was updated
+  (a09c3d2 descriptions; `updated`, framing `Completed`, all item ids unchanged; ontology and agent not touched).
+  First-attempt canonical asks: w1 admin pass, w2 Jana pass, w3 admin **fail** (total 22,64 instead of 21,62 mil. Kč,
+  although the listed orders and dates are correct), w4 Jana **fail** (#4711 due 30. 10. 2026 instead of 12. 12. 2026),
+  w5 admin pass. That is 3 of 5 again, so **#7 is not accepted**. Diagnostic trace10 (pass) shows NL2DAX now uses the
+  at-risk measures, `FORMAT(termin_dodani, "d. m. yyyy")` and `[Alternativní dodavatelé]`, and copies the
+  description text into a DAX comment. So the descriptions are read, but not applied in every run.
+  MCP gives no per-run trace, so the w3 total error cannot be traced to the DAX or the summary; the w4 date
+  error matches the serial-date mis-conversion seen in trace9.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

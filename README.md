@@ -52,6 +52,19 @@ python3 -m miq_demo.smoke --versions v0 v1 --azure-config-dir ~/.azure-365-jana 
 
 Details, live evidence and caveats: [docs/fabric.md](docs/fabric.md#karel-v1-fabric-data-agent-as-a-foundry-tool-issue-8).
 
+## Foundry IQ knowledge base and Karel v2 (ticket #10)
+
+```sh
+python3 -m miq_demo.knowledge [--source sharepoint|index] [--check]   # KB kb-contoso-moravia, gpt-4.1 synthesis
+python3 -m miq_demo.connections                 # + foundry-iq-kb (KB MCP, knowledge_base_retrieve)
+python3 -m miq_demo.agents --versions v0 v1 v2
+python3 -m miq_demo.smoke --versions v0 v1 v2 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+```
+
+The primary source is indexed SharePoint. The fallback is a pushed Search index of the same documents,
+under the same KB name. This replaces the spec's blob fallback; the change was authorized by the user.
+Details, evidence and caveats: [docs/knowledge-base.md](docs/knowledge-base.md).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

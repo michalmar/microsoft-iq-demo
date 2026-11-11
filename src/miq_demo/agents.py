@@ -10,7 +10,7 @@ from typing import Any
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name, build_agent_definition
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
-from miq_demo.connections import arm_connections, connection_target, fabric_tool
+from miq_demo.connections import KB_CONNECTION, arm_connections, connection_target, fabric_tool, kb_tool
 from miq_demo.foundry import ArmConnections, FoundryClient, az_cli_token
 
 COMPARED_KEYS = ("kind", "model", "instructions", "tools")
@@ -36,8 +36,11 @@ def tool_specs(versions: list[str], arm_factory: Callable[[], ArmConnections]) -
     """Tool payloads for the requested versions, built from deployed connections (never invented)."""
     needed = {t for v in versions for t in VERSION_TOOLS[v]}
     specs: dict[str, dict[str, Any]] = {}
+    arm = arm_factory() if needed else None
     if "fabric" in needed:
-        specs["fabric"] = fabric_tool(connection_target(arm_factory()))
+        specs["fabric"] = fabric_tool(connection_target(arm))
+    if "foundry_iq" in needed:
+        specs["foundry_iq"] = kb_tool(connection_target(arm, KB_CONNECTION))
     return specs
 
 

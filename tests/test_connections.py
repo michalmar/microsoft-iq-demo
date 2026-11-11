@@ -8,8 +8,9 @@ import unittest
 from miq_demo.agent_definition import build_agent_definition
 from miq_demo.agents import tool_specs
 from miq_demo.config import ConfigError, Settings
-from miq_demo.connections import (FABRIC_CONNECTION, POWERBI_AUDIENCE, connection_target,
-                                  fabric_connection_properties, fabric_tool, resolve_fabric_mcp, upsert_connection)
+from miq_demo.connections import (FABRIC_CONNECTION, KB_CONNECTION, POWERBI_AUDIENCE, connection_target,
+                                  fabric_connection_properties, fabric_tool, kb_connection_properties, kb_tool,
+                                  resolve_fabric_mcp, upsert_connection)
 from miq_demo.fabric_client import FabricError
 from miq_demo.foundry import ArmConnections, project_arm_id
 from miq_demo.warmup import warm_up
@@ -111,6 +112,23 @@ class KarelV1DefinitionTest(unittest.TestCase):
         self.assertEqual(v1["tools"], [fabric_tool(MCP)])
         self.assertEqual(v1["tools"][0], {"type": "mcp", "server_label": "fabric", "server_url": MCP,
                                           "project_connection_id": FABRIC_CONNECTION, "require_approval": "never"})
+
+    def test_v2_is_v1_plus_only_the_knowledge_base_mcp_tool(self):
+        fake = FakeArm()
+        upsert_connection(arm(fake), FABRIC_CONNECTION, fabric_connection_properties(MCP))
+        kb = "https://srch.search.windows.net/knowledgebases/kb/mcp?api-version=2026-08-01-preview"
+        self.assertEqual(upsert_connection(arm(fake), KB_CONNECTION, kb_connection_properties(kb)), "created")
+        self.assertEqual(upsert_connection(arm(fake), KB_CONNECTION, kb_connection_properties(kb)), "unchanged")
+        p = kb_connection_properties(kb)
+        self.assertEqual((p["authType"], p["audience"], p["category"]),
+                         ("ProjectManagedIdentity", "https://search.azure.com/", "RemoteTool"))
+        s = Settings(chat_model="gpt-5.5")
+        specs = tool_specs(["v1", "v2"], lambda: arm(fake))
+        v1, v2 = build_agent_definition("v1", s, specs), build_agent_definition("v2", s, specs)
+        self.assertEqual({k: v for k, v in v2.items() if k != "tools"}, {k: v for k, v in v1.items() if k != "tools"})
+        self.assertEqual(v2["tools"], v1["tools"] + [kb_tool(kb)])
+        # The service stores allowed_tools in this canonical shape; any other shape re-versions the agent every run.
+        self.assertEqual(v2["tools"][1]["allowed_tools"], {"tool_names": ["knowledge_base_retrieve"]})
 
     def test_v0_needs_no_connection_lookup(self):
         def boom():

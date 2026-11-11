@@ -1,7 +1,7 @@
 import unittest
 
 from miq_demo.scenario import load_scenario
-from miq_demo.smoke import canonical_question, evaluate
+from miq_demo.smoke import canonical_question, evaluate, run_smoke
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -57,7 +57,8 @@ class LaterVersionExpectationsTest(unittest.TestCase):
 
     def test_v4_accepts_non_breaking_space_in_thousands(self):
         text = (CZECH_GENERIC + " Tailwind dodá v prosinci max. 6\u00a0000 ks, zbytek Litware. Schvaluje Pavel. "
-                "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč, kurz 24,3 Kč/€ – nutné schválení.")
+                "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
+                "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
         self.assertEqual([f for f in r.failures if not f.startswith("tool")], [])
 
@@ -108,9 +109,82 @@ class V1SmokeTest(unittest.TestCase):
         r = evaluate("v1", response(text, FABRIC_CALL), self.s)
         self.assertTrue(r.passed, r.failures)
 
+    def test_negated_working_file_is_not_a_citation(self):
+        text = V1_ANSWER + " Soubor risk_orders.csv neexistuje a nepoužívám jej jako zdroj."
+        r = evaluate("v1", response(text, FABRIC_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_url_a_tool_returned_is_not_an_invented_file(self):
+        url = "https://example.blob.core.windows.net/reports/forecast.json"
+        call = dict(FABRIC_CALL, output=f"Výsledek: {url}")
+        r = evaluate("v1", response(V1_ANSWER + f" 📊 Zdroj: {url}.", call), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_url_no_tool_returned_is_still_checked(self):
+        r = evaluate("v1", response(V1_ANSWER + " 📊 Zdroj: https://example.com/podklady.csv", FABRIC_CALL), self.s)
+        self.assertTrue(any("podklady.csv" in f for f in r.failures), r.failures)
+
+    def test_previously_failed_live_v1_citations_still_fail(self):
+        for cite in ("📊 Zdroj: podklady_K200_20260319.csv", "📊 Zdroj: k200_dopady_northwind_21dni.csv",
+                     "📊 Zdroj: `k200_ohrozene_objednavky_a_alternativy.json`"):
+            r = evaluate("v1", response(V1_ANSWER + " " + cite, FABRIC_CALL), self.s)
+            name = cite.split()[-1].strip("`")
+            self.assertTrue(any(f.startswith("citation") and name in f for f in r.failures), (cite, r.failures))
+
     def test_v0_still_must_not_know_the_shortage(self):
         r = evaluate("v0", response(CZECH_GENERIC + " Chybí 9 600 ks."), self.s)
         self.assertTrue(any("9600" in f for f in r.failures), r.failures)
+
+
+V2_ANSWER = (V1_ANSWER + " 📚 Fabrikam je nutné písemně informovat do 26. 11. 22:14 (čl. 7.2 rámcové smlouvy); "
+             "smluvní pokuta je omezena na 890 tis. Kč. Tailwind je v registru schválený druhý zdroj. "
+             "Nákup nad 2 mil. Kč schvaluje CFO. Northwind musí doložit vyšší moc do 48 hodin. "
+             "Zdroj: 01-ramcova-smlouva-fabrikam.docx")
+KB_CALL = {"type": "mcp_call", "server_label": "foundry_iq", "name": "knowledge_base_retrieve",
+           "output": "[ref_id:0] https://contoso.sharepoint.com/sites/x/Shared%20Documents/01-ramcova-smlouva-fabrikam.docx"}
+
+
+class V2SmokeTest(unittest.TestCase):
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_fabric_and_kb_answer_with_every_v2_fact_passes(self):
+        r = evaluate("v2", response(V2_ANSWER, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual(r.tool_calls, ["fabric", "foundry_iq"])
+
+    def test_v2_without_a_kb_call_fails(self):
+        r = evaluate("v2", response(V2_ANSWER, FABRIC_CALL), self.s)
+        self.assertTrue(any("never called 'foundry_iq'" in f for f in r.failures), r.failures)
+
+    def test_each_missing_v2_fact_is_named(self):
+        for token, label in [("22:14", "22:14"), ("890", "890"), ("schválený druhý zdroj", "Tailwind approved"),
+                             ("2 mil.", "CFO limit"), ("48 hodin", "force-majeure"), ("📚", "📚")]:
+            r = evaluate("v2", response(V2_ANSWER.replace(token, "?"), FABRIC_CALL, KB_CALL), self.s)
+            self.assertTrue(any(label in f for f in r.failures), (token, r.failures))
+
+    def test_v0_may_mention_generic_limits_without_leaking(self):
+        r = evaluate("v0", response(CZECH_GENERIC + " Nákup nad 2 mil. Kč obvykle schvaluje CFO do 48 h."), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+
+class RunSmokeTest(unittest.TestCase):
+    def test_a_timeout_fails_only_that_version_once_and_each_result_is_reported(self):
+        calls, reported = [], []
+
+        class Client:
+            def create_response(self, agent, question):
+                calls.append(agent)
+                if agent == "karel-v1":
+                    raise TimeoutError("The read operation timed out")
+                return response(CZECH_GENERIC)
+
+        results = run_smoke(Client(), ["v0", "v1"], load_scenario(), reported.append)
+        self.assertEqual(calls, ["karel-v0", "karel-v1"], "first attempt only, no retry")
+        self.assertEqual([r.version for r in reported], ["v0", "v1"])
+        self.assertTrue(results[0].passed, results[0].failures)
+        self.assertFalse(results[1].passed)
+        self.assertIn("no response (TimeoutError", results[1].failures[0])
 
 
 class CanonicalQuestionTest(unittest.TestCase):

@@ -1,0 +1,145 @@
+"""Offline tests for the #10 knowledge base stage (Search/Graph HTTP faked).
+
+They validate code paths only; live evidence is recorded in docs/knowledge-base.md and issue #10.
+"""
+import json
+import shutil
+import unittest
+
+from miq_demo import documents
+from miq_demo.config import ConfigError, Settings
+from miq_demo.knowledge import (KB_NAME, KS_INDEX, KS_SHAREPOINT, SEARCH_INDEX, SEMANTIC_CONFIG, SearchClient,
+                                check_retrieval, chunks, document_stems, fetch_library, index_definition,
+                                index_documents, index_source, knowledge_base, sharepoint_source, sync_documents,
+                                upsert)
+from tests.test_documents import scenario
+
+ENDPOINT = "https://srch.search.windows.net"
+SETTINGS = Settings(project_endpoint="https://acct.services.ai.azure.com/api/projects/proj", chat_model="gpt-5.4")
+ENV = {"MIQ_TEAM_SITE_URL": "https://t.sharepoint.com/sites/s", "MIQ_KB_READER_APP_ID": "app"}
+
+
+class FakeSearch:
+    """Search data plane: object definitions plus one index's documents."""
+
+    def __init__(self):
+        self.objects, self.docs, self.writes, self.keys = {}, {}, [], []
+
+    def __call__(self, method, url, headers, body):
+        path = url.removeprefix(ENDPOINT).partition("?")[0]
+        payload = json.loads(body) if body else None
+        if path.endswith("/docs/search"):
+            return 200, {"value": [{"@search.score": 1.0, **d} for d in self.docs.values()]}
+        if path.endswith("/docs/index"):
+            self.keys.append(headers.get("api-key"))
+            for a in payload["value"]:
+                action = a.pop("@search.action")
+                self.docs.pop(a["id"]) if action == "delete" else self.docs.__setitem__(a["id"], a)
+            self.writes.append(("docs", len(payload["value"])))
+            return 200, {"value": [{"key": a["id"], "status": True} for a in payload["value"]]}
+        if method == "GET":
+            obj = self.objects.get(path)
+            return (200, {**obj, "@odata.etag": "x"}) if obj else (404, {})
+        if method == "PUT":
+            self.objects[path] = payload
+            self.writes.append(path)
+            return 200, payload
+        raise AssertionError(f"unexpected {method} {url}")
+
+
+def library():
+    files = documents.build_all(scenario())
+    return [{"name": n, "url": f"https://t.sharepoint.com/sites/s/Shared%20Documents/{n}", "data": b}
+            for n, b in files.items()]
+
+
+@unittest.skipUnless(shutil.which("pdftotext"), "poppler pdftotext required")
+class IndexFallbackTest(unittest.TestCase):
+    def test_each_original_file_becomes_a_document_with_its_own_name_and_url(self):
+        docs = index_documents(library())
+        self.assertEqual(sorted({d["title"] for d in docs}), sorted(f["name"] for f in library()))
+        self.assertEqual(len({d["title"] for d in docs}), 2 * len(documents.FILENAMES))
+        self.assertTrue(all(d["url"].endswith(d["title"]) for d in docs))
+        fabrikam = " ".join(d["content"] for d in docs if d["title"] == "01-ramcova-smlouva-fabrikam.pdf")
+        self.assertIn("Čl. III – Smluvní pokuta", fabrikam)  # text taken from the file, not a summary
+
+    def test_sync_pushes_once_then_is_unchanged_and_removes_stale_documents(self):
+        fake, keys = FakeSearch(), []
+        search = SearchClient(ENDPOINT, lambda: "t", fake)
+        docs = index_documents(library())
+        first = sync_documents(search, docs, lambda: keys.append(1) or "k")
+        self.assertEqual((first["uploaded"], first["deleted"], first["result"]), (len(docs), 0, "updated"))
+        again = sync_documents(search, docs, lambda: keys.append(1) or "k")
+        self.assertEqual(again["result"], "unchanged")
+        self.assertEqual(len(keys), 1, "the admin key is only read when documents must be written")
+        stale = sync_documents(search, docs[1:], lambda: "k")
+        self.assertEqual((stale["uploaded"], stale["deleted"]), (0, 1))
+        self.assertEqual(set(fake.docs), {d["id"] for d in docs[1:]})
+
+
+class DefinitionsTest(unittest.TestCase):
+    def test_chunks_never_cut_lines_and_respect_the_limit(self):
+        text = "\n".join(f"řádek {i} " + "x" * 30 for i in range(20))
+        parts = chunks(text, limit=100)
+        self.assertTrue(all(len(p) <= 100 for p in parts))
+        self.assertEqual("\n".join(parts), text)
+
+    def test_index_source_points_at_the_index_and_its_semantic_configuration(self):
+        idx, ks = index_definition(), index_source()
+        self.assertEqual(idx["semantic"]["configurations"][0]["name"], SEMANTIC_CONFIG)
+        self.assertEqual([f["name"] for f in idx["fields"] if f["key"]], ["id"])
+        p = ks["searchIndexParameters"]
+        self.assertEqual((ks["kind"], p["searchIndexName"], p["semanticConfigurationName"]),
+                         ("searchIndex", SEARCH_INDEX, SEMANTIC_CONFIG))
+        self.assertEqual({f["name"] for f in p["sourceDataFields"]}, {"title", "url", "content"})
+
+    def test_switching_source_keeps_kb_name_and_gpt41(self):
+        a, b = knowledge_base(SETTINGS, ENV, KS_SHAREPOINT), knowledge_base(SETTINGS, ENV, KS_INDEX)
+        self.assertEqual((a["name"], b["name"]), (KB_NAME, KB_NAME))
+        self.assertEqual([s["name"] for s in b["knowledgeSources"]], [KS_INDEX])
+        self.assertEqual({k: v for k, v in a.items() if k != "knowledgeSources"},
+                         {k: v for k, v in b.items() if k != "knowledgeSources"})
+        self.assertEqual(b["models"][0]["azureOpenAIParameters"]["deploymentId"], "gpt-4.1")
+
+    def test_other_synthesis_model_is_refused(self):
+        with self.assertRaises(ConfigError):
+            knowledge_base(SETTINGS, ENV | {"KB_MODEL_DEPLOYMENT": "gpt-5-mini"}, KS_INDEX)
+
+    def test_upsert_ignores_service_defaults_and_redacted_secret(self):
+        fake = FakeSearch()
+        search = SearchClient(ENDPOINT, lambda: "t", fake)
+        body = sharepoint_source(SETTINGS, ENV, "secret")
+        self.assertEqual(upsert(search, "knowledgesources", body), "created")
+        stored = fake.objects[f"/knowledgesources/{KS_SHAREPOINT}"]
+        stored["indexedSharePointParameters"]["connectionString"] = "<redacted>"
+        self.assertEqual(upsert(search, "knowledgesources", body), "unchanged")
+        self.assertEqual(upsert(search, "indexes", index_definition()), "created")
+        self.assertEqual(upsert(search, "indexes", index_definition()), "unchanged")
+
+    def test_fetch_library_lists_files_only(self):
+        def transport(method, url, headers, body):
+            self.assertTrue(headers["Authorization"].endswith("tok"))
+            return 200, {"value": [{"id": "1", "name": "a.pdf", "webUrl": "https://t/a.pdf", "file": {}},
+                                   {"id": "2", "name": "Forms", "webUrl": "https://t/Forms", "folder": {}}]}
+        files = fetch_library(lambda: "tok", "drv", transport, download=lambda url, h: b"%PDF-" + url.encode())
+        self.assertEqual([(f["name"], f["url"]) for f in files], [("a.pdf", "https://t/a.pdf")])
+        self.assertTrue(files[0]["data"].endswith(b"/drives/drv/items/1/content"))
+
+
+class RetrievalCheckTest(unittest.TestCase):
+    def test_cited_answer_with_original_document_reference_passes(self):
+        resp = {"response": [{"content": [{"text": "Pokuta 0,5 % [01-ramcova-smlouva-fabrikam.pdf, Čl. III]"}]}],
+                "references": [{"sourceData": {"title": "01-ramcova-smlouva-fabrikam.pdf"}}]}
+        r = check_retrieval(resp, document_stems())
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["cited_documents"], ["01-ramcova-smlouva-fabrikam"])
+
+    def test_uncited_or_unreferenced_answer_fails(self):
+        r = check_retrieval({"response": [{"content": [{"text": "Pokuta 0,5 %."}]}], "references": []},
+                            document_stems())
+        self.assertFalse(r["ok"])
+        self.assertEqual(len(r["failures"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

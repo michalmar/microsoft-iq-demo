@@ -569,11 +569,20 @@ def ask_mcp(url: str, token: str, question: str, http: Http = urllib_http,
         headers["MCP-Protocol-Version"] = v
     call("notifications/initialized", notify=True)
     tool = call("tools/list")["tools"][0]
-    arg = next(iter(tool["inputSchema"]["properties"]))
-    params = {"name": tool["name"], "arguments": {arg: question}}
+    arg, schema = next(iter(tool["inputSchema"]["properties"].items()))
+    # e.g. Foundry IQ knowledge_base_retrieve takes {"query_variants": [question]}
+    value = [question] if schema.get("type") == "array" else question
+    params = {"name": tool["name"], "arguments": {arg: value}}
     if (tool.get("execution") or {}).get("taskSupport") in ("optional", "required"):
         params["task"] = {"ttl": int(timeout * 1000)}  # MCP tasks: poll instead of one long request
-    result = call("tools/call", params)
+    try:
+        result = call("tools/call", params)
+    except FabricError as e:
+        # Foundry IQ KB MCP advertises taskSupport but has no task store: fall back to a plain call
+        if "task" not in params or "Task-augmented requests are not supported" not in str(e):
+            raise
+        del params["task"]
+        result = call("tools/call", params)
     deadline = time.monotonic() + timeout
     while task := result.get("task"):
         status = task.get("status")

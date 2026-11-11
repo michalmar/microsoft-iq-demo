@@ -496,6 +496,32 @@ class AskMcpTest(unittest.TestCase):
         self.assertEqual(ask_mcp("u", "t", "otázka", http, sleep=lambda s: None), "sync odpověď")
         self.assertNotIn("task", next(m for m in sent if m["method"] == "tools/call")["params"])
 
+    def test_knowledge_base_array_argument_and_advertised_but_unsupported_tasks(self):
+        # live Foundry IQ KB MCP: taskSupport advertised, yet task calls fail -32600 "No task store configured"
+        from miq_demo.fabric_client import Response
+        sent = []
+
+        def http(method, url, headers, data):
+            msg = json.loads(data)
+            sent.append(msg)
+            m, rid = msg["method"], msg.get("id")
+            ok = lambda result: Response(200, {"jsonrpc": "2.0", "id": rid, "result": result})
+            if m == "initialize":
+                return ok({"protocolVersion": "2025-06-18"})
+            if m.startswith("notifications/"):
+                return Response(202)
+            if m == "tools/list":
+                return ok({"tools": [{"name": "knowledge_base_retrieve", "execution": {"taskSupport": "optional"},
+                                      "inputSchema": {"properties": {"query_variants": {"type": "array"}}}}]})
+            if "task" in msg["params"]:
+                return Response(200, {"jsonrpc": "2.0", "id": rid, "error": {
+                    "code": -32600, "message": "Task-augmented requests are not supported. No task store configured."}})
+            return ok({"content": [{"type": "text", "text": "KB odpověď"}]})
+        self.assertEqual(ask_mcp("u", "t", "otázka", http, sleep=lambda s: None), "KB odpověď")
+        calls = [m["params"] for m in sent if m["method"] == "tools/call"]
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[-1], {"name": "knowledge_base_retrieve", "arguments": {"query_variants": ["otázka"]}})
+
 
 if __name__ == "__main__":
     unittest.main()

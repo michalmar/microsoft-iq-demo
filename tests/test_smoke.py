@@ -527,6 +527,44 @@ class V3WebSmokeTest(unittest.TestCase):
             r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
             self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
 
+    def test_rate_in_the_wrong_direction_or_without_a_czk_per_eur_unit_fails(self):
+        for new in ("24,380 €/Kč", "24,380 EUR/CZK za 1 Kč", "24,380 Kč", "24,380 €", "24,380 Kč/USD"):
+            r = self.check(V3_ANSWER.replace("24,380 Kč/€", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-rate") for f in r.failures), (new, r.failures))
+
+    def test_czech_ways_of_writing_czk_per_eur_pass(self):
+        for new in ("24,380 Kč/EUR", "24,380 CZK/EUR", "24,380 Kč za 1 €", "24,380 Kč za euro",
+                    "EUR/CZK 24,380", "1 € = 24,380 Kč", "1 EUR = 24,380 CZK"):
+            r = self.check(V3_ANSWER.replace("24,380 Kč/€", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_purchase_in_the_wrong_currency_or_detached_from_the_conversion_fails(self):
+        for old, new in (("92 000 €", "92 000 Kč"), ("92 000 €", "92 000 USD"), ("92 000 €", "92 000 ks")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+        detached = V3_ANSWER.replace("92 000 € × 24,38 Kč/€ = ", "Přepočet: ") + "\nZáloha 92 000 € je jiná platba."
+        r = self.check(detached, web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), r.failures)
+
+    def test_purchase_in_eur_written_in_czech_variants_passes(self):
+        for new in ("92 000 EUR", "92.000 €", "92000 eur"):
+            r = self.check(V3_ANSWER.replace("92 000 €", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+        split = V3_ANSWER.replace("92 000 € × 24,38 Kč/€ = ", "Nákup za 92 000 € při kurzu 24,38 Kč/€.\n🌐 To je ")
+        self.assertEqual(web_failures(self.check(split, web_call(CNB_URL, CHMI_URL))), [])
+
+    def test_any_negated_cfo_approval_is_not_the_affirmative_conclusion(self):
+        for new in ("CFO tento nákup nesmí schválit", "CFO nákup neschvaluje", "CFO nákup neschválí",
+                    "CFO ho nemá schvalovat", "nákup nejde přes CFO ke schválení", "CFO ho nemůže schválit"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_affirmative_czech_cfo_approval_variants_pass(self):
+        for new in ("je nezbytné schválení CFO", "nákup podléhá schválení CFO", "schvaluje ho CFO Martina Horáková",
+                    "nejprve ho musí schválit CFO", "schválení CFO je nutné"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
                        web_call(CNB_URL, CHMI_URL))

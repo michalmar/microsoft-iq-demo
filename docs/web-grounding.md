@@ -78,12 +78,17 @@ For v3, the smoke fetches the oracle: today's ČNB fixing from
 `https://api.cnb.cz/cnbapi/exrates/daily?date=<today Prague>&lang=EN`. Before 14:30 that is the previous
 fixing. It then checks the answer, and every failure is prefixed `web-`:
 
-- **rate:** a line naming ČNB states the oracle fixing, with at least 2 decimals, rounded half up. The line
-  states the fixing's validity date and cites a **cnb.cz** URL the web tool returned.
-- **conversion:** the answer states the scenario purchase of 92 000 € and a CZK amount ≈ 92 000 × the fixing.
-  The allowed slack covers a 2-decimal rate, or "x,yy mil. Kč".
+- **rate:** a line naming ČNB states the oracle fixing, with at least 2 decimals, rounded half up, as CZK per
+  one euro (`24,38 Kč/€`, `Kč/EUR`, `Kč za euro`, `EUR/CZK 24,38`, `1 € = 24,38 Kč`). A bare number, `€/Kč` or
+  another currency does not count. The line states the fixing's validity date and cites a **cnb.cz** URL the
+  web tool returned.
+- **conversion:** the answer states the scenario purchase as 92 000 **€/EUR** (not Kč or units) on the line of
+  a CZK amount ≈ 92 000 × the fixing, or on the line before it. The allowed slack covers a 2-decimal rate, or
+  "x,yy mil. Kč".
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
-  implies. The v2 limit rule elsewhere in the answer does not count.
+  implies. The v2 limit rule elsewhere in the answer does not count. Any negated word in the CFO sentence
+  (`nesmí`, `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; only words that
+  merely start with "ne" (`nebo`, `než`, `nejen`, `nezbytné`, `nej-` superlatives) are not negations.
 - **alerts:** a weather or transport line cites a returned web URL that is not on cnb.cz.
 
 Returned web provenance is limited to these sources:

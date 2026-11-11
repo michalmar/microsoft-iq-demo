@@ -435,7 +435,15 @@ def _answer_lines(response: dict[str, Any]) -> list[tuple[str, set[str]]]:
 _MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října",
            "listopadu", "prosince")
 _CNB = re.compile(r"(?<!\w)(?:ČNB|CNB|Česk\w+ národní\w* bank\w*)(?!\w)", re.IGNORECASE)
-_RATE_NUMBER = re.compile(r"(?<![\d,.])(\d{2})[,.](\d{2,4})(?![\d])")
+_EUR = r"(?:€|EUR\b|eur\w*)"
+_KC = r"(?:Kč|CZK\b)"
+_RATE = r"(?<![\d,.])(\d{2})[,.](\d{2,4})(?![\d])"
+# The fixing is only a fixing when its unit says CZK per one euro: "24,38 Kč/€", "Kč za (1) euro", "EUR/CZK 24,38",
+# "1 € = 24,38 Kč". A bare number, "€/Kč" or another currency is not read as the rate.
+_RATE_CZK_PER_EUR = re.compile(
+    rf"{_RATE}\s*{_KC}\s*(?:/|za\s+(?:1\s+|jedno\s+)?){_EUR}|"
+    rf"(?<!\w)EUR\s*/\s*CZK\s*:?\s*{_RATE}|"
+    rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC}", re.IGNORECASE)
 _CZK_AMOUNT = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{5,})(?:,(\d+))?\s*(?:Kč|CZK)")
 _CZK_MILLIONS = re.compile(r"(?<![\d,.])(\d+),(\d{2,})\s*mil\w*\.?\s*(?:Kč|CZK)", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
@@ -443,6 +451,10 @@ _APPROVE = re.compile(r"schv[aá]l", re.IGNORECASE)
 _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodléh\w*|nenutn\w*|"
                           r"(?:není|nejsou|nebude)\s+(?:\w+\s+)?(?:třeba|nutn\w*|potřeb\w*)|bez\s+schválení)",
                           re.IGNORECASE)
+# Any negated word ("nesmí", "neschválí", "nemá", "nejde", "není", ...) negates a CFO approval sentence; the
+# exceptions are Czech words that merely start with "ne": nebo, než, nejen, nezbytný and "nej-" superlatives.
+_NEGATED_APPROVAL = re.compile(r"(?<!\w)(?:ne(?!bo(?!\w)|ž(?!\w)|jen(?!\w)|zbytn|j(?!sou(?!\w)|de(?!\w)))\w+|"
+                               r"bez\s+schválení|žádn\w+|ani)(?!\w)", re.IGNORECASE)
 _ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
                     r"nehod|kolon|objížď|ŘSD|ČHMÚ|chmi|rsd|dopravniinfo", re.IGNORECASE)
 
@@ -458,7 +470,7 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     for line in lines:
         for sentence in _SENTENCE_END.split(line):
             if _CFO.search(sentence) and (_APPROVE.search(sentence) or _NO_APPROVAL.search(sentence)):
-                if _NO_APPROVAL.search(sentence):
+                if _NEGATED_APPROVAL.search(sentence):
                     denied = True
                 else:
                     affirmed = True
@@ -483,11 +495,13 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     texts = [t for t, _ in lines]
 
     def equals_oracle(m: re.Match) -> bool:
-        value = Decimal(f"{m.group(1)}.{m.group(2)}")
-        return oracle.rate.quantize(Decimal(1).scaleb(-len(m.group(2))), ROUND_HALF_UP) == value
+        whole, decimals = next((m.group(i), m.group(i + 1)) for i in (1, 3, 5) if m.group(i))
+        value = Decimal(f"{whole}.{decimals}")
+        return oracle.rate.quantize(Decimal(1).scaleb(-len(decimals)), ROUND_HALF_UP) == value
 
     on_date = _date_matcher(oracle.valid_for)
-    rate_lines = [(t, c) for t, c in lines if _CNB.search(t) and any(equals_oracle(m) for m in _RATE_NUMBER.finditer(t))]
+    rate_lines = [(t, c) for t, c in lines
+                  if _CNB.search(t) and any(equals_oracle(m) for m in _RATE_CZK_PER_EUR.finditer(t))]
     if not rate_lines:
         failures.append(f"web-rate: no line names ČNB with its fixing {oracle.rate} Kč/€ "
                         f"(valid for {oracle.valid_for.isoformat()})")
@@ -511,11 +525,16 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         return False
 
     conv = [i for i, t in enumerate(texts) if converted(t)]
-    if not _thousands(int(cost))(" ".join(texts)):
+    in_eur = re.compile(rf"(?<![\d,.]){int(cost) // 1000}[ .]?{int(cost) % 1000:03d}(?:,0+)?\s*{_EUR}", re.IGNORECASE)
+    purchase = {i for i, t in enumerate(texts) if in_eur.search(t)}
+    if not purchase:
         failures.append(f"web-conversion: the purchase of {cost} € is not stated")
     if not conv:
         failures.append(f"web-conversion: no CZK amount ≈ {cost} € × {oracle.rate} = {expected:.0f} Kč")
     else:
+        if purchase and not any(i in purchase or i - 1 in purchase for i in conv):
+            failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
+                            "(same or previous line)")
         window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
         affirmed, denied = _approval_sentences([texts[j] for j in window])
         need = scenario.single_source_option.exceeds_cfo_limit(oracle.rate)

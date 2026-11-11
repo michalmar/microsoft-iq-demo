@@ -1,0 +1,51 @@
+{
+ "karel-v0": {
+  "version": "7",
+  "id": "karel-v0:7",
+  "created_at": 1794421467,
+  "definition_sha256": "f3895da2cfe2ced1e41f75031bbc246a567d9b595a736531e92acafbccfbd15f",
+  "tools": []
+ },
+ "karel-v1": {
+  "version": "7",
+  "id": "karel-v1:7",
+  "created_at": 1794421470,
+  "definition_sha256": "ce3e0a3f7187675f0adf1499ff6108ed6341c7d555b5b6ef8ab01581f2279383",
+  "tools": [
+   "fabric"
+  ]
+ },
+ "karel-v2": {
+  "version": "6",
+  "id": "karel-v2:6",
+  "created_at": 1794421472,
+  "definition_sha256": "ab9ce78c7a8e827a0eca244a92a50da9d50b5be1f3d5947ebb93df636db9cb52",
+  "tools": [
+   "fabric",
+   "foundry_iq"
+  ]
+ },
+ "karel-v3": {
+  "version": "4",
+  "id": "karel-v3:4",
+  "created_at": 1794421474,
+  "definition_sha256": "f010b9019e2023cf19596e679a3a6b648fff23daf8b6001d96fd21ed91cd59a2",
+  "tools": [
+   "fabric",
+   "foundry_iq",
+   "web_search"
+  ]
+ },
+ "karel-v4": {
+  "version": "3",
+  "id": "karel-v4:3",
+  "created_at": 1794431060,
+  "definition_sha256": "2f7363826a188bdb44abd6c72e1e5c3c824a528eee644ac477b7d6862ae446d8",
+  "tools": [
+   "fabric",
+   "foundry_iq",
+   "web_search",
+   "work_iq"
+  ]
+ }
+}

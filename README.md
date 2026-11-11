@@ -82,7 +82,7 @@ and the URLs the web tool returned. Switching to Web IQ (#16), key handling, quo
 
 ```sh
 python3 -m miq_demo.connections --only work_iq      # work-iq: UserEntraToken, Work IQ audience
-python3 -m miq_demo.agents --versions v0 v1 v2 v3 v4
+python3 -m miq_demo.agents --versions v0 v1 v2 v3 v4   # or --versions v4: only karel-v4, v0–v3 stay as stored
 python3 -m miq_demo.smoke --versions v0 v1 v2 v3 v4 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
 ```
 

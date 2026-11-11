@@ -51,6 +51,9 @@ class SharedInstructionsTest(unittest.TestCase):
         workiq = next(line for line in rules if line.startswith("10."))
         for rule in ("Work IQ", "jen ke čtení", "neodesílej", "neukládej"):
             self.assertIn(rule, workiq)
+        # The smoke test binds each attributed message to its returned date, so the rule asks for an explicit date.
+        self.assertIn("datum a čas zprávy", workiq)
+        self.assertIn("bez relativních výrazů", workiq)
 
     def test_work_iq_retrieval_rule_is_generic_and_bounded(self):
         rule = next(line for line in instructions().splitlines() if line.startswith("11."))

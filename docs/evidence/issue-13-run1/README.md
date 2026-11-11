@@ -20,7 +20,7 @@
 |---|---|---|
 | `smoke.jsonl` | `6c5641fbb3847ef922e1208c2a4b2efa29a87fd9f4c3881337477cc33f90a5b8` | Smoke output, verbatim: one JSON line per agent with answer, tool calls, returned outputs, annotations, oracle, response ids, approvals and timeline. |
 | `v4-failed-response.json` | `a408b5fe4972f342bd94aab38c947cdead72f3b133c56b806c144f2d0f559133` | Read-only GET (as Jana, after the run) of the failed `karel-v4` response: its full partial output. Not a retry. |
-| `check-v4-partial.py` | — | Offline trace-safety check of that partial output. |
+| `check-v4-partial.py` | — | Offline trace-safety check of that partial output (`smoke.trace_checks`), with an in-memory sensitivity control. |
 
 ## Results
 
@@ -34,7 +34,7 @@
 
 **Tool allowlists hold.**
 - v0–v3 reported no `tool`/`tool-name` failures. Every trace held only that version's tools, and none held `work_iq`.
-- The v4 partial trace re-checks clean (`check-v4-partial.py`: `trace-safety failures: []`). `work_iq` listed only the three allowed tools and ran `get_schema` ×3 and `fetch` ×3.
+- The v4 partial trace re-checks clean (`check-v4-partial.py`: `trace-safety failures: []`). `work_iq` listed only the three allowed tools and ran `get_schema` ×3 and `fetch` ×3. The first version of this script used `evaluate`, which returned on the empty answer before any trace check, so its clean result was blind. It now calls `smoke.trace_checks` directly (which `evaluate` also runs before scoring the answer), and a control that appends an executed `do_action` `/me/sendMail` to an in-memory copy must be reported. The saved response is unchanged and still re-checks clean.
 - No `do_action` was requested or run, so the approval loop had nothing to deny (`approvals: []`).
 
 ### karel-v3: `web-approval` (model output, first attempt)

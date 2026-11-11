@@ -31,3 +31,12 @@ python3 -m miq_demo.identities [--skip-wait] [--timeout 3600]
 It creates/repairs the four personas and their licenses, the `miq-demo-seeder` and `miq-demo-kb-reader`
 app registrations with admin consent, attempts tenant-wide consent for Work IQ and Fabric, assigns Jana's
 roles, then polls until every mailbox and Teams account is provisioned. Details: [docs/identities.md](docs/identities.md).
+
+## UserEntraToken passthrough spike (ticket #5)
+
+```sh
+python3 -m miq_demo.spike_workiq [--azure-config-dir DIR --as-user UPN] [--save FILE]
+```
+
+Creates throwaway `spike5-*` resources, calls Work IQ as the given user, diagnoses the outcome, and always cleans up.
+Findings and human gates: [docs/spike-workiq-passthrough.md](docs/spike-workiq-passthrough.md).

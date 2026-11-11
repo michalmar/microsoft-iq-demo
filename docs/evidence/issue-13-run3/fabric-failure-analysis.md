@@ -255,6 +255,7 @@ decision.
 2. The denial continuation was not exercised, because there was no approval.
 3. The Fabric call completed with its output, but no related-task marker is visible, so neither the path nor
    background causality is proven.
-4. No header was sent or needed.
+4. The `Foundry-Features` header was omitted, and this single trial completed without it. That is not a general
+   claim about whether the header is needed.
 
-The run still FAILED acceptance.
+The run still FAILED acceptance as scored.

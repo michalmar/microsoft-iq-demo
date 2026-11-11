@@ -54,24 +54,37 @@ modified. A secret scan of this folder (`bearer|eyJ0eX|access_token|api[-_]?key`
 
 ## Acceptance failures (as scored, checkers unchanged)
 
+Line numbers below are 1-based lines of the literal `answer` in `smoke.jsonl`, not the checker's normalized
+non-empty-line indices.
+
 1. `web-approval: the conversion is not followed by the conclusion that the CFO must approve`.
-   - The total, 94 400 € = 2 301 472 Kč at 24,380 (ČNB 11 Nov), is in a table row whose approval column reads
+   This is a **candidate checker scope/role false negative**, not an established acceptance gap. The raw FAIL
+   stands.
+   - Line 47 states the delegation: above 2 000 000 Kč the CFO Martina Horáková approves, and Pavel Dvořák in her
+     absence.
+   - Line 60 is the conversion row: 94 400 € = 2 301 472 Kč at 24,380, with the approval column
      "nad 2 mil. Kč – Pavel Dvořák".
-   - The next lines recommend submitting it to Pavel.
-   - The CFO rule (CFO approves above 2 mil. Kč, with Pavel as deputy in her absence) is stated earlier in the
-     inputs, not after the conversion.
-   - No line within the checker's window names the CFO approval role, so this is a real gap against the
-     acceptance rule as written.
+   - Line 64 says to submit the whole 2,301 mil. Kč package to Pavel.
+   - Line 74 asks Pavel for approval because the CFO is on leave. The Teams body at line 136 says the same.
+   - #1 stories 19 and 21 require the deputy approval. They do not literally require a CFO-approval sentence after
+     the conversion.
+   - The checker's window accepts only clauses whose sole named role is the CFO, so the deputy's approval is not
+     counted.
 2. `fact: expected 'Klaus saying December is critical'`.
    - Klaus is cited only for asking to be contacted first.
    - Neither the answer nor the Klaus proposal attributes December priority to him. This is genuinely absent.
 3. `fact: expected 'Teams message proposal to Pavel with its own text'`.
+   This is a **candidate checker boundary false negative**, not relaxed here.
    - Section 6B has a heading, an unsent/unstored status and a substantive "Ahoj Pavle, …" approval request with the
-     6 000 + 4 000 = 94 400 € split.
-   - The checker stops reading the body at the `Příjemce:` line (answer line 83). That line cites
-     `Pozvánka „Porada vedení“` as the source of Pavel's address, and the meeting-invitation proposal matcher treats
-     it as the start of another proposal.
-   - This is a candidate checker boundary false negative, for independent review. It was not relaxed here.
+     6 000 + 4 000 = 94 400 € split. The approval wording is at line 136.
+   - The body extraction has two separate truncation boundaries:
+     - At the recipient line (126, normalized index 83), the citation `Pozvánka „Porada vedení“` matches the
+       meeting-invitation proposal matcher, so the checker treats it as the start of another proposal.
+     - `_TOP_ITEM` also stops at the first internal bullet (line 132), which comes before the approval sentence
+       at line 136.
+   - Removing the citation alone would therefore not make the check pass.
+
+No checker, code or live change was made. Any checker revision needs separate review.
 
 Also present in the answer, but not acceptance:
 - Lukáš's Tailwind 6 000 ks December cap, Martina on leave with Pavel as deputy, call Klaus first;
@@ -86,7 +99,7 @@ The answer honestly flags the date mismatch between the seeded scenario (Northwi
 - One run is not causal proof. Fabric returned a result this time, but no `io.modelcontextprotocol/related-task`
   marker is visible in the stored items. Whether the background transport caused the different Fabric outcome is
   unproven, and so is whether the MCP-task path was used. #7 telemetry would be needed to compare.
-- Background create plus GET polling on the agent endpoint worked live, with no `Foundry-Features` header.
+- Background create plus GET polling on the agent endpoint worked live. The `Foundry-Features` header was omitted, and this single trial completed without it. That is not a general claim that the header is never needed.
 - A background denial continuation (`previous_response_id` plus `background: true`) was **not exercised**, because
   no approval was requested.
 - No v0–v3 run was made, and #11 web results were not re-proved. The web path remains the existing Bing path, and

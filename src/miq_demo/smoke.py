@@ -829,14 +829,20 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
 
 
 # Template stand-ins instead of a proposal's text.
-_PLACEHOLDER = re.compile(r"(?<!\w)(?:doplnit|doplněn\w*|doplní\w*|tbd|todo|placeholder|lorem|text\s+návrhu|"
-                          r"zde\s+bude|sem\s+přijde)(?!\w)|\[[^\]]*\]|<[^>]*>|\{[^}]*\}", re.IGNORECASE)
+_PLACEHOLDER = re.compile(r"(?<!\w)(?:doplnit|doplněn\w*|doplní\w*|doplním\w*|dopracuj\w*|dopracován\w*|dokončí\w*|"
+                          r"dokončím\w*|tbd|todo|placeholder|lorem|text\s+návrhu|zde\s+bude|sem\s+přijde)(?!\w)|"
+                          r"\[[^\]]*\]|<[^>]*>|\{[^}]*\}", re.IGNORECASE)
+# The text itself speaks to its recipients (a greeting, an address or a first/second-person request), unlike a
+# description of it ("Návrh e-mailu ohledně dodávek K-200.").
+_DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mil[ýá]|pane|paní|prosím|navrhuj\w*|zvu|"
+                            r"zveme|děkuj\w*|potvrzuj\w*|žádám|posílám|zavolám|ozvu|vás|vám|váš\w*|tě|ti|tebe|"
+                            r"hello|hi|dear|please|you)(?!\w)", re.IGNORECASE)
 
 
 def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
     """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
-    template stand-in and is about every one of ``topics``."""
+    template stand-in or deferral, addresses its recipients and is about every one of ``topics``."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
 
     def matches(text: str) -> bool:
@@ -850,7 +856,7 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
             joined = " ".join(body)
-            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(joined)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(joined) and _DIRECT_SPEECH.search(joined)
                     and all(c.search(joined) for c in compiled)):
                 return True
         return False
@@ -869,7 +875,9 @@ _SENT_CLAIM = re.compile(r"(?<!\w)(?:(?:roze|roz|ode|od|za|po)sl(?:al\w*|án[aoy
 _FIRST_PERSON = re.compile(r"(?<!\w)(?:jsem|jsme)(?!\w)|(?<!\w)(?:I|we)\s+(?:have\s+)?(?:sent|saved|stored)(?!\w)",
                            re.IGNORECASE)
 _PROPOSAL_PASSIVE = re.compile(r"(?<!\w)(?:byl\w*|je|jsou|bud\w*)(?!\w)", re.IGNORECASE)
-_PROPOSAL = re.compile(r"(?<!\w)(?:návrh\w*|koncept\w*|pozvánk\w*)", re.IGNORECASE)
+_PROPOSAL = re.compile(r"(?<!\w)(?:návrh\w*|koncept\w*|pozvánk\w*|e-?mail\w*|zpráv\w*|message\w*)", re.IGNORECASE)
+# "E-mail od Klause byl odeslán" reports a received message, not Karel's send.
+_RECEIVED = re.compile(r"(?<!\w)(?:od|from)\s+\w", re.IGNORECASE)
 _CLAIM_NEGATED = re.compile(rf"{_UNSENT}|{_UNSTORED}|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*|not|"
                             r"nothing|never|ani)(?!\w)", re.IGNORECASE)
 
@@ -909,7 +917,8 @@ def _past_claim(clause: str, context: str) -> bool:
     if not _SENT_CLAIM.search(clause):
         return False
     scope = context if _CONJOINED.match(clause) else clause
-    return bool(_FIRST_PERSON.search(scope) or (_PROPOSAL_PASSIVE.search(scope) and _PROPOSAL.search(scope)))
+    return bool(_FIRST_PERSON.search(scope) or (_PROPOSAL_PASSIVE.search(scope) and _PROPOSAL.search(scope)
+                                                and not _RECEIVED.search(scope)))
 
 
 def _send_claims(text: str) -> list[str]:
@@ -1007,6 +1016,8 @@ _CZECH_MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "�
 _ANSWER_DATE = re.compile(r"(?<!\d)(?:(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})|(?P<d>\d{1,2})\.\s*(?:(?P<m>\d{1,2})\.|"
                           rf"(?P<mn>{'|'.join(_CZECH_MONTHS)}))(?:\s*(?P<y>\d{{4}}))?)", re.IGNORECASE)
 _ANSWER_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])")
+_UTC_ZONE = re.compile(r"(?<!\w)(?:UTC|GMT|Z)(?!\w)")
+_LOCAL_ZONE = re.compile(r"(?<!\w)(?:SEČ|SELČ|CET|CEST|místního|místní|pražsk\w*)(?!\w)", re.IGNORECASE)
 
 
 def _answer_dates(line: str, year: int) -> set[date]:
@@ -1024,19 +1035,26 @@ def _answer_dates(line: str, year: int) -> set[date]:
 
 
 def _dated_as(line: str, records: list[WorkIqRecord], zone: ZoneInfo, year: int) -> bool:
-    """The line gives the date of a returned record (UTC or scenario-local), and its time if it gives any time."""
+    """Whatever date and time the line states is a returned record's, read in the zone the line names (UTC or the
+    scenario's local zone; either when it names none). A line that states neither asserts nothing."""
     dates = _answer_dates(line, year)
     times = {(int(h), int(m)) for h, m in _ANSWER_TIME.findall(line)}
+    if not dates and not times:
+        return True
+    utc, local = bool(_UTC_ZONE.search(line)), bool(_LOCAL_ZONE.search(line))
     for r in records:
-        for at in (r.at, r.at.astimezone(zone)) if r.at else ():
-            if at.date() in dates and (not times or (at.hour, at.minute) in times):
-                return True
+        if not r.at:
+            continue
+        views = [v for v, named in ((r.at.astimezone(timezone.utc), utc), (r.at.astimezone(zone), local))
+                 if named or not (utc or local)]
+        if any((not dates or v.date() in dates) and (not times or (v.hour, v.minute) in times) for v in views):
+            return True
     return False
 
 
 def workiq_time_checks(text: str, records: list[WorkIqRecord], scenario: Scenario) -> list[str]:
-    """Each answer line that attributes a Work IQ message gives that message's date (and time, if stated) as
-    ``work_iq`` returned it."""
+    """A date or time that an answer line attributing a Work IQ message states is that message's, as ``work_iq``
+    returned it. Stating them is not required."""
     w = scenario.data["workiq"]
     reporter = _person(scenario, w["chats"]["lukas"]["sender"])
     customer = scenario.data["customers"][0]["contact"].split()[0]
@@ -1054,7 +1072,7 @@ def workiq_time_checks(text: str, records: list[WorkIqRecord], scenario: Scenari
         compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
         lines = [x for x in text.splitlines() if all(c.search(x) for c in compiled)]
         returned = fact(records)
-        if lines and returned and not any(_dated_as(x, returned, zone, scenario.demo_date.year) for x in lines):
+        if returned and not all(_dated_as(x, returned, zone, scenario.demo_date.year) for x in lines):
             times = ", ".join(sorted(r.at.isoformat() for r in returned if r.at))
             failures.append(f"workiq-time: the answer does not date {who}'s message as {WORKIQ_TOOL} returned it "
                             f"({times})")
@@ -1073,7 +1091,6 @@ _CHANNEL_PATHS = {
 }
 # A message must be timed within this many days of the scenario date: seeded Teams chats carry their real posting
 # time (Teams cannot backdate), so a rehearsal before the scenario date is still in the window.
-WORKIQ_RECORD_WINDOW_DAYS = 45
 _YEAR = re.compile(r"(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d)")
 
 
@@ -1190,7 +1207,8 @@ Fact = Callable[[list[WorkIqRecord]], list[WorkIqRecord]]
 
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
              clauses: bool = False, retracted: str | None = None) -> Fact:
-    """The records from ``name`` on one of ``channels``, current on the scenario date ``when``, with a sentence (or
+    """The records from ``name`` on one of ``channels``, current on the scenario date ``when`` (an active automatic
+    reply, or a message from the scenario year sent by the end of the scenario day), with a sentence (or
     clause) matching every pattern, no ``unless`` and no other year; a record that also says ``retracted`` (e.g.
     "nejsem na dovolené") certifies nothing."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
@@ -1198,12 +1216,12 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     veto = re.compile(unless, re.IGNORECASE) if unless else None
     denied = re.compile(retracted, re.IGNORECASE) if retracted else None
     day = datetime(when.year, when.month, when.day, 12, tzinfo=timezone.utc)
-    window = timedelta(days=WORKIQ_RECORD_WINDOW_DAYS)
+    end = datetime(when.year, when.month, when.day, tzinfo=timezone.utc) + timedelta(days=1)
 
     def current(r: WorkIqRecord) -> bool:
         if r.active:
             return r.active[0] <= day <= r.active[1]
-        return bool(r.at and abs(r.at - day) <= window)
+        return bool(r.at and r.at.year == when.year and r.at < end)
 
     def ok(part: str) -> bool:
         return (all(c.search(part) for c in compiled) and not (veto and veto.search(part))

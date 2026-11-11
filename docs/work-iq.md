@@ -127,9 +127,11 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   time (`receivedDateTime`/`sentDateTime`, chat `createdDateTime`) no later than the scenario day (a message from
   after it could not inform the decision). Relevance comes from the period the certifying sentence is about, not
   a cutoff on the send date: every year the sentence names must be the scenario year. A sentence that names none
-  ("v prosinci", a standing "zavolejte mi jako prvnímu") takes its period from its message's dated context
-  (dates with an explicit year; a bare year stands for that year), which must still be current on the scenario
-  day; with no dated context it is about the year it was sent in. So "Tailwind v prosinci 2026 zvládne max
+  ("v prosinci", a standing "zavolejte mi jako prvnímu") takes its period from the nearest explicitly dated
+  sentence(s) of its message (all of them on a tie; a bare year stands for that year), which must still be
+  current on the scenario day, so an unrelated later date ("audit faktur 30. 6. 2027") does not revive an expired
+  order; with no dated context it is about the year it was sent in. A message whose own validity statement
+  ("nabídka platí pouze do 31. 12. 2025", "valid until …") has expired by the scenario day certifies nothing. So "Tailwind v prosinci 2026 zvládne max
   6 000 ks" sent on 2025-12-30 counts; "v prosinci zvládnou …" with no other date, sent on 2025-12-30, is about
   December 2025 and does not; Klaus's generated mail of 2026-12-31 with an order due "17. 1. 2027" counts for a
   2027-01-01 scenario, but not if that order was due "17. 1. 2026". An

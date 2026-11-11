@@ -1224,15 +1224,40 @@ def _context_dates(text: str) -> set[date]:
     return out | {date(int(y), 12, 31) for y in _YEAR.findall(rest)}
 
 
+# A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …") bounds the whole message.
+_VALIDITY = re.compile(r"(?<!\w)(?:plat[íin]\w*|valid\w*|expir\w*|until)(?!\w)", re.IGNORECASE)
+
+
+def _governing_dates(part: str, text: str) -> set[date] | None:
+    """The dated context that governs a yearless ``part`` of ``text``: the explicitly dated sentence(s) nearest to
+    it (all of them on a tie), so an unrelated date elsewhere ("audit 30. 6. 2027") cannot stand in for the
+    commitment's own date. None when the message names no date at all."""
+    dated = _dated_sentences(text)
+    here = next((i for i, x in enumerate(dated) if part.strip() in x), None)
+    context = [(i, d) for i, x in enumerate(dated) if (d := _context_dates(x))]
+    if not context:
+        return None
+    if here is None:
+        return set().union(*(d for _, d in context))
+    nearest = min(abs(i - here) for i, _ in context)
+    return set().union(*(d for i, d in context if abs(i - here) == nearest))
+
+
+def _expired(text: str, when: date) -> bool:
+    """The message bounds its own validity with a date before the scenario day."""
+    return any(_VALIDITY.search(x) and (d := _context_dates(x)) and max(d) < when for x in _dated_sentences(text))
+
+
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
              clauses: bool = False, retracted: str | None = None) -> Fact:
     """The records from ``name`` on one of ``channels`` that bear on the scenario date ``when``, with a sentence (or
     clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
     dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
     the end of that day whose sentence is about the scenario: every year the sentence names is the scenario year; a
-    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from its message's
-    dated context, which must still be current on the scenario day (e.g. an order due "16. 1. 2027" for a
-    2026-12-31 scenario); with no dated context at all, it is about the year it was sent in."""
+    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from the nearest
+    explicitly dated sentence(s) of its message, which must still be current on the scenario day (e.g. an order due
+    "16. 1. 2027" for a 2026-12-31 scenario); with no dated context at all, it is about the year it was sent in. A
+    message whose validity statement ("platí pouze do …") has expired by the scenario day certifies nothing."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1248,10 +1273,12 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     def ok(part: str, r: WorkIqRecord) -> bool:
         if not (all(c.search(part) for c in compiled) and not (veto and veto.search(part))):
             return False
+        if not r.active and _expired(r.text, when):
+            return False
         if years := _YEAR.findall(part):
             return all(y == str(when.year) for y in years)
-        if context := _context_dates(r.text):
-            return any(d >= when for d in context)
+        if (context := _governing_dates(part, r.text)) is not None:
+            return all(d >= when for d in context)
         return bool(r.active) or r.at.year == when.year
 
     def matches(records: list[WorkIqRecord]) -> list[WorkIqRecord]:

@@ -1200,6 +1200,26 @@ class WorkIqProvenanceTest(unittest.TestCase):
         bare = self.klaus_facts(date(2027, 1, 1), lambda b: re.sub(r"Objednávka #4711[^\n]*", "", b))
         self.assertFalse(any(bare.values()), bare)
 
+    def test_an_unrelated_later_date_does_not_revive_an_expired_commitment(self):
+        audit = "\nSamostatný audit faktur je naplánován na 30. 6. 2027."
+        revived = self.klaus_facts(date(2027, 1, 1), lambda b: b.replace("17. 1. 2027", "17. 1. 2026") + audit)
+        self.assertFalse(any(revived.values()), revived)
+        self.assertTrue(all(self.klaus_facts(date(2027, 1, 1), lambda b: b + audit).values()))
+        original = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6&nbsp;000 ks K-200, víc ne."
+        expired = ("Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. "
+                   "Tato kapacitní nabídka platí pouze do 31. 12. 2025.")
+        for text in (expired, expired + " Samostatný audit faktur je naplánován na 30. 11. 2026.",
+                     "Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. Audit je 30. 11. 2026. "
+                     "Nabídka platí jen do 31. 12. 2025."):
+            work = self.graph(1, original, text)
+            work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2025-11-11T07:40:15Z")
+            prov = self.provenance(work=work)
+            self.assertTrue(any("6 000" in f for f in prov), (text, prov))
+        current = "Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. Nabídka platí do 31. 12. 2026."
+        work = self.graph(1, original, current)
+        work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2025-11-11T07:40:15Z")
+        self.assertFalse(self.provenance(work=work))
+
     def test_a_result_without_success_status_certifies_nothing(self):
         for status in ('"statusCode": 403', '"statusCode": "200"', '"statusCode": null'):
             prov = self.provenance(work=self.graph(1, '"statusCode": 200', status))

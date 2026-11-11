@@ -66,8 +66,8 @@ Guidance stays within 200 characters per description. This is a query-generation
 it needs fresh first-attempt live answers and generated-query inspection before calling reliability fixed.
 For stronger instruction or example controls, configure AI Instructions or Verified Answers in the semantic
 model's **Prep data for AI** experience; do not assume agent-side `fewshots.json` provides that control.
-The exact portal recipe is [M7 - Prep for AI](manual/M7-prep-for-ai.md). Until `fabric_iq` keeps the persisted
-Prep for AI settings, do not run `--ask` (it calls `updateDefinition` on the model) after that portal step; use `--ask-only`.
+The exact portal recipe is [M7 - Prep for AI](manual/M7-prep-for-ai.md). `--ask` carries over portal-only
+model parts (`keep_portal_parts`) before `updateDefinition`; check this against a post-portal export before relying on it.
 
 MCP endpoint: `https://api.fabric.microsoft.com/v1/mcp/workspaces/{ws}/dataagents/{agent}/agent`
 (tool `DataAgent_da_contoso_moravia`, argument `userQuestion`). The client uses MCP tasks

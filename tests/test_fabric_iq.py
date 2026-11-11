@@ -307,8 +307,8 @@ class AnswerTest(unittest.TestCase):
 
 
 class FakeFabric:
-    def __init__(self):
-        self.items, self.calls = {}, []
+    def __init__(self, portal_parts=None):
+        self.items, self.calls, self.bodies, self.portal_parts = {}, [], {}, portal_parts or []
 
     def list(self, path, key="value"):
         kind = path.rsplit("/", 1)[1]
@@ -318,7 +318,10 @@ class FakeFabric:
         self.calls.append(path)
         kind = path.split("/")[3]
         if path.endswith("/updateDefinition"):
+            self.bodies[path] = body
             return {}
+        if path.endswith("/getDefinition"):
+            return {"definition": {"parts": list(self.portal_parts)}}
         if body and "displayName" in body:
             item_id = f"{kind}-{len(self.items) + 1}"
             self.items[(kind, body["displayName"])] = item_id
@@ -336,10 +339,32 @@ class EnsureTest(unittest.TestCase):
         self.assertEqual(n_items, 3)
         self.assertEqual(len(fab.items), 3, "re-run created duplicate Fabric items")
         self.assertEqual(first.ids, second.ids)
-        self.assertTrue(all(c.endswith("/updateDefinition") for c in fab.calls), fab.calls)
+        self.assertTrue(all(c.endswith(("/updateDefinition", "/getDefinition")) for c in fab.calls), fab.calls)
         self.assertEqual(set(second.steps.values()), {"updated"})
         self.assertEqual(second.ids["mcp"], mcp_url(WS, second.ids["dataAgent"]))
         self.assertEqual({SEMANTIC_MODEL_NAME, ONTOLOGY_NAME, AGENT_NAME}, {n for _, n in fab.items})
+
+    def test_model_update_keeps_prep_for_ai_parts_saved_in_the_portal(self):
+        # Prep for AI is portal-only; updateDefinition replaces the whole definition, so carry those parts over
+        b64 = lambda t: base64.b64encode(t.encode()).decode()
+        portal = [{"path": "definition/cultures/en-US.tmdl", "payload": b64("cultureInfo en-US\n"), "payloadType": "InlineBase64"},
+                  {"path": "Copilot/Instructions/instructions.md", "payload": b64("x"), "payloadType": "InlineBase64"},
+                  {"path": "definition/model.tmdl", "payload": b64("model Model\nref table zasoby\nref cultureInfo en-US\n"),
+                   "payloadType": "InlineBase64"},
+                  {"path": "definition/tables/stara.tmdl", "payload": b64("table stara\n"), "payloadType": "InlineBase64"},
+                  {"path": ".platform", "payload": b64("{}"), "payloadType": "InlineBase64"}]
+        fab = FakeFabric(portal)
+        ensure_iq(fab, WS, LH)
+        ensure_iq(fab, WS, LH)
+        sm = fab.items[("semanticModels", SEMANTIC_MODEL_NAME)]
+        parts = {p["path"]: base64.b64decode(p["payload"]).decode()
+                 for p in fab.bodies[f"/workspaces/{WS}/semanticModels/{sm}/updateDefinition"]["definition"]["parts"]}
+        self.assertEqual(parts["definition/cultures/en-US.tmdl"], "cultureInfo en-US\n")
+        self.assertEqual(parts["Copilot/Instructions/instructions.md"], "x")
+        self.assertIn("ref cultureInfo en-US", parts["definition/model.tmdl"])
+        self.assertIn("ref table udalosti_dodavatelu", parts["definition/model.tmdl"], "generated model must win")
+        self.assertNotIn("definition/tables/stara.tmdl", parts, "stale tables must not be resurrected")
+        self.assertNotIn(".platform", parts)
 
     def test_direct_lake_model_is_framed_on_every_run(self):
         # live Fabric: an unframed Direct Lake model fails every DAX query the data agent sends

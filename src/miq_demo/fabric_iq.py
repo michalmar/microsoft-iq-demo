@@ -383,8 +383,28 @@ class IqReport:
 _ID_KEYS = {"semanticModels": "semanticModel", "ontologies": "ontology", "dataAgents": "dataAgent"}
 
 
+def keep_portal_parts(existing: dict, generated: dict) -> dict:
+    """Carry over semantic-model parts that only the portal writes (e.g. Prep for AI cultures/Copilot files).
+
+    updateDefinition replaces the whole definition. Generated parts win; stale table parts and .platform are dropped;
+    `ref cultureInfo` lines of the deployed model.tmdl are kept so preserved culture parts stay referenced."""
+    gen = {p["path"]: p for p in generated["parts"]}
+    parts = list(generated["parts"])
+    for p in existing.get("parts") or []:
+        path = p["path"]
+        if path == "definition/model.tmdl" and path in gen:
+            refs = [l for l in base64.b64decode(p["payload"]).decode("utf-8").splitlines() if l.startswith("ref cultureInfo ")]
+            model = base64.b64decode(gen[path]["payload"]).decode("utf-8")
+            missing = [l for l in refs if l not in model.splitlines()]
+            if missing:
+                parts[parts.index(gen[path])] = _part(path, model.rstrip("\n") + "\n" + "\n".join(missing) + "\n")
+        elif path not in gen and path != ".platform" and not path.startswith("definition/tables/"):
+            parts.append(p)
+    return {"parts": parts}
+
+
 def _upsert(client: FabricClient, ws: str, kind: str, name: str, definition: dict, r: IqReport,
-            description: str = "") -> str:
+            description: str = "", merge: Callable[[dict, dict], dict] | None = None) -> str:
     existing = next((i for i in client.list(f"/workspaces/{ws}/{kind}") if i.get("displayName") == name), None)
     if existing is None:
         body = {"displayName": name, "definition": definition} | ({"description": description} if description else {})
@@ -394,6 +414,9 @@ def _upsert(client: FabricClient, ws: str, kind: str, name: str, definition: dic
         r.steps[kind] = "created"
     else:
         item_id = existing["id"]
+        if merge:
+            current = client.post(f"/workspaces/{ws}/{kind}/{item_id}/getDefinition", {}) or {}
+            definition = merge(current.get("definition") or {}, definition)
         client.post(f"/workspaces/{ws}/{kind}/{item_id}/updateDefinition", {"definition": definition})
         r.steps[kind] = "updated"
     r.ids[_ID_KEYS[kind]] = item_id
@@ -430,7 +453,8 @@ def powerbi_framer(token: Callable[[], str], http: Http = urllib_http, poll_s: f
 def ensure_iq(client: FabricClient, ws: str, lh: str, frame: Callable[[str, str], str] | None = None,
               lakehouse_schema: str | None = None) -> IqReport:
     r = IqReport()
-    sm = _upsert(client, ws, "semanticModels", SEMANTIC_MODEL_NAME, semantic_model_definition(ws, lh), r)
+    sm = _upsert(client, ws, "semanticModels", SEMANTIC_MODEL_NAME, semantic_model_definition(ws, lh), r,
+                 merge=keep_portal_parts)
     if frame:
         r.steps["directLakeFraming"] = frame(ws, sm)
     onto = _upsert(client, ws, "ontologies", ONTOLOGY_NAME, ontology_definition(ws, lh, lakehouse_schema), r)

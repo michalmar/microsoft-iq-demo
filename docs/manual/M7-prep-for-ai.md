@@ -31,9 +31,9 @@ On the **Simplify data schema** tab, keep everything the story and its measures 
 |---|---|
 | `zasoby[datum_stavu]` | A date that is not needed. NL2DAX used it as a "today" anchor. |
 | `zasoby[pokryti_dnu]` | Duplicates the `Pokrytí zásob (dny)` measure. Leaving one source avoids ambiguity. |
-| `udalosti_dodavatelu[cas_udalosti]` | A date that is not needed. It invites relative-date filters. |
 
-Keep all seven tables and these measures:
+Keep `udalosti_dodavatelu[cas_udalosti]` in the schema: spec #10 needs Northwind's D-1 22:14 notice timestamp
+to work out the 24-hour contract deadline. Keep all seven tables and these measures:
 - `Počet ohrožených objednávek`
 - `Hodnota ohrožených objednávek (Kč)`
 - `Pokrytí zásob (dny)`
@@ -53,7 +53,8 @@ values; the agent must still query them.
 - Počet a celkovou hodnotu ohrožených objednávek počítej VŽDY měrami [Počet ohrožených objednávek] a [Hodnota ohrožených objednávek (Kč)].
   Celkovou hodnotu nesčítej z řádků ani ze spojení s kusovnikem; vrať hodnotu měry.
 - Seznam ohrožených objednávek: SUMMARIZECOLUMNS přes objednavky_zakazniku[cislo_objednavky], [zakaznik] a [termin_dodani] s měrou [Hodnota ohrožených objednávek (Kč)]; prázdné řádky vypadnou samy.
-- Nikdy nefiltruj podle TODAY(), NOW() ani podle termínu dodání; ohrožení na datu nezávisí.
+- Při určení ohrožených objednávek nefiltruj podle TODAY(), NOW() ani podle termínu dodání; ohrožení na datu nezávisí.
+- Čas oznámení události je udalosti_dodavatelu[cas_udalosti]; použij ho pro otázky na čas oznámení a lhůty od oznámení, ne pro výběr ohrožených objednávek.
 
 ## Data a formát
 - Datum vracej jako text: FORMAT(objednavky_zakazniku[termin_dodani], "d. m. yyyy"). Nevracej číselné sériové datum.
@@ -87,12 +88,13 @@ That does not force `FORMAT` dates or a measure total in the final answer text.
 
 ## 4. Keep the configuration (important)
 
-`python3 -m miq_demo.fabric_iq --ask` and the session-local `sm_only.py` call `updateDefinition` with our generated TMDL.
-That replaces the whole definition and **may remove the portal Prep for AI settings**. After the portal step:
-- Run only `--ask-only` (it asks the agent and does not deploy).
-- When the capacity is not throttled, export the definition read-only and compare it with the baseline:
-  `files/ask-traces/sm_export.py` (this repo's #7 session). The baseline export failed because of throttling.
-  Then make `fabric_iq` keep the persisted Prep parts (tested) before any later model deploy.
+`updateDefinition` replaces the whole model definition. `fabric_iq` (`--ask`) now reads the deployed definition first
+and carries over parts it does not generate: e.g. `definition/cultures/*` or `Copilot/*`, plus `ref cultureInfo`
+lines in `model.tmdl` (`keep_portal_parts`). It does not carry over stale table parts or `.platform`.
+This is only safe once a post-portal export shows the settings are stored in definition parts. Compare that export
+(read-only `files/ask-traces/sm_export.py` in the #7 session) with the 13-part baseline taken before Prep for AI
+(`sm_definition_before_prep.json`). If the settings are stored outside the definition, or in parts this code does not
+handle, use only `--ask-only` until that is fixed.
 
 ## 5. Verify
 

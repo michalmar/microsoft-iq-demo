@@ -85,9 +85,11 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
 - **conversion:** the answer states the scenario purchase as 92 000 **€/EUR** (not Kč or units) on the line of
   a CZK amount ≈ 92 000 × the fixing, or on the line before it. The allowed slack covers a 2-decimal rate, or
   "x,yy mil. Kč". An explicit per-unit conversion also states the purchase: quantity × € unit price × the
-  fixing = the CZK amount, in any order. The quantity and price must equal the scenario values and appear in
-  what Fabric or the knowledge base returned. A written unit must fit its operand (`ks`; `€`, `€/ks`; `Kč/€`),
-  and the result must be a Kč amount equal to the product.
+  fixing = the CZK amount, in any order. The three factors must be the whole product: no extra factor, sign or
+  operator before it or after its result. The quantity and price must equal the scenario values and appear in
+  what Fabric or the knowledge base returned. The rate must be the fixing with at least 2 decimals. A written
+  unit must fit its operand (`ks`; `€`, `€/ks`; `Kč/€`), and the result must be a Kč amount equal to the product
+  of the stated factors (to 1 Kč).
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
   implies. The v2 limit rule elsewhere in the answer does not count. Approval is judged per clause, split at
   commas, semicolons and coordinating or contrastive conjunctions (`a`, `i`, `nebo`, `ani`, `ale`, `avšak`,
@@ -101,9 +103,12 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   vědomí" fail. Any negated word in that clause (`nesmí`, `neschválí`, `nemá`, `není`, `nejde`, `bez
   schválení`, ...) makes it a denial; a negation in another clause ("…, protože není pod limitem") does not.
   Words that merely start with "ne" (`nebo`, `než`, `nejen`, `nezbytné`, `nej-` superlatives) are not
-  negations. A conditional clause (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) is hypothetical and
-  counts neither way, so "Pokud CFO neschválí nákup dnes, …" does not deny and "kdyby CFO schválil" does not
-  affirm.
+  negations. A condition (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) and the clause it governs
+  are hypothetical and count neither way. The governed clause is the comma-separated part after the condition,
+  or the part before it when the condition ends the sentence. So "Pokud CFO neschválí nákup dnes, …" does not
+  deny, and "pokud bude potřeba, CFO nákup schválí" or "nákup musí schválit CFO, pokud bude potřeba" does not
+  affirm. "Nákup musí schválit CFO, pokud ho neschválí dnes, výroba se zastaví" still affirms; other parts of
+  the sentence are judged normally.
 - **currency tokens:** €, EUR, Kč and CZK count only as whole words (or Czech inflections of euro), so
   `eurocent` and `Kčs` do not count. An amount ends with its currency: `€/Kč`, `Kč/€` or `Kč/USD` after an
   amount, or after the result of `1 € = …`, is a ratio, not an amount.

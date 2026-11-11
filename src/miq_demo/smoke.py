@@ -457,6 +457,10 @@ _FACTOR = rf"({_NUMBER})\s*((?:[^\W\d_]|€)+(?:\s*/\s*(?:[^\W\d_]|€)+)?)?"
 _TIMES = r"\s*(?:[×·]|\s\*\s|\sx\s)\s*"
 _PRODUCT = re.compile(rf"(?<![\d,.]){_FACTOR}{_TIMES}{_FACTOR}{_TIMES}{_FACTOR}\s*=\s*\**\s*({_NUMBER})\s*{_KC_AMOUNT}",
                       re.IGNORECASE)
+# The product is the whole expression: no factor, sign or operator before it and no operator after its result.
+# ("*" is an operator only when spaced, as in ``_TIMES``; "**" is bold).
+_PRODUCT_BEFORE = re.compile(r"(?:[×·+\-−–/÷]|\s[*x]|[\d,.])\s*$")
+_PRODUCT_AFTER = re.compile(r"\s*\**(?:\s*[×·+\-−–/÷]|\s+[*x]\s)")
 _NUMBER_TOKEN = re.compile(rf"(?<![\d,.])(?:{_NUMBER})(?![\d])")
 _QUANTITY_UNITS = {"", "ks", "kusů", "kusy", "kus"}
 _PRICE_UNITS = {"", "€", "eur", "€/ks", "eur/ks", "€/kus", "eur/kus"}
@@ -486,8 +490,8 @@ _APPROVAL_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:a|i|nebo|ani|ale|avšak|
                                   re.IGNORECASE)
 _ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
                    r"manažer\w*|jednatel\w*|nákupčí\w*|představenstv\w*)(?!\w)", re.IGNORECASE)
-# A conditional clause ("pokud CFO neschválí…", "kdyby CFO schválil…") is hypothetical: it neither concludes nor
-# denies the approval.
+# A condition ("pokud CFO neschválí…", "kdyby CFO schválil…", "neschválí-li…") and the clause it governs are
+# hypothetical: they neither conclude nor deny the approval (see ``_approval_sentences``).
 _HYPOTHETICAL = re.compile(r"(?<!\w)(?:pokud|jestliže|jestli|když|kdyby\w*|v\s+případě)(?!\w)|\w-li(?!\w)",
                            re.IGNORECASE)
 _ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
@@ -507,18 +511,26 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     (``_APPROVE``, or a "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO:
     "CEO musí schválit a CFO informovat" or "schvaluje CEO místo CFO" is not, nor is a clause that forwards the
     approval to the CFO (``_APPROVAL_FORWARDED``). A conditional clause ("pokud CFO neschválí…") is hypothetical
-    and counts neither way. A negated word in that clause denies it; a negation in another clause ("…, protože
+    and counts neither way, and so does the clause it governs: a following comma-separated part ("pokud X, Y" or "Y,
+    pokud X, Z" makes Y/Z conditional) or, when the condition ends the sentence, the part before it ("Y, pokud X").
+    Other parts are still judged. A negated word in that clause denies it; a negation in another clause ("…, protože
     není pod limitem") does not.
     """
     affirmed = denied = False
     for line in lines:
         for sentence in _SENTENCE_END.split(line):
-            for clause in _APPROVAL_CLAUSE_END.split(sentence):
+            parts = re.split(r"\s*[,;]\s*", re.sub(r"(v\s+případě)\s*,\s*(?=že(?!\w))", r"\1 ", sentence,
+                                                     flags=re.IGNORECASE))
+            hypothetical = set()
+            for k, part in enumerate(parts):
+                if _HYPOTHETICAL.search(part):
+                    hypothetical.update((k, k + 1) if k + 1 < len(parts) else (k, k - 1))
+            for clause in (c for k, part in enumerate(parts) if k not in hypothetical
+                           for c in _APPROVAL_CLAUSE_END.split(part)):
                 anchors = [m.start() for m in _APPROVE.finditer(clause)]
                 anchors += [m.start() for m in _NO_APPROVAL.finditer(clause)]
                 roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
-                if (not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause)
-                        or _HYPOTHETICAL.search(clause)):
+                if not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause):
                     continue
                 if _NEGATED_APPROVAL.search(clause):
                     denied = True
@@ -534,29 +546,33 @@ def _number(text: str) -> Decimal:
 def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, returned: str) -> bool:
     """Whether the line converts the purchase as quantity × € unit price × ČNB rate = its CZK total.
 
-    Each operand must be the purchase quantity, the unit price in € or the oracle fixing in Kč/€, each once; a unit,
-    when written, must be that operand's unit. The quantity and the unit price must be in what Fabric or the
+    The three factors are the whole product (no extra factor, sign or operator around it). Each operand must be the
+    purchase quantity, the unit price in € or the oracle fixing in Kč/€ (≥2 decimals, rounded half up), each once; a
+    unit, when written, must be that operand's unit. The quantity and the unit price must be in what Fabric or the
     knowledge base returned (its JSON escapes such as ``10\\u00A0000`` decoded), and the result must equal the
-    product.
+    product of the stated factors (to 1 Kč).
     """
     returned = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda e: chr(int(e.group(1), 16)), returned)
     returned = re.sub(r"\\+[nrt]", " ", returned)
     returned_numbers = {_number(n) for n in _NUMBER_TOKEN.findall(_SPACES.sub(" ", returned))}
     for m in _PRODUCT.finditer(line):
-        kinds = []
+        if _PRODUCT_BEFORE.search(line[:m.start()]) or _PRODUCT_AFTER.match(line, m.end()):
+            continue
+        kinds, product = [], Decimal(1)
         for value, unit in ((m.group(1), m.group(2)), (m.group(3), m.group(4)), (m.group(5), m.group(6))):
             unit = re.sub(r"\s+", "", unit or "").lower()
             number = _number(value)
             decimals = value.split(",")[-1] if "," in value else ""
+            product *= number
             if number == units and unit in _QUANTITY_UNITS and number in returned_numbers:
                 kinds.append("quantity")
             elif number == price and unit in _PRICE_UNITS and number in returned_numbers:
                 kinds.append("price")
-            elif (decimals and unit in _RATE_UNITS
+            elif (len(decimals) >= 2 and unit in _RATE_UNITS
                   and oracle.rate.quantize(Decimal(1).scaleb(-len(decimals)), ROUND_HALF_UP) == number):
                 kinds.append("rate")
         if sorted(kinds) == ["price", "quantity", "rate"]:
-            if abs(_number(m.group(7)) - units * price * oracle.rate) <= units * price * Decimal("0.005") + 1:
+            if abs(_number(m.group(7)) - product) <= 1:
                 return True
     return False
 

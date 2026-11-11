@@ -64,13 +64,17 @@ negatives. The coordinator approved fixing both narrowly, with no instruction ch
 
 1. **Per-unit conversion.** "quantity × € unit price × ČNB rate = CZK total" now states the purchase, in any
    factor order. Each operand must be the purchase quantity (10 000), the unit price (9,20 €) or the oracle
-   fixing, each once; a written unit must be that operand's unit (`ks`; `€`, `€/ks`; `Kč/€`). The quantity
-   and price must appear in what Fabric or the knowledge base returned (JSON escapes such as `10\u00A0000`
-   decoded). The result must be a terminal Kč amount equal to the product. Wrong quantity, price, rate,
-   currency, inverse rate, unsupported operand, wrong result or a ratio result all still fail.
+   fixing (at least 2 decimals), each once; a written unit must be that operand's unit (`ks`; `€`, `€/ks`;
+   `Kč/€`). The three factors must be the whole product, with no extra factor, sign or operator around it. The
+   quantity and price must appear in what Fabric or the knowledge base returned (JSON escapes such as
+   `10\u00A0000` decoded). The result must be a terminal Kč amount equal to the product of the stated factors.
+   Wrong quantity, price, rate, currency, inverse rate, unsupported operand, extra factor or sign, wrong result
+   or a ratio result all still fail.
 2. **Hypothetical refusal.** v3's "Pokud CFO neschválí nákup dnes, nákup se může zdržet…" was read as a
-   denial. A conditional clause (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) now counts
-   neither as approval nor as denial. An explicit denial or a CFO recipient still fails.
+   denial. A condition (`pokud`, `jestliže`, `když`, `kdyby`, `-li`, `v případě`) and the clause it governs
+   (the next comma-separated part, or the part before it when the condition ends the sentence) now count
+   neither as approval nor as denial, so a conditional approval does not affirm either. An explicit denial or a
+   CFO recipient still fails.
 
 `rescore-final.py` with the corrected checker:
 

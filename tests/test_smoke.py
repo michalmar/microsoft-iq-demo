@@ -661,6 +661,13 @@ class V3WebSmokeTest(unittest.TestCase):
         r = self.per_unit(self.PER_UNIT, outputs=self.PRICED[1:])
         self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), ("price not returned", r.failures))
 
+    def test_per_unit_conversion_is_the_whole_stated_product(self):
+        for old, new in (("10 000 ×", "2 × 10 000 ×"), ("10 000 ×", "-10 000 ×"), ("10 000 ×", "−10 000 ×"),
+                         ("2 242 960 Kč`", "2 242 960 Kč × 2`"), ("× 24,380", "× 24,4"),
+                         ("× 24,380", "× 24,38 × 1,0")):
+            r = self.per_unit(self.PER_UNIT.replace(old, new))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+
     def test_per_unit_conversion_keeps_rate_and_approval_guards(self):
         for line, check in ((self.PER_UNIT.replace("musí schválit CFO", "CFO nesmí schválit"), "web-approval"),
                             (self.PER_UNIT.replace("musí schválit CFO", "schválení CFO pošleme na vědomí"),
@@ -680,6 +687,22 @@ class V3WebSmokeTest(unittest.TestCase):
                     "jestliže CFO souhlasí"):
             r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
             self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_a_condition_scopes_its_consequent_and_a_qualified_main_clause(self):
+        for new in ("pokud bude potřeba, CFO nákup schválí", "v případě potřeby, CFO nákup schválí",
+                    "takže nákup musí schválit CFO, pokud bude potřeba",
+                    "takže v případě, že to bude nutné, nákup musí schválit CFO"):
+            r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("takže nákup musí schválit CFO, a pokud ho CFO neschválí dnes, nákup se zdrží",
+                    "takže nákup musí schválit CFO; v případě, že ho CFO neschválí, nákup se zdrží",
+                    "takže nákup musí schválit CFO, neschválí-li ho dnes, nákup se zdrží"):
+            r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+        r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO",
+                                         "takže pokud bude potřeba, CFO nákup neschválí, a CFO nákup neschválí"),
+                       web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-approval") for f in r.failures), r.failures)
 
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),

@@ -41,7 +41,7 @@ The command exits with 0 only when Work IQ returned data. In that case it prints
 
 ## Human gates (in order)
 
-1. **Work IQ billing (new; this must happen before M2 can prove anything).** In the Microsoft 365 admin center, go to **Copilot → Cost management** and set up Copilot Credits usage-based billing (pay-as-you-go). Connect subscription `7bc68c68-…` and a resource group, then create a spending policy that covers the **Work IQ API** for Jana (and admin for testing). This is a metered-billing decision. It's only available in the portal and is not scriptable today: the Graph `/copilot/costManagement` API manages spending policies but not the billing connection. The existing `billing-policy-us` (`Microsoft.Syntex/accounts`, service SPO) does not cover Work IQ. It was not modified.
+1. **Work IQ billing (new; this must happen before M2 can prove anything). Status 2026-11-11: the user approved metered billing and will configure it in the portal. Setup has not been confirmed yet.** In the Microsoft 365 admin center, go to **Copilot → Cost management** and set up Copilot Credits usage-based billing (pay-as-you-go). Connect subscription `7bc68c68-…` and a resource group, then create a spending policy that covers the **Work IQ API** for Jana (and admin for testing). This is a metered-billing decision. It's only available in the portal and is not scriptable today: the Graph `/copilot/costManagement` API manages spending policies but not the billing connection. The existing `billing-policy-us` (`Microsoft.Syntex/accounts`, service SPO) does not cover Work IQ. It was not modified.
 2. **M2: Jana's first interactive sign-in.** Jana must enroll in MFA, as the tenant CA policy requires (this is not a script bypass). Then:
    1. Sign in to `ai.azure.com` as Jana.
    2. Run the Jana command above.
@@ -51,14 +51,14 @@ The command exits with 0 only when Work IQ returned data. In that case it prints
 
 ## Consequences for #8 (Fabric) and #13 (connections/agents)
 
-- **The UserEntraToken pattern is valid for prompt agents.** Foundry exchanges the caller's `ai.azure.com` token for the connection's `audience` (OBO, client `18a66f5f-…`). So the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It needs the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
-- **#8: Fabric runs as the caller.** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
+- **The UserEntraToken pattern is proven for admin only.** For the admin caller, Foundry exchanged the caller's `ai.azure.com` token for the connection's `audience` (OBO, client `18a66f5f-…`). We expect, but have not verified, that the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It would need the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
+- **#8: Fabric is expected to run as the caller (unverified; this spike tested only Work IQ, and only as admin).** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
 - **Every passthrough call needs an MFA-backed user token.** This rules out ROPC for smoke tests, Teams seeding as Lukáš/Martina (#12) and SharePoint checks as Jana (#9). Plan device-code or interactive sign-in into dedicated `AZURE_CONFIG_DIR` profiles.
 - **#13 Work IQ connection.**
   - Use the exact body above.
   - The MCP server exposes 12 tools, including write tools: `create_entity`, `update_entity`, `delete_entity`, `do_action` and `call_function`.
-  - Restrict v4 with `allowed_tools` to read and draft-capable tools, and keep the instructions' "never send" rule.
-  - Keep `require_approval: never` only for the read tools.
+  - The spec requires a draft-only outcome. Any `allowed_tools` restriction must **keep a working draft path**. `create_entity` is the likely draft tool, and drafts may also need `update_entity`. Exclude only tools that send or destroy, such as `delete_entity` and send-type `do_action`. Choose the final allowlist only after a real draft test, which is still blocked; never remove drafts silently. Keep the instructions' "never send" rule.
+  - Keep `require_approval: never` only for read and draft tools that are verified safe.
 - **#13 smoke as Jana stays blocked** until both human gates are done.
   - `miq_demo.spike_workiq.diagnose_workiq_response` names the failure (`billing_policy_missing`, `consent_required`, `tool_auth_failed`, `no_tool_call`), so the smoke test and warm-up can print the exact fix instead of a generic fail.
   - Until then, v4 falls back to backup videos.

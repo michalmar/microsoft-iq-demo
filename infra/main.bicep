@@ -29,6 +29,9 @@ param principalId string = ''
 @description('Tokens per minute (thousands) for each model deployment.')
 param modelCapacity int = 50
 
+@description('Tokens per minute (thousands) for the chat model deployment: karel-v3 web-search turns exceed 50k TPM.')
+param chatModelCapacity int = 200
+
 var token = toLower(uniqueString(subscription().id, resourceGroupName))
 var tags = { 'azd-env-name': 'microsoft-iq-demo', project: 'microsoft-iq-demo' }
 
@@ -51,6 +54,7 @@ module resources 'resources.bicep' = {
     fabricAdmins: fabricAdmins
     principalId: principalId
     modelCapacity: modelCapacity
+    chatModelCapacity: chatModelCapacity
   }
 }
 

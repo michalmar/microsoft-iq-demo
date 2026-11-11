@@ -7,7 +7,12 @@ The audience is the Power BI API (spec #1 connection table; same body as the BRK
 
 The Foundry IQ knowledge base MCP endpoint (#10) is a ``ProjectManagedIdentity`` RemoteTool connection: the
 project's managed identity (Search Index Data Reader, granted by ``miq_demo.knowledge``) calls the KB, so the
-KB source can be switched (SharePoint <-> blob) behind the same endpoint without touching the agents.
+KB source can be switched (SharePoint <-> pushed index) behind the same endpoint without touching the agents.
+
+The Web IQ MCP endpoint (#11) is a ``CustomKeys`` RemoteTool connection: Foundry injects the stored ``x-apikey``
+header when karel-v3+ call it (BRK240 ``seed-connections.ps1`` shape). It is created only when ``WEBIQ_API_KEY``
+is in the azd env (manual step M1, #16); the key is sent to ARM only and never printed. Until then
+``WEB_PROVIDER=bing`` gives v3+ Foundry's built-in Web search tool, which needs no connection.
 
 Run (operator profile): ``python -m miq_demo.connections``. Idempotent: an identical connection is left alone.
 """
@@ -19,7 +24,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from miq_demo.config import ConfigError, Settings, current_account, load_environment, load_settings, verify_target
+from miq_demo.config import WEBIQ_KEY_VARIABLE, ConfigError, Settings, current_account, load_environment, load_settings, verify_target
 from miq_demo.fabric_client import FabricClient, az_token
 from miq_demo.fabric_iq import AGENT_NAME, mcp_url
 from miq_demo.fabric_provision import WORKSPACE_NAME
@@ -32,6 +37,9 @@ POWERBI_AUDIENCE = "https://analysis.windows.net/powerbi/api"
 KB_CONNECTION = "foundry-iq-kb"
 KB_SERVER_LABEL = "foundry_iq"
 KB_TOOL = "knowledge_base_retrieve"
+WEBIQ_CONNECTION = "web-iq"
+WEBIQ_MCP = "https://api.microsoft.ai/v3/mcp"
+WEB_SERVER_LABEL = "web"
 COMPARED = ("authType", "audience", "category", "group", "target")
 
 
@@ -58,16 +66,44 @@ def kb_tool(target: str, connection: str = KB_CONNECTION) -> dict[str, Any]:
             "project_connection_id": connection, "require_approval": "never", "allowed_tools": {"tool_names": [KB_TOOL]}}
 
 
+def webiq_connection_properties(api_key: str) -> dict[str, Any]:
+    """ARM properties: Web IQ MCP; ARM stores the key as a secret and never returns it on GET."""
+    return {"authType": "CustomKeys", "group": "GenericProtocol", "category": "RemoteTool", "target": WEBIQ_MCP,
+            "metadata": {"type": "custom_MCP"}, "credentials": {"keys": {"x-apikey": api_key}}}
+
+
+def wanted_web_connection(env: dict[str, str]) -> tuple[str, dict[str, Any]] | None:
+    """The Web IQ connection, only when its key is in the env (M1 done); otherwise None (v3 uses Bing)."""
+    key = (env.get(WEBIQ_KEY_VARIABLE) or "").strip()
+    return (WEBIQ_CONNECTION, webiq_connection_properties(key)) if key else None
+
+
+def webiq_tool(target: str, connection: str = WEBIQ_CONNECTION) -> dict[str, Any]:
+    return {"type": "mcp", "server_label": WEB_SERVER_LABEL, "server_url": target,
+            "project_connection_id": connection, "require_approval": "never"}
+
+
+def web_search_tool(city: str) -> dict[str, Any]:
+    """Foundry's built-in Web search (Grounding with Bing), managed: no project connection or Bing resource.
+
+    ``search_context_size=low`` keeps each search's context small: v3 makes many fast searches per answer,
+    which stack model turns into one minute of the chat deployment's token quota (see docs/web-grounding.md).
+    """
+    return {"type": "web_search", "search_context_size": "low",
+            "user_location": {"type": "approximate", "country": "CZ", "city": city, "timezone": "Europe/Prague"}}
+
+
 def _same(current: dict | None, wanted: dict[str, Any]) -> bool:
     props = (current or {}).get("properties") or {}
     meta = props.get("metadata") or {}
-    return (current is not None and all(str(props.get(k, "")).lower() == str(wanted[k]).lower() for k in COMPARED)
+    return (current is not None and all(str(props.get(k) or "").lower() == str(wanted.get(k) or "").lower() for k in COMPARED)
             and all(meta.get(k) == v for k, v in wanted["metadata"].items()))
 
 
-def upsert_connection(arm: ArmConnections, name: str, properties: dict[str, Any]) -> str:
+def upsert_connection(arm: ArmConnections, name: str, properties: dict[str, Any], force: bool = False) -> str:
+    """``force`` re-sends an unchanged connection, e.g. to rotate a key ARM does not return for comparison."""
     current = arm.get(name)
-    if _same(current, properties):
+    if not force and _same(current, properties):
         return "unchanged"
     arm.put(name, properties)
     return "created" if current is None else "updated"
@@ -103,7 +139,9 @@ def arm_connections(settings: Settings) -> ArmConnections:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Create/update the Fabric and Foundry IQ project connections (idempotent).")
-    p.add_argument("--only", choices=("fabric", "foundry_iq"), help="upsert just one connection")
+    p.add_argument("--only", choices=("fabric", "foundry_iq", "web"), help="upsert just one connection")
+    p.add_argument("--rotate-web-key", action="store_true",
+                   help="re-send the Web IQ connection so a changed WEBIQ_API_KEY reaches ARM")
     args = p.parse_args(argv)
     try:
         env = load_environment(Path.cwd())
@@ -119,13 +157,25 @@ def main(argv: list[str] | None = None) -> int:
             if not search:
                 raise ConfigError("AZURE_AI_SEARCH_ENDPOINT missing: run `azd provision` first")
             wanted.append((KB_CONNECTION, kb_connection_properties(mcp_endpoint(search))))
-        results = [(name, props, upsert_connection(arm, name, props)) for name, props in wanted]
+        skipped: list[dict[str, str]] = []
+        if args.only in (None, "web"):
+            web = wanted_web_connection(env)
+            if web:
+                wanted.append(web)
+            else:
+                skipped.append({"connection": WEBIQ_CONNECTION, "result": "skipped",
+                                "reason": f"{WEBIQ_KEY_VARIABLE} is not in the azd env (manual step M1, #16); "
+                                          "v3+ use WEB_PROVIDER=bing (built-in Web search, no connection)"})
+        results = [(name, props, upsert_connection(arm, name, props, force=args.rotate_web_key and
+                                                   name == WEBIQ_CONNECTION)) for name, props in wanted]
     except ConfigError as e:
         print(f"connections stage refused: {e}", file=sys.stderr)
         return 2
-    for name, props, result in results:
-        print(json.dumps({"connection": name, "authType": props["authType"], "audience": props["audience"],
+    for name, props, result in results:  # never the credentials
+        print(json.dumps({"connection": name, "authType": props["authType"], "audience": props.get("audience"),
                           "target": props["target"], "result": result}))
+    for line in skipped:
+        print(json.dumps(line))
     return 0
 
 

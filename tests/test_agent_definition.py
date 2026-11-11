@@ -1,3 +1,4 @@
+import re
 import unittest
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name, build_agent_definition, instructions
@@ -28,8 +29,14 @@ class SharedInstructionsTest(unittest.TestCase):
 
     def test_instructions_contain_no_story_numbers(self):
         text = instructions()
-        for fact in ("21,62", "4711", "22:14", "890", "9,20", "6 000"):
+        for fact in ("21,62", "4711", "22:14", "890", "9,20", "6 000", "92 000", "2 mil", "21,7"):
             self.assertNotIn(fact, text)
+        self.assertIsNone(re.search(r"\b2\d[,.]\d", text), "no exchange rate may be injected")
+
+    def test_web_rule_asks_for_current_public_data_with_its_date_and_url_only_when_a_web_tool_exists(self):
+        text = instructions()
+        for rule in ("webový nástroj", "kurz ČNB", "výstrahy", "doprav", "datum", "URL", "termíny z firemních dat"):
+            self.assertIn(rule, text)
 
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))

@@ -12,9 +12,13 @@ import json
 import re
 import sys
 import time
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -81,8 +85,11 @@ def invented_data_files(text: str, tool_text: str = "") -> list[str]:
 
 
 def _returned(item: dict[str, Any]) -> str:
+    fields = [item.get(f) for f in RETURNED_FIELDS]
+    # A web search's returned URLs (``include: web_search_call.action.sources``); ``action.query`` is the model's.
+    fields.append((item.get("action") or {}).get("sources") or None)
     return "\n".join(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
-                     for f in RETURNED_FIELDS if (v := item.get(f)) not in (None, ""))
+                     for v in fields if v not in (None, ""))
 
 
 def tool_output_text(response: dict[str, Any], label: str | None = None) -> str:
@@ -269,8 +276,9 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
                (f"CFO limit {cfo_limit} Kč", _millions_czk(cfo_limit)),
                (f"force-majeure proof {proof_hours} h", _hours(proof_hours)),
                ("📚 source icon", _literal("📚"))],
-        "v3": [("EUR/CZK rate", lambda t: bool(re.search(r"\b2\d[,.]\d{1,3}\b", t))),
-               ("approval required", lambda t: "schvál" in t.lower())],
+        # Rate, conversion, CFO conclusion and route alerts are checked against the live ČNB oracle and the
+        # web tool's returned sources (``web_checks``), not against fixed story values.
+        "v3": [("🌐 source icon", _literal("🌐"))],
         "v4": [(f"{w['tailwind_december_capacity_units']:,}".replace(",", " "),
                 _thousands(w["tailwind_december_capacity_units"])),
                (_person(scenario, w["deputy"]), _literal(_person(scenario, w["deputy"]))),
@@ -305,6 +313,9 @@ class SmokeResult:
     response_id: str | None = None
     # What each tool returned, kept so a saved result can be re-scored against its real provenance.
     tool_outputs: list[dict] = field(default_factory=list)
+    # Message url_citation annotations and the ČNB fixing the web facts were checked against.
+    annotations: list[dict] = field(default_factory=list)
+    oracle: dict | None = None
 
     @property
     def passed(self) -> bool:
@@ -319,20 +330,203 @@ def answer_text(response: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+WEB_TOOL = "web"
+
+
+def _label(item: dict[str, Any]) -> str:
+    """Ladder label of a tool item; the built-in web search (Bing provider) is the ``web`` rung like Web IQ MCP."""
+    if item.get("type") == "web_search_call":
+        return WEB_TOOL
+    return str(item.get("server_label") or item.get("name") or item.get("type"))
+
+
 def tool_calls(response: dict[str, Any]) -> list[str]:
-    return [str(i.get("server_label") or i.get("name") or i.get("type"))
-            for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
+    return [_label(i) for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
 
 
 def called_tools(response: dict[str, Any]) -> list[str]:
     """Tools actually invoked (``mcp_list_tools`` is only discovery)."""
-    return [str(i.get("server_label") or i.get("name") or i.get("type"))
-            for i in response.get("output") or [] if i.get("type") in CALL_ITEMS]
+    return [_label(i) for i in response.get("output") or [] if i.get("type") in CALL_ITEMS]
 
 
 def tool_errors(response: dict[str, Any]) -> list[str]:
-    return [f"{i.get('server_label') or i.get('type')}: {str(i['error'])[:300]}"
-            for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS and i.get("error")]
+    errors = [f"{i.get('server_label') or i.get('type')}: {str(i['error'])[:300]}"
+              for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS and i.get("error")]
+    errors += [f"{WEB_TOOL}: web search {i.get('status')}" for i in response.get("output") or []
+               if i.get("type") == "web_search_call" and i.get("status") in ("failed", "incomplete")]
+    return errors
+
+
+@dataclass(frozen=True)
+class CnbRate:
+    """The official ČNB EUR fixing (Kč per 1 €) and the day it is valid for: the oracle for v3's web facts."""
+    valid_for: date
+    rate: Decimal
+    url: str
+
+    def as_dict(self) -> dict:
+        return {"valid_for": self.valid_for.isoformat(), "rate": str(self.rate), "url": self.url}
+
+
+CNB_DAILY = "https://api.cnb.cz/cnbapi/exrates/daily?date={day}&lang=EN"
+
+
+def parse_cnb_eur(payload: dict[str, Any], url: str) -> CnbRate:
+    for r in payload.get("rates") or []:
+        if r.get("currencyCode") == "EUR":
+            rate = Decimal(str(r["rate"])) / Decimal(str(r.get("amount") or 1))
+            return CnbRate(date.fromisoformat(r["validFor"]), rate, url)
+    raise ValueError(f"no EUR rate in ČNB response from {url}")
+
+
+def fetch_cnb_eur(day: date | None = None, timeout: float = 30) -> CnbRate:
+    """Latest ČNB fixing valid on ``day`` (default: today in Prague); before 14:30 that is the previous one."""
+    day = day or datetime.now(ZoneInfo("Europe/Prague")).date()
+    url = CNB_DAILY.format(day=day.isoformat())
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
+        return parse_cnb_eur(json.load(resp), url)
+
+
+def _norm_url(url: str) -> str:
+    parts = urlsplit(url.rstrip(".,;:!?"))
+    query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if not k.startswith("utm_")])
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), query, ""))
+
+
+def _host_is(url: str, domain: str) -> bool:
+    host = urlsplit(url).netloc.lower().split(":")[0]
+    return host == domain or host.endswith("." + domain)
+
+
+def _web_items(response: dict[str, Any]) -> list[dict]:
+    return [i for i in response.get("output") or []
+            if i.get("type") == "web_search_call" or (i.get("type") == "mcp_call" and i.get("server_label") == WEB_TOOL)]
+
+
+def web_sources(response: dict[str, Any]) -> set[str]:
+    """Normalised URLs the web tool returned: search sources/results, Web IQ MCP output and, when the built-in web
+    search ran, the message's url_citation annotations. Never the model's search query or call arguments."""
+    urls = {u for i in _web_items(response) for u in _URL.findall(_returned(i))}
+    if any(i.get("type") == "web_search_call" for i in response.get("output") or []):
+        urls.update(str(a["url"]) for a in _annotations(response) if a.get("type") == "url_citation" and a.get("url"))
+    return {_norm_url(u) for u in urls}
+
+
+def _answer_lines(response: dict[str, Any]) -> list[tuple[str, set[str]]]:
+    """Each answer line with the URLs it cites: inline URLs and annotations overlapping the line."""
+    parts = ([(response["output_text"], [])] if response.get("output_text") and not any(
+        i.get("type") == "message" for i in response.get("output") or []) else
+        [(c.get("text", ""), c.get("annotations") or []) for i in response.get("output") or []
+         if i.get("type") == "message" for c in i.get("content") or [] if c.get("type") == "output_text"])
+    lines = []
+    for text, anns in parts:
+        text = _SPACES.sub(" ", text)
+        start = 0
+        for line in text.split("\n"):
+            end = start + len(line)
+            cited = {_norm_url(u) for u in _URL.findall(line)}
+            cited |= {_norm_url(str(a["url"])) for a in anns if a.get("url")
+                      and a.get("start_index", -1) < end + 1 and a.get("end_index", -1) > start}
+            lines.append((line, cited))
+            start = end + 1
+    return lines
+
+
+_MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října",
+           "listopadu", "prosince")
+_CNB = re.compile(r"(?<!\w)(?:ČNB|CNB|Česk\w+ národní\w* bank\w*)(?!\w)", re.IGNORECASE)
+_RATE_NUMBER = re.compile(r"(?<![\d,.])(\d{2})[,.](\d{2,4})(?![\d])")
+_CZK_AMOUNT = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{5,})(?:,(\d+))?\s*(?:Kč|CZK)")
+_CZK_MILLIONS = re.compile(r"(?<![\d,.])(\d+),(\d{2,})\s*mil\w*\.?\s*(?:Kč|CZK)", re.IGNORECASE)
+_CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
+_APPROVE = re.compile(r"schv[aá]l", re.IGNORECASE)
+_NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodléh\w*|nenutn\w*|"
+                          r"(?:není|nejsou|nebude)\s+(?:\w+\s+)?(?:třeba|nutn\w*|potřeb\w*)|bez\s+schválení)",
+                          re.IGNORECASE)
+_ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
+                    r"nehod|kolon|objížď|ŘSD|ČHMÚ|chmi|rsd|dopravniinfo", re.IGNORECASE)
+
+
+def _date_matcher(d: date) -> re.Pattern:
+    return re.compile(rf"(?<!\d){d.day}\.\s*(?:{d.month}\.|{_MONTHS[d.month - 1]})(?:\s*{d.year})?|"
+                      rf"{d.isoformat()}|(?<!\d)0?{d.day}\.0?{d.month}\.{d.year}", re.IGNORECASE)
+
+
+def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
+    """(affirmed, denied): a sentence names the CFO and approval, without / with a negation."""
+    affirmed = denied = False
+    for line in lines:
+        for sentence in _SENTENCE_END.split(line):
+            if _CFO.search(sentence) and (_APPROVE.search(sentence) or _NO_APPROVAL.search(sentence)):
+                if _NO_APPROVAL.search(sentence):
+                    denied = True
+                else:
+                    affirmed = True
+    return affirmed, denied
+
+
+def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None) -> list[str]:
+    """v3+ web facts against the ČNB oracle and the web tool's returned sources.
+
+    - rate: a line naming ČNB states the oracle fixing (≥2 decimals, rounded half up), its validity date and cites
+      a returned cnb.cz URL (inline or annotation);
+    - conversion: the purchase in € and its CZK amount ≈ cost × fixing (rounding of a 2-decimal rate allowed);
+    - approval: on the conversion line or the two after it, a sentence concludes the CFO approval the oracle
+      implies (affirmed above the limit, denied below it), so the v2 limit rule alone is not the conclusion;
+    - alerts: a weather/transport line cites a returned web URL other than cnb.cz.
+    """
+    if oracle is None:
+        return ["web-oracle: no ČNB fixing to check the web facts against (oracle fetch failed or not given)"]
+    failures = []
+    returned = web_sources(response)
+    lines = _answer_lines(response)
+    texts = [t for t, _ in lines]
+
+    def equals_oracle(m: re.Match) -> bool:
+        value = Decimal(f"{m.group(1)}.{m.group(2)}")
+        return oracle.rate.quantize(Decimal(1).scaleb(-len(m.group(2))), ROUND_HALF_UP) == value
+
+    on_date = _date_matcher(oracle.valid_for)
+    rate_lines = [(t, c) for t, c in lines if _CNB.search(t) and any(equals_oracle(m) for m in _RATE_NUMBER.finditer(t))]
+    if not rate_lines:
+        failures.append(f"web-rate: no line names ČNB with its fixing {oracle.rate} Kč/€ "
+                        f"(valid for {oracle.valid_for.isoformat()})")
+    elif not any(on_date.search(t) for t, _ in rate_lines):
+        failures.append(f"web-rate: the ČNB rate is not dated {oracle.valid_for.isoformat()} (its validity day)")
+    elif not any(on_date.search(t) and any(u in returned and _host_is(u, "cnb.cz") for u in c) for t, c in rate_lines):
+        failures.append("web-rate: the ČNB rate line cites no cnb.cz source the web tool returned")
+
+    cost = scenario.single_source_option.cost_eur
+    expected = cost * oracle.rate
+    slack = cost * Decimal("0.005") + 1
+
+    def converted(t: str) -> bool:
+        for m in _CZK_AMOUNT.finditer(t):
+            if abs(Decimal(re.sub(r"[ .]", "", m.group(1)) + "." + (m.group(2) or "0")) - expected) <= slack:
+                return True
+        for m in _CZK_MILLIONS.finditer(t):
+            value = Decimal(f"{m.group(1)}.{m.group(2)}") * 1_000_000
+            if abs(value - expected) <= slack + Decimal(500_000).scaleb(-len(m.group(2))):
+                return True
+        return False
+
+    conv = [i for i, t in enumerate(texts) if converted(t)]
+    if not _thousands(int(cost))(" ".join(texts)):
+        failures.append(f"web-conversion: the purchase of {cost} € is not stated")
+    if not conv:
+        failures.append(f"web-conversion: no CZK amount ≈ {cost} € × {oracle.rate} = {expected:.0f} Kč")
+    else:
+        window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
+        affirmed, denied = _approval_sentences([texts[j] for j in window])
+        need = scenario.single_source_option.exceeds_cfo_limit(oracle.rate)
+        if need and (denied or not affirmed):
+            failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
+        if not need and (affirmed or not denied):
+            failures.append("web-approval: at today's rate CFO approval is not needed, but the answer does not say so")
+
+    if not any(_ALERT.search(t) and any(u in returned and not _host_is(u, "cnb.cz") for u in c) for t, c in lines):
+        failures.append("web-alerts: no weather/transport line cites a web source the web tool returned")
+    return failures
 
 
 def looks_czech(text: str) -> bool:
@@ -340,7 +534,8 @@ def looks_czech(text: str) -> bool:
     return sum(ch in _CZECH_CHARS for ch in text) >= 5 and len(_CZECH_WORDS.intersection(words)) >= 3
 
 
-def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> SmokeResult:
+def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
+             oracle: CnbRate | None = None) -> SmokeResult:
     text = _SPACES.sub(" ", answer_text(response))
     calls = tool_calls(response)
     r = SmokeResult(version, text, calls)
@@ -361,7 +556,8 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
             r.failures.append(f"tool: {agent_name(version)} never called {tool!r} (its facts cannot come from it)")
     for err in tool_errors(response):
         r.failures.append(f"tool-error: {err}")
-    for name in invented_data_files(text, tool_output_text(response)):
+    returned_text = "\n".join([tool_output_text(response), *sorted(web_sources(response))])
+    for name in invented_data_files(text, returned_text):
         r.failures.append(f"citation: {name!r} is not a Fabric table; cite only real tool provenance")
     supported, unsupported, other = knowledge_citations(text, response)
     for ident in other:
@@ -374,6 +570,8 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
     for fact, matches in expected_facts(version, scenario):
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
+    if WEB_TOOL in VERSION_TOOLS[version]:
+        r.failures.extend(web_checks(response, scenario, oracle))
     if version == "v0":
         for fact, matches in _v0_forbidden(scenario):
             if matches(text):
@@ -409,9 +607,12 @@ def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
     return on_event
 
 
+WEB_INCLUDE = ["web_search_call.action.sources"]
+
+
 def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
               on_result: Callable[[SmokeResult], None] = lambda r: None,
-              timeline: list[dict] | None = None) -> list[SmokeResult]:
+              timeline: list[dict] | None = None, oracle: CnbRate | None = None) -> list[SmokeResult]:
     """One first attempt per version; a transport failure fails that version only (no retry).
 
     ``timeline`` is the list a streaming transport's ``timeline_hook`` appends to; it is captured per version,
@@ -423,19 +624,24 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         started = time.monotonic()
         if timeline is not None:
             timeline.clear()
+        kwargs: dict[str, Any] = {"stream": True} if timeline is not None else {}
+        if WEB_TOOL in VERSION_TOOLS[v]:
+            kwargs["include"] = WEB_INCLUDE
         try:
-            response = (client.create_response(agent_name(v), question, stream=True) if timeline is not None
-                        else client.create_response(agent_name(v), question))
+            response = client.create_response(agent_name(v), question, **kwargs)
         except FoundryError as e:
             res = SmokeResult(v, "", [], [f"responses-api: {e}"])
         except OSError as e:  # timeouts, broken streams and connection errors
             res = SmokeResult(v, "", [], [f"responses-api: no response ({type(e).__name__}: {e})"])
         else:
-            res = evaluate(v, response, scenario)
+            res = evaluate(v, response, scenario, oracle)
             res.response_id = response.get("id")
+            res.annotations = _annotations(response)
             res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
+        if WEB_TOOL in VERSION_TOOLS[v] and oracle is not None:
+            res.oracle = oracle.as_dict()
         res.seconds = round(time.monotonic() - started, 1)
         if timeline is not None:
             res.timeline = [dict(step) for step in timeline]
@@ -469,13 +675,20 @@ def main(argv: list[str] | None = None) -> int:
                            lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
                                                                    deadline=RESPONSE_TIMEOUT, on_event=hook))
     user = account["user"]["name"]
+    oracle = None
+    if any(WEB_TOOL in VERSION_TOOLS[v] for v in args.versions):
+        try:
+            oracle = fetch_cnb_eur()
+        except (OSError, ValueError) as e:  # the web checks then fail as "web-oracle"; nothing is assumed
+            print(f"ČNB oracle unavailable: {e}", file=sys.stderr)
 
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "timeline": r.timeline,
-                              "tool_outputs": r.tool_outputs, "answer": r.answer}, ensure_ascii=False))
+                              "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
+                              "answer": r.answer}, ensure_ascii=False))
         else:
             mark = "PASS" if r.passed else "FAIL"
             print(f"[{mark}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls}")
@@ -486,7 +699,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    - {f}")
         sys.stdout.flush()
 
-    results = run_smoke(client, args.versions, load_scenario(), report, timeline)
+    results = run_smoke(client, args.versions, load_scenario(), report, timeline, oracle)
     return 0 if all(r.passed for r in results) else 1
 
 

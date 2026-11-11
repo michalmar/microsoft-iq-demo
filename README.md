@@ -65,6 +65,19 @@ The primary source is indexed SharePoint. The fallback is a pushed Search index 
 under the same KB name. This replaces the spec's blob fallback; the change was authorized by the user.
 Details, evidence and caveats: [docs/knowledge-base.md](docs/knowledge-base.md).
 
+## Web grounding and Karel v3 (ticket #11)
+
+```sh
+python3 -m miq_demo.connections --only web      # web-iq (Web IQ MCP, x-apikey) only when WEBIQ_API_KEY is set
+python3 -m miq_demo.agents --versions v0 v1 v2 v3   # WEB_PROVIDER=bing (default) | webiq
+python3 -m miq_demo.smoke --versions v0 v1 v2 v3 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+```
+
+`karel-v3` is v2 plus one web tool. Set `WEB_PROVIDER` to choose which one; the switch changes only that
+tool. The smoke test checks v3's rate, conversion, CFO conclusion and route alerts against the live ČNB fixing
+and the URLs the web tool returned. Switching to Web IQ (#16), key handling, quota and evidence:
+[docs/web-grounding.md](docs/web-grounding.md).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

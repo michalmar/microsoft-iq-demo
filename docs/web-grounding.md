@@ -1,0 +1,121 @@
+# Web grounding and Karel v3 (ticket #11)
+
+`karel-v3` is `karel-v2` plus one web tool, the `web` rung of the tool ladder. `WEB_PROVIDER` chooses which
+web tool v3 gets:
+
+| `WEB_PROVIDER` | Tool in the agent definition | Needs |
+|---|---|---|
+| `bing` (default) | Built-in Foundry Web search: `{"type": "web_search", "search_context_size": "low", "user_location": {country CZ, city Zlín, Europe/Prague}}` | nothing; managed by Foundry, no connection |
+| `webiq` | Web IQ MCP: `{"type": "mcp", "server_label": "web", "server_url": "https://api.microsoft.ai/v3/mcp", "project_connection_id": "web-iq", "require_approval": "never"}` | the `web-iq` project connection, created from `WEBIQ_API_KEY` |
+
+The default stays `bing` until manual step M1 (#16) puts the Web IQ key in the azd env.
+
+## Commands
+
+```sh
+python3 -m miq_demo.connections --only web          # web-iq connection, only when WEBIQ_API_KEY is set
+python3 -m miq_demo.agents --versions v0 v1 v2 v3
+python3 -m miq_demo.smoke --versions v0 v1 v2 v3 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+```
+
+Run them from the checkout that holds the azd env `miq-demo`, with `AZURE_CONFIG_DIR=$HOME/.azure-365`
+and `AZD_CONFIG_DIR=$HOME/.azd-365`.
+
+### The `web-iq` connection
+
+The connection is `CustomKeys`, with:
+
+- `target: https://api.microsoft.ai/v3/mcp`
+- `metadata.type: custom_MCP`
+- `credentials.keys.x-apikey`, set to the key
+
+The connection follows the BRK240 Web IQ seed (`seed-connections.ps1`).
+
+When `WEBIQ_API_KEY` is missing or blank, the stage prints a `skipped` line and creates nothing. The key is
+never printed.
+
+ARM does not return the key, so an existing connection compares as unchanged. To rotate the key, use
+`--rotate-web-key`, which re-sends the connection.
+
+Web IQ's MCP tool names and output schema have not been verified live yet. The tool is therefore not narrowed
+with `allowed_tools`.
+
+## Switching to Web IQ (M1, #16)
+
+1. Put `WEBIQ_API_KEY` in the durable azd env of the main checkout. Use `azd env set` there; never commit the
+   key or put it in a worktree.
+2. Set `WEB_PROVIDER=webiq` in the same env, or export it for the run.
+3. Run `connections --only web`, then `agents --versions v0 v1 v2 v3`, then the v0–v3 smoke as Jana.
+
+With `WEB_PROVIDER=webiq` and no `web-iq` connection, the agents stage refuses. It names `WEBIQ_API_KEY`, M1
+and #16 instead of falling back silently.
+
+The offline tests prove that switching changes only the `web` tool: v0–v2 and v3's Fabric and KB tools stay
+byte-identical (`tests/test_connections.py`). **The live Web IQ run is pending #16**, because the key has
+not been entered yet. All live evidence below uses `bing`.
+
+## Instructions (rule 9)
+
+Rule 9 of the shared, generic instructions applies only when a web tool exists. It asks Karel to verify with
+the web tool:
+
+- the current official ČNB rate and the CZK conversion, compared against the approval limits;
+- current weather and transport alerts on the route to the plant.
+
+Each such fact must state its date and the URL the tool returned. Web data is as of today and must not change
+dates from company data.
+
+Without a web tool, Karel must not present a rate or alerts as found. The rule carries no rates, amounts or
+story values; `tests/test_agent_definition.py` asserts this.
+
+Adding rule 9 changed the shared instructions, so v0–v2 got new versions with identical tools.
+
+## Smoke checks for v3
+
+For v3, the smoke fetches the oracle: today's ČNB fixing from
+`https://api.cnb.cz/cnbapi/exrates/daily?date=<today Prague>&lang=EN`. Before 14:30 that is the previous
+fixing. It then checks the answer, and every failure is prefixed `web-`:
+
+- **rate:** a line naming ČNB states the oracle fixing, with at least 2 decimals, rounded half up. The line
+  states the fixing's validity date and cites a **cnb.cz** URL the web tool returned.
+- **conversion:** the answer states the scenario purchase of 92 000 € and a CZK amount ≈ 92 000 × the fixing.
+  The allowed slack covers a 2-decimal rate, or "x,yy mil. Kč".
+- **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
+  implies. The v2 limit rule elsewhere in the answer does not count.
+- **alerts:** a weather or transport line cites a returned web URL that is not on cnb.cz.
+
+Returned web provenance is limited to these sources:
+
+- the `web_search_call` `action.sources` (requested via `include`);
+- the Web IQ `mcp_call` output;
+- `url_citation` annotations, but only when a web search actually ran.
+
+The model's search query is never provenance.
+
+Each result records the following, so a saved result can be re-scored offline:
+
+- the oracle;
+- the annotations;
+- the returned web sources (in `tool_outputs`);
+- the response id and the timeline.
+
+A `web_search_call` counts as the `web` tool, so v0–v2 fail if they use one.
+
+## Quota
+
+v3's web searches are fast: in run 1 there were 9 in about 57 s, each followed by a model turn. On the original
+50k TPM gpt-5.5 deployment, two probes failed with `rate_limit_exceeded` (HTTP 500 on the stream) after 4–5
+searches. Azure Monitor showed only 15–22k processed prompt tokens per minute, which suggests the limiter counts
+reserved output tokens per turn.
+
+With the user's approval, only the chat deployment was raised to capacity 200 (200k TPM, 200 RPM). The model,
+version, RAI policy and upgrade option are unchanged. `infra` keeps this with a chat-only `chatModelCapacity`
+(default 200); the other deployments stay at `modelCapacity` 50. `search_context_size: low` keeps each search
+cheap.
+
+## Evidence
+
+[`evidence/issue-11-run1`](evidence/issue-11-run1/README.md) holds the first live v0–v3 run as Jana, with
+`bing`, streamed, single first attempt.
+
+**Acceptance is not met yet**; see that README for the open decisions.

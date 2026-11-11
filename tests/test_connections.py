@@ -8,9 +8,10 @@ import unittest
 from miq_demo.agent_definition import build_agent_definition
 from miq_demo.agents import tool_specs
 from miq_demo.config import ConfigError, Settings
-from miq_demo.connections import (FABRIC_CONNECTION, KB_CONNECTION, POWERBI_AUDIENCE, connection_target,
-                                  fabric_connection_properties, fabric_tool, kb_connection_properties, kb_tool,
-                                  resolve_fabric_mcp, upsert_connection)
+from miq_demo.connections import (FABRIC_CONNECTION, KB_CONNECTION, POWERBI_AUDIENCE, WEBIQ_CONNECTION, WEBIQ_MCP,
+                                  connection_target, fabric_connection_properties, fabric_tool,
+                                  kb_connection_properties, kb_tool, resolve_fabric_mcp, upsert_connection,
+                                  wanted_web_connection, webiq_connection_properties)
 from miq_demo.fabric_client import FabricError
 from miq_demo.foundry import ArmConnections, project_arm_id
 from miq_demo.warmup import warm_up
@@ -134,6 +135,84 @@ class KarelV1DefinitionTest(unittest.TestCase):
         def boom():
             raise AssertionError("v0 must not read connections")
         self.assertEqual(tool_specs(["v0"], boom), {})
+
+
+KEY = "test-key-not-a-secret"
+
+
+class WebIqConnectionTest(unittest.TestCase):
+    def test_connection_is_a_custom_keys_remote_mcp_tool_with_the_x_apikey_header(self):
+        p = webiq_connection_properties(KEY)
+        self.assertEqual((p["authType"], p["category"], p["group"], p["target"], p["metadata"]),
+                         ("CustomKeys", "RemoteTool", "GenericProtocol", "https://api.microsoft.ai/v3/mcp",
+                          {"type": "custom_MCP"}))
+        self.assertEqual(p["credentials"], {"keys": {"x-apikey": KEY}})
+
+    def test_connection_is_wanted_only_when_the_key_is_in_the_env(self):
+        self.assertIsNone(wanted_web_connection({}))
+        self.assertIsNone(wanted_web_connection({"WEBIQ_API_KEY": "  "}))
+        name, props = wanted_web_connection({"WEBIQ_API_KEY": KEY})
+        self.assertEqual((name, props["target"]), (WEBIQ_CONNECTION, WEBIQ_MCP))
+
+    def test_rerun_without_a_key_change_writes_nothing_even_though_arm_masks_the_key(self):
+        fake = FakeArm()
+        self.assertEqual(upsert_connection(arm(fake), WEBIQ_CONNECTION, webiq_connection_properties(KEY)), "created")
+        stored = fake.connections[WEBIQ_CONNECTION]
+        stored.pop("credentials")  # ARM GET never returns secrets
+        self.assertEqual(upsert_connection(arm(fake), WEBIQ_CONNECTION, webiq_connection_properties(KEY)), "unchanged")
+        self.assertEqual(fake.writes, [WEBIQ_CONNECTION])
+
+
+def v3_specs(fake, provider):
+    kb = "https://srch.search.windows.net/knowledgebases/kb/mcp?api-version=2026-08-01-preview"
+    upsert_connection(arm(fake), FABRIC_CONNECTION, fabric_connection_properties(MCP))
+    upsert_connection(arm(fake), KB_CONNECTION, kb_connection_properties(kb))
+    s = Settings(chat_model="gpt-5.5", web_provider=provider)
+    return s, tool_specs(["v2", "v3"], lambda: arm(fake), provider)
+
+
+class KarelV3DefinitionTest(unittest.TestCase):
+    def test_v3_is_v2_plus_only_the_built_in_web_search_tool_by_default(self):
+        s, specs = v3_specs(FakeArm(), "bing")
+        v2, v3 = build_agent_definition("v2", s, specs), build_agent_definition("v3", s, specs)
+        self.assertEqual({k: v for k, v in v3.items() if k != "tools"}, {k: v for k, v in v2.items() if k != "tools"})
+        self.assertEqual(v3["tools"][:-1], v2["tools"])
+        self.assertEqual(v3["tools"][-1]["type"], "web_search")
+        self.assertEqual(v3["tools"][-1]["search_context_size"], "low")  # 50k TPM gpt-5.5 deployment
+        self.assertNotIn("project_connection_id", v3["tools"][-1])
+
+    def test_web_iq_provider_uses_the_deployed_web_iq_connection(self):
+        fake = FakeArm()
+        upsert_connection(arm(fake), WEBIQ_CONNECTION, webiq_connection_properties(KEY))
+        s, specs = v3_specs(fake, "webiq")
+        web = build_agent_definition("v3", s, specs)["tools"][-1]
+        self.assertEqual(web, {"type": "mcp", "server_label": "web", "server_url": "https://api.microsoft.ai/v3/mcp",
+                               "project_connection_id": "web-iq", "require_approval": "never"})
+        self.assertNotIn(KEY, json.dumps(web))
+
+    def test_switching_the_provider_changes_only_the_web_tool(self):
+        fake = FakeArm()
+        upsert_connection(arm(fake), WEBIQ_CONNECTION, webiq_connection_properties(KEY))
+        sb, bing = v3_specs(fake, "bing")
+        sw, webiq = v3_specs(fake, "webiq")
+        for v in ("v0", "v1", "v2"):
+            self.assertEqual(build_agent_definition(v, sb, bing), build_agent_definition(v, sw, webiq), v)
+        a, b = build_agent_definition("v3", sb, bing), build_agent_definition("v3", sw, webiq)
+        self.assertEqual({k: v for k, v in a.items() if k != "tools"}, {k: v for k, v in b.items() if k != "tools"})
+        self.assertEqual(a["tools"][:-1], b["tools"][:-1])
+        self.assertNotEqual(a["tools"][-1], b["tools"][-1])
+
+    def test_web_iq_without_its_connection_refuses_and_names_the_manual_step(self):
+        s, _ = v3_specs(FakeArm(), "bing")
+        fake = FakeArm()
+        with self.assertRaises(ConfigError) as ctx:
+            v3_specs(fake, "webiq")
+        self.assertIn("WEBIQ_API_KEY", str(ctx.exception))
+        self.assertIn("#16", str(ctx.exception))
+
+    def test_bing_needs_no_web_iq_connection_lookup(self):
+        s, specs = v3_specs(FakeArm(), "bing")
+        self.assertEqual(specs["web"]["type"], "web_search")
 
 
 class WarmUpTest(unittest.TestCase):

@@ -7,6 +7,7 @@ param fabricSku string
 param fabricAdmins array
 param principalId string
 param modelCapacity int
+param chatModelCapacity int
 
 var accountName = 'ais-miq-${token}'
 var projectName = 'miq-demo'
@@ -104,7 +105,7 @@ resource traces 'Microsoft.CognitiveServices/accounts/projects/connections@2025-
 resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: account
   name: chatModelName
-  sku: { name: 'GlobalStandard', capacity: modelCapacity }
+  sku: { name: 'GlobalStandard', capacity: chatModelCapacity }
   properties: {
     model: {
       format: 'OpenAI'

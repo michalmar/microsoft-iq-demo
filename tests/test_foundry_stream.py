@@ -51,6 +51,17 @@ class ReadSseResponseTest(unittest.TestCase):
             return 200, FINAL
         FoundryClient("https://x/api/projects/p", lambda: "t", transport).create_response("karel-v2", "q", stream=True)
         self.assertTrue(sent["stream"])
+        self.assertNotIn("include", sent)
+
+    def test_create_response_can_request_returned_tool_fields(self):
+        sent = {}
+
+        def transport(method, url, headers, body):
+            sent.update(json.loads(body))
+            return 200, FINAL
+        FoundryClient("https://x/api/projects/p", lambda: "t", transport).create_response(
+            "karel-v3", "q", stream=True, include=["web_search_call.action.sources"])
+        self.assertEqual(sent["include"], ["web_search_call.action.sources"])
 
 
 class TimelineHookTest(unittest.TestCase):

@@ -164,9 +164,22 @@ class DataAgentTest(unittest.TestCase):
                 uuid.UUID(shot["id"])
                 self.assertTrue(shot["question"] and shot["query"].startswith("EVALUATE"))
             joined = " ".join(x["query"] for x in f["fewShots"])
-            for needle in ("Počet ohrožených objednávek", "Pokrytí zásob (dny)", 'dodavatele[role] = "alternativa"',
+            kpi = next(x["query"] for x in f["fewShots"] if "Počet ohrožených objednávek" in x["query"])
+            self.assertIn("[Alternativní dodavatelé]", kpi, "one query must also return the alternatives")
+            alt = next(x["query"] for x in f["fewShots"] if "alternativa" in x["query"])
+            self.assertNotIn("komponenta_id", alt, "alternatives have no component link")
+            for needle in ("Počet ohrožených objednávek", "Pokrytí zásob (dny)", 'RELATED(dodavatele[role]) = "alternativa"',
                            'komponenty[komponenta_id] = "K-200"'):
                 self.assertIn(needle, joined)
+
+    def test_instructions_do_not_hint_the_expected_answer(self):
+        # the live answer must come from retrieval, not from values embedded in the agent's instructions
+        cfg = " ".join(v for k, v in self.p.items() if k.endswith(("stage_config.json", "datasource.json")))
+        largest = max(S.at_risk_orders, key=lambda o: o.value_czk)
+        hints = [f"{S.at_risk_total_czk / 1_000_000:.2f}".replace(".", ","), largest.id,
+                 f"{largest.value_czk / 1_000_000:.1f}".replace(".", ","), "Tailwind", "Litware", "9,20", "9,80"]
+        for hint in hints:
+            self.assertNotIn(hint, cfg)
 
     def test_draft_and_published_stages_are_identical_and_czech(self):
         draft = {k.replace("/draft/", "/"): v for k, v in self.p.items() if "/draft/" in k}
@@ -218,6 +231,20 @@ class AnswerTest(unittest.TestCase):
         fails = " ".join(answer_failures(bad, S))
         for fact in ("4711", "Litware", "5 days"):
             self.assertIn(fact, fails)
+
+
+    def test_wrong_alternative_prices_or_otif_fail(self):
+        bad = GOOD.replace("OTIF 96 %", "OTIF 91 %").replace("9,80 €", "10,50 €")
+        fails = " ".join(answer_failures(bad, S))
+        self.assertIn("Tailwind OTIF 96", fails)
+        self.assertIn("Litware price 9,80", fails)
+
+    def test_order_count_must_be_tied_to_orders(self):
+        # "0 ohrožených objednávek" plus an unrelated 6 (e.g. a date) must not pass
+        bad = GOOD.replace("Ohroženo je 6 objednávek", "Ohroženo je 0 objednávek, stav k 6. 12.")
+        self.assertIn("data agent answer misses 6 at-risk orders", answer_failures(bad, S))
+        listed = GOOD.replace("Ohroženo je 6 objednávek", "Počet ohrožených objednávek: 6;")
+        self.assertEqual(answer_failures(listed, S), [])
 
 
 class FakeFabric:
@@ -289,10 +316,21 @@ class PowerBiFramerTest(unittest.TestCase):
             powerbi_framer(lambda: "t", http, poll_s=0)(WS, "sm-1")
 
 
+    def test_polling_errors_surface_the_http_status(self):
+        # 401/403/429 must not be swallowed as "Unknown" until a generic timeout
+        from miq_demo.fabric_client import FabricError, Response
+        from miq_demo.fabric_iq import powerbi_framer
+        http = lambda m, u, h, d: Response(202) if m == "POST" else Response(403, {"error": {"code": "Forbidden"}})
+        with self.assertRaises(FabricError) as ctx:
+            powerbi_framer(lambda: "t", http, poll_s=0, attempts=3)(WS, "sm-1")
+        self.assertEqual(ctx.exception.status, 403)
+        self.assertIn("Forbidden", str(ctx.exception))
+
+
 class AskMcpTest(unittest.TestCase):
-    def fake_server(self, task_support):
+    def fake_server(self, task_support, final="completed"):
         from miq_demo.fabric_client import Response
-        sent, polls = [], iter(["working", "completed"])
+        sent, polls = [], iter(["working", final])
 
         def http(method, url, headers, data):
             msg = json.loads(data)
@@ -311,7 +349,7 @@ class AskMcpTest(unittest.TestCase):
             if m == "tools/call":
                 return ok({"content": [{"type": "text", "text": "sync odpověď"}]})
             if m == "tasks/get":
-                return ok({"taskId": "t1", "status": next(polls), "pollInterval": 0})
+                return ok({"taskId": "t1", "status": next(polls), "pollInterval": 0, "statusMessage": "agent zprava"})
             if m == "tasks/result":
                 return ok({"content": [{"type": "text", "text": "task odpověď"}]})
             raise AssertionError(m)
@@ -337,6 +375,16 @@ class AskMcpTest(unittest.TestCase):
                 raise e
             return http(method, url, headers, data)
         self.assertEqual(ask_mcp("u", "t", "otázka", flaky, sleep=lambda s: None), "task odpověď")
+
+    def test_failed_cancelled_or_input_required_tasks_raise_with_details(self):
+        from miq_demo.fabric_client import FabricError
+        for final in ("failed", "cancelled", "input_required"):
+            http, sent = self.fake_server("optional", final)
+            with self.assertRaises(FabricError, msg=final) as ctx:
+                ask_mcp("u", "t", "otázka", http, sleep=lambda s: None)
+            self.assertIn(final, str(ctx.exception))
+            self.assertIn("agent zprava", str(ctx.exception))
+            self.assertEqual([m["method"] for m in sent].count("tasks/get"), 2, final)
 
     def test_plain_call_when_tasks_are_unsupported(self):
         http, sent = self.fake_server("forbidden")

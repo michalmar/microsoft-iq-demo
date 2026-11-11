@@ -64,7 +64,7 @@ TABLE_SCHEMA: dict[str, list[Column]] = {
     "kusovnik": [_c("vyrobek_id", "string", "Kód hotového výrobku"), _c("vyrobek_nazev", "string", "Název výrobku"),
                  _c("komponenta_id", "string", "Komponenta potřebná pro výrobek"),
                  _c("mnozstvi_na_kus", "int64", "Počet komponent na jeden výrobek")],
-    "objednavky_zakazniku": [_c("cislo_objednavky", "int64", "Číslo zákaznické objednávky (např. 4711)"),
+    "objednavky_zakazniku": [_c("cislo_objednavky", "int64", "Číslo zákaznické objednávky"),
                              _c("zakaznik", "string", "Název zákazníka"), _c("vyrobek_id", "string", "Objednaný výrobek"),
                              _c("hodnota_czk", "int64", "Hodnota objednávky v Kč"),
                              _c("termin_dodani", "dateTime", "Smluvní termín dodání"), _c("stav", "string", "Stav objednávky")],
@@ -111,6 +111,14 @@ SM_MEASURES = {
         ("Nedostatek (ks)", "MAX(0, MAX(udalosti_dodavatelu[zpozdeni_dni]) * SUM(zasoby[spotreba_ks_denne]) - SUM(zasoby[sklad_ks]))",
          "#,0", "Chybějící kusy za dobu zpoždění dodávek"),
     ],
+    "vykonnost_dodavatelu": [
+        ("Alternativní dodavatelé",
+         'CONCATENATEX(FILTER(ALL(vykonnost_dodavatelu), RELATED(dodavatele[role]) = "alternativa"), '
+         'RELATED(dodavatele[nazev]) & ": OTIF " & IF(ISBLANK(vykonnost_dodavatelu[otif_procent]), "neuvedeno", '
+         'FORMAT(vykonnost_dodavatelu[otif_procent], "0") & " %") & ", cena " & FORMAT(vykonnost_dodavatelu[cena_eur_ks], "0.00") '
+         '& " EUR/ks" & IF(vykonnost_dodavatelu[poznamka] <> "", " (" & vykonnost_dodavatelu[poznamka] & ")"), "; ")',
+         "", "Alternativní dodavatelé s OTIF a cenou; platí pro jakoukoli komponentu (filtr komponenty ignoruje)"),
+    ],
 }
 
 
@@ -137,8 +145,8 @@ def _tmdl_table(table: str) -> str:
     out = [f"/// {TABLE_DESCRIPTIONS[table]}", f"table {table}", f"\tlineageTag: {_guid('sm:' + table)}",
            f"\tsourceLineageTag: [dbo].[{table}]", ""]
     for m_name, expr, fmt, desc in SM_MEASURES.get(table, []):
-        out += [f"\t/// {desc}", f"\tmeasure '{m_name}' = {expr}", f"\t\tformatString: {fmt}",
-                f"\t\tlineageTag: {_guid(f'sm:{table}:m:{m_name}')}", ""]
+        out += [f"\t/// {desc}", f"\tmeasure '{m_name}' = {expr}"] + ([f"\t\tformatString: {fmt}"] if fmt else [])
+        out += [f"\t\tlineageTag: {_guid(f'sm:{table}:m:{m_name}')}", ""]
     for c in TABLE_SCHEMA[table]:
         is_key = c.name.endswith("_id") or c.name == "cislo_objednavky"
         out += [f"\t/// {c.description}", f"\tcolumn {c.name}", f"\t\tdataType: {c.kind}"]
@@ -268,11 +276,15 @@ Pojmy a výpočty:
 - Alternativní dodavatelé: dodavatele s rolí "alternativa" včetně OTIF (%) a ceny (EUR/ks) z vykonnost_dodavatelu
   a poznámky (např. cena včetně letecké přepravy).
 
-Formát: částky v Kč česky (např. 21,62 mil. Kč, 8,9 mil. Kč), data jako 12. 12. 2026, desetinná čárka.
+Formát: částky v Kč česky v milionech se dvěma desetinnými místy (např. 1,23 mil. Kč), data jako 1. 2. 2026,
+desetinná čárka.
 Kapacity dodavatelů, smluvní podmínky ani jiné údaje, které v datech nejsou, si nevymýšlej - napiš, že v datech chybí."""
 
-SM_SOURCE_INSTRUCTIONS = ("Pro ohrožené objednávky použij míry 'Počet ohrožených objednávek' a 'Hodnota ohrožených objednávek (Kč)', "
-                          "pro zásoby 'Pokrytí zásob (dny)' a 'Nedostatek (ks)'. Alternativy jsou dodavatele[role] = \"alternativa\".")
+SM_SOURCE_INSTRUCTIONS = ("Počet a celkovou hodnotu ohrožených objednávek ber vždy z měr 'Počet ohrožených objednávek' a "
+                          "'Hodnota ohrožených objednávek (Kč)' (nesčítej řádky sám - kusovník by je zdvojil); seznam objednávek "
+                          "vypiš z objednavky_zakazniku. Pro zásoby použij 'Pokrytí zásob (dny)' a 'Nedostatek (ks)'. "
+                          "Alternativy jsou dodavatele[role] = \"alternativa\" s OTIF a cenou z vykonnost_dodavatelu; "
+                          "dodavatele ani vykonnost_dodavatelu nefiltruj podle komponenty (alternativy na ni nemají vazbu).")
 ONTOLOGY_SOURCE_INSTRUCTIONS = ("Ontologie Dodavatel -> Komponenta -> Vyrobek -> Objednavka -> Zakaznik; UdalostDodavatele "
                                 "zasahuje Komponentu. Slouží k vysvětlení vazeb; pro počty, součty a hodnoty ji nepoužívej - "
                                 "ty ber ze sémantického modelu.")
@@ -299,12 +311,14 @@ SM_FEWSHOTS = [
      '"termin_dodani", objednavky_zakazniku[termin_dodani]), komponenty[komponenta_id] = "K-200") ORDER BY [hodnota_czk] DESC'),
     ("Kolik objednávek je ohroženo výpadkem K-200, jaká je jejich hodnota a na kolik dní vystačí zásoby?",
      'EVALUATE CALCULATETABLE(ROW("pocet_objednavek", [Počet ohrožených objednávek], "hodnota_czk", '
-     '[Hodnota ohrožených objednávek (Kč)], "pokryti_dnu", [Pokrytí zásob (dny)], "nedostatek_ks", [Nedostatek (ks)]), '
+     '[Hodnota ohrožených objednávek (Kč)], "pokryti_dnu", [Pokrytí zásob (dny)], "nedostatek_ks", [Nedostatek (ks)], '
+     '"alternativni_dodavatele", [Alternativní dodavatelé]), '
      'komponenty[komponenta_id] = "K-200")'),
-    ("Jací jsou alternativní dodavatelé K-200 a jaké mají OTIF a cenu?",
-     'EVALUATE CALCULATETABLE(SELECTCOLUMNS(vykonnost_dodavatelu, "dodavatel", RELATED(dodavatele[nazev]), '
-     '"otif_procent", vykonnost_dodavatelu[otif_procent], "cena_eur_ks", vykonnost_dodavatelu[cena_eur_ks], '
-     '"poznamka", vykonnost_dodavatelu[poznamka]), dodavatele[role] = "alternativa")'),
+    # alternatives have no component link: never filter them by komponenta_id
+    ("Jací jsou alternativní dodavatelé pro K-200 a jaké mají OTIF a cenu?",
+     'EVALUATE SELECTCOLUMNS(FILTER(vykonnost_dodavatelu, RELATED(dodavatele[role]) = "alternativa"), '
+     '"dodavatel", RELATED(dodavatele[nazev]), "otif_procent", vykonnost_dodavatelu[otif_procent], '
+     '"cena_eur_ks", vykonnost_dodavatelu[cena_eur_ks], "poznamka", vykonnost_dodavatelu[poznamka])'),
 ]
 
 
@@ -383,7 +397,10 @@ def powerbi_framer(token: Callable[[], str], http: Http = urllib_http, poll_s: f
             raise FabricError(resp.status, "POST", url, str(resp.body))
         for _ in range(attempts):
             time.sleep(poll_s)
-            latest = (http("GET", url + "?$top=1", hdrs(), None).body or {}).get("value") or [{}]
+            poll = http("GET", url + "?$top=1", hdrs(), None)
+            if poll.status >= 300:
+                raise FabricError(poll.status, "GET", url, json.dumps(poll.body, ensure_ascii=False) if poll.body else "")
+            latest = (poll.body or {}).get("value") or [{}]
             status = latest[0].get("status", "Unknown")
             if status not in ("Unknown", "NotStarted", "InProgress"):
                 if status != "Completed":
@@ -420,16 +437,31 @@ def answer_failures(answer: str, s: Scenario) -> list[str]:
     total_full = f"{int(s.at_risk_total_czk):,}".replace(",", " ")  # 21 620 000
     count = len(s.at_risk_orders)
     words = {6: "šest", 5: "pět"}
+    n = rf"(\b{count}\b|{words.get(count, '#')})"
+    largest = max(s.at_risk_orders, key=lambda o: o.value_czk).id
     checks = {
-        f"{count} at-risk orders": re.search(rf"\b{count}\b|{words.get(count, '#')}", low) is not None,
+        f"{count} at-risk orders": re.search(rf"{n}\s+(\w+\s+){{0,2}}objednáv|objednáv\w*\**\s*(:|je|celkem)\s*\**\s*{n}", low) is not None,
         f"{total_m} mil. Kč total": any(v in a for v in (total_m, total_m.replace(",", "."), total_full,
                                                          total_full.replace(" ", ""), total_full.replace(" ", ","))),
-        "order #4711": "4711" in a,
+        f"order #{largest}": largest in a,
         f"stock covers {s.stock_cover_days} days": re.search(
             rf"(\b{s.stock_cover_days}\b|{words.get(s.stock_cover_days, '#')})\s*(pracovních\s+)?(dn|den|day)", low) is not None,
-        "Tailwind alternative": "tailwind" in low,
-        "Litware alternative": "litware" in low,
     }
+    alts = [x for x in s.suppliers if x.role == "alternative"]
+    for x in alts:
+        short = x.name.split()[0]
+        at = low.find(short.lower())
+        checks[f"{short} alternative"] = at >= 0
+        if at < 0:
+            continue
+        nxt = [i for y in alts if y is not x and (i := low.find(y.name.split()[0].lower(), at + 1)) > at]
+        seg = low[at:min(nxt + [at + 400])]
+        if x.price_eur is not None:
+            p1 = f"{x.price_eur:.2f}".replace(".", ",")
+            variants = {p1, p1.rstrip("0").rstrip(","), p1.replace(",", ".")}
+            checks[f"{short} price {p1} EUR"] = any(v in seg for v in variants)
+        if x.otif_percent is not None:
+            checks[f"{short} OTIF {x.otif_percent} %"] = re.search(rf"\b{x.otif_percent}\s*%", seg) is not None
     return [f"data agent answer misses {fact}" for fact, ok in checks.items() if not ok]
 
 
@@ -486,12 +518,17 @@ def ask_mcp(url: str, token: str, question: str, http: Http = urllib_http,
         params["task"] = {"ttl": int(timeout * 1000)}  # MCP tasks: poll instead of one long request
     result = call("tools/call", params)
     deadline = time.monotonic() + timeout
-    while (task := result.get("task")) and task.get("status") in ("working", "input_required", "submitted"):
+    while task := result.get("task"):
+        status = task.get("status")
+        if status == "completed":
+            result = poll("tasks/result", {"taskId": task["taskId"]})
+            break
+        if status not in ("working", "submitted"):  # failed / cancelled / input_required: nothing to wait for
+            raise FabricError(500, "MCP", url, f"data agent task {task.get('taskId')} {status}: {task.get('statusMessage', '')}")
         if time.monotonic() > deadline:
             raise FabricError(408, "MCP", url, "data agent task did not finish in time")
         sleep(float(task.get("pollInterval", 3000)) / 1000)
-        state = poll("tasks/get", {"taskId": task["taskId"]})
-        result = {"task": state} if state.get("status") != "completed" else poll("tasks/result", {"taskId": task["taskId"]})
+        result = {"task": poll("tasks/get", {"taskId": task["taskId"]})}
     texts = [b.get("text", "") for b in result.get("content", []) if b.get("type") == "text"]
     if result.get("isError"):
         raise FabricError(500, "MCP", url, "\n".join(texts))

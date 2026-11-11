@@ -23,9 +23,62 @@ with "Invalid packet type 18". The check therefore uses Node `tedious`
 
 ## Data agent tenant setting
 `AISkillArtifactTenantSwitch` is not listed in this tenant's tenant settings and a
-`/update` probe returns 400. It stays a manual M3 item
-([checklist](manual/M3-fabric-settings.md)); #7 must confirm data agent creation.
+`/update` probe returns 400. #7 confirmed that `POST /workspaces/{ws}/dataAgents` returns
+201 as admin without it, so the M3 item ([checklist](manual/M3-fabric-settings.md)) does
+not block creation.
 
 ## Not verified
 Jana's first-use sign-in (M2) and queries with her own token; access rests on her
 workspace Member role.
+
+# Semantic model, ontology and data agent (issue #7)
+
+```
+python3 -m miq_demo.fabric_iq            # idempotent upsert of the three items + Direct Lake framing
+python3 -m miq_demo.fabric_iq --ask      # ... then ask the canonical Czech question over MCP and check facts
+python3 -m miq_demo.fabric_iq --ask-only [--config-dir ~/.azure-365-jana]   # ask only (admin or Jana)
+```
+
+Output is JSON (`steps`, `ids`, `answer.text`, `answer.missing`, `answer.as`). Exit code 1 means the answer
+is missing story facts; 2 means a refused or failed call. Items are upserted by display name
+(create, or `updateDefinition`), so a re-run reports `updated` and keeps the same ids.
+
+| Item | Name | Notes |
+|---|---|---|
+| SemanticModel | `sm_contoso_moravia` | TMDL, Direct Lake on OneLake over the 7 Delta tables; measures for at-risk orders, stock cover, shortage and alternatives |
+| Ontology | `onto_contoso_moravia` | Dodavatel→Komponenta→Vyrobek→Objednavka→Zakaznik plus UdalostDodavatele, StavZasob, VykonnostDodavatele |
+| DataAgent | `da_contoso_moravia` | Czech instructions; sources: semantic model (with verified DAX fewshots) + ontology; published |
+
+MCP endpoint: `https://api.fabric.microsoft.com/v1/mcp/workspaces/{ws}/dataagents/{agent}/agent`
+(tool `DataAgent_da_contoso_moravia`, argument `userQuestion`). The client uses MCP tasks
+(`tools/call` with `task.ttl`, then `tasks/get` / `tasks/result`) because long synchronous calls
+intermittently returned JSON-RPC -32603.
+
+## Fabric behaviour found live
+- Ontology: only one static (NonTimeSeries) data binding per entity type, so stock and supplier
+  performance are separate entities. Omit `sourceSchema` for a lakehouse without schemas, or the graph
+  refresh fails with PathNotFound on `Tables/dbo/...`.
+- Ontology create/update also creates `<name>_lh_<id>` (Lakehouse + SQL endpoint) and
+  `<name>_graph_<id>` (GraphModel) and starts a graph refresh job.
+- Data agent datasource type `ontology` is accepted and kept in the published definition.
+- A Direct Lake model must be framed (Power BI dataset refresh `{"type":"full"}`) after each
+  create/update, otherwise DAX fails with "Failed to resolve name".
+- The model culture must be `en-US`: with `cs-CZ` the agent's NL2DAX failed. Culture cannot be
+  changed by `updateDefinition` (the model must be deleted and recreated).
+- Alternative suppliers have no component link; the `Alternativní dodavatelé` measure ignores the
+  component filter so a question about K-200 still returns them.
+
+## Verification status (admin token)
+- DAX via Power BI `executeQueries` returns 6 orders / 21 620 000 Kč / 5 days / 9 600 ks shortage /
+  Tailwind OTIF 96 %, 9.20 EUR and Litware 9.80 EUR (incl. air freight).
+- Re-run: all steps `updated`, framing `Completed`, the same ids, and no duplicate items.
+- Agent answers are **not deterministic**. In the last rounds, 2 of 3 and 1 of 3 asks contained every
+  fact (6 orders tied to "objednávek", 21,62 mil. Kč, #4711, 5 days, Tailwind 96 % / 9,20, Litware 9,80).
+  Failing answers left out the count or said no alternatives exist. An agent with only the semantic model
+  behaved the same, and an ontology-only agent gave wrong totals, so numbers come from the semantic model.
+- Residue: the first failed ontology left `onto_contoso_moravia_lh_a0031175…` (Lakehouse + SQL endpoint)
+  and `onto_contoso_moravia_graph_a0031175…` (GraphModel). DELETE returns HTTP 400.
+- As Jana (`--config-dir ~/.azure-365-jana`, MFA-backed profile) the MCP call fails with JSON-RPC -32600
+  `PowerBIUserAccessTokenNotFoundError`. Her token is valid, but the Fabric/Power BI side has no usable user
+  token for her. Likely cause: her first Fabric/Power BI portal sign-in or license is missing. Next step: Jana opens
+  app.fabric.microsoft.com once (and gets a license if prompted), then re-run the ask as Jana. Playground is not verified.

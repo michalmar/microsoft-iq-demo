@@ -44,9 +44,11 @@ that client an `AllPrincipals` delegated grant:
 The outcome is printed and recorded in the azd env (`MIQ_TENANT_CONSENT_WORKIQ`, `MIQ_TENANT_CONSENT_FABRIC`:
 `granted`/`failed`). If an attempt fails, the script says **M2 is needed**: sign in as Jana and accept the
 consent prompt on first use. Even when granted, M2 (Jana's first sign-in) remains a manual step, and the
-UserEntraToken spike confirms whether any prompt still appears. Spike results (#5): Jana must first enroll in MFA
-(the tenant CA policy blocks password-only sign-in, AADSTS50079), and Work IQ also needs a Copilot Credits
-billing policy. See [spike-workiq-passthrough.md](spike-workiq-passthrough.md).
+UserEntraToken spike confirms whether any prompt still appears. Updated spike results (#5, 2026-11-11):
+Jana completed MFA and an isolated device-code sign-in; Work IQ Responses returned her profile and calendar
+without a consent prompt, confirming her billing coverage. M2 is satisfied for that path only; Playground
+and Fabric remain unverified. The tenant CA policy still blocks password-only sign-in (AADSTS50079).
+See [spike-workiq-passthrough.md](spike-workiq-passthrough.md).
 
 ## Jana's roles
 

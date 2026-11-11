@@ -1,8 +1,14 @@
 # Spike #5: UserEntraToken MCP passthrough for prompt agents (Work IQ)
 
-**Result (2026-11-10): clearly diagnosed failure. Two separate human gates block a Work IQ answer as Jana.
+**Update (2026-11-11, Jana run): Work IQ works as Jana.** Jana completed her interactive MFA sign-in, then a device-code `az login` into a dedicated profile (`$HOME/.azure-365-jana`; a browser sign-in alone does not populate CLI caches). `python3 -m miq_demo.spike_workiq --azure-config-dir $HOME/.azure-365-jana --as-user jana.kralova@…` returned outcome **`data`** (exit code 0). The caller was `jana.kralova@mngenvmcap372348.onmicrosoft.com`. Work IQ `fetch` returned Graph `/me` with status 200, `displayName: Jana Králová` and `userPrincipalName: jana.kralova@…`, and her calendarView (`users('e1106a9a-…')`, status 200, empty at run time). Jana's billing coverage is confirmed, because Work IQ answered instead of returning `billing_policy_missing`. No consent prompt appeared: the tenant `WorkIQAgent.Ask` grant covers her. Throwaway resources were removed. **Not yet verified:** Playground as Jana, the Fabric/data-agent path (#8/#13), and the Entra sign-in log row for Jana (the admin Graph token hit a CAE re-auth challenge, so the log query was not run). M2 is therefore satisfied for the Work IQ Responses path only.
+
+**Update (2026-11-11, admin re-run): billing gate cleared (admin only at that point).** After the user configured metered Work IQ billing in the portal, `python3 -m miq_demo.spike_workiq --as-user admin@…` returned outcome **`data`** (exit code 0). Work IQ `fetch` returned Graph `/me` with status 200 and `userPrincipalName: admin@MngEnvMCAP372348.onmicrosoft.com`, plus the admin's calendarView (status 200, empty). The tool therefore ran as the caller: admin. Jana was verified later (see the update above). Throwaway resources were cleaned up again.
+
+**Original result (2026-11-10): clearly diagnosed failure. Two separate human gates block a Work IQ answer as Jana.
 The passthrough mechanism itself works.** No Work IQ data was returned for any caller, so this spike does not claim
 end-to-end success.
+
+The following table records the original 2026-11-10 observations; its billing failure, Jana token failure and Playground prediction predate the successful admin and Jana Responses runs above. They are historical evidence, not current gates. Canonical Jana evidence: [#5 verification](https://github.com/michalmar/microsoft-iq-demo/issues/5#issuecomment-6789781148).
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -31,35 +37,33 @@ Re-run (always cleans up, refuses names that don't start with `spike5-`):
 ```sh
 export AZURE_CONFIG_DIR=$HOME/.azure-365 AZD_CONFIG_DIR=$HOME/.azd-365 PYTHONPATH=src
 python3 -m miq_demo.spike_workiq --as-user admin@MngEnvMCAP372348.onmicrosoft.com
-# as Jana, after the human gates below:
+# as Jana, using her dedicated MFA-backed profile:
 AZURE_CONFIG_DIR=$HOME/.azure-365-jana az login --tenant a7b1484c-f66a-496a-b1cf-35631a50396c   # interactive, as Jana
 python3 -m miq_demo.spike_workiq --azure-config-dir $HOME/.azure-365-jana \
-  --as-user jana.kralova@MngEnvMCAP372348.onmicrosoft.com --save /tmp/spike5-jana.json
+  --as-user jana.kralova@MngEnvMCAP372348.onmicrosoft.com
 ```
 
 The command exits with 0 only when Work IQ returned data. In that case it prints the UPN that Work IQ reported, which is the proof of who the tool ran as.
 
-## Human gates (in order)
+## Human gates and current verification scope
 
-1. **Work IQ billing (new; this must happen before M2 can prove anything). Status 2026-11-11: the user approved metered billing and will configure it in the portal. Setup has not been confirmed yet.** In the Microsoft 365 admin center, go to **Copilot → Cost management** and set up Copilot Credits usage-based billing (pay-as-you-go). Connect subscription `7bc68c68-…` and a resource group, then create a spending policy that covers the **Work IQ API** for Jana (and admin for testing). This is a metered-billing decision. It's only available in the portal and is not scriptable today: the Graph `/copilot/costManagement` API manages spending policies but not the billing connection. The existing `billing-policy-us` (`Microsoft.Syntex/accounts`, service SPO) does not cover Work IQ. It was not modified.
-2. **M2: Jana's first interactive sign-in.** Jana must enroll in MFA, as the tenant CA policy requires (this is not a script bypass). Then:
-   1. Sign in to `ai.azure.com` as Jana.
-   2. Run the Jana command above.
-   3. Ask a Work IQ question in the Playground and accept any consent prompt.
+1. **Work IQ billing: verified for admin and Jana (2026-11-11).** The user configured metered billing in the portal, and both Responses runs returned `data`. This establishes coverage for these callers, not every tenant user. The original billing-policy failure remains recorded above; no further billing setup is a gate for the verified Jana path.
+2. **M2: satisfied for the Work IQ Responses path only.** Jana completed MFA sign-in and device-code login into her dedicated CLI profile. The Responses run returned her profile and calendar without a consent prompt. This does not bypass Conditional Access or make password-only ROPC usable.
+3. **Still unverified:** Playground as Jana, Fabric/data-agent execution as Jana, and Jana's Entra sign-in-log row. These are not implied by the Work IQ Responses result. The log query was not run after an admin CAE re-auth challenge.
 
-   Admin consent (`WorkIQAgent.Ask`, AllPrincipals for Foundry's client) covered admin without a prompt. Whether Jana gets a prompt is still **unverified**, so M2 stays open.
+   The tenant `WorkIQAgent.Ask` grant was sufficient for the observed admin and Jana Work IQ runs without a new consent prompt. Fabric consent/permissions and Playground first use still require their own verification.
 
 ## Consequences for #8 (Fabric) and #13 (connections/agents)
 
-- **The UserEntraToken pattern is proven for admin only.** For the admin caller, Foundry exchanged the caller's `ai.azure.com` token for the connection's `audience` (OBO, client `18a66f5f-…`). We expect, but have not verified, that the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It would need the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
-- **#8: Fabric is expected to run as the caller (unverified; this spike tested only Work IQ, and only as admin).** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
+- **The Work IQ UserEntraToken pattern is proven for admin and Jana through Responses.** The original admin sign-in log records the OBO exchange (client `18a66f5f-…`); Jana's returned `/me` establishes her tool identity, not a separately captured Jana sign-in-log row. We expect, but have not verified, that the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It would need the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
+- **#8: Fabric is expected to run as the caller (unverified; this spike tested only Work IQ).** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
 - **Every passthrough call needs an MFA-backed user token.** This rules out ROPC for smoke tests, Teams seeding as Lukáš/Martina (#12) and SharePoint checks as Jana (#9). Plan device-code or interactive sign-in into dedicated `AZURE_CONFIG_DIR` profiles.
 - **#13 Work IQ connection.**
   - Use the exact body above.
   - The MCP server exposes 12 tools, including write tools: `create_entity`, `update_entity`, `delete_entity`, `do_action` and `call_function`.
-  - The spec requires a draft-only outcome. Any `allowed_tools` restriction must **keep a working draft path**. `create_entity` is the likely draft tool, and drafts may also need `update_entity`. Exclude only tools that send or destroy, such as `delete_entity` and send-type `do_action`. Choose the final allowlist only after a real draft test, which is still blocked; never remove drafts silently. Keep the instructions' "never send" rule.
+  - The spec requires a draft-only outcome. Any `allowed_tools` restriction must **keep a working draft path**. `create_entity` is the likely draft tool, and drafts may also need `update_entity`. Exclude only tools that send or destroy, such as `delete_entity` and send-type `do_action`. Choose the final allowlist only after a real draft test, which remains unverified; never remove drafts silently. Keep the instructions' "never send" rule.
   - Keep `require_approval: never` only for read and draft tools that are verified safe.
-- **#13 smoke as Jana stays blocked** until both human gates are done.
+- **#13 integrated smoke and draft-only behavior remain unverified.** The isolated Work IQ read spike clears the billing and MFA gates for Jana's Responses path, not the combined agents, Fabric path or draft-tool allowlist.
   - `miq_demo.spike_workiq.diagnose_workiq_response` names the failure (`billing_policy_missing`, `consent_required`, `tool_auth_failed`, `no_tool_call`), so the smoke test and warm-up can print the exact fix instead of a generic fail.
-  - Until then, v4 falls back to backup videos.
+  - Keep backup videos until the integrated path is verified.
 - **The billing policy is a demo-day dependency.** Work IQ usage is metered in Copilot Credits. Put it on the T-60 checklist.

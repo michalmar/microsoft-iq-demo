@@ -4,7 +4,8 @@
 tenant. Everything is generated from `src/miq_demo/scenario.toml` (`[workiq.*]`) and the `DEMO_DATE` by
 `miq_demo.m365_content.generate_m365`, and is checked by `python3 -m miq_demo.validate` (`m365-*` facts) before any
 write. Run it from the checkout holding the azd env, `.env.users` and `.env.apps`, or pass `--root <that checkout>`.
-It refuses to run unless `az` is signed in to the fixed demo tenant/subscription.
+It refuses to run unless `az` is signed in to the fixed demo tenant/subscription and the seeder app token belongs to
+the demo tenant. It needs no admin Graph token: writes use the seeder app or a sender's own delegated token.
 
 ## What is seeded
 
@@ -59,4 +60,6 @@ python3 -m miq_demo.workiq_seed auth lukas martina --root <config checkout>
 ```
 
 Open the printed URL, enter the code, and sign in **as the named persona**. Complete MFA registration if asked. A
-token for any other account is rejected. After that, `seed`/`reset` run unattended from the cached refresh token.
+token for any other account is rejected: the token's `upn` must be the persona. The sender's directory id is resolved
+with the app token, because the delegated scopes are Chat-only and `/me` is denied. `verify` then requires each
+message's `from.user.id` to equal that id. After that, `seed`/`reset` run unattended from the cached refresh token.

@@ -189,7 +189,13 @@ class FakeM365:
         return {}
 
     def get_me(self, body, token, query):
-        return {"id": f"oid-{self._sender(token)}", "userPrincipalName": self._sender(token)}
+        # the seeder asks only for Chat scopes, so real Graph refuses /me (no User.Read)
+        raise ApiError(403, "Authorization_RequestDenied", "Insufficient privileges to complete the operation.")
+
+    def get_user(self, body, token, query, upn):
+        assert token == "app"
+        upn = self._mailbox(upn)
+        return {"id": f"oid-{upn}", "userPrincipalName": upn}
 
     routes = [
         (r"/users/([^/]+)/messages", get_messages),
@@ -206,6 +212,7 @@ class FakeM365:
         (r"/chats/([^/]+)/messages", post_chat_messages),
         (r"/users/([^/]+)/chats/([^/]+)/messages/([^/]+)/softDelete", post_soft_delete),
         (r"/me", get_me),
+        (r"/users/([^/?]+)", get_user),
     ]
 
 

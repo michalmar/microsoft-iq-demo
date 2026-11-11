@@ -157,9 +157,11 @@ def _one_on_one(http: Transport, sender: str, recipient: str) -> str:
 
 
 def _me(http: Transport, upn: str) -> dict:
-    me = http("GET", f"{GRAPH}/me?$select=id,userPrincipalName", None, f"user:{upn}")
+    """The sender's directory id. Delegated tokens carry only Chat scopes, so the app token resolves it;
+    DelegatedAuth already proved the token's upn and verify() checks each message's from.user.id."""
+    me = http("GET", f"{GRAPH}/users/{_q(upn)}?$select=id,userPrincipalName", None, "app")
     if me.get("userPrincipalName", "").lower() != upn.lower():
-        raise ScopeViolation(f"delegated token for {upn} belongs to {me.get('userPrincipalName')}")
+        raise ScopeViolation(f"{upn} resolved to {me.get('userPrincipalName')}")
     return me
 
 
@@ -475,7 +477,6 @@ class SeedTransport(LiveTransport):
 def main(argv: list[str] | None = None) -> int:
     from miq_demo.config import (TENANT_DOMAIN, TENANT_ID, ConfigError, current_account, load_environment,
                                  load_settings, verify_target)
-    from miq_demo.identities import verify_graph_identity
     from miq_demo.scenario import load_scenario
     from miq_demo.validate import validate
 
@@ -495,7 +496,8 @@ def main(argv: list[str] | None = None) -> int:
         for k in ("MIQ_SEEDER_APP_ID",):
             if not env.get(k):
                 raise ConfigError(f"{k} missing from the azd env: run `python3 -m miq_demo.identities` first")
-        verify_target(current_account(settings.azure_config_dir))
+        account = current_account(settings.azure_config_dir)
+        verify_target(account)
     except (ConfigError, subprocess.CalledProcessError) as e:
         print(f"workiq_seed refused: {e}", file=sys.stderr)
         return 2
@@ -517,7 +519,11 @@ def main(argv: list[str] | None = None) -> int:
     out: dict = {"demoDate": scenario.demo_date.isoformat(), "command": args.command}
     code = 0
     try:
-        out["operator"] = verify_graph_identity(live, TENANT_ID, TENANT_DOMAIN)
+        # every write uses the seeder app or a sender's own token, so the tenant is checked with the app token
+        org = http("GET", f"{GRAPH}/organization?$select=id", None, "app")["value"]
+        if [o["id"].lower() for o in org] != [TENANT_ID.lower()]:
+            raise ScopeViolation(f"seeder app token is not for the demo tenant {TENANT_ID}")
+        out["operator"] = account["user"]["name"]
         if args.command == "auth":
             wanted = args.personas or ["lukas", "martina"]
             out["auth"] = []

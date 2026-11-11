@@ -58,6 +58,7 @@ KS_INDEX = "ks-contoso-index"
 SEARCH_INDEX = "idx-contoso-dokumenty"
 SEMANTIC_CONFIG = "dokumenty"
 SOURCES = {"sharepoint": KS_SHAREPOINT, "index": KS_INDEX}
+SOURCE_KINDS = {KS_SHAREPOINT: "indexedSharePoint", KS_INDEX: "searchIndex"}
 GRAPH = "https://graph.microsoft.com/v1.0"
 MAX_CHUNK = 4000  # characters per indexed chunk; the #9 documents are far smaller, so one chunk per file
 
@@ -111,11 +112,18 @@ class SearchClient:
     def status(self, source: str) -> dict:
         return self.call("GET", f"/knowledgesources/{quote(source)}/status")
 
-    def retrieve(self, kb: str, question: str) -> dict:
-        return self.call("POST", f"/knowledgebases/{quote(kb)}/retrieve", {
+    def retrieve(self, kb: str, question: str, sources: list[str] = ()) -> dict:
+        """``sources`` (active knowledge source names) get ``includeReferenceSourceData`` so references carry the
+        returned source snippet that inline citations can be verified against."""
+        body: dict[str, Any] = {
             "messages": [{"role": "user", "content": [{"type": "text", "text": question}]}],
             "includeActivity": True,
-        })
+        }
+        params = [{"knowledgeSourceName": s, "kind": SOURCE_KINDS[s], "includeReferenceSourceData": True}
+                  for s in sources if s in SOURCE_KINDS]
+        if params:
+            body["knowledgeSourceParams"] = params
+        return self.call("POST", f"/knowledgebases/{quote(kb)}/retrieve", body)
 
     def documents(self, index: str) -> list[dict]:
         found = self.call("POST", f"/indexes/{quote(index)}/docs/search", {"search": "*", "top": 1000})
@@ -357,22 +365,58 @@ def wait_for_ingestion(search: SearchClient, source: str, *, expect: int, timeou
 
 # -- direct retrieval check ------------------------------------------------------------------------
 
-_CITATION = re.compile(r"\[[^\]]*\w[^\]]*\]")
+_CITATION = re.compile(r"\[([^\]]*\w[^\]]*)\]")
+_REF_ID = re.compile(r"ref_id:\s*(\w+)")
+# Document numbers such as RS-FAB-2024/017 or SM-NAK-07, as printed in the generated #9 documents.
+_DOC_NUMBER = re.compile(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}(?:-[A-Z0-9]+)+(?:/\d+)?\b")
+
+
+def _linked(ref: dict[str, Any], documents: list[str]) -> list[str]:
+    text = json.dumps(ref, ensure_ascii=False)
+    return [d for d in documents if d in text]
 
 
 def check_retrieval(response: dict[str, Any], documents: list[str]) -> dict[str, Any]:
-    """The KB answered with references that resolve to the real #9 documents (no fact matching here)."""
+    """The KB answered with inline citations that each resolve to a returned reference of a real #9 document.
+
+    ``[document, article]`` must name a document that a returned reference links to; ``[ref_id:n]`` must name a
+    returned reference that links to a document. Any unresolved citation fails, even beside a valid one.
+    """
     answer = "\n".join(c.get("text", "") for m in response.get("response") or [] for c in m.get("content") or [])
     refs = response.get("references") or []
-    cited = sorted({d for d in documents if any(d in json.dumps(r, ensure_ascii=False) for r in refs)})
-    failures = []
+    cited = sorted({d for r in refs for d in _linked(r, documents)})
+    by_id = {str(r.get("id")): r for r in refs if r.get("id") is not None}
+    failures, resolved = [], []
     if not answer.strip():
         failures.append("knowledge base returned no synthesized answer")
     if not refs:
         failures.append("knowledge base returned no references")
     elif not cited:
         failures.append("no reference points to a generated contract/directive document")
-    if not _CITATION.search(answer):
+    for inner in _CITATION.findall(answer):
+        ids = _REF_ID.findall(inner)
+        if ids:
+            for n in ids:
+                linked = _linked(by_id[n], documents) if n in by_id else []
+                if linked:
+                    resolved.extend(linked)
+                else:
+                    failures.append(f"citation [ref_id:{n}] does not resolve to a returned document reference")
+            continue
+        named = [d for d in documents if d in inner]
+        numbers = [] if named else _DOC_NUMBER.findall(inner)
+        # A document number resolves only via a returned reference that is itself a #9 document and whose
+        # returned content (source snippet, title, URL) carries that number.
+        by_number = [_linked(r, documents) for n in numbers for r in refs
+                     if n in json.dumps(r, ensure_ascii=False) and _linked(r, documents)]
+        if named and all(d in cited for d in named):
+            resolved.extend(named)
+        elif numbers and all(any(n in json.dumps(r, ensure_ascii=False) and _linked(r, documents) for r in refs)
+                             for n in numbers):
+            resolved.extend(d for linked in by_number for d in linked)
+        else:
+            failures.append(f"citation [{inner}] does not name a document among the returned references")
+    if not resolved and not any("citation [" in f for f in failures):
         failures.append("synthesized answer carries no inline [document, article] citation")
     return {"ok": not failures, "failures": failures, "references": len(refs), "cited_documents": cited,
             "answer": answer}
@@ -491,7 +535,8 @@ def main(argv: list[str] | None = None) -> int:
         kb = search.get("knowledgebases", KB_NAME) or {}
         report["activeSources"] = [s["name"] for s in kb.get("knowledgeSources") or []]
         report["models"] = [m["azureOpenAIParameters"]["deploymentId"] for m in kb.get("models") or []]
-        report["retrieval"] = check_retrieval(search.retrieve(KB_NAME, CHECK_QUESTION), stems)
+        report["retrieval"] = check_retrieval(search.retrieve(KB_NAME, CHECK_QUESTION, report["activeSources"]),
+                                              stems)
     except (ConfigError, FoundryError) as e:
         print(f"knowledge stage refused: {e}", file=sys.stderr)
         return 2

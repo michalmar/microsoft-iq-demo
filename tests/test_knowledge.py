@@ -134,11 +134,63 @@ class RetrievalCheckTest(unittest.TestCase):
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["cited_documents"], ["01-ramcova-smlouva-fabrikam"])
 
+    def test_fabricated_inline_citation_with_an_unrelated_real_reference_fails(self):
+        r = check_retrieval({"response": [{"content": [{"text": "Tvrzení [vymysleny-dokument, článek 99]."}]}],
+                             "references": [{"url": "https://example.invalid/01-ramcova-smlouva-fabrikam.docx"}]},
+                            document_stems())
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("vymysleny-dokument" in f for f in r["failures"]), r)
+
+    def test_one_fabricated_citation_beside_a_real_one_fails(self):
+        r = check_retrieval({"response": [{"content": [{"text": "A [01-ramcova-smlouva-fabrikam.pdf, čl. II]. "
+                                                                 "B [02-smlouva-northwind.pdf, čl. III]."}]}],
+                             "references": [{"sourceData": {"title": "01-ramcova-smlouva-fabrikam.pdf"}}]},
+                            document_stems())
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("02-smlouva-northwind" in f for f in r["failures"]), r)
+
+    def test_ref_id_markers_must_resolve_to_a_returned_document_reference(self):
+        refs = [{"id": "0", "docUrl": "https://t.sharepoint.com/s/01-ramcova-smlouva-fabrikam.docx"},
+                {"id": "1", "docUrl": "https://t.sharepoint.com/s/neznamy.txt"}]
+        ok = check_retrieval({"response": [{"content": [{"text": "Lhůta 24 h[ref_id:0]."}]}], "references": refs},
+                             document_stems())
+        self.assertTrue(ok["ok"], ok)
+        for marker in ("[ref_id:1]", "[ref_id:7]"):
+            bad = check_retrieval({"response": [{"content": [{"text": f"Lhůta 24 h[ref_id:0]{marker}."}]}],
+                                   "references": refs}, document_stems())
+            self.assertFalse(bad["ok"], marker)
+
+    SNIPPET_REF = {"id": "2", "docUrl": "/drives/b!x/root:/01-ramcova-smlouva-fabrikam.docx",
+                   "sourceData": {"snippet": "Rámcová kupní smlouva č. RS-FAB-2024/017\nČl. II – Dodací lhůty"}}
+
+    def test_document_number_citation_resolves_through_returned_source_snippet(self):
+        r = check_retrieval({"response": [{"content": [{"text": "Lhůta 24 h [Rámcová kupní smlouva č. "
+                                                                 "RS-FAB-2024/017, Čl. II]."}]}],
+                             "references": [self.SNIPPET_REF]}, document_stems())
+        self.assertTrue(r["ok"], r)
+
+    def test_document_number_absent_from_returned_sources_fails(self):
+        for cite in ("[Rámcová kupní smlouva č. RS-XYZ-2099/001, Čl. II]", "[Smlouva č. RS-FAB-2024/017, Čl. II]"):
+            refs = [self.SNIPPET_REF] if "XYZ" in cite else [
+                {"id": "0", "docUrl": "/drives/b!x/root:/02-smlouva-northwind.docx",
+                 "sourceData": {"snippet": "Rámcová kupní smlouva č. RS-NWC-2023/044"}}]
+            r = check_retrieval({"response": [{"content": [{"text": f"Lhůta 24 h {cite}."}]}], "references": refs},
+                                document_stems())
+            self.assertFalse(r["ok"], cite)
+
     def test_uncited_or_unreferenced_answer_fails(self):
         r = check_retrieval({"response": [{"content": [{"text": "Pokuta 0,5 %."}]}], "references": []},
                             document_stems())
         self.assertFalse(r["ok"])
         self.assertEqual(len(r["failures"]), 2)
+
+    def test_retrieve_requests_reference_source_data_for_active_sources(self):
+        sent = []
+        SearchClient(ENDPOINT, lambda: "t", lambda m, u, h, b: (sent.append(json.loads(b)) or (200, {}))) \
+            .retrieve("kb", "q", ["ks-contoso-index"])
+        self.assertEqual(sent[0]["knowledgeSourceParams"], [{"knowledgeSourceName": "ks-contoso-index",
+                                                             "kind": "searchIndex",
+                                                             "includeReferenceSourceData": True}])
 
 
 if __name__ == "__main__":

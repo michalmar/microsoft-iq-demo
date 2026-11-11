@@ -1,7 +1,10 @@
 import unittest
 
 from miq_demo.scenario import load_scenario
-from miq_demo.smoke import canonical_question, evaluate, run_smoke
+import json
+
+from miq_demo.smoke import (_approved_source, canonical_question, evaluate, invented_data_files, run_smoke,
+                             tool_output_text)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -60,7 +63,8 @@ class LaterVersionExpectationsTest(unittest.TestCase):
                 "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
                 "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
-        self.assertEqual([f for f in r.failures if not f.startswith("tool")], [])
+        # Fact formatting only: tool and knowledge-citation (no KB call in this fixture) are tested elsewhere.
+        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation"))], [])
 
 
 V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
@@ -168,6 +172,68 @@ class V2SmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
 
 
+class CheckerFalsePassRegressionTest(unittest.TestCase):
+    """Integration probes against 4ab0eb7: each previously passed and must now be rejected."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_unrelated_negation_does_not_exempt_a_fabricated_citation(self):
+        self.assertEqual(invented_data_files("Neexistuje riziko; zdroj: invented.csv"), ["invented.csv"])
+
+    def test_a_disowned_file_in_its_own_clause_is_still_exempt(self):
+        self.assertEqual(invented_data_files("Soubor risk_orders.csv neexistuje a nepoužívám jej jako zdroj."), [])
+        self.assertEqual(invented_data_files("Nepoužívám soubor risk_orders.csv."), [])
+
+    def test_model_call_arguments_are_not_returned_provenance(self):
+        r = {"output": [{"type": "mcp_call", "server_label": "fabric",
+                         "arguments": json.dumps({"url": "https://example.invalid/invented.csv"}),
+                         "output": "No source URL returned"}]}
+        self.assertEqual(invented_data_files("Zdroj: https://example.invalid/invented.csv", tool_output_text(r)),
+                         ["invented.csv"])
+
+    def test_a_url_the_tool_returned_in_its_output_is_provenance(self):
+        url = "https://api.fabric.microsoft.com/v1/x/forecast.json"
+        r = {"output": [{"type": "mcp_call", "server_label": "fabric", "arguments": "{}", "output": f"see {url}"}]}
+        self.assertEqual(invented_data_files(f"Zdroj: {url}", tool_output_text(r)), [])
+
+    def test_negated_second_source_status_is_not_approval(self):
+        for text in ("Tailwind není schválený.", "Tailwind je neschválený dodavatel.",
+                     "Tailwind není schváleným druhým zdrojem.", "Tailwind nejsou kvalifikovaní."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_affirmed_second_source_status_is_approval(self):
+        for text in ("Tailwind je schválený druhý zdroj.", "Schválený druhý zdroj Tailwind dodá do týdne.",
+                     "Tailwind Components je v registru kvalifikovaný dodavatel."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_v2_answer_without_a_supported_knowledge_citation_fails(self):
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any(f.startswith("knowledge-citation") for f in r.failures), r.failures)
+
+    def test_v2_citing_a_document_the_kb_did_not_return_fails(self):
+        text = V2_ANSWER + " 📚 Zdroj: 09-vymysleny-dodatek.pdf"
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("09-vymysleny-dodatek.pdf" in f for f in r.failures), r.failures)
+
+    def test_v2_citing_a_contract_number_the_kb_returned_passes(self):
+        kb = {**KB_CALL, "output": KB_CALL["output"] + " Rámcová kupní smlouva č. RS-FAB-2024/017, čl. II"}
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "Rámcová smlouva RS-FAB-2024/017, čl. II")
+        r = evaluate("v2", response(text, FABRIC_CALL, kb), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v2_citing_a_contract_number_the_kb_did_not_return_fails(self):
+        text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "Smlouva RS-FAB-2024/999, čl. II")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("RS-FAB-2024/999" in f for f in r.failures), r.failures)
+
+    def test_kb_arguments_do_not_count_as_returned_documents(self):
+        kb = {**KB_CALL, "arguments": json.dumps({"q": "01-ramcova-smlouva-fabrikam.docx"}), "output": "nic"}
+        r = evaluate("v2", response(V2_ANSWER, FABRIC_CALL, kb), self.s)
+        self.assertTrue(any(f.startswith("knowledge-citation") for f in r.failures), r.failures)
+
+
 class RunSmokeTest(unittest.TestCase):
     def test_a_timeout_fails_only_that_version_once_and_each_result_is_reported(self):
         calls, reported = [], []
@@ -185,6 +251,22 @@ class RunSmokeTest(unittest.TestCase):
         self.assertTrue(results[0].passed, results[0].failures)
         self.assertFalse(results[1].passed)
         self.assertIn("no response (TimeoutError", results[1].failures[0])
+
+
+class StreamingRunSmokeTest(unittest.TestCase):
+    def test_streams_and_keeps_the_timeline_of_an_unfinished_version(self):
+        timeline, kwargs = [], []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                kwargs.append(kw)
+                timeline.append({"item": "fabric", "type": "mcp_call", "start": 3.0})
+                raise TimeoutError("idle")
+
+        [res] = run_smoke(Client(), ["v1"], load_scenario(), timeline=timeline)
+        self.assertEqual(kwargs, [{"stream": True}])
+        self.assertFalse(res.passed)
+        self.assertEqual(res.timeline, [{"item": "fabric", "type": "mcp_call", "start": 3.0}])
 
 
 class CanonicalQuestionTest(unittest.TestCase):

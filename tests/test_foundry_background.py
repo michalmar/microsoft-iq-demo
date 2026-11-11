@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from miq_demo.foundry import FoundryClient, FoundryError, PollTimeout, wait_for_response
+from miq_demo.foundry import FoundryClient, FoundryError, PollError, PollTimeout, wait_for_response
 from miq_demo.scenario import load_scenario
 from miq_demo.smoke import run_smoke
 
@@ -105,7 +105,45 @@ class WaitForResponseTest(unittest.TestCase):
         self.assertIsInstance(e.exception, OSError)
         self.assertIn("resp_9", str(e.exception))
         self.assertLessEqual(fc.now, 12)
-        self.assertEqual(len(gets), 3)
+        self.assertEqual(len(gets), 2)  # the sleep that reaches the deadline is not followed by a GET
+
+    def test_a_get_that_returns_after_the_deadline_is_not_accepted(self):
+        fc = FakeClock()
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                fc.now = 1019
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        with self.assertRaises(PollTimeout) as e:
+            wait_for_response(Client(), "a", {"id": "resp_7", "status": "queued"}, deadline_at=900,
+                              clock=fc.clock, sleep=fc.sleep)
+        self.assertIn("resp_7", str(e.exception))
+
+    def test_each_get_is_bounded_by_the_remaining_budget(self):
+        fc, timeouts = FakeClock(), []
+        fc.now = 890
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                timeouts.append(kw.get("timeout"))
+                return {"id": rid, "status": "completed"}
+        wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900, interval=5,
+                          clock=fc.clock, sleep=fc.sleep, request_timeout=120)
+        self.assertEqual(timeouts, [5])
+
+    def test_a_polled_response_must_carry_a_known_status_and_the_polled_id(self):
+        for bad in ({"id": "r"}, {"id": "r", "status": "mystery"}, {"id": "other", "status": "completed"},
+                    {"status": "completed"}, None):
+            class Client:
+                def get_response(self, agent, rid, **kw):
+                    return bad
+            with self.subTest(bad=bad), self.assertRaises(PollError):
+                wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900,
+                                  clock=FakeClock().clock, sleep=lambda s: None)
+
+    def test_a_returned_response_without_known_status_is_rejected_before_polling(self):
+        with self.assertRaises(PollError):
+            wait_for_response(object(), "a", {"id": "r"}, deadline_at=9, clock=lambda: 0, sleep=None)
 
     def test_a_pending_response_without_an_id_cannot_be_polled(self):
         with self.assertRaises(OSError):
@@ -130,15 +168,17 @@ class BackgroundRunSmokeTest(unittest.TestCase):
                 calls.append(("approve", previous, decisions, kw))
                 return {"id": "resp_2", "status": "queued"}
 
-            def get_response(self, agent, rid):
+            def get_response(self, agent, rid, **kw):
                 calls.append(("get", rid))
                 return stored[rid].pop(0)
         fc = FakeClock()
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE, background=True,
                           clock=fc.clock, sleep=fc.sleep)
-        self.assertEqual(calls[0], ("create", {"background": True, "include": ["web_search_call.action.sources"]}))
+        self.assertEqual(calls[0], ("create", {"background": True, "include": ["web_search_call.action.sources"],
+                                               "timeout": 120}))
         self.assertEqual(calls[3], ("approve", "resp_1", {"mcpr_1": False},
-                                    {"background": True, "include": ["web_search_call.action.sources"]}))
+                                    {"background": True, "include": ["web_search_call.action.sources"],
+                                     "timeout": 120}))
         self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1"), ("get", "resp_1"),
                                                                ("get", "resp_2")])
         self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
@@ -158,7 +198,7 @@ class BackgroundRunSmokeTest(unittest.TestCase):
                 posts.append(agent)
                 return {"id": "resp_slow", "status": "queued"}
 
-            def get_response(self, agent, rid):
+            def get_response(self, agent, rid, **kw):
                 return {"id": rid, "status": "in_progress"}
         fc = FakeClock()
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
@@ -178,7 +218,7 @@ class BackgroundRunSmokeTest(unittest.TestCase):
                 posts.append(agent)
                 return {"id": "resp_f", "status": "queued"}
 
-            def get_response(self, agent, rid):
+            def get_response(self, agent, rid, **kw):
                 return {"id": rid, "status": "failed", "error": {"code": "server_error"}, "output": []}
         fc = FakeClock()
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
@@ -186,6 +226,118 @@ class BackgroundRunSmokeTest(unittest.TestCase):
         self.assertEqual(posts, ["karel-v4"])
         self.assertFalse(res.passed)
         self.assertEqual(res.response_ids, ["resp_f"])
+
+
+class BackgroundDeadlineAndIdentityTest(unittest.TestCase):
+    """Reviewer controls on 95b5e3c: the deadline is total, polls are correlated, ids survive failures."""
+
+    def run_v4(self, client, fc, timeline=None):
+        from tests.test_smoke import ORACLE
+        [res] = run_smoke(client, ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        return res
+
+    def test_a_create_that_returns_after_the_deadline_fails_and_keeps_its_id(self):
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                fc.now = 901
+                return {"id": "resp_late", "status": "completed", "output": [ANSWER]}
+        res = self.run_v4(Client(), fc)
+        self.assertFalse(res.passed)
+        self.assertTrue(res.failures[0].startswith("responses-api: no response (PollTimeout"), res.failures)
+        self.assertEqual((res.response_id, res.response_ids), ("resp_late", ["resp_late"]))
+
+    def test_no_denial_continuation_is_posted_after_the_deadline(self):
+        from tests.test_smoke import approval_request
+        fc, posts = FakeClock(), []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                fc.now = 901
+                return {"id": "resp_1", "status": "completed", "output": [approval_request("/me/messages")]}
+
+            def respond_to_approvals(self, *a, **kw):
+                posts.append(a)
+                return {"id": "resp_2", "status": "completed", "output": [ANSWER]}
+        res = self.run_v4(Client(), fc, [])
+        self.assertEqual(posts, [])
+        self.assertFalse(res.passed)
+        self.assertEqual(res.response_ids, ["resp_1"])
+
+    def test_each_request_is_bounded_by_the_remaining_budget(self):
+        fc, seen = FakeClock(), []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                seen.append(("create", kw.get("timeout")))
+                fc.now = 880
+                return {"id": "r", "status": "queued"}
+
+            def get_response(self, agent, rid, **kw):
+                seen.append(("get", kw.get("timeout")))
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        self.run_v4(Client(), fc)
+        self.assertEqual(seen, [("create", 120), ("get", 15)])
+
+    def test_uncorrelated_or_statusless_polls_fail_closed_with_the_ids_kept(self):
+        for bad in ({"id": "unrelated", "status": "completed"}, {"id": "r1"}):
+            fc = FakeClock()
+
+            class Client:
+                def create_response(self, agent, question, **kw):
+                    return {"id": "r1", "status": "queued"}
+
+                def get_response(self, agent, rid, **kw):
+                    return dict(bad, output=[ANSWER])
+            with self.subTest(bad=bad):
+                res = self.run_v4(Client(), fc, [])
+                self.assertFalse(res.passed)
+                self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"), res.failures)
+                self.assertEqual(res.response_ids, ["r1"])
+
+    def test_known_ids_survive_a_404_without_a_timeline(self):
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return {"id": "r1", "status": "queued"}
+
+            def get_response(self, agent, rid, **kw):
+                raise FoundryError(404, {"error": "not found"}, "get response")
+        res = self.run_v4(Client(), fc, None)
+        self.assertTrue(res.failures[0].startswith("responses-api:"), res.failures)
+        self.assertEqual((res.response_id, res.response_ids), ("r1", ["r1"]))
+
+    def test_a_continuation_id_survives_a_failed_poll(self):
+        from tests.test_smoke import approval_request
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return {"id": "r1", "status": "completed", "output": [approval_request("/me/messages")]}
+
+            def respond_to_approvals(self, *a, **kw):
+                return {"id": "r2", "status": "queued"}
+
+            def get_response(self, agent, rid, **kw):
+                raise FoundryError(404, {"error": "not found"}, "get response")
+        res = self.run_v4(Client(), fc, None)
+        self.assertEqual(res.response_ids, ["r1", "r2"])
+
+    def test_a_failed_first_response_with_approvals_is_not_hidden_by_its_continuation(self):
+        from tests.test_smoke import approval_request
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return {"id": "r1", "status": "incomplete", "output": [approval_request("/me/messages")]}
+
+            def respond_to_approvals(self, *a, **kw):
+                return {"id": "r2", "status": "completed", "output": [ANSWER]}
+        res = self.run_v4(Client(), fc, [])
+        self.assertTrue(any("r1" in f and "incomplete" in f for f in res.failures), res.failures)
 
 
 class BackgroundCliTest(unittest.TestCase):
@@ -208,6 +360,8 @@ class BackgroundCliTest(unittest.TestCase):
                 mock.patch.object(smoke, "run_smoke", side_effect=fake_run_smoke):
             self.assertEqual(smoke.main(argv), 0)
             seen["transport"]("POST", "u", {}, b"{}")
+            if seen.get("background"):
+                seen["transport"]("GET", "u", {}, None, timeout=7)
             return seen, plain, sse
 
     def test_background_is_opt_in_and_uses_plain_requests(self):
@@ -216,6 +370,7 @@ class BackgroundCliTest(unittest.TestCase):
         self.assertEqual(seen["versions"], ["v4"])
         self.assertTrue(plain.called)
         self.assertFalse(sse.called)
+        self.assertEqual([c.kwargs["timeout"] for c in plain.call_args_list], [120, 7])
 
     def test_streaming_stays_the_default(self):
         seen, plain, sse = self.run_main(["--versions", "v4"])

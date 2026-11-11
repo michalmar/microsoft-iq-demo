@@ -163,8 +163,15 @@ cases the client had timed out while the server finished:
   - their returned objects carry `background: false` and `store: null` (run 3's response looks the same);
   - their client connection had dropped before they completed.
 - Run 3's response record also shows `previous_response_id: null`. Its approval continuation, `respond_to_approvals`, sends `previous_response_id` and works on the same endpoint (probes 2 and 3 in `docs/evidence/issue-13-probes/probes.json`). So the service keeps continuation state even for responses that a GET does not return.
-- **Conclusion:** the 404 shows that a non-background response cannot be read back with a GET. It neither
-  confirms nor refutes reading a background response, which the documentation says can be read back.
+- **Counter-evidence from #13:** the saved #13 response records were read back after their runs with this exact GET
+  on the agent route (`…/protocols/openai/responses/{id}?api-version=v1`, as Jana). Those records are
+  `resp_08311ab7…` (run 1, `docs/evidence/issue-13-run1/v4-failed-response.json`), `resp_051bf057…` (run 2, `docs/evidence/issue-13-run2/v4-failed-response.json`)
+  and `resp_03798222…` (run 3, `docs/evidence/issue-13-run3/v4-response.json`). They are also synchronous
+  responses with `background: false` and `store: null`.
+- **Conclusion:** the #10 404 holds only for the two probed ids (`resp_08e6c37e…`, `resp_0e090c14…`, `karel-v1`)
+  under their conditions. It is not a general rule that synchronous responses cannot be read back. Its cause is
+  not determined from the saved evidence. It neither confirms nor refutes reading back a background response,
+  which the documentation says can be read back.
 - **If it recurs:** the poll fails at once as `responses-api: get response … failed: HTTP 404`. The response id is
   kept, and there is no retry and no new POST.
 - `store` is not sent, because the documented samples do not set it.
@@ -178,26 +185,45 @@ cases the client had timed out while the server finished:
 - **`wait_for_response`:**
   - It polls only while the status is `queued` or `in_progress`.
   - It sends only GETs: it never re-posts and never cancels (a cancel endpoint is not documented here).
-  - Any other status (`completed`, `failed`, `incomplete`, `cancelled`) goes to the existing evaluation.
+  - Any other known status (`completed`, `failed`, `incomplete`, `cancelled`) goes to the existing evaluation.
+  - Every returned or polled response must have an id and a known status. A poll must return the polled id.
+    Otherwise it fails closed as `PollError` (a missing or unknown status, or an unrelated id).
+  - The deadline is total:
+    - no GET starts at or after it, including after the sleep that reaches it;
+    - a GET that returns after it is not accepted (`PollTimeout`);
+    - each GET's request timeout is the remaining budget, capped at 120 s.
   - A GET error such as a 404 raises at once.
-  - A pending response without an id fails.
   - The poll interval is 5 s, as in the documented sample.
 - **`run_smoke(..., background=True)`:**
   - The same agent, tools, `include`, evaluation, trace safety, approval denial and continuation checks apply.
   - One total `RESPONSE_TIMEOUT` (900 s) covers the whole version, including the first response and every
     denial continuation.
-  - A response still pending at the deadline fails the version as `responses-api: no response (PollTimeout …)`,
-    keeping its id.
+  - No POST or GET starts after the deadline, so there is no late denial continuation.
+  - Each request's timeout is the remaining budget, capped at 120 s.
+  - A create or continuation result returned after the deadline is not accepted.
+  - A response still pending at the deadline fails the version as `responses-api: no response (PollTimeout …)`.
+  - Each response id is kept as soon as it is known, without needing the optional timeline. This covers the
+    created response and every continuation, so the ids survive a 404, a timeout or an uncorrelated poll.
+  - With approval continuations, a first response that did not end `completed` is a `background-status` failure,
+    so the continuation's status does not hide it.
   - The timeline records each response's status changes, with seconds and response id. It does not record
     per-item timing: the stored output items, call ids and errors are kept, but their start and end times are not.
 - **CLI:**
-  - `python3 -m miq_demo.smoke --versions v4 --background …` uses plain requests, each bounded to 120 s.
+  - `python3 -m miq_demo.smoke --versions v4 --background …` uses plain requests. Each is bounded by the
+    smaller of 120 s and the version's remaining budget.
   - JSON output records `"transport": "background"` or `"stream"`.
-- **Tests:** `tests/test_foundry_background.py` (13 tests, written to fail first). They cover:
+- **Tests:** `tests/test_foundry_background.py` (24 tests, written to fail first; 11 of them were added after
+  the review of `95b5e3c`). They cover:
   - the endpoint, body and GET path;
   - a 404 with no retry;
   - the polling states and terminal statuses;
   - the deadline and the missing id;
+  - a create or GET that returns after the deadline;
+  - no denial continuation posted after the deadline;
+  - request timeouts bounded by the remaining budget;
+  - missing or unknown status and an uncorrelated poll id;
+  - ids kept on a 404 without a timeline, including a continuation id;
+  - a failed first response not hidden by its continuation;
   - a v4 background run whose `do_action` is denied and continued with background;
   - a timeout or failed response that is not re-posted;
   - the CLI being opt-in.
@@ -205,8 +231,9 @@ cases the client had timed out while the server finished:
 
 ### Still unverified (only an authorized live run can settle these)
 
-1. Whether a background response can be read back with a GET on the agent endpoint. The docs say yes; the #10
-   404 involved non-background responses only.
+1. Whether a background response can be read back with a GET on the agent endpoint. The docs say yes. #13's
+   synchronous responses were read back on that route, while #10's two probed ids returned 404 for an
+   undetermined reason.
 2. Whether a denial continuation (`previous_response_id` plus `background: true`) is accepted. The docs show no
    continuation example.
 3. Whether the Fabric call really takes the MCP-task path (`io.modelcontextprotocol/related-task`) and avoids

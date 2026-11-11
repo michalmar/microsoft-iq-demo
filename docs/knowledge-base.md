@@ -198,9 +198,10 @@ The 900 s failures were therefore completed responses that never reached the cli
 silent synchronous read. They were not 900 s of agent work. Fabric data-agent calls dominate the
 time (about 200–250 s per run), and the KB is cheap.
 
-Background-and-poll is not viable: a GET for the stored response returns 404 on both the agent and
-`/openai/v1` routes. Those were synchronous, non-background responses; the #13 run-3 analysis reconciles this
-with the documented background mode (`docs/evidence/issue-13-run3/fabric-failure-analysis.md`). Smoke therefore streams (`stream: true`, SSE), and the response arrives in the
+Background-and-poll was judged not viable here because a GET for the two probed stored responses returned 404
+on both the agent and `/openai/v1` routes. Those were synchronous, non-background responses. The 404 is not
+general: #13's synchronous responses were later read back on the agent route. The #13 run-3 analysis reconciles
+this with the documented background mode (`docs/evidence/issue-13-run3/fabric-failure-analysis.md`). Smoke therefore streams (`stream: true`, SSE), and the response arrives in the
 `response.completed` event. A 300 s idle timeout bounds silence between events, and the 900 s total
 deadline is unchanged. An unfinished stream is still reported as that version's failure, with no
 retry. In run 5 streaming delivered all three versions within the deadline. Repeated Fabric calls

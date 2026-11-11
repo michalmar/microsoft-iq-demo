@@ -248,6 +248,20 @@ class AnswerTest(unittest.TestCase):
         alt = GOOD.replace("21,62 mil. Kč", "21 620 000 Kč").replace("6 objednávek", "šest objednávek")
         self.assertEqual(answer_failures(alt, S), [])
 
+    def test_count_listed_under_an_orders_heading_counts(self):
+        # observed live (v5): "Celkem ohrožené objednávky:\n  - Počet: 6"
+        alt = GOOD.replace("Ohroženo je 6 objednávek", "Celkem ohrožené objednávky:\n  - Počet: 6\n  - Hodnota")
+        self.assertEqual(answer_failures(alt, S), [])
+
+    def test_stated_due_date_of_largest_order_must_match_data(self):
+        due = S.order("4711").due_date
+        ok = GOOD.replace("#4711 (8,9 mil. Kč)", f"#4711 (8,9 mil. Kč, termín {due.day}. {due.month}. {due.year})")
+        self.assertEqual(answer_failures(ok, S), [])
+        # observed live (v5, trace9): serial date mis-converted by the agent
+        bad = GOOD.replace("#4711 (8,9 mil. Kč)", "#4711 – 8,90 mil. Kč, termín dodání 11. 1. 2027")
+        self.assertEqual(answer_failures(bad, S), ["data agent answer misses order #4711 due date "
+                                                   f"{due.day}. {due.month}. {due.year}"])
+
     def test_missing_facts_are_named(self):
         bad = GOOD.replace("#4711", "jedna velká").replace("Litware Supply", "jiný dodavatel").replace("5 dní", "pár dní")
         fails = " ".join(answer_failures(bad, S))

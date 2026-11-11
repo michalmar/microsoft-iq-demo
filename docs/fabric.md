@@ -24,8 +24,11 @@ with "Invalid packet type 18". The check therefore uses Node `tedious`
 ## Data agent tenant setting
 `AISkillArtifactTenantSwitch` is not listed in this tenant's tenant settings and a
 `/update` probe returns 400. #7 confirmed that `POST /workspaces/{ws}/dataAgents` returns
-201 as admin without it, so the M3 item ([checklist](manual/M3-fabric-settings.md)) does
-not block creation. No manual Fabric tenant setting remains for #7 (#18 is not needed).
+201 as admin without it, and the published agent answers over MCP. No manual Fabric tenant
+setting remains for #7 (#18 closed as not needed). `fabric_settings` now reports this toggle as
+`unreadable_functional` (value unknown, never `enabled`) when the demo data agent item exists,
+so the generated [M3 checklist](manual/M3-fabric-settings.md) no longer asks for a manual step.
+Without that item it is still a manual M3 step.
 
 ## Not verified
 Jana's first-use sign-in (M2) and queries with her own token; access rests on her
@@ -84,7 +87,17 @@ intermittently returned JSON-RPC -32603.
 - Trace diagnosis (run steps via `.../dataagents/{id}/aiassistant/openai`, assistants API `2024-05-01-preview`;
   runs must be sequential because there is one thread per user): in a failing run the planner reworded the question as "posun
   o 21 dní". NL2DAX then made up `termin_dodani <= TODAY()+21` instead of the measure, so the answer was 0 orders.
-  Dates were returned as serial numbers and converted wrongly. Fix (not yet verified live): the instructions say that "at risk" does
-  not depend on the delivery date or TODAY(); a fewshot for the "21 dní" wording uses the measures; dates use `FORMAT(..., "d. m. yyyy")`.
-- The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits"),
-  which probably also adds to the flaky and 500 answers. Keep asks few and spaced out.
+  Dates were returned as serial numbers and converted wrongly. 6cde110 added semantic-model instructions, a "21 dní"
+  fewshot and a FORMAT date fewshot.
+- F8 run (2026-11-11, capacity temporarily scaled F2→F8 10:37-10:58, then restored to F2): throttling cleared and
+  6cde110 was deployed once (all `updated`, framing `Completed`). First-attempt canonical asks:
+  v1 admin pass, v2 admin pass, v3 Jana pass, v4 admin **fail** (alternatives "not in the data for K-200"),
+  v5 Jana **fail** (#4711 due date 11. 1. 2027 instead of 12. 12. 2026). That is 3 of 5, so **#7 is not accepted**.
+  A run-steps trace (trace9) shows NL2DAX still returns `termin_dodani` as serial 46368 despite the FORMAT
+  instruction. This matches Microsoft Learn (semantic-model best practices): NL2DAX ignores agent-level and
+  data-source instructions and relies on the semantic model's metadata and Prep for AI (AI instructions,
+  verified answers). More instruction tuning is therefore not a supported fix; the next step is Prep for AI
+  set up in the semantic model.
+- The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
+- The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
+  This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

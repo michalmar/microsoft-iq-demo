@@ -448,13 +448,19 @@ def answer_failures(answer: str, s: Scenario) -> list[str]:
     n = rf"(\b{count}\b|{words.get(count, '#')})"
     largest = max(s.at_risk_orders, key=lambda o: o.value_czk).id
     checks = {
-        f"{count} at-risk orders": re.search(rf"{n}\s+(\w+\s+){{0,2}}objednáv|objednáv\w*\**\s*(:|je|celkem)\s*\**\s*{n}", low) is not None,
+        f"{count} at-risk orders": re.search(rf"{n}\s+(\w+\s+){{0,2}}objednáv|objednáv\w*\**\s*(:|je|celkem)\s*\**\s*{n}"
+                                             rf"|objednáv\w*\**\s*:\s*[-*•]?\s*počet\s*:?\s*\**\s*{n}", low) is not None,
         f"{total_m} mil. Kč total": any(v in a for v in (total_m, total_m.replace(",", "."), total_full,
                                                          total_full.replace(" ", ""), total_full.replace(" ", ","))),
         f"order #{largest}": largest in a,
         f"stock covers {s.stock_cover_days} days": re.search(
             rf"(\b{s.stock_cover_days}\b|{words.get(s.stock_cover_days, '#')})\s*(pracovních\s+)?(dn|den|day)", low) is not None,
     }
+    due = s.order(largest).due_date
+    stated = re.search(rf"#?{largest}\b[^\n]{{0,80}}?\b(\d{{1,2}})\.\s*(\d{{1,2}})\.\s*(\d{{4}})", a)
+    if stated:  # optional fact, but a stated date must be the real one (agents mis-convert serial dates)
+        checks[f"order #{largest} due date {due.day}. {due.month}. {due.year}"] = \
+            tuple(map(int, stated.groups())) == (due.day, due.month, due.year)
     alts = [x for x in s.suppliers if x.role == "alternative"]
     for x in alts:
         short = x.name.split()[0]

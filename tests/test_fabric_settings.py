@@ -1,7 +1,7 @@
 import unittest
 
 from miq_demo.fabric_client import FabricError
-from miq_demo.fabric_settings import REQUIRED, apply_settings, render_checklist
+from miq_demo.fabric_settings import REQUIRED, apply_settings, data_agent_evidence, render_checklist
 
 
 class FakeAdmin:
@@ -79,6 +79,48 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("M3", text)
         self.assertIn("AISkillArtifactTenantSwitch", text)
         self.assertNotIn("PowerBIMCP", text.split("## Resolved")[0])
+
+    def test_unexposed_toggle_with_working_data_agent_is_unreadable_not_enabled_and_not_manual(self):
+        t = tenant(**{k: v for k, v in ALL_OFF.items() if k != "AISkillArtifactTenantSwitch"})
+        api = FakeAdmin(t)
+        res = by_key(apply_settings(api, evidence={"data_agent": "data agent da_x (id 1) exists in ws"}))
+        da = res["data_agent"]
+        self.assertEqual(da["status"], "unreadable_functional")
+        self.assertIn("da_x", da["reason"])
+        self.assertNotIn("AISkillArtifactTenantSwitch", {n for n, _ in api.updates})
+        text = render_checklist(list(res.values()))
+        self.assertNotIn("AISkillArtifactTenantSwitch", text.split("## Resolved")[0])
+        self.assertNotIn("Data agent: enabled", text)
+        self.assertIn("Data agent: unreadable_functional", text)
+        self.assertNotIn("every required setting is enabled", text)
+
+    def test_evidence_does_not_override_a_readable_disabled_setting(self):
+        res = by_key(apply_settings(FakeAdmin(tenant(**ALL_OFF)), write=False,
+                                    evidence={"data_agent": "da exists"}))
+        self.assertEqual(res["data_agent"]["status"], "disabled")
+
+
+class FakeItems:
+    def __init__(self, items):
+        self.items = items
+
+    def list(self, path):
+        return self.items.get(path, [])
+
+
+class DataAgentEvidenceTest(unittest.TestCase):
+    def test_existing_data_agent_in_demo_workspace_is_evidence(self):
+        from miq_demo.fabric_iq import AGENT_NAME, WORKSPACE_NAME
+        api = FakeItems({"/workspaces": [{"id": "w1", "displayName": WORKSPACE_NAME}],
+                         "/workspaces/w1/dataAgents": [{"id": "a1", "displayName": AGENT_NAME}]})
+        ev = data_agent_evidence(api)
+        self.assertIn("a1", ev)
+        self.assertIn(AGENT_NAME, ev)
+
+    def test_no_workspace_or_agent_gives_no_evidence(self):
+        from miq_demo.fabric_iq import WORKSPACE_NAME
+        self.assertIsNone(data_agent_evidence(FakeItems({})))
+        self.assertIsNone(data_agent_evidence(FakeItems({"/workspaces": [{"id": "w1", "displayName": WORKSPACE_NAME}]})))
 
 
 if __name__ == "__main__":

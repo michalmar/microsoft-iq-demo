@@ -25,7 +25,7 @@ with "Invalid packet type 18". The check therefore uses Node `tedious`
 `AISkillArtifactTenantSwitch` is not listed in this tenant's tenant settings and a
 `/update` probe returns 400. #7 confirmed that `POST /workspaces/{ws}/dataAgents` returns
 201 as admin without it, so the M3 item ([checklist](manual/M3-fabric-settings.md)) does
-not block creation.
+not block creation. No manual Fabric tenant setting remains for #7 (#18 is not needed).
 
 ## Not verified
 Jana's first-use sign-in (M2) and queries with her own token; access rests on her
@@ -78,7 +78,13 @@ intermittently returned JSON-RPC -32603.
   behaved the same, and an ontology-only agent gave wrong totals, so numbers come from the semantic model.
 - Residue: the first failed ontology left `onto_contoso_moravia_lh_a0031175…` (Lakehouse + SQL endpoint)
   and `onto_contoso_moravia_graph_a0031175…` (GraphModel). DELETE returns HTTP 400.
-- As Jana (`--config-dir ~/.azure-365-jana`, MFA-backed profile) the MCP call fails with JSON-RPC -32600
-  `PowerBIUserAccessTokenNotFoundError`. Her token is valid, but the Fabric/Power BI side has no usable user
-  token for her. Likely cause: her first Fabric/Power BI portal sign-in or license is missing. Next step: Jana opens
-  app.fabric.microsoft.com once (and gets a license if prompted), then re-run the ask as Jana. Playground is not verified.
+- As Jana (`--config-dir ~/.azure-365-jana`): after her first Fabric portal sign-in, the MCP ask **passed on the first
+  attempt** (az: jana.kralova@…, tenant a7b1484c…, token audience `api.fabric.microsoft.com`, no missing facts).
+  `PowerBIUserAccessTokenNotFoundError` is cleared, and MCP did not need a separate Power BI-audience token. Playground is not verified.
+- Trace diagnosis (run steps via `.../dataagents/{id}/aiassistant/openai`, assistants API `2024-05-01-preview`;
+  runs must be sequential because there is one thread per user): in a failing run the planner reworded the question as "posun
+  o 21 dní". NL2DAX then made up `termin_dodani <= TODAY()+21` instead of the measure, so the answer was 0 orders.
+  Dates were returned as serial numbers and converted wrongly. Fix (not yet verified live): the instructions say that "at risk" does
+  not depend on the delivery date or TODAY(); a fewshot for the "21 dní" wording uses the measures; dates use `FORMAT(..., "d. m. yyyy")`.
+- The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits"),
+  which probably also adds to the flaky and 500 answers. Keep asks few and spaced out.

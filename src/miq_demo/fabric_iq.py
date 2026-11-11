@@ -282,7 +282,9 @@ Kapacity dodavatelů, smluvní podmínky ani jiné údaje, které v datech nejso
 
 SM_SOURCE_INSTRUCTIONS = ("Počet a celkovou hodnotu ohrožených objednávek ber vždy z měr 'Počet ohrožených objednávek' a "
                           "'Hodnota ohrožených objednávek (Kč)' (nesčítej řádky sám - kusovník by je zdvojil); seznam objednávek "
-                          "vypiš z objednavky_zakazniku. Pro zásoby použij 'Pokrytí zásob (dny)' a 'Nedostatek (ks)'. "
+                          "vypiš z objednavky_zakazniku. Ohrožená = výrobek obsahuje zasaženou komponentu; nezávisí na termínu "
+                          "dodání, délce zpoždění ani na TODAY() - délka zpoždění ovlivní jen 'Nedostatek (ks)'. "
+                          "Data vracej přes FORMAT(..., \"d. m. yyyy\"). Pro zásoby použij 'Pokrytí zásob (dny)' a 'Nedostatek (ks)'. "
                           "Alternativy jsou dodavatele[role] = \"alternativa\" s OTIF a cenou z vykonnost_dodavatelu; "
                           "dodavatele ani vykonnost_dodavatelu nefiltruj podle komponenty (alternativy na ni nemají vazbu).")
 ONTOLOGY_SOURCE_INSTRUCTIONS = ("Ontologie Dodavatel -> Komponenta -> Vyrobek -> Objednavka -> Zakaznik; UdalostDodavatele "
@@ -308,7 +310,13 @@ SM_FEWSHOTS = [
     ("Které zákaznické objednávky ohrožuje zpoždění komponenty K-200?",
      'EVALUATE CALCULATETABLE(SELECTCOLUMNS(objednavky_zakazniku, "cislo_objednavky", objednavky_zakazniku[cislo_objednavky], '
      '"zakaznik", objednavky_zakazniku[zakaznik], "hodnota_czk", objednavky_zakazniku[hodnota_czk], '
-     '"termin_dodani", objednavky_zakazniku[termin_dodani]), komponenty[komponenta_id] = "K-200") ORDER BY [hodnota_czk] DESC'),
+     '"termin_dodani", FORMAT(objednavky_zakazniku[termin_dodani], "d. m. yyyy")), komponenty[komponenta_id] = "K-200") '
+     'ORDER BY [hodnota_czk] DESC'),
+    # live trace: "posun o 21 dní" made NL2DAX invent termin_dodani <= TODAY() + 21 (0 orders)
+    ("Dodavatel posouvá dodávky K-200 o 21 dní. Kolik objednávek je ohrožených, jaká je jejich hodnota a nedostatek?",
+     'EVALUATE CALCULATETABLE(ROW("pocet_ohrozenych_objednavek", [Počet ohrožených objednávek], '
+     '"hodnota_ohrozenych_czk", [Hodnota ohrožených objednávek (Kč)], "nedostatek_ks", [Nedostatek (ks)], '
+     '"alternativni_dodavatele", [Alternativní dodavatelé]), komponenty[komponenta_id] = "K-200")'),
     ("Kolik objednávek je ohroženo výpadkem K-200, jaká je jejich hodnota a na kolik dní vystačí zásoby?",
      'EVALUATE CALCULATETABLE(ROW("pocet_objednavek", [Počet ohrožených objednávek], "hodnota_czk", '
      '[Hodnota ohrožených objednávek (Kč)], "pokryti_dnu", [Pokrytí zásob (dny)], "nedostatek_ks", [Nedostatek (ks)], '

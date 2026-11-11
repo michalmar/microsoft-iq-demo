@@ -181,6 +181,28 @@ class DataAgentTest(unittest.TestCase):
         for hint in hints:
             self.assertNotIn(hint, cfg)
 
+    def test_at_risk_definition_is_not_reinterpreted_as_a_due_date_window(self):
+        # live trace: the planner rephrased "posun o 3 týdny" to "ohrožená posunem o 21 dní" and NL2DAX
+        # invented termin_dodani <= TODAY() + 21, returning 0 at-risk orders instead of the model measure
+        ds = next(json.loads(v) for k, v in self.p.items()
+                  if k.startswith("Files/Config/published/semantic_model-") and k.endswith("datasource.json"))
+        self.assertIn("TODAY", ds["dataSourceInstructions"])
+        shots = json.loads(next(v for k, v in self.p.items() if k.endswith("published/" + k.split("published/")[-1])
+                                and k.endswith("fewshots.json")))["fewShots"]
+        delay = [s for s in shots if "21 dní" in s["question"]]
+        self.assertTrue(delay, "a fewshot must cover the delay-in-days wording")
+        for s in delay:
+            self.assertIn("[Počet ohrožených objednávek]", s["query"])
+        for s in shots:
+            self.assertNotIn("TODAY", s["query"])
+
+    def test_fewshot_dates_are_formatted_not_serial_numbers(self):
+        # live trace: termin_dodani came back as 46368 and the model mis-converted it to 18. 12.
+        shots = json.loads(next(v for k, v in self.p.items() if k.endswith("published/" + k.split("published/")[-1])
+                                and k.endswith("fewshots.json")))["fewShots"]
+        orders = next(s["query"] for s in shots if "cislo_objednavky" in s["query"])
+        self.assertIn('FORMAT(objednavky_zakazniku[termin_dodani], "d. m. yyyy")', orders)
+
     def test_draft_and_published_stages_are_identical_and_czech(self):
         draft = {k.replace("/draft/", "/"): v for k, v in self.p.items() if "/draft/" in k}
         published = {k.replace("/published/", "/"): v for k, v in self.p.items() if "/published/" in k}

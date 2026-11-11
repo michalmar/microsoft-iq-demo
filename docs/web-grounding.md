@@ -86,9 +86,14 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
   a CZK amount ≈ 92 000 × the fixing, or on the line before it. The allowed slack covers a 2-decimal rate, or
   "x,yy mil. Kč".
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
-  implies. The v2 limit rule elsewhere in the answer does not count. Any negated word in the CFO sentence
-  (`nesmí`, `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; only words that
-  merely start with "ne" (`nebo`, `než`, `nejen`, `nezbytné`, `nej-` superlatives) are not negations.
+  implies. The v2 limit rule elsewhere in the answer does not count. Approval is judged per clause (split at
+  commas, semicolons and a contrastive `ne`/`nikoli`/`ale`): the approval verb must belong to the CFO, the role
+  mentioned nearest to it, so "schválit CEO, ne CFO" fails. Any negated word in that clause (`nesmí`,
+  `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; a negation in another clause
+  ("…, protože není pod limitem") does not. Words that merely start with "ne" (`nebo`, `než`, `nejen`,
+  `nezbytné`, `nej-` superlatives) are not negations.
+- **currency tokens:** € and EUR count only as whole words or Czech inflections of euro, so `eurocent` does
+  not count. `€/Kč` is a ratio, not an amount in €.
 - **alerts:** a weather or transport line cites a returned web URL that is not on cnb.cz.
 
 Returned web provenance is limited to these sources:

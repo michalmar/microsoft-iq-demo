@@ -565,6 +565,32 @@ class V3WebSmokeTest(unittest.TestCase):
             r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
             self.assertEqual(web_failures(r), [], new)
 
+    def test_currency_tokens_must_be_whole_euro_words_not_prefixes_or_ratios(self):
+        for old, new, prefix in (("24,380 Kč/€", "24,380 Kč/eurocent", "web-rate"),
+                                 ("92 000 €", "92 000 eurocentů", "web-conversion"),
+                                 ("92 000 €", "92 000 €/Kč", "web-conversion")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith(prefix) for f in r.failures), (new, r.failures))
+
+    def test_czech_euro_inflections_pass(self):
+        for old, new in (("24,380 Kč/€", "24,380 Kč za jedno euro"), ("92 000 €", "92 000 eur"),
+                         ("92 000 €", "92 000 euro")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
+    def test_approval_must_be_attributed_to_the_cfo_not_another_role(self):
+        for new in ("nákup musí schválit CEO, ne CFO", "nákup musí schválit CEO a CFO jen informovat",
+                    "nákup schvaluje vedoucí nákupu; CFO dostane kopii"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_negation_in_another_clause_does_not_deny_the_cfo_approval(self):
+        for new in ("CFO musí nákup schválit, protože není pod limitem",
+                    "nákup musí schválit CFO, jelikož limit nestačí",
+                    "musí ho schválit CFO Martina Horáková, případně zástupce CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
                        web_call(CNB_URL, CHMI_URL))

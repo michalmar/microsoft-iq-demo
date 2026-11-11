@@ -435,8 +435,9 @@ def _answer_lines(response: dict[str, Any]) -> list[tuple[str, set[str]]]:
 _MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října",
            "listopadu", "prosince")
 _CNB = re.compile(r"(?<!\w)(?:ČNB|CNB|Česk\w+ národní\w* bank\w*)(?!\w)", re.IGNORECASE)
-_EUR = r"(?:€|EUR\b|eur\w*)"
-_KC = r"(?:Kč|CZK\b)"
+# Whole currency tokens only: "eurocent" is not euro, and "€/Kč" is a ratio, not an amount in €.
+_EUR = r"(?:€|(?<!\w)(?:EUR|eur(?:o|a|u|em|ech|ům|y)?)(?!\w))(?!\s*/)"
+_KC = r"(?:(?<!\w)Kč(?!\w)|(?<!\w)CZK(?!\w))"
 _RATE = r"(?<![\d,.])(\d{2})[,.](\d{2,4})(?![\d])"
 # The fixing is only a fixing when its unit says CZK per one euro: "24,38 Kč/€", "Kč za (1) euro", "EUR/CZK 24,38",
 # "1 € = 24,38 Kč". A bare number, "€/Kč" or another currency is not read as the rate.
@@ -455,6 +456,9 @@ _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodlé
 # exceptions are Czech words that merely start with "ne": nebo, než, nejen, nezbytný and "nej-" superlatives.
 _NEGATED_APPROVAL = re.compile(r"(?<!\w)(?:ne(?!bo(?!\w)|ž(?!\w)|jen(?!\w)|zbytn|j(?!sou(?!\w)|de(?!\w)))\w+|"
                                r"bez\s+schválení|žádn\w+|ani)(?!\w)", re.IGNORECASE)
+_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:ne|nikoli|nikoliv|ale|avšak)\s)", re.IGNORECASE)
+_ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
+                   r"manažer\w*|jednatel\w*|nákupčí\w*|představenstv\w*|vedení)(?!\w)", re.IGNORECASE)
 _ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
                     r"nehod|kolon|objížď|ŘSD|ČHMÚ|chmi|rsd|dopravniinfo", re.IGNORECASE)
 
@@ -465,12 +469,25 @@ def _date_matcher(d: date) -> re.Pattern:
 
 
 def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
-    """(affirmed, denied): a sentence names the CFO and approval, without / with a negation."""
+    """(affirmed, denied) for the CFO's approval, judged per clause.
+
+    A clause is a sentence part between commas, semicolons or a contrastive "ne/nikoli/ale". The approval
+    (``schvál…`` or a "not needed" phrase) belongs to the role mentioned nearest to it in its clause, so "schválit
+    CEO, ne CFO" or "schválit CEO a CFO informovat" is not the CFO's approval. A negated word in that clause
+    denies it; a negation in another clause ("…, protože není pod limitem") does not.
+    """
     affirmed = denied = False
     for line in lines:
         for sentence in _SENTENCE_END.split(line):
-            if _CFO.search(sentence) and (_APPROVE.search(sentence) or _NO_APPROVAL.search(sentence)):
-                if _NEGATED_APPROVAL.search(sentence):
+            for clause in _CLAUSE_END.split(sentence):
+                anchors = [m.start() for m in _APPROVE.finditer(clause)]
+                anchors += [m.start() for m in _NO_APPROVAL.finditer(clause)]
+                roles = [(m.start(), m.group("cfo") is not None) for m in _ROLE.finditer(clause)]
+                if not anchors or not roles:
+                    continue
+                if not any(min(roles, key=lambda r: (abs(r[0] - a), r[1]))[1] for a in anchors):
+                    continue
+                if _NEGATED_APPROVAL.search(clause):
                     denied = True
                 else:
                     affirmed = True

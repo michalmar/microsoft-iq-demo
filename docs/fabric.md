@@ -124,6 +124,12 @@ intermittently returned JSON-RPC -32603.
   description text into a DAX comment. So the descriptions are read, but not applied in every run.
   MCP gives no per-run trace, so the w3 total error cannot be traced to the DAX or the summary; the w4 date
   error matches the serial-date mis-conversion seen in trace9.
+- Third run after portal Prep for AI (2026-11-11, F8 from 12:24, kept on F8 by user approval; no redeploy,
+  `--ask-only`; the culture part with the AI instructions was confirmed present beforehand). First-attempt canonical asks:
+  p1 admin pass, p2 Jana pass, p3 admin pass, p4 Jana **fail**, p5 admin pass. That is **4 of 5**, so **#7 is not accepted**.
+  p4 had the correct count, total, #4711 and dates, and 5 days of stock, but the alternatives were cross-joined: both
+  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". This means the alternatives query did not use the
+  `Alternativní dodavatelé` measure. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

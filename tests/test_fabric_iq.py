@@ -349,7 +349,8 @@ class EnsureTest(unittest.TestCase):
         b64 = lambda t: base64.b64encode(t.encode()).decode()
         portal = [{"path": "definition/cultures/en-US.tmdl", "payload": b64("cultureInfo en-US\n"), "payloadType": "InlineBase64"},
                   {"path": "Copilot/Instructions/instructions.md", "payload": b64("x"), "payloadType": "InlineBase64"},
-                  {"path": "definition/model.tmdl", "payload": b64("model Model\nref table zasoby\nref cultureInfo en-US\n"),
+                  {"path": "definition/model.tmdl", "payload": b64("model Model\n\nannotation PBI_ProTooling = [\"WebModelingEdit\",\"CopilotTooling\"]\n\n"
+                                                                 "ref table zasoby\nref cultureInfo en-US\n"),
                    "payloadType": "InlineBase64"},
                   {"path": "definition/tables/stara.tmdl", "payload": b64("table stara\n"), "payloadType": "InlineBase64"},
                   {"path": ".platform", "payload": b64("{}"), "payloadType": "InlineBase64"}]
@@ -362,6 +363,8 @@ class EnsureTest(unittest.TestCase):
         self.assertEqual(parts["definition/cultures/en-US.tmdl"], "cultureInfo en-US\n")
         self.assertEqual(parts["Copilot/Instructions/instructions.md"], "x")
         self.assertIn("ref cultureInfo en-US", parts["definition/model.tmdl"])
+        self.assertIn('annotation PBI_ProTooling = ["WebModelingEdit","CopilotTooling"]', parts["definition/model.tmdl"])
+        self.assertEqual(parts["definition/model.tmdl"].count("annotation PBI_QueryOrder"), 1)
         self.assertIn("ref table udalosti_dodavatelu", parts["definition/model.tmdl"], "generated model must win")
         self.assertNotIn("definition/tables/stara.tmdl", parts, "stale tables must not be resurrected")
         self.assertNotIn(".platform", parts)

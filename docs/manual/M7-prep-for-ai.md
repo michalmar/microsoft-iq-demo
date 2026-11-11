@@ -88,13 +88,32 @@ That does not force `FORMAT` dates or a measure total in the final answer text.
 
 ## 4. Keep the configuration (important)
 
-`updateDefinition` replaces the whole model definition. `fabric_iq` (`--ask`) now reads the deployed definition first
-and carries over parts it does not generate: e.g. `definition/cultures/*` or `Copilot/*`, plus `ref cultureInfo`
-lines in `model.tmdl` (`keep_portal_parts`). It does not carry over stale table parts or `.platform`.
-This is only safe once a post-portal export shows the settings are stored in definition parts. Compare that export
-(read-only `files/ask-traces/sm_export.py` in the #7 session) with the 13-part baseline taken before Prep for AI
-(`sm_definition_before_prep.json`). If the settings are stored outside the definition, or in parts this code does not
-handle, use only `--ask-only` until that is fixed.
+Applied in the portal on 2026-11-11 (F8 window 11:37-11:47, then restored to F2). Both Apply steps were reopened and checked:
+- the 1,664-character instruction block is intact
+- only `zasoby[datum_stavu]` and `zasoby[pokryti_dnu]` are deselected
+- `cas_udalosti` stays selected
+- all seven tables and five measures are kept
+- no verified answers or report were created
+
+Entering portal model editing also converted the model to the large storage format.
+
+Persisted format (from a `getDefinition` export compared with the baseline before Prep for AI):
+- New part `definition/cultures/en-US.tmdl`: `cultureInfo en-US` > `linguisticMetadata` JSON with `Version` 4.2.0,
+  `Entities` / `Relationships`, `Agents`, `CustomInstructions` (the instruction text), and per-field
+  `"Visibility": {"Value": "Hidden", "State": "Authored"}` for the deselected AI-schema fields; then `contentType: json`.
+- `definition/model.tmdl` gains `ref cultureInfo en-US` and `annotation PBI_ProTooling = [...]`.
+- The other 12 parts are unchanged.
+
+`updateDefinition` replaces the whole definition, so `fabric_iq` (`--ask`) reads the deployed definition first and
+carries these over (`keep_portal_parts`):
+- portal-only parts such as `definition/cultures/*` or `Copilot/*`
+- `ref cultureInfo` lines in `model.tmdl`
+- model annotations that are not generated
+
+It does not carry over stale table parts or `.platform`. Offline, merging the generated definition with the real
+export reproduces every deployed part: the culture part is byte-identical, and the other parts have the same lines.
+A live update round-trip has not been run.
+Do not edit the culture JSON by hand; change Prep for AI in the portal.
 
 ## 5. Verify
 

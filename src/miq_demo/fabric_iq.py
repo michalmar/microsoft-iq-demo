@@ -387,15 +387,17 @@ def keep_portal_parts(existing: dict, generated: dict) -> dict:
     """Carry over semantic-model parts that only the portal writes (e.g. Prep for AI cultures/Copilot files).
 
     updateDefinition replaces the whole definition. Generated parts win; stale table parts and .platform are dropped;
-    `ref cultureInfo` lines of the deployed model.tmdl are kept so preserved culture parts stay referenced."""
+    `ref cultureInfo` lines and portal-added model annotations (e.g. PBI_ProTooling) of the deployed model.tmdl are kept."""
     gen = {p["path"]: p for p in generated["parts"]}
     parts = list(generated["parts"])
     for p in existing.get("parts") or []:
         path = p["path"]
         if path == "definition/model.tmdl" and path in gen:
-            refs = [l for l in base64.b64decode(p["payload"]).decode("utf-8").splitlines() if l.startswith("ref cultureInfo ")]
             model = base64.b64decode(gen[path]["payload"]).decode("utf-8")
-            missing = [l for l in refs if l not in model.splitlines()]
+            names = {l.split("=")[0].strip() for l in model.splitlines() if l.startswith("annotation ")}
+            missing = [l for l in base64.b64decode(p["payload"]).decode("utf-8").splitlines()
+                       if (l.startswith("ref cultureInfo ") and l not in model.splitlines())
+                       or (l.startswith("annotation ") and l.split("=")[0].strip() not in names)]
             if missing:
                 parts[parts.index(gen[path])] = _part(path, model.rstrip("\n") + "\n" + "\n".join(missing) + "\n")
         elif path not in gen and path != ".platform" and not path.startswith("definition/tables/"):

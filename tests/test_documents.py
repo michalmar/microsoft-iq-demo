@@ -136,6 +136,14 @@ class ValidationTest(unittest.TestCase):
         s = scenario(lambda d: d["product"].update(purchase_units=12000))
         self.assertIn("doc-requisition-units-match-scenario", facts(s, files))
 
+    def test_requisition_from_another_demo_date_is_named(self):
+        s = scenario(demo_date=date(2027, 1, 4))
+        files = docs.build_documents(s)
+        files[docs.PURCHASE_REQUISITION] = docs.build_documents(scenario())[docs.PURCHASE_REQUISITION]
+        found = facts(s, files)
+        self.assertIn("doc-requisition-number-NP-year-118", found)
+        self.assertIn("doc-requisition-issued-on-demo-date", found)
+
     def test_tampered_document_is_named(self):
         s = scenario()
         files = docs.build_documents(s)

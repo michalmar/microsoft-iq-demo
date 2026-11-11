@@ -11,7 +11,8 @@ from miq_demo.config import ConfigError, Settings
 from miq_demo.knowledge import (KB_NAME, KS_INDEX, KS_SHAREPOINT, SEARCH_INDEX, SEMANTIC_CONFIG, SearchClient,
                                 check_retrieval, chunks, document_stems, fetch_library, index_definition,
                                 index_documents, index_source, knowledge_base, sharepoint_source, sync_documents,
-                                sync_sharepoint_source, upsert)
+                                sync_index, sync_sharepoint_source, upsert)
+from unittest.mock import patch
 from tests.test_documents import scenario
 
 ENDPOINT = "https://srch.search.windows.net"
@@ -94,10 +95,12 @@ class SharePointSyncTest(unittest.TestCase):
         self.assertEqual((r["indexedFiles"], r["missing"], r["synchronizationStart"]),
                          (len(self.FILES), [], "2026-11-11T17:00:00Z"))
 
-    def test_sync_already_running_is_awaited(self):
-        fake = FakeSharePointSource(self.FILES[:8], run_status=409)
+    def test_sync_already_running_is_refused_as_possibly_stale(self):
+        # It may have started before the upload, so overwritten content with matching names could be old.
+        fake = FakeSharePointSource(self.FILES, run_status=409)
         fake.library = self.FILES
-        self.assertEqual(self.sync(fake)["missing"], [])
+        with self.assertRaisesRegex(ConfigError, "already running"):
+            self.sync(fake)
 
     def test_stale_synchronization_is_not_accepted(self):
         fake = FakeSharePointSource(self.FILES[:8], polls_before_done=10**6)
@@ -116,6 +119,35 @@ class SharePointSyncTest(unittest.TestCase):
         fake.library = self.FILES
         with self.assertRaisesRegex(ConfigError, "failed to ingest"):
             self.sync(fake)
+
+
+class IndexSyncLibraryTest(unittest.TestCase):
+    ENV = {"MIQ_TEAM_DRIVE_ID": "d", "MIQ_KB_READER_APP_ID": "a", "MIQ_KB_READER_CLIENT_SECRET": "s",
+           "AZURE_AI_SEARCH_NAME": "srch"}
+    FILES = [n for stem in document_stems() for n in (f"{stem}.docx", f"{stem}.pdf")]
+
+    def sync(self, names):
+        lib = [{"name": n, "url": f"https://t/{n}", "data": b""} for n in names]
+        with patch("miq_demo.knowledge.fetch_library", return_value=lib), \
+                patch("miq_demo.knowledge.app_token", return_value="t"), \
+                patch("miq_demo.knowledge.admin_key", return_value=lambda: "k"), \
+                patch("miq_demo.knowledge.index_documents", return_value=[]), \
+                patch("miq_demo.knowledge.sync_documents", return_value={"result": "unchanged"}):
+            return sync_index(SETTINGS, self.ENV, SearchClient(ENDPOINT, lambda: "t", FakeSearch()), lambda: "t",
+                              expected=self.FILES)
+
+    def test_exact_expected_files_are_synced(self):
+        self.assertEqual(self.sync(self.FILES)["indexDocuments"], {"result": "unchanged"})
+
+    def test_unrelated_files_with_the_same_count_are_refused(self):
+        names = [n.replace("05-nakupni-pozadavek-k200", "unrelated-document") for n in self.FILES]
+        with self.assertRaisesRegex(ConfigError, "05-nakupni-pozadavek-k200.docx"):
+            self.sync(names)
+
+    def test_extra_or_duplicate_files_are_refused(self):
+        for names in (self.FILES + ["extra.docx"], self.FILES[:-1] + self.FILES[:1]):
+            with self.assertRaises(ConfigError):
+                self.sync(names)
 
 
 def library():

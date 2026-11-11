@@ -360,8 +360,10 @@ def sync_sharepoint_source(search: SearchClient, source: str, files: list[str], 
     try:
         search.call("POST", f"/indexers/{quote(created['indexer'])}/run")
     except FoundryError as e:
-        if e.status != 409:  # 409: a synchronization is already running; await it instead
-            raise
+        if e.status == 409:  # it may have started before the upload: overwritten content could be stale
+            raise ConfigError(f"knowledge source {source}: a synchronization is already running and may predate the "
+                              "upload; freshness cannot be confirmed, re-run when it has finished") from e
+        raise
     deadline = clock() + timeout
     while True:
         status = search.status(source)
@@ -498,7 +500,7 @@ def ensure_roles(settings: Settings, env: Mapping[str, str], source: str, operat
             for label, scope, role, principal, ptype in wanted]
 
 
-def sync_index(settings: Settings, env: Mapping[str, str], search: SearchClient, arm: Token, *, expect: int,
+def sync_index(settings: Settings, env: Mapping[str, str], search: SearchClient, arm: Token, *, expected: list[str],
                transport: Transport = urllib_transport) -> dict[str, Any]:
     """Index definition plus the library's files pushed as text (fallback source)."""
     drive, app, secret = (env.get("MIQ_TEAM_DRIVE_ID", "").replace("\\!", "!"), env.get("MIQ_KB_READER_APP_ID"),
@@ -507,8 +509,12 @@ def sync_index(settings: Settings, env: Mapping[str, str], search: SearchClient,
         raise ConfigError("MIQ_TEAM_DRIVE_ID / MIQ_KB_READER_APP_ID / MIQ_KB_READER_CLIENT_SECRET missing: "
                           "run identities (#4) and sharepoint (#9)")
     files = fetch_library(app_token(settings.tenant_id, app, secret, transport=transport), drive, transport)
-    if len(files) != expect:
-        raise ConfigError(f"the team-site library holds {len(files)} files, expected {expect}: re-run sharepoint (#9)")
+    names = [f["name"] for f in files]
+    missing, extra = sorted(set(expected) - set(names)), sorted(set(names) - set(expected))
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    if missing or extra or duplicates:
+        raise ConfigError(f"the team-site library does not hold exactly the expected files (missing {missing}, "
+                          f"unexpected {extra}, duplicated {duplicates}): re-run sharepoint (#9)")
     search_id = (f"/subscriptions/{settings.subscription_id}/resourceGroups/{settings.resource_group}"
                  f"/providers/Microsoft.Search/searchServices/{env['AZURE_AI_SEARCH_NAME']}")
     return {"indexResult": upsert(search, "indexes", index_definition()),
@@ -536,6 +542,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ConfigError("AZURE_AI_SEARCH_ENDPOINT / AZURE_AI_PROJECT_ENDPOINT missing: run `azd provision` first")
         search = SearchClient(endpoint, az_cli_token(settings.azure_config_dir, SEARCH_RESOURCE))
         stems = document_stems()
+        expected_files = [f"{stem}{ext}" for stem in stems for ext in (".docx", ".pdf")]
         report: dict[str, Any] = {"knowledgeBase": KB_NAME, "source": SOURCES[args.source],
                                   "mcpEndpoint": mcp_endpoint(endpoint)}
         if not args.check:
@@ -548,11 +555,10 @@ def main(argv: list[str] | None = None) -> int:
                 ks = sharepoint_source(settings, env, env.get("MIQ_KB_READER_CLIENT_SECRET", ""))
                 report["knowledgeSourceResult"] = ensure_source(search, ks)
                 if not args.skip_wait:
-                    report["ingestion"] = sync_sharepoint_source(
-                        search, ks["name"], [f"{stem}{ext}" for stem in stems for ext in (".docx", ".pdf")])
+                    report["ingestion"] = sync_sharepoint_source(search, ks["name"], expected_files)
             else:
                 ks = index_source()
-                report |= sync_index(settings, env, search, arm, expect=len(stems) * 2)
+                report |= sync_index(settings, env, search, arm, expected=expected_files)
                 report["knowledgeSourceResult"] = ensure_source(search, ks)
             report["knowledgeBaseResult"] = upsert(search, "knowledgebases", knowledge_base(settings, env, ks["name"]))
         kb = search.get("knowledgebases", KB_NAME) or {}

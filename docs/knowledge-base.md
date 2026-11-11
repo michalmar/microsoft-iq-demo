@@ -245,5 +245,8 @@ library check ran, against the recorded `MIQ_TEAM_DRIVE_ID`. The group, team and
 - **SharePoint KS ingestion is asynchronous and incremental, on a daily schedule.** The stage runs the
   source's own generated indexer, waits for a synchronization newer than the one before the trigger, and then
   requires every library file in the generated index. `itemsUpdatesProcessed` counts only changed items, so
-  it is reported but not used for completeness.
+  it is reported but not used for completeness. If a synchronization is already running (HTTP 409) the stage
+  refuses: that run may predate the upload, so overwritten content with unchanged names could be stale. The
+  index fallback likewise requires exactly the expected file names in the library (no missing, extra or
+  duplicate files), not just the expected count.
 - The Graph sign-in-log evidence for #4 is still not captured (admin CAE challenge).

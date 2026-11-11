@@ -49,6 +49,10 @@ def _doc_checks(s: Scenario, t: Mapping[str, str]) -> list[tuple[str, str, str]]
          r"Tailwind Components \| [^|\n]+ \| 96 % \| 9,20 €/ks \| Ano"),
         ("doc-register-litware-price-9.80", docs.REGISTER, r"Litware Supply \| [^|\n]+ \| — \| 9,80 €/ks \|"),
         ("doc-register-litware-air-freight", docs.REGISTER, r"Litware Supply zahrnuje leteckou přepravu"),
+        # Issued on the demo date, numbered in its year (talk script: the requisition is raised today).
+        ("doc-requisition-number-NP-year-118", docs.PURCHASE_REQUISITION, rf"Nákupní požadavek č\. NP-{d.year}/118\b"),
+        ("doc-requisition-issued-on-demo-date", docs.PURCHASE_REQUISITION,
+         rf"vystaveno dne {d.day}\. {d.month}\. {d.year}\b"),
         ("doc-requisition-k200-10000-units", docs.PURCHASE_REQUISITION,
          r"Komponenta \| K-200\nPožadované množství \| 10 000 ks\nDůvod \| Náhrada dodávek od Northwind Connectors "
          r"zpožděných o 21 dní"),

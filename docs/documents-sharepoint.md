@@ -37,7 +37,9 @@ tool-visible source. A new document carries it instead of the general directive 
 the existing documents could honestly state a demand dated today. The requisition (number
 `purchase_requisition_number`, issued `purchase_requisition_offset_days` = 0) states only the component, quantity
 and reason, all rendered from `scenario.toml`. Supplier choice, price, rate and total are left to the agent and
-the other sources, and the validator rejects any of them in the requisition (`doc-requisition-…` checks).
+the other sources, and the validator rejects any of them in the requisition (`doc-requisition-…` checks). The validator also
+requires the number `NP-<demo year>/118` and the issue date equal to the demo date, so a requisition left over
+from another rehearsal date is rejected.
 
 ## Validation
 

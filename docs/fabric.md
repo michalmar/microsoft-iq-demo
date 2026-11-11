@@ -128,8 +128,9 @@ intermittently returned JSON-RPC -32603.
   `--ask-only`; the culture part with the AI instructions was confirmed present beforehand). First-attempt canonical asks:
   p1 admin pass, p2 Jana pass, p3 admin pass, p4 Jana **fail**, p5 admin pass. That is **4 of 5**, so **#7 is not accepted**.
   p4 had the correct count, total, #4711 and dates, and 5 days of stock, but the alternatives were cross-joined: both
-  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". This means the alternatives query did not use the
-  `Alternativní dodavatelé` measure. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
+  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". MCP returns no per-run DAX, so the exact cause
+  is unknown. Not using the measure alone does not explain it: passing trace10 read OTIF and price from the same
+  `vykonnost_dodavatelu` row through `RELATED(dodavatele[nazev])`. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
 - Fourth run after adding a verified answer (2026-11-11, F8 kept; no redeploy, `--ask-only`). The verified answer is on
   report `rpt_contoso_moravia` (3341c956-c7d0-4abc-b71f-e5644d1a4391): one Table visual with only the
   `Alternativní dodavatelé` measure and three Czech alternatives phrases (see [M7 §3](manual/M7-prep-for-ai.md)).

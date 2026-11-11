@@ -85,6 +85,37 @@ class SharedInstructionsTest(unittest.TestCase):
             self.assertIn(allowed, rule)
         self.assertNotIn("jen když předchozí výsledek neobsahuje potřebný dokument nebo odkaz", rule)
 
+    def test_work_iq_leadership_communication_rule_is_scoped_to_work_iq_and_fact_free(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("13."))
+        # Only the Work IQ version (v4) acts on it, and only for a leadership recommendation.
+        self.assertTrue(rule.startswith("13. Máš-li k dispozici nástroj Work IQ"))
+        self.assertIn("doporučení pro poradu vedení", rule)
+        # Contact order and priorities follow the stakeholders' own requests in returned messages, cited.
+        for guidance in ("výslovných žádostí a priorit", "jako první", "odesílatel a čas"):
+            self.assertIn(guidance, rule)
+        # The three communication types, recipients derived from returned roles, never invented.
+        for guidance in ("e-mail v Outlooku", "zprávu v Teams", "pozvánku na schůzku", "schvaluje", "zástup",
+                         "z rolí", "nevymýšlej", "nelze doložit"):
+            self.assertIn(guidance, rule)
+        # Substantive, explicitly unsent and unstored proposals; nothing is created in the user's apps.
+        for guidance in ("úplný text", "zástupný text", "neodeslaný a neuložený návrh", "neodesílej", "neukládej",
+                         "nevytvářej"):
+            self.assertIn(guidance, rule)
+        for story in ("Tailwind", "Litware", "Northwind", "Fabrikam", "Lukáš", "Klaus", "Martin", "Pavel", "Jana",
+                      "K-200", "CFO", "6 000", "4 000", "94", "4711", "2 mil", "listopad", "prosin", "14:00", "@"):
+            self.assertNotIn(story, rule)
+
+    def test_shared_rules_for_earlier_versions_are_unchanged_by_the_work_iq_communication_rule(self):
+        rules = instructions().splitlines()
+        self.assertEqual(next(line for line in rules if line.startswith("7.")),
+                         "7. Navrhni konkrétní kroky a podklad pro poradu vedení, včetně toho, kdo co schvaluje a "
+                         "koho kontaktovat jako prvního.")
+        self.assertEqual(next(line for line in rules if line.startswith("8.")),
+                         "8. Komunikaci (e-mail, zprávu v Teams, pozvánku na schůzku) pouze připravuj jako koncept: "
+                         "celý text napiš přímo do odpovědi a výslovně ho označ jako neodeslaný a neuložený návrh. "
+                         "Nikdy nic neodesílej, neukládej, nepřijímej ani nepotvrzuj bez výslovného potvrzení "
+                         "uživatele.")
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

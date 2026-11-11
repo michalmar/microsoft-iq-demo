@@ -27,7 +27,8 @@ from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
 from miq_demo.connections import KB_TOOL, WORKIQ_SERVER_LABEL, WORKIQ_TOOLS
 from miq_demo.fabric_data import TABLES as FABRIC_TABLES
-from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token, urllib_sse_transport
+from miq_demo.foundry import (FoundryClient, FoundryError, PollTimeout, az_cli_token, urllib_sse_transport,
+                              urllib_transport, wait_for_response)
 from miq_demo.scenario import PurchaseOption, Scenario, load_scenario
 
 NON_TOOL_ITEMS = {"message", "reasoning"}
@@ -1445,6 +1446,8 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
 # reads lost responses the service had completed in ~265 s (App Insights), leaving the client waiting 900 s.
 RESPONSE_TIMEOUT = 900
 STREAM_IDLE_TIMEOUT = 300
+# One background POST or poll GET; it should return at once, so a hang is a failure, not a long wait.
+BACKGROUND_REQUEST_TIMEOUT = 120
 
 
 def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
@@ -1487,11 +1490,21 @@ def continuation_checks(chain: list[dict[str, Any]]) -> list[str]:
 
 def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
               on_result: Callable[[SmokeResult], None] = lambda r: None,
-              timeline: list[dict] | None = None, oracle: CnbRate | None = None) -> list[SmokeResult]:
+              timeline: list[dict] | None = None, oracle: CnbRate | None = None, background: bool = False,
+              clock: Callable[[], float] = time.monotonic,
+              sleep: Callable[[float], None] = time.sleep) -> list[SmokeResult]:
     """One first attempt per version; a transport failure fails that version only (no retry).
 
     ``timeline`` is the list a streaming transport's ``timeline_hook`` appends to; it is captured per version,
     also when the version fails, so an unfinished run still shows where its time went.
+
+    ``background=True`` (opt-in, preview) posts each response with ``background: true`` instead of streaming and
+    polls it with GETs on the same agent endpoint. One ``RESPONSE_TIMEOUT`` covers the whole version (first
+    response and every denial continuation): no request starts after it, each request is bounded by the
+    remaining budget, and a result returned after it is not accepted. A response still pending then fails the
+    version, uncancelled and not re-posted. Every returned or polled response must carry a known status and the
+    expected id. Each response id is kept as soon as it is known, also when the version fails. The timeline then
+    records each response's status changes, not per-item timing.
     """
     results = []
     question = canonical_question(scenario)
@@ -1499,21 +1512,61 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         started = time.monotonic()
         if timeline is not None:
             timeline.clear()
-        kwargs: dict[str, Any] = {"stream": True} if timeline is not None else {}
+        t0 = clock()
+        deadline_at = t0 + RESPONSE_TIMEOUT
+
+        seen_ids: list[str] = []
+
+        def track(r: dict) -> dict:
+            if not isinstance(r.get("id"), str) or not r["id"]:
+                return r  # a malformed id is never recorded; check_response then fails the version
+            if r["id"] not in seen_ids:
+                seen_ids.append(r["id"])
+            if background and timeline is not None:
+                last = next((st for st in reversed(timeline) if st.get("response_id") == r.get("id")), None)
+                if last is None or last.get("event") != r.get("status"):
+                    timeline.append({"event": r.get("status"), "at": round(clock() - t0, 1),
+                                     "response_id": r.get("id")})
+            return r
+
+        def budget(what: str) -> dict[str, Any]:
+            if not background:
+                return {}
+            remaining = deadline_at - clock()
+            if remaining <= 0:
+                raise PollTimeout(f"total deadline passed before the {what}; not sent")
+            return {"timeout": min(BACKGROUND_REQUEST_TIMEOUT, remaining)}
+
+        def settle(r: dict) -> dict:
+            if not background:
+                return r
+            if isinstance(r, dict):
+                track(r)
+            if clock() > deadline_at:
+                raise PollTimeout(f"response {r.get('id') if isinstance(r, dict) else None} was returned only "
+                                  "after the total deadline; not accepted")
+            return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
+                                     on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT)
+
+        if background:
+            kwargs: dict[str, Any] = {"background": True}
+        else:
+            kwargs = {"stream": True} if timeline is not None else {}
         if WEB_TOOL in VERSION_TOOLS[v]:
             kwargs["include"] = WEB_INCLUDE
         approvals: list[dict] = []
         chain: list[dict] = []
         try:
-            chain.append(client.create_response(agent_name(v), question, **kwargs))
+            chain.append(settle(client.create_response(agent_name(v), question, **kwargs, **budget("request"))))
             while pending := [i for i in chain[-1].get("output") or [] if i.get("type") == APPROVAL_ITEM]:
                 if len(chain) > MAX_APPROVAL_ROUNDS:
                     break
                 decisions = [draft_decision(i, chain[-1].get("id")) for i in pending]
                 approvals += decisions
-                chain.append(client.respond_to_approvals(
+                extra = budget("denial continuation")
+                chain.append(settle(client.respond_to_approvals(
                     agent_name(v), chain[-1].get("id"),
-                    {d["approval_request_id"]: d["approve"] for d in decisions}, **kwargs))
+                    {d["approval_request_id"]: d["approve"] for d in decisions}, **kwargs, **extra)))
             response = chain[0] if len(chain) == 1 else {
                 "id": chain[0].get("id"), "status": chain[-1].get("status"),
                 "output": [i for c in chain for i in c.get("output") or []]}
@@ -1524,6 +1577,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         else:
             res = evaluate(v, response, scenario, oracle)
             res.failures += continuation_checks(chain)
+            if background and len(chain) > 1 and chain[0].get("status") != "completed":
+                res.failures.append(f"background-status: first response {chain[0].get('id')} ended "
+                                    f"{chain[0].get('status')!r}, not 'completed'")
             if any(i.get("type") == APPROVAL_ITEM for i in chain[-1].get("output") or []):
                 res.failures.append(f"approval-loop: still requesting approval after {MAX_APPROVAL_ROUNDS} "
                                     "denied rounds; no answer")
@@ -1533,17 +1589,21 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.approvals = approvals
-        res.response_ids = [c["id"] for c in chain if c.get("id")]
+        res.response_ids = list(dict.fromkeys([c["id"] for c in chain if isinstance(c.get("id"), str) and c["id"]]
+                                              + seen_ids))
+        if background:
+            res.response_id = res.response_id or next(iter(res.response_ids), None)
         if WEB_TOOL in VERSION_TOOLS[v] and oracle is not None:
             res.oracle = oracle.as_dict()
         res.seconds = round(time.monotonic() - started, 1)
         if timeline is not None:
             res.timeline = [dict(step) for step in timeline]
-            res.response_id = res.response_id or next(
-                (step.get("response_id") for step in timeline if step.get("response_id")), None)
+            streamed = [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline
+                                                     if isinstance(step.get("response_id"), str))
+                        if rid]
+            res.response_id = res.response_id or next(iter(streamed), None)
             # A failed stream returns no response object, but its id was streamed: keep it for retrieval.
-            res.response_ids += [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline)
-                                 if rid and rid not in res.response_ids]
+            res.response_ids += [rid for rid in streamed if rid not in res.response_ids]
         results.append(res)
         on_result(res)
     return results
@@ -1555,6 +1615,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--azure-config-dir", help="az CLI profile of the user to run as (default: operator profile)")
     p.add_argument("--as-user", help="UPN the profile must be signed in as (e.g. Jana); refused otherwise")
     p.add_argument("--json", action="store_true", help="print machine-readable results")
+    p.add_argument("--background", action="store_true",
+                   help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
+                        "(same agent, tools and checks; one total deadline; no retry) instead of streaming")
     args = p.parse_args(argv)
     try:
         settings = load_settings(load_environment(Path.cwd()))
@@ -1568,9 +1631,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     timeline: list[dict] = []
     hook = timeline_hook(timeline)
-    client = FoundryClient(settings.project_endpoint, az_cli_token(config_dir),
-                           lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
-                                                                   deadline=RESPONSE_TIMEOUT, on_event=hook))
+    if args.background:  # each request returns at once; run_smoke bounds each one by the version's remaining budget
+        client = FoundryClient(settings.project_endpoint, az_cli_token(config_dir),
+                               lambda m, u, h, b, timeout=BACKGROUND_REQUEST_TIMEOUT: urllib_transport(
+                                   m, u, h, b, timeout=min(timeout, BACKGROUND_REQUEST_TIMEOUT)))
+    else:
+        client = FoundryClient(settings.project_endpoint, az_cli_token(config_dir),
+                               lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
+                                                                       deadline=RESPONSE_TIMEOUT, on_event=hook))
     user = account["user"]["name"]
     oracle = None
     if any(WEB_TOOL in VERSION_TOOLS[v] for v in args.versions):
@@ -1582,6 +1650,7 @@ def main(argv: list[str] | None = None) -> int:
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
+                              "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "response_ids": r.response_ids,
                               "approvals": r.approvals, "timeline": r.timeline,
@@ -1599,7 +1668,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    - {f}")
         sys.stdout.flush()
 
-    results = run_smoke(client, args.versions, load_scenario(), report, timeline, oracle)
+    results = run_smoke(client, args.versions, load_scenario(), report, timeline, oracle,
+                        background=args.background)
     return 0 if all(r.passed for r in results) else 1
 
 

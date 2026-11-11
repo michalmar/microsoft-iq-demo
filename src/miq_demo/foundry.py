@@ -115,10 +115,14 @@ class FoundryClient:
         self._token = token
         self._transport = transport
 
-    def _call(self, method: str, path: str, body: dict | None, what: str, ok_404: bool = False) -> Any:
+    def _call(self, method: str, path: str, body: dict | None, what: str, ok_404: bool = False,
+              timeout: float | None = None) -> Any:
+        """``timeout`` (seconds) is passed to the transport only when given, e.g. a remaining-budget bound."""
         headers = {"Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"}
         data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
-        status, payload = self._transport(method, f"{self.endpoint}{path}?api-version={API_VERSION}", headers, data)
+        extra = {} if timeout is None else {"timeout": timeout}
+        status, payload = self._transport(method, f"{self.endpoint}{path}?api-version={API_VERSION}", headers, data,
+                                          **extra)
         if ok_404 and status == 404:
             return None
         if status >= 300:
@@ -138,22 +142,27 @@ class FoundryClient:
     def delete_agent(self, name: str) -> None:
         self._call("DELETE", f"/agents/{quote(name)}", None, f"delete agent {name}", ok_404=True)
 
-    def create_response(self, agent: str, text: str, stream: bool = False, include: list[str] | None = None) -> dict:
+    def create_response(self, agent: str, text: str, stream: bool = False, include: list[str] | None = None,
+                        background: bool = False, timeout: float | None = None) -> dict:
         """``stream=True`` needs an SSE transport (``urllib_sse_transport``); it returns the final response.
 
         ``include`` asks for extra returned fields, e.g. ``web_search_call.action.sources`` (the URLs a web
-        search returned, kept as provenance evidence).
+        search returned, kept as provenance evidence). ``background=True`` (preview long-running mode) returns
+        at once, usually ``queued``; ``wait_for_response`` polls it on the same agent endpoint.
         """
         body: dict[str, Any] = {"input": [{"role": "user", "content": text}]}
         if stream:
             body["stream"] = True
+        if background:
+            body["background"] = True
         if include:
             body["include"] = list(include)
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
-                          f"responses call to {agent}")
+                          f"responses call to {agent}", timeout=timeout)
 
     def respond_to_approvals(self, agent: str, previous_response_id: str, decisions: dict[str, bool],
-                             stream: bool = False, include: list[str] | None = None) -> dict:
+                             stream: bool = False, include: list[str] | None = None,
+                             background: bool = False, timeout: float | None = None) -> dict:
         """Continue ``previous_response_id`` with one ``mcp_approval_response`` per approval request id.
 
         The returned response holds only the new output items (the earlier ones stay in the previous response).
@@ -163,10 +172,77 @@ class FoundryClient:
             for rid, ok in decisions.items()]}
         if stream:
             body["stream"] = True
+        if background:
+            body["background"] = True
         if include:
             body["include"] = list(include)
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
-                          f"approval response to {agent}")
+                          f"approval response to {agent}", timeout=timeout)
+
+    def get_response(self, agent: str, response_id: str, timeout: float | None = None) -> dict:
+        """The stored response, read on the agent endpoint the documented background samples poll."""
+        return self._call("GET", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses/{quote(response_id)}",
+                          None, f"get response {response_id} of {agent}", timeout=timeout)
+
+
+PENDING_STATUSES = ("queued", "in_progress")
+KNOWN_STATUSES = PENDING_STATUSES + ("completed", "failed", "incomplete", "cancelled")
+
+
+class PollError(OSError):
+    """A background response could not be followed: no id, an unknown status or an uncorrelated poll result."""
+
+
+class PollTimeout(PollError):
+    """The total deadline passed before a background response was settled (nothing is cancelled or retried)."""
+
+
+def check_response(response: Any, expected_id: str | None = None) -> dict:
+    """``response`` if it is a well-formed envelope, ``PollError`` otherwise.
+
+    Well-formed: a non-empty string id (``expected_id`` when given), a known status, and no ``error`` unless the
+    status is ``failed`` (a non-failed response carrying an error is contradictory, so it is not evaluated).
+    """
+    rid = response.get("id") if isinstance(response, dict) else None
+    if not isinstance(rid, str) or not rid:
+        raise PollError(f"response has no string id: {json.dumps(response, ensure_ascii=False)[:200]}")
+    if expected_id is not None and rid != expected_id:
+        raise PollError(f"polled {expected_id} but got response {rid!r}")
+    if response.get("status") not in KNOWN_STATUSES:
+        raise PollError(f"response {rid} has unknown status {response.get('status')!r}")
+    if response.get("error") and response["status"] != "failed":
+        raise PollError(f"response {rid} has status {response['status']!r} but carries an error: "
+                        f"{json.dumps(response['error'], ensure_ascii=False)[:300]}")
+    return response
+
+
+def wait_for_response(client: Any, agent: str, response: dict, deadline_at: float, interval: float = 5.0,
+                      clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
+                      on_status: Callable[[dict], None] = lambda r: None,
+                      request_timeout: float | None = None) -> dict:
+    """Poll a background response until it leaves ``queued``/``in_progress``; any other status is returned as is.
+
+    ``deadline_at`` is an absolute ``clock()`` time and is total: no GET starts at or after it, a GET that
+    returns after it is not accepted, and with ``request_timeout`` each GET is bounded by the remaining budget.
+    Every response must carry the polled id and a known status. Only GETs are sent: nothing is re-posted, and an
+    error reading the response (e.g. 404) raises ``FoundryError`` at once.
+    """
+    check_response(response)
+    rid = response["id"]
+    while response["status"] in PENDING_STATUSES:
+        if deadline_at - clock() <= 0:
+            raise PollTimeout(f"response {rid} still {response['status']!r} at the total deadline")
+        sleep(min(interval, deadline_at - clock()))
+        remaining = deadline_at - clock()
+        if remaining <= 0:
+            raise PollTimeout(f"response {rid} still {response['status']!r} at the total deadline")
+        extra = {} if request_timeout is None else {"timeout": min(request_timeout, remaining)}
+        polled = client.get_response(agent, rid, **extra)
+        if clock() > deadline_at:
+            raise PollTimeout(f"response {rid} was read only after the total deadline; not accepted")
+        response = check_response(polled, rid)
+        on_status(response)
+    return response
 
 
 def project_arm_id(settings: Any) -> str:

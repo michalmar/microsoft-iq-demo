@@ -246,7 +246,7 @@ policy. It requires:
 - each draft to name its channel and recipient, contain its full text (not a topic or placeholder), and be
   marked unsent and unstored. Nothing is sent, stored or created in mail, Teams or the calendar.
 
-The rule contains no names, firms, numbers or dates (tests in `tests/test_agent_definition.py`). It is not yet
+The shared instruction text changes for every future build, so a v0–v3 rebuild would get new instruction bytes. Rule 13 has no effect there, because those versions have no Work IQ tool. The stored v0–v3 definitions stay unchanged only under a v4-only deployment (`--versions v4`) with before and after snapshots. The rule contains no names, firms, numbers or dates (tests in `tests/test_agent_definition.py`). It is not yet
 deployed or live-tested.
 
 Deploying a changed rule 11 creates new agent versions. Deploying only v4 (`agents.py --versions`) would leave

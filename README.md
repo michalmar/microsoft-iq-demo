@@ -91,6 +91,12 @@ approval, and the smoke test denies it. The e-mail, the Teams message and the me
 unstored proposals in the answer. Nothing is sent or stored. Details, observed tenant limits and evidence:
 [docs/work-iq.md](docs/work-iq.md).
 
+`--background` is an opt-in alternative to streaming. It posts with `background: true` (preview long-running
+mode) and polls the same agent endpoint. The agent, tools and checks are the same, one 900 s deadline covers each
+version (no request starts or is accepted after it), every poll must return the same id with a known status,
+and nothing is retried. It is not yet validated live; see
+[fabric-failure-analysis.md](docs/evidence/issue-13-run3/fabric-failure-analysis.md).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

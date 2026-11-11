@@ -632,6 +632,84 @@ class V3WebSmokeTest(unittest.TestCase):
             r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
             self.assertEqual(web_failures(r), [], new)
 
+    PER_UNIT = "🌐 Tailwind: `10 000 × 9,20 × 24,380 = 2 242 960 Kč`, což přesahuje limit, takže nákup musí schválit CFO."
+    PRICED = ({"type": "mcp_call", "server_label": "fabric", "name": "DataAgent_da_contoso_moravia",
+               "output": "| Tailwind Components | K-200 | 9.20 EUR |"},
+              {"type": "mcp_call", "server_label": "foundry_iq", "name": "knowledge_base_retrieve",
+               "output": "Komponenta K-200 Požadované množství 10\u00a0000 ks"})
+
+    def per_unit(self, line, *items, outputs=None):
+        text = V3_ANSWER.replace(WEB_LINES.split("\n")[2], line)
+        return evaluate("v3", response(text, FABRIC_CALL, KB_CALL, *(self.PRICED if outputs is None else outputs),
+                                       web_call(CNB_URL, CHMI_URL), *items), self.s, oracle=ORACLE)
+
+    def test_per_unit_conversion_with_returned_quantity_and_price_states_the_purchase(self):
+        for line in (self.PER_UNIT,
+                     "🌐 10 000 ks × 9,20 €/ks × 24,380 Kč/€ = 2 242 960 Kč, takže nákup musí schválit CFO.",
+                     "🌐 24,38 Kč/EUR × 9,20 EUR × 10 000 ks = **2 242 960 Kč**, takže nákup musí schválit CFO.",
+                     self.PER_UNIT.replace("24,380", "24.38"), self.PER_UNIT.replace("`10 000", "**`10 000")):
+            self.assertEqual(web_failures(self.per_unit(line)), [], line)
+
+    def test_per_unit_conversion_rejects_wrong_or_unsupported_operands(self):
+        for old, new in (("10 000 ×", "9 600 ×"), ("9,20 ×", "9,80 ×"), ("× 24,380", "× 24,480"),
+                         ("9,20 ×", "9,20 Kč ×"), ("× 24,380", "× 24,380 €/Kč"), ("10 000 ×", "10 000 €"),
+                         ("2 242 960 Kč", "2 342 960 Kč"), ("2 242 960 Kč", "2 242 960 Kč/€"),
+                         ("2 242 960 Kč", "2 242 960 USD"), ("10 000 × 9,20 × ", "92 000 × ")):
+            r = self.per_unit(self.PER_UNIT.replace(old, new))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+        escaped = (self.PRICED[0], dict(self.PRICED[1], output='{"content": "Požadované množství 10\\\\u00A0000 ks"}'))
+        self.assertEqual(web_failures(self.per_unit(self.PER_UNIT, outputs=escaped)), [], "JSON-escaped KB output")
+        r = self.per_unit(self.PER_UNIT, outputs=self.PRICED[1:])
+        self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), ("price not returned", r.failures))
+
+    def test_per_unit_conversion_is_the_whole_stated_product(self):
+        for old, new in (("10 000 ×", "2 × 10 000 ×"), ("10 000 ×", "-10 000 ×"), ("10 000 ×", "−10 000 ×"),
+                         ("2 242 960 Kč`", "2 242 960 Kč × 2`"), ("× 24,380", "× 24,4"),
+                         ("× 24,380", "× 24,38 × 1,0"), ("10 000 ×", "2*10 000 ×"),
+                         ("2 242 960 Kč`", "2 242 960 Kč*2`"), ("`10 000", "−**10 000"),
+                         ("10 000 ×", "2 * **10 000** ×")):
+            r = self.per_unit(self.PER_UNIT.replace(old, new))
+            self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (new, r.failures))
+        bold_minus = self.PER_UNIT.replace("`10 000", "−**10 000").replace("Kč`", "Kč**")
+        r = self.per_unit(bold_minus)
+        self.assertTrue(any(f.startswith("web-conversion") for f in r.failures), (bold_minus, r.failures))
+
+    def test_per_unit_conversion_keeps_rate_and_approval_guards(self):
+        for line, check in ((self.PER_UNIT.replace("musí schválit CFO", "CFO nesmí schválit"), "web-approval"),
+                            (self.PER_UNIT.replace("musí schválit CFO", "schválení CFO pošleme na vědomí"),
+                             "web-approval")):
+            r = self.per_unit(line)
+            self.assertTrue(any(f.startswith(check) for f in r.failures), (line, r.failures))
+        text = V3_ANSWER.replace(WEB_LINES.split("\n")[2], self.PER_UNIT).replace("11. 11. 2026", "10. 11. 2026")
+        r = evaluate("v3", response(text, FABRIC_CALL, KB_CALL, *self.PRICED, web_call(CNB_URL, CHMI_URL)),
+                     self.s, oracle=ORACLE)
+        self.assertTrue(any(f.startswith("web-rate") for f in r.failures), r.failures)
+
+    def test_hypothetical_cfo_refusal_does_not_deny_a_stated_approval(self):
+        hyp = "\nPokud CFO neschválí nákup dnes, nákup se může zdržet."
+        r = self.check(V3_ANSWER.replace("schválit CFO.", "schválit CFO." + hyp), web_call(CNB_URL, CHMI_URL))
+        self.assertEqual(web_failures(r), [])
+        for new in ("pokud bude potřeba, CFO nákup neschválí", "kdyby CFO nákup schválil",
+                    "jestliže CFO souhlasí"):
+            r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+
+    def test_a_condition_scopes_its_consequent_and_a_qualified_main_clause(self):
+        for new in ("pokud bude potřeba, CFO nákup schválí", "v případě potřeby, CFO nákup schválí",
+                    "takže nákup musí schválit CFO, pokud bude potřeba",
+                    "takže v případě, že to bude nutné, nákup musí schválit CFO"):
+            r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("takže nákup musí schválit CFO, a pokud ho CFO neschválí dnes, nákup se zdrží",
+                    "takže nákup musí schválit CFO; v případě, že ho CFO neschválí, nákup se zdrží",
+                    "takže nákup musí schválit CFO, neschválí-li ho dnes, nákup se zdrží"):
+            r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+        r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO",
+                                         "takže pokud bude potřeba, CFO nákup neschválí, a CFO nákup neschválí"),
+                       web_call(CNB_URL, CHMI_URL))
+        self.assertTrue(any(f.startswith("web-approval") for f in r.failures), r.failures)
+
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
                        web_call(CNB_URL, CHMI_URL))

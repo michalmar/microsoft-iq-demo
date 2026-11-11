@@ -11,7 +11,10 @@ swedencentral) from capacity 200 to 500 (500k TPM). Nothing else was changed.
     Succeeded;
   - `rateLimits` are 500 000 tokens and 500 requests per 60 s;
   - gpt-5.4-mini, gpt-4.1 and text-embedding-3-large are unchanged at 50.
-- **Quota:** `OpenAI.GlobalStandard.gpt-5.5` went from 200 / 1000 to 500 / 1000 in swedencentral.
+- **Quota after the change:** saved in [quota-after.json](quota-after.json), a read-only ARM \`usages\` GET
+  captured after the change: \`OpenAI.GlobalStandard.gpt-5.5\` is 500 / 1000 in swedencentral.
+- **Quota before the change (200 / 1000):** read on screen only; no snapshot was saved, so it is not
+  independently verifiable.
 - **IaC:** `infra/main.bicep` sets `chatModelCapacity` to 500 for the chat deployment only; `modelCapacity`
   stays at 50.
 - **Unchanged:** Fabric F8, the shared knowledge base, network, permissions and agents.

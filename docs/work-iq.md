@@ -207,10 +207,14 @@ Run 2 (see [context-reduction-proposal.md](evidence/issue-13-run2/context-reduct
 
 Rule 12 (generic, no story facts) adds:
 
-- don't repeat an identical query;
+- don't repeat an identical query, unless the earlier call failed or rule 4 requires it;
 - when a search returns the same messages as before, move to another term or source;
-- ask Foundry IQ one concise, complete question covering the related rules. Ask again only if a needed document or
-  reference is missing (rule 4) or the topic differs;
+- ask Foundry IQ one concise, complete question covering the related rules. A follow-up, including one on the same
+  topic, is still allowed when:
+  - a result failed;
+  - a result has no reference (rule 4);
+  - a result omits a detail needed as evidence, such as a clause, an exact time (rule 5), an amount or message
+    content. The follow-up asks for exactly that missing detail;
 - keep source, sender and time for every fact.
 
 Graph KQL `kind:email` is documented, but it is not used: Work IQ passthrough is unverified and has no

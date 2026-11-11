@@ -70,12 +70,20 @@ class SharedInstructionsTest(unittest.TestCase):
 
     def test_retrieval_economy_rule_avoids_repeated_queries_without_blocking_needed_follow_ups(self):
         rule = next(line for line in instructions().splitlines() if line.startswith("12."))
-        for guidance in ("stejný dotaz", "neopakuj", "Foundry IQ", "jednou úplnou otázkou", "jen když",
-                         "pravidlo 4", "odesílatel"):
+        for guidance in ("stejný dotaz", "nevolej znovu", "bez zbytečného opakování", "Foundry IQ",
+                         "jednou úplnou otázkou", "ledaže", "pravidlo 4", "chybějící údaj", "odesílatel"):
             self.assertIn(guidance, rule)
         for story in ("Tailwind", "Litware", "Northwind", "Fabrikam", "Lukáš", "Klaus", "Martin", "Pavel", "K-200",
                       "SM-NAK", "6 000", "4711", "listopad", "prosin", "@", "kind:"):
             self.assertNotIn(story, rule)
+
+    def test_retrieval_economy_still_allows_needed_follow_ups(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("12."))
+        # A same-topic follow-up stays allowed when a result failed, lacks a reference (rule 4) or omits a needed
+        # detail such as a clause, an exact time (rule 5), an amount or the message content.
+        for allowed in ("selhalo", "pravidlo 4", "pravidlo 5", "článek", "přesný čas", "částk", "obsah"):
+            self.assertIn(allowed, rule)
+        self.assertNotIn("jen když předchozí výsledek neobsahuje potřebný dokument nebo odkaz", rule)
 
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))

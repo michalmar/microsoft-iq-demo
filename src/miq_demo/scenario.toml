@@ -145,6 +145,9 @@ northwind_signed_offset_days = -1050
 directive_number = "SM-NAK-07"
 directive_effective_offset_days = -240
 register_review_offset_days = -35
+# Purchase requisition from Nákup: carries the purchase demand (product.purchase_units), issued today.
+purchase_requisition_number = "NP-{year}/118"
+purchase_requisition_offset_days = 0
 
 # --- Work IQ seed content (#12). Rendered by miq_demo.m365_content; Work IQ only, never Fabric. ---
 # External senders use the reserved .example domain (RFC 2606): fictional and undeliverable.

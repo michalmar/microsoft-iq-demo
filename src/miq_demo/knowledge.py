@@ -75,10 +75,11 @@ ANSWER_INSTRUCTIONS = (
 # Describes document types only (source selection uses it); the facts themselves stay in the documents.
 SOURCE_CONTENTS = ("Firemní dokumenty Contoso Moravia: rámcové kupní smlouvy s odběrateli a dodavateli (lhůty, smluvní "
                    "pokuty, vyšší moc, poddodavatelé), interní směrnice (nouzové nákupy, schvalovací limity a "
-                   "oprávnění) a registr kvalifikovaných dodavatelů")
+                   "oprávnění), registr kvalifikovaných dodavatelů a nákupní požadavky oddělení nákupu "
+                   "(požadované komponenty a množství)")
 # Without this the planner sometimes answers short questions without querying any source (observed live).
-RETRIEVAL_INSTRUCTIONS = ("Na každý dotaz vždy prohledej znalostní zdroj se smlouvami, směrnicemi a registrem dodavatelů; "
-                          "neodpovídej bez vyhledání v dokumentech.")
+RETRIEVAL_INSTRUCTIONS = ("Na každý dotaz vždy prohledej znalostní zdroj se smlouvami, směrnicemi, registrem dodavatelů "
+                          "a nákupními požadavky; neodpovídej bez vyhledání v dokumentech.")
 CHECK_QUESTION = ("Jaká je lhůta pro písemné oznámení odběrateli při zpoždění dodávky, jaká je smluvní pokuta "
                   "a její strop, kdo schvaluje nouzový nákup a do kdy musí dodavatel doložit vyšší moc?")
 
@@ -342,25 +343,46 @@ def ensure_source(search: SearchClient, body: dict[str, Any]) -> str:
     return upsert(search, "knowledgesources", body)
 
 
-def wait_for_ingestion(search: SearchClient, source: str, *, expect: int, timeout: float = 1800,
-                       sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> dict:
-    """Poll the knowledge source status until a synchronization has indexed ``expect`` items without failures."""
+def sync_sharepoint_source(search: SearchClient, source: str, files: list[str], *, timeout: float = 1800,
+                           sleep: Callable[[float], None] = time.sleep,
+                           clock: Callable[[], float] = time.monotonic) -> dict:
+    """Run the source's generated indexer, wait for a synchronization newer than the one seen before the trigger,
+    then require every library file in the generated index.
+
+    Synchronizations are incremental (``itemsUpdatesProcessed`` counts only changed items) and the schedule is
+    daily, so a newly uploaded file is ingested only by a triggered run and completeness is read from the index.
+    """
+    created = ((search.get("knowledgesources", source) or {}).get("indexedSharePointParameters") or {}).get(
+        "createdResources") or {}
+    if not (created.get("indexer") and created.get("index")):
+        raise ConfigError(f"knowledge source {source} reports no generated indexer/index yet")
+    before = (search.status(source).get("lastSynchronizationState") or {}).get("startTime")
+    try:
+        search.call("POST", f"/indexers/{quote(created['indexer'])}/run")
+    except FoundryError as e:
+        if e.status != 409:  # 409: a synchronization is already running; await it instead
+            raise
     deadline = clock() + timeout
     while True:
         status = search.status(source)
         last = status.get("lastSynchronizationState") or {}
-        processed = last.get("itemsUpdatesProcessed")
-        failed = int(last.get("itemsUpdatesFailed") or 0)
-        if failed:
-            raise ConfigError(f"knowledge source {source}: {failed} item(s) failed to ingest: {json.dumps(status)[:800]}")
-        if last.get("endTime"):
-            if processed is not None and int(processed) < expect:
-                raise ConfigError(f"knowledge source {source} synchronized only {processed}/{expect} documents: "
-                                  f"{json.dumps(status)[:800]}")
-            return {"source": source, "itemsProcessed": processed, "itemsFailed": failed, "endTime": last["endTime"]}
+        if last.get("endTime") and last.get("startTime") != before and not status.get("currentSynchronizationState"):
+            break
         if clock() > deadline:
             raise ConfigError(f"knowledge source {source} still ingesting after {timeout}s: {json.dumps(status)[:800]}")
         sleep(30)
+    failed = int(last.get("itemsUpdatesFailed") or 0)
+    if failed:
+        raise ConfigError(f"knowledge source {source}: {failed} item(s) failed to ingest: {json.dumps(status)[:800]}")
+    chunks_ = search.call("POST", f"/indexes/{quote(created['index'])}/docs/search",
+                          {"search": "*", "select": "doc_url", "top": 1000})["value"]
+    indexed = {urllib.parse.unquote(str(c.get("doc_url", "")).rsplit("/", 1)[-1]) for c in chunks_}
+    missing = sorted(set(files) - indexed)
+    if missing:
+        raise ConfigError(f"knowledge source {source} has not indexed {missing}: re-run sharepoint (#9)")
+    return {"source": source, "synchronizationStart": last["startTime"], "itemsUpdatesProcessed":
+            last.get("itemsUpdatesProcessed"), "itemsFailed": failed, "indexedFiles": len(set(files) & indexed),
+            "missing": missing}
 
 
 # -- direct retrieval check ------------------------------------------------------------------------
@@ -526,7 +548,8 @@ def main(argv: list[str] | None = None) -> int:
                 ks = sharepoint_source(settings, env, env.get("MIQ_KB_READER_CLIENT_SECRET", ""))
                 report["knowledgeSourceResult"] = ensure_source(search, ks)
                 if not args.skip_wait:
-                    report["ingestion"] = wait_for_ingestion(search, ks["name"], expect=len(stems) * 2)
+                    report["ingestion"] = sync_sharepoint_source(
+                        search, ks["name"], [f"{stem}{ext}" for stem in stems for ext in (".docx", ".pdf")])
             else:
                 ks = index_source()
                 report |= sync_index(settings, env, search, arm, expect=len(stems) * 2)

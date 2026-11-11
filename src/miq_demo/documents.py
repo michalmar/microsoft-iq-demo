@@ -1,4 +1,4 @@
-"""Generator for the four Czech contract documents (#9), derived only from the scenario model.
+"""Generator for the Czech scenario documents (#9; the purchase requisition was added in #10/#11), derived only from the scenario model.
 
     python3 -m miq_demo.documents [--out generated/documents] [--date YYYY-MM-DD] [--pdf]
 
@@ -28,7 +28,8 @@ FABRIKAM_CONTRACT = "01-ramcova-smlouva-fabrikam.docx"
 NORTHWIND_CONTRACT = "02-smlouva-northwind.docx"
 DIRECTIVE = "03-smernice-nouzove-nakupy.docx"
 REGISTER = "04-registr-kvalifikovanych-dodavatelu.docx"
-FILENAMES = (FABRIKAM_CONTRACT, NORTHWIND_CONTRACT, DIRECTIVE, REGISTER)
+PURCHASE_REQUISITION = "05-nakupni-pozadavek-k200.docx"
+FILENAMES = (FABRIKAM_CONTRACT, NORTHWIND_CONTRACT, DIRECTIVE, REGISTER, PURCHASE_REQUISITION)
 PDF_FILENAMES = tuple(Path(n).with_suffix(".pdf").name for n in FILENAMES)
 
 
@@ -181,12 +182,33 @@ def supplier_register(s: Scenario) -> list[Block]:
     ]
 
 
+def purchase_requisition(s: Scenario) -> list[Block]:
+    """The purchase demand only; supplier choice, price and approval are left to the agent and the directive."""
+    doc, product = s.data["documents"], s.data["product"]
+    issued = _doc_date(s, "purchase_requisition_offset_days")
+    buyer = next(p for p in s.data["people"] if p["key"] == "lukas")
+    return [
+        ("title", f"Nákupní požadavek č. {doc['purchase_requisition_number'].format(year=issued.year)}"),
+        ("p", f"{s.data['company']['name']} – oddělení nákupu – vystaveno dne {cz_date(issued)}"),
+        ("table", ["Položka", "Údaj"], [
+            ["Komponenta", product["component"]],
+            ["Požadované množství", f"{num(s.purchase_units)}{NBSP}ks"],
+            ["Důvod", f"Náhrada dodávek od {s.supplier(product['primary_supplier']).name} "
+                      f"zpožděných o {product['delay_days']}{NBSP}dní"],
+            ["Vystavil", f"{_full_names()[buyer['key']]}, vedoucí nákupu"],
+        ]),
+        ("p", "Dodavatel bude vybrán podle Registru kvalifikovaných dodavatelů a nákup schválen podle směrnice "
+              f"{doc['directive_number']}."),
+    ]
+
+
 def build_documents(s: Scenario) -> dict[str, bytes]:
     specs = {
         FABRIKAM_CONTRACT: ("Rámcová kupní smlouva – Fabrikam Auto", fabrikam_contract),
         NORTHWIND_CONTRACT: ("Rámcová kupní smlouva – Northwind Connectors", northwind_contract),
         DIRECTIVE: ("Směrnice – Nouzové nákupy", emergency_directive),
         REGISTER: ("Registr kvalifikovaných dodavatelů", supplier_register),
+        PURCHASE_REQUISITION: ("Nákupní požadavek – K-200", purchase_requisition),
     }
     return {name: build_docx(title, make(s)) for name, (title, make) in specs.items()}
 

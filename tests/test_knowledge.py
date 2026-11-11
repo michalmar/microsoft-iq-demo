@@ -11,7 +11,7 @@ from miq_demo.config import ConfigError, Settings
 from miq_demo.knowledge import (KB_NAME, KS_INDEX, KS_SHAREPOINT, SEARCH_INDEX, SEMANTIC_CONFIG, SearchClient,
                                 check_retrieval, chunks, document_stems, fetch_library, index_definition,
                                 index_documents, index_source, knowledge_base, sharepoint_source, sync_documents,
-                                upsert)
+                                sync_sharepoint_source, upsert)
 from tests.test_documents import scenario
 
 ENDPOINT = "https://srch.search.windows.net"
@@ -45,6 +45,77 @@ class FakeSearch:
             self.writes.append(path)
             return 200, payload
         raise AssertionError(f"unexpected {method} {url}")
+
+
+class FakeSharePointSource:
+    """Indexed SharePoint knowledge source: status, its generated indexer and index (chunks per library file)."""
+
+    def __init__(self, indexed, *, last="2026-11-11T13:53:00Z", run_status=202, failed=0, polls_before_done=1):
+        self.indexed, self.last, self.run_status, self.failed = list(indexed), last, run_status, failed
+        self.library, self.polls, self.runs, self.pending = [], polls_before_done, 0, False
+
+    def __call__(self, method, url, headers, body):
+        path = url.removeprefix(ENDPOINT).partition("?")[0]
+        if path == f"/knowledgesources/{KS_SHAREPOINT}" and method == "GET":
+            return 200, {"name": KS_SHAREPOINT, "indexedSharePointParameters": {"createdResources": {
+                "indexer": "ks-i", "index": "ks-x"}}}
+        if path == f"/knowledgesources/{KS_SHAREPOINT}/status":
+            if self.pending:
+                self.polls -= 1
+                if self.polls < 0:
+                    self.pending, self.indexed, self.last = False, list(self.library), "2026-11-11T17:00:00Z"
+                else:
+                    return 200, {"currentSynchronizationState": {"startTime": "2026-11-11T17:00:00Z"},
+                                 "lastSynchronizationState": {"startTime": self.last, "endTime": "x",
+                                                              "itemsUpdatesProcessed": 8}}
+            return 200, {"currentSynchronizationState": None, "lastSynchronizationState": {
+                "startTime": self.last, "endTime": "x", "itemsUpdatesProcessed": 2, "itemsUpdatesFailed": self.failed}}
+        if path == "/indexers/ks-i/run" and method == "POST":
+            self.runs += 1
+            self.pending = self.run_status in (202, 409)
+            return self.run_status, None
+        if path == "/indexes/ks-x/docs/search":
+            return 200, {"value": [{"doc_url": f"/drives/b!d/root:/{n}"} for n in self.indexed for _ in range(2)]}
+        raise AssertionError(f"unexpected {method} {url}")
+
+
+class SharePointSyncTest(unittest.TestCase):
+    FILES = [n for stem in document_stems() for n in (f"{stem}.docx", f"{stem}.pdf")]
+
+    def sync(self, fake, **kw):
+        return sync_sharepoint_source(SearchClient(ENDPOINT, lambda: "t", fake), KS_SHAREPOINT, self.FILES,
+                                      sleep=lambda _: None, **kw)
+
+    def test_new_library_file_is_ingested_by_a_triggered_incremental_sync(self):
+        fake = FakeSharePointSource(self.FILES[:8])
+        fake.library = self.FILES
+        r = self.sync(fake)
+        self.assertEqual(fake.runs, 1)
+        self.assertEqual((r["indexedFiles"], r["missing"], r["synchronizationStart"]),
+                         (len(self.FILES), [], "2026-11-11T17:00:00Z"))
+
+    def test_sync_already_running_is_awaited(self):
+        fake = FakeSharePointSource(self.FILES[:8], run_status=409)
+        fake.library = self.FILES
+        self.assertEqual(self.sync(fake)["missing"], [])
+
+    def test_stale_synchronization_is_not_accepted(self):
+        fake = FakeSharePointSource(self.FILES[:8], polls_before_done=10**6)
+        clock = iter(range(0, 10**6, 100))
+        with self.assertRaisesRegex(ConfigError, "still ingesting"):
+            self.sync(fake, timeout=500, clock=lambda: next(clock))
+
+    def test_file_missing_from_the_index_is_named(self):
+        fake = FakeSharePointSource(self.FILES[:8])
+        fake.library = self.FILES[:9]
+        with self.assertRaisesRegex(ConfigError, self.FILES[9]):
+            self.sync(fake)
+
+    def test_failed_items_are_refused(self):
+        fake = FakeSharePointSource(self.FILES, failed=1)
+        fake.library = self.FILES
+        with self.assertRaisesRegex(ConfigError, "failed to ingest"):
+            self.sync(fake)
 
 
 def library():

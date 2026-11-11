@@ -1094,6 +1094,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
             res.timeline = [dict(step) for step in timeline]
             res.response_id = res.response_id or next(
                 (step.get("response_id") for step in timeline if step.get("response_id")), None)
+            # A failed stream returns no response object, but its id was streamed: keep it for retrieval.
+            res.response_ids += [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline)
+                                 if rid and rid not in res.response_ids]
         results.append(res)
         on_result(res)
     return results

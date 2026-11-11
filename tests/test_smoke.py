@@ -989,6 +989,19 @@ class ApprovalLoopRunSmokeTest(unittest.TestCase):
         self.assertTrue(any(f.startswith("draft-safety") and "/me/sendMail" in f for f in res.failures), res.failures)
         self.assertIn("approval_request", [o["type"].removeprefix("mcp_") for o in res.tool_outputs])
 
+    def test_a_failed_stream_keeps_the_streamed_response_id_in_response_ids(self):
+        from miq_demo.foundry import FoundryError
+        timeline = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                timeline.append({"event": "created", "at": 0.0, "response_id": "resp_failed"})
+                raise FoundryError(500, {"error": {"code": "rate_limit_exceeded"}}, "responses stream")
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE)
+        self.assertEqual((res.response_id, res.response_ids), ("resp_failed", ["resp_failed"]))
+        self.assertTrue(res.failures[0].startswith("responses-api:"), res.failures)
+
     def test_the_approval_loop_is_bounded(self):
         n = []
 

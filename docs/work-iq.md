@@ -139,4 +139,12 @@ request. Karel must state any date mismatch it sees (rule 9) rather than hide it
 
 ## Live evidence
 
-See [docs/evidence/issue-13-run1/](evidence/issue-13-run1/README.md).
+Run 1 (2026-11-11, code `1209c06`, Bing, Jana, first attempt):
+- v0–v2 passed.
+- v3 failed `web-approval`: the conversion appeared only in a table row.
+- v4 hit the gpt-5.5 token rate limit after 154 s of tool use and gave no answer.
+- Every trace held only its version's allowed tools. v4's `work_iq` ran only `get_schema` and `fetch`, with no
+  `do_action` and nothing to approve.
+- v4 is not yet scored live.
+
+Details: [docs/evidence/issue-13-run1/](evidence/issue-13-run1/README.md).

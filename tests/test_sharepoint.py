@@ -107,14 +107,14 @@ class SharePointStageTest(unittest.TestCase):
         self.assertTrue(all(u["action"] == "overwritten" and u["sameItem"] for u in second["uploads"]))
         self.assertEqual(sorted(u["itemId"] for u in first["uploads"]), sorted(u["itemId"] for u in second["uploads"]))
         self.assertEqual(second["library"]["duplicates"], [])
-        self.assertEqual(len(fake.items), 4)
+        self.assertEqual(len(fake.items), len(docs.FILENAMES))
 
     def test_pdfs_are_uploaded_alongside_docx_without_duplicates(self):
         fake = FakeSharePoint()
         files = {n: b"x" for n in docs.FILENAMES + docs.PDF_FILENAMES}
         run(fake, files=files)
         r = run(fake, files=files)
-        self.assertEqual(len(fake.items), 8)
+        self.assertEqual(len(fake.items), 2 * len(docs.FILENAMES))
         self.assertEqual(r["library"]["duplicates"], [])
         self.assertEqual(r["library"]["missing"], [])
 

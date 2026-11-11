@@ -77,12 +77,13 @@ non-empty-line indices.
    This is a **candidate checker boundary false negative**, not relaxed here.
    - Section 6B has a heading, an unsent/unstored status and a substantive "Ahoj Pavle, …" approval request with the
      6 000 + 4 000 = 94 400 € split. The approval wording is at line 136.
-   - The body extraction has two separate truncation boundaries:
-     - At the recipient line (126, normalized index 83), the citation `Pozvánka „Porada vedení“` matches the
-       meeting-invitation proposal matcher, so the checker treats it as the start of another proposal.
-     - `_TOP_ITEM` also stops at the first internal bullet (line 132), which comes before the approval sentence
-       at line 136.
-   - Removing the citation alone would therefore not make the check pass.
+   - The root cause is the recipient line (126, normalized index 83). Its citation `👥 Pozvánka „Porada vedení“…`
+     matches the meeting-invitation proposal matcher, so the checker treats it as the start of another proposal
+     and ends the Teams body there.
+   - An offline check on an in-memory copy deleted only that citation, and the matcher returned True. The saved
+     answer was not changed. The heading word "schvalovateli" supplies the approval token.
+   - `_TOP_ITEM` also ends the body at the first internal bullet (line 132). That does not affect the result for
+     this answer.
 
 No checker, code or live change was made. Any checker revision needs separate review.
 

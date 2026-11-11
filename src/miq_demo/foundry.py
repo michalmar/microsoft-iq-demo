@@ -152,6 +152,22 @@ class FoundryClient:
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
                           f"responses call to {agent}")
 
+    def respond_to_approvals(self, agent: str, previous_response_id: str, decisions: dict[str, bool],
+                             stream: bool = False, include: list[str] | None = None) -> dict:
+        """Continue ``previous_response_id`` with one ``mcp_approval_response`` per approval request id.
+
+        The returned response holds only the new output items (the earlier ones stay in the previous response).
+        """
+        body: dict[str, Any] = {"previous_response_id": previous_response_id, "input": [
+            {"type": "mcp_approval_response", "approval_request_id": rid, "approve": ok}
+            for rid, ok in decisions.items()]}
+        if stream:
+            body["stream"] = True
+        if include:
+            body["include"] = list(include)
+        return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
+                          f"approval response to {agent}")
+
 
 def project_arm_id(settings: Any) -> str:
     """ARM id of the Foundry project behind ``settings.project_endpoint`` (account/project parsed from it)."""

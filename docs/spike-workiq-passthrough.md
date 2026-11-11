@@ -62,6 +62,14 @@ The command exits with 0 only when Work IQ returned data. In that case it prints
 - **The Work IQ UserEntraToken pattern is proven for admin and Jana through Responses.** The original admin sign-in log records the OBO exchange (client `18a66f5f-…`); Jana's returned `/me` establishes her tool identity, not a separately captured Jana sign-in-log row. We expect, but have not verified, that the Fabric data-agent connection (#13) can use `UserEntraToken` with the Power BI audience. It would need the same kind of `AllPrincipals` grant on Foundry's client, which #4 already granted: `DataAgent.Execute.All` and `DataAgent.Read.All`.
 - **#8: Fabric is expected to run as the caller (unverified; this spike tested only Work IQ).** Jana (not the admin) needs workspace access and Build/Read on the semantic model and data agent. With Fabric RLS or permissions, answers differ per user.
 - **Every passthrough call needs an MFA-backed user token.** This rules out ROPC for smoke tests, Teams seeding as Lukáš/Martina (#12) and SharePoint checks as Jana (#9). Plan device-code or interactive sign-in into dedicated `AZURE_CONFIG_DIR` profiles.
+- **#13 outcome (2026-11-11):** the planned stored-draft path was not available in this tenant.
+  - `allowed_tools` is `do_action`, `get_schema`, `fetch`.
+  - `do_action` always requires approval, and the smoke test denies every request.
+  - The Work IQ write-path policy denied a `createReply` draft ("Path is not in the policy allowlist").
+  - The user selected unsent, unstored proposals in the answer for all three outputs.
+  - No tenant policy or consent was changed.
+
+  The bullets below are the original pre-implementation plan, kept for history. See [docs/work-iq.md](work-iq.md).
 - **#13 Work IQ connection.**
   - Use the exact body above.
   - The MCP server exposes 12 tools, including write tools: `create_entity`, `update_entity`, `delete_entity`, `do_action` and `call_function`.

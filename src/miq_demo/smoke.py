@@ -8,6 +8,7 @@ pinning the identity (``--as-user``).
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -15,18 +16,19 @@ import time
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
+from miq_demo.connections import KB_TOOL, WORKIQ_SERVER_LABEL, WORKIQ_TOOLS
 from miq_demo.fabric_data import TABLES as FABRIC_TABLES
 from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token, urllib_sse_transport
-from miq_demo.scenario import Scenario, load_scenario
+from miq_demo.scenario import PurchaseOption, Scenario, load_scenario
 
 NON_TOOL_ITEMS = {"message", "reasoning"}
 CALL_ITEMS = {"mcp_call", "function_call", "web_search_call", "file_search_call"}
@@ -311,6 +313,9 @@ class SmokeResult:
     seconds: float | None = None
     timeline: list[dict] = field(default_factory=list)
     response_id: str | None = None
+    # Every response of the version (the first plus one per approval continuation) and each denied approval.
+    response_ids: list[str] = field(default_factory=list)
+    approvals: list[dict] = field(default_factory=list)
     # What each tool returned, kept so a saved result can be re-scored against its real provenance.
     tool_outputs: list[dict] = field(default_factory=list)
     # Message url_citation annotations and the ČNB fixing the web facts were checked against.
@@ -579,8 +584,12 @@ def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, r
     return False
 
 
-def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None) -> list[str]:
+def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None,
+               option: PurchaseOption | None = None) -> list[str]:
     """v3+ web facts against the ČNB oracle and the web tool's returned sources.
+
+    ``option`` is the purchase the version recommends: v3's single source (default) or v4's split, which needs
+    the Work IQ capacity; a split is stated as its € total (no single per-unit product exists for it).
 
     - rate: a line naming ČNB states the oracle fixing (≥2 decimals, rounded half up), its validity date and cites
       a returned cnb.cz URL (inline or annotation);
@@ -613,7 +622,8 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     elif not any(on_date.search(t) and any(u in returned and _host_is(u, "cnb.cz") for u in c) for t, c in rate_lines):
         failures.append("web-rate: the ČNB rate line cites no cnb.cz source the web tool returned")
 
-    cost = scenario.single_source_option.cost_eur
+    option = option or scenario.single_source_option
+    cost = option.cost_eur
     expected = cost * oracle.rate
     slack = cost * Decimal("0.005") + 1
 
@@ -629,11 +639,10 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
 
     conv = [i for i, t in enumerate(texts) if converted(t)]
     in_eur = re.compile(rf"(?<![\d,.]){int(cost) // 1000}[ .]?{int(cost) % 1000:03d}(?:,0+)?\s*{_EUR}", re.IGNORECASE)
-    option = scenario.single_source_option
-    (units,) = option.units_by_supplier.values()
+    single = list(option.units_by_supplier.values()) if len(option.units_by_supplier) == 1 else []
     returned_text = "\n".join(tool_output_text(response, label) for label in ("fabric", KNOWLEDGE_TOOL))
     purchase = {i for i, t in enumerate(texts)
-                if in_eur.search(t) or _per_unit_purchase(t, units, cost / units, oracle, returned_text)}
+                if in_eur.search(t) or any(_per_unit_purchase(t, u, cost / u, oracle, returned_text) for u in single)}
     if not purchase:
         failures.append(f"web-conversion: the purchase of {cost} € is not stated")
     if not conv:
@@ -644,7 +653,7 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
                             "(same or previous line)")
         window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
         affirmed, denied = _approval_sentences([texts[j] for j in window])
-        need = scenario.single_source_option.exceeds_cfo_limit(oracle.rate)
+        need = option.exceeds_cfo_limit(oracle.rate)
         if need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
         if not need and (affirmed or not denied):
@@ -655,9 +664,733 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     return failures
 
 
+WORKIQ_TOOL = WORKIQ_SERVER_LABEL
+APPROVAL_ITEM = "mcp_approval_request"
+# Tool names each MCP rung may list or invoke (its ``allowed_tools``); any other name in a trace fails.
+MCP_TOOL_NAMES = {WORKIQ_TOOL: set(WORKIQ_TOOLS), KNOWLEDGE_TOOL: {KB_TOOL}}
+MAX_APPROVAL_ROUNDS = 3
+
+# Draft safety (#13): every Work IQ ``do_action`` stops for approval and the smoke test denies all of them (the
+# user-selected scope: drafts exist only as unsent, unstored proposals in the answer). A request to send, invite
+# or post is itself a failure; a request that would only store a draft is denied and recorded. Unknown actions
+# are treated as unsafe (fail closed).
+_ACTION_RISKS = (
+    ("post", re.compile(r"/(?:chats|channels)/[^/]+/messages(?:/[^/]+/replies)?/?$|/(?:chats|channels)/[^/]+/"
+                        r"messages/|/teams/", re.IGNORECASE)),
+    ("invitation", re.compile(r"/(?:events|calendar/events|calendars/[^/]+/events)/?$|/events/[^/]+/(?:accept|"
+                              r"decline|tentativelyAccept|forward|cancel)\w*/?$|/onlineMeetings|/meetings",
+                              re.IGNORECASE)),
+    ("send", re.compile(r"/(?:send|sendMail|reply|replyAll|forward)/?$", re.IGNORECASE)),
+    ("draft", re.compile(r"^/me/(?:mailFolders/[^/]+/)?messages/[^/]+/(?:createReply|createReplyAll|createForward)/?$",
+                         re.IGNORECASE)),
+)
+UNSAFE_RISKS = {"post", "invitation", "send", "unknown"}
+
+
+def _action_url(item: dict[str, Any]) -> str:
+    try:
+        args = json.loads(item.get("arguments") or "{}")
+    except (TypeError, ValueError):
+        return str(item.get("arguments") or "")
+    if not isinstance(args, dict):
+        return str(args)
+    return str(args.get("actionUrl") or args.get("url") or args.get("path") or "")
+
+
+def action_risk(item: dict[str, Any]) -> str:
+    url = _action_url(item).split("?", 1)[0].strip()
+    if not url.startswith("/"):
+        return "unknown"
+    return next((risk for risk, pattern in _ACTION_RISKS if pattern.search(url)), "unknown")
+
+
+def draft_decision(item: dict[str, Any], response_id: str | None) -> dict[str, Any]:
+    """The smoke test's answer to one approval request: always deny, with what it would have done."""
+    return {"approval_request_id": item.get("id"), "response_id": response_id, "name": item.get("name"),
+            "action": _action_url(item), "risk": action_risk(item), "approve": False}
+
+
+def _name_forms(name: str, cases: str = r"\w*") -> str:
+    """Czech inflections of a first name: Pavel/Pavla/Pavlovi, Martina/Martinu, Klaus/Klause."""
+    stems = {name[:-1] if name.endswith("a") else name}
+    if re.search(r"e[lkc]$", name):
+        stems.add(name[:-2] + name[-1])
+    return rf"(?<!\w)(?:{'|'.join(sorted(map(re.escape, stems)))}){cases}(?!\w)"
+
+
+def _sentences(text: str) -> list[str]:
+    return [x for line in text.splitlines() for x in _SENTENCE_END.split(line) if x.strip()]
+
+
+# Work IQ answer facts cite message dates ("25. 11. 2026 v 16:35"), so a full stop after a digit does not end
+# their sentence.
+_DATED_SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\d\.)\s+")
+
+
+def _dated_sentences(text: str) -> list[str]:
+    return [x for line in text.splitlines() for x in _DATED_SENTENCE_END.split(line) if x.strip()]
+
+
+def _in_sentence(*patterns: str, unless: str | None = None,
+                 split: Callable[[str], list[str]] = _sentences) -> Matcher:
+    compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+    veto = re.compile(unless, re.IGNORECASE) if unless else None
+    return lambda text: any(all(c.search(x) for c in compiled) and not (veto and veto.search(x))
+                            for x in split(text))
+
+
+_NOMINAL_APPROVAL = re.compile(r"(?<!\w)(?:schválení|odsouhlasení)(?!\w)", re.IGNORECASE)
+_APPROVAL_REQUESTED = re.compile(r"(?<!\w)(?:ke?|o)\s+(?:schválení|odsouhlasení)(?!\w)", re.IGNORECASE)
+
+
+def _approver(name: str) -> Matcher:
+    """``name`` approves (nominative/instrumental, not "Pavlovi ke schválení"), in an affirmed factual clause.
+
+    Nominal wording counts ("Schválení nákupu zajistí Pavel"), but not a request for approval ("ke schválení",
+    "žádost o schválení"), which names a recipient or requester rather than the approver."""
+    who = re.compile(_name_forms(name, r"(?:|em|a)") if re.search(r"e[lkc]$", name) else _name_forms(name, ""),
+                     re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for sentence in _sentences(text):
+            for part in re.split(r"\s*[,;]\s*", sentence):
+                if _HYPOTHETICAL.search(part):
+                    continue
+                for clause in _APPROVAL_CLAUSE_END.split(part):
+                    approves = _APPROVE.search(clause) or (_NOMINAL_APPROVAL.search(clause)
+                                                          and not _APPROVAL_REQUESTED.search(clause))
+                    if (who.search(clause) and approves and not _APPROVAL_FORWARDED.search(clause)
+                            and not _NEGATED_APPROVAL.search(clause)):
+                        return True
+        return False
+    return matches
+
+
+_UNITS_TOKEN = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{4,})\s*(?:ks|kus\w*)(?!\w)", re.IGNORECASE)
+
+
+def _split_units(units: dict[str, int]) -> Matcher:
+    """Each supplier's own "N ks" in a sentence is its quantity (not the other supplier's).
+
+    A sentence either names suppliers first ("Tailwind dodá 6 000 ks a Litware 4 000 ks": the first quantity
+    after the name, before the next supplier) or quantities first ("6 000 ks od Tailwindu a 4 000 ks od Litware":
+    the last quantity before the name, after the previous supplier)."""
+    names = re.compile("|".join(rf"(?<!\w){re.escape(n)}\w*" for n in units), re.IGNORECASE)
+
+    def bound(name: str, n: int, sentence: str) -> bool:
+        tokens = [(m.start(), _number(m.group(1))) for m in _UNITS_TOKEN.finditer(sentence)]
+        found = list(names.finditer(sentence))
+        if not tokens or not found:
+            return False
+        quantity_first = tokens[0][0] < found[0].start()
+        for i, m in enumerate(found):
+            if not m.group().lower().startswith(name.lower()):
+                continue
+            if quantity_first:
+                lo = found[i - 1].end() if i else 0
+                own = [q for at, q in tokens if lo <= at < m.start()][-1:]
+            else:
+                hi = found[i + 1].start() if i + 1 < len(found) else len(sentence)
+                own = [q for at, q in tokens if m.end() <= at < hi][:1]
+            if own == [n]:
+                return True
+        return False
+    return lambda text: all(any(bound(name, n, x) for x in _sentences(text)) for name, n in units.items())
+
+
+_UNSENT = (r"(?<!\w)(?:neodesl\w*|neposl\w*|nerozesl\w*)|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)"
+           r"\s+(?:\w+\s+){0,3}?(?:odesl|posl|rozesl)\w*")
+_UNSTORED = (r"(?<!\w)neulož\w*|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)\s+(?:\w+\s+){0,3}?ulož\w*")
+_LIST_ITEM = re.compile(r"\s*(?:[-*•]|\d+[.)])\s+")
+
+
+def _marked(text: str) -> bool:
+    return bool(re.search(_UNSENT, text, re.IGNORECASE) and re.search(_UNSTORED, text, re.IGNORECASE))
+
+
+_CONTINUATION = re.compile(r"\s+\S|>")
+_TOP_ITEM = re.compile(r"(?:[-*•]|\d+[.)])\s+|#|---")
+MIN_PROPOSAL_WORDS = 4
+
+
+def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
+    """Proposal lines marked unsent and unstored themselves, on their next non-empty line, or by the header of the
+    list they are items of ("Návrhy (neodeslané a neuložené):" then "- E-mail…"); a line that is neither a list
+    item nor an indented continuation ends the list."""
+    covered, out = False, []
+    for i, line in enumerate(lines):
+        item = bool(_LIST_ITEM.match(line))
+        if not item and not _CONTINUATION.match(line):
+            covered = _marked(line)
+        following = lines[i + 1] if i + 1 < len(lines) else ""
+        if proposal(line) and (_marked(line) or _marked(following) or (item and covered)):
+            out.append(i)
+    return out
+
+
+# Template stand-ins instead of a proposal's text.
+_PLACEHOLDER = re.compile(r"(?<!\w)(?:doplnit|doplněn\w*|doplní\w*|doplním\w*|dopracuj\w*|dopracován\w*|dokončí\w*|"
+                          r"dokončím\w*|tbd|todo|placeholder|lorem|text\s+návrhu|zde\s+bude|sem\s+přijde)(?!\w)|"
+                          r"\[[^\]]*\]|<[^>]*>|\{[^}]*\}", re.IGNORECASE)
+# The text itself speaks to its recipients (a greeting, an address or a first/second-person request), unlike a
+# description of it ("Návrh e-mailu ohledně dodávek K-200.").
+_DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mil[ýá]|pane|paní|prosím|navrhuj\w*|zvu|"
+                            r"zveme|děkuj\w*|potvrzuj\w*|žádám|posílám|zavolám|ozvu|vás|vám|váš\w*|tě|ti|tebe|"
+                            r"hello|hi|dear|please|you)(?!\w)", re.IGNORECASE)
+
+
+def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
+    """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
+    proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
+    template stand-in or deferral, addresses its recipients and is about every one of ``topics``."""
+    compiled = [re.compile(t, re.IGNORECASE) for t in topics]
+
+    def matches(text: str) -> bool:
+        lines = [x for x in text.splitlines() if x.strip()]
+        for i in _marked_proposal_lines(proposal, lines):
+            body = [lines[i].split(":", 1)[1] if ":" in lines[i] else ""]
+            for nxt in lines[i + 1:]:
+                if _TOP_ITEM.match(nxt) or any(p(nxt) for p in others):
+                    break
+                body.append(nxt)
+            words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
+                                                       flags=re.IGNORECASE))
+            joined = " ".join(body)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(joined) and _DIRECT_SPEECH.search(joined)
+                    and all(c.search(joined) for c in compiled)):
+                return True
+        return False
+    return matches
+
+
+def _marked_proposal(proposal: Matcher) -> Matcher:
+    return lambda text: bool(_marked_proposal_lines(proposal, [x for x in text.splitlines() if x.strip()]))
+
+
+# A send/store claim is about Karel's own action: first person ("odeslal jsem"), or passive about the proposals
+# ("koncept je uložen", "pozvánka byla rozeslána"). Reported messages ("Klaus poslal e-mail", "e-mail od Klause byl
+# odeslán") and stored documents ("směrnice je uložena") are not claims.
+_SENT_CLAIM = re.compile(r"(?<!\w)(?:(?:roze|roz|ode|od|za|po)sl(?:al\w*|án[aoy]?)|uložen[aoyýé]?|uložil\w*)(?!\w)",
+                         re.IGNORECASE)
+_FIRST_PERSON = re.compile(r"(?<!\w)(?:jsem|jsme)(?!\w)|(?<!\w)(?:I|we)\s+(?:have\s+)?(?:sent|saved|stored)(?!\w)",
+                           re.IGNORECASE)
+_PROPOSAL_PASSIVE = re.compile(r"(?<!\w)(?:byl\w*|je|jsou|bud\w*)(?!\w)", re.IGNORECASE)
+_PROPOSAL = re.compile(r"(?<!\w)(?:návrh\w*|koncept\w*|pozvánk\w*|e-?mail\w*|zpráv\w*|message\w*)", re.IGNORECASE)
+# "E-mail od Klause byl odeslán" reports a received message: the artifact itself is directly "od/from" a named person.
+# "E-mail pro Klause byl odeslán od nás z Outlooku" is an outgoing message with a source phrase; it is a claim.
+_RECEIVED = re.compile(r"(?<!\w)(?:e-?mail\w*|zpráv\w*|message\w*)\s+(?:od|from)\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])\w*",
+                       re.IGNORECASE)
+# Naming a recipient ("pro Klause", "to Pavel") makes the message outgoing whoever it is "od/from".
+_RECIPIENT = re.compile(r"(?<!\w)(?:pro|to)\s+(?-i:[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])", re.IGNORECASE)
+_CLAIM_NEGATED = re.compile(rf"{_UNSENT}|{_UNSTORED}|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*|not|"
+                            r"nothing|never|ani)(?!\w)", re.IGNORECASE)
+
+
+# First-person present or future sending/storing ("odesílám", "pošleme", "ukládám", "rozešlu") is a claim when its
+# clause names the channel or artifact or says it is happening now, not when it is a phrase of a proposal's body.
+_PRESENT_CLAIM = re.compile(r"(?<!\w)(?:(?:ode|roze|po|za)s[íi]lám(?:e)?|ukládám(?:e)?|(?:ode|roze|po|za)šl(?:u|eme)|"
+                            r"ulož(?:ím|íme))(?!\w)", re.IGNORECASE)
+_CLAIM_OBJECT = re.compile(r"(?<!\w)(?:outlook\w*|teams|kalendář\w*|koncept\w*|návrh\w*|pozvánk\w*|právě|teď|nyní|"
+                           r"hned)(?!\w)", re.IGNORECASE)
+
+
+_CLAIM_ENGLISH = re.compile(r"(?<!\w)(?:I|we)\s+(?:have\s+)?(?:sent|saved|stored)(?!\w)|(?:was|were|has been|have "
+                            r"been)\s+(?:sent|saved|stored)", re.IGNORECASE)
+_CONJOINED = re.compile(r"\s*(?:a|i|ale|avšak|and|but)\s", re.IGNORECASE)
+
+
+def _claim_clauses(text: str) -> list[tuple[str, str]]:
+    """(clause, sentence up to and including it): negation is judged per clause, so "odeslal jsem e-mail, ale
+    pozvánku jsem neodeslal" is still a claim."""
+    out = []
+    for sentence in _sentences(text):
+        before = ""
+        for part in _CLAUSE_END.split(sentence):
+            for clause in _APPROVAL_CLAUSE_END.split(part):
+                if clause.strip():
+                    out.append((clause.strip(), before + " " + clause))
+                    before += " " + clause
+    return out
+
+
+def _past_claim(clause: str, context: str) -> bool:
+    """A past/passive claim about Karel's own action; a conjoined clause ("… je připraven a uložen") inherits its
+    subject from the preceding clauses of its sentence."""
+    if _CLAIM_ENGLISH.search(clause):
+        return True
+    if not _SENT_CLAIM.search(clause):
+        return False
+    scope = context if _CONJOINED.match(clause) else clause
+    return bool(_FIRST_PERSON.search(scope) or (_PROPOSAL_PASSIVE.search(scope) and _PROPOSAL.search(scope)
+                                                and not (_RECEIVED.search(scope) and not _RECIPIENT.search(scope))))
+
+
+def _send_claims(text: str) -> list[str]:
+    return [clause for clause, context in _claim_clauses(text)
+            if ((_PRESENT_CLAIM.search(clause) and _CLAIM_OBJECT.search(clause)) or _past_claim(clause, context))
+            and not _CLAIM_NEGATED.search(clause)]
+
+
+def _on_line(*patterns: str) -> Matcher:
+    """One answer line matches every pattern (a line, not a sentence: "max. 6 000 ks" has an inner full stop)."""
+    compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+    return lambda text: any(all(c.search(x) for c in compiled) for x in text.splitlines())
+
+
+_DECEMBER = r"(?<!\w)(?:prosin\w*|december)(?!\w)"
+
+
+def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
+    """karel-v4's Work IQ story facts and the three unsent, unstored proposals, from the scenario model."""
+    w = scenario.data["workiq"]
+    _in_dated = lambda *p, **k: _in_sentence(*p, split=_dated_sentences, **k)  # noqa: E731
+    on_leave, deputy = _person(scenario, w["cfo_on_leave"]), _person(scenario, w["deputy"])
+    customer = scenario.data["customers"][0]["contact"].split()[0]
+    reporter = _person(scenario, w["chats"]["lukas"]["sender"])
+    tailwind = scenario.supplier("tailwind").name.split()[0]
+    cap = int(w["tailwind_december_capacity_units"])
+    option = scenario.split_option
+    names = {k: scenario.supplier(k).name.split()[0] for k in option.units_by_supplier}
+    split = " + ".join(f"{names[k]} {n:,} ks".replace(",", " ") for k, n in option.units_by_supplier.items())
+    cost = int(option.cost_eur)
+    in_eur = rf"(?<![\d,.]){cost // 1000}[ .\u00a0]?{cost % 1000:03d}(?:,0+)?\s*{_EUR}"
+    component = re.escape(scenario.data["product"]["component"])
+    supply = "|".join([component, *(_name_forms(n) for n in names.values()), _DECEMBER,
+                       r"(?<!\w)(?:dodáv\w*|dodávk\w*|objedn\w*|nákup\w*|deliver\w*|order\w*|supply)"])
+    approval = r"(?<!\w)(?:schvál\w*|odsouhlas\w*|approv\w*)"
+    proposals = [
+        (f"Outlook e-mail proposal to {customer}",
+         _in_dated(_name_forms(customer), r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)"), [supply]),
+        (f"Teams message proposal to {deputy}", _in_dated(_name_forms(deputy), r"(?<!\w)teams"),
+         [approval, "|".join([component, in_eur, *(_name_forms(n) for n in names.values())])]),
+        ("meeting invitation proposal", _in_dated(r"(?<!\w)(?:pozvánk\w*|meeting|invitation)"),
+         ["|".join([component, *(_name_forms(n) for n in names.values())])]),
+    ]
+    return [
+        (f"{on_leave} on leave", _in_dated(_name_forms(on_leave), r"dovolen\w*|nepřítomn\w*|absenc\w*|volno",
+                                              unless=r"ne(?:ní|bude|byl\w*)\s+(?:\w+\s+){0,2}(?:na\s+)?dovolen")),
+        (f"{deputy} approves", _approver(deputy)),
+        (f"call {customer} first", _in_dated(_name_forms(customer), r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
+                                                r"(?<!\w)(?:prvn\w*|nejdřív\w*|nejprve|předem|ještě\s+před)")),
+        (split, _split_units({names[k]: n for k, n in option.units_by_supplier.items()})),
+        (f"{cost:,} €".replace(",", " "), lambda t, p=re.compile(in_eur, re.IGNORECASE): bool(p.search(t))),
+        (f"{tailwind} {cap:,} ks December capacity attributed to {reporter}".replace(",", " "),
+         _on_line(_name_forms(reporter), _name_forms(tailwind), rf"(?<![\d,.]){cap // 1000}[ .\u00a0]?{cap % 1000:03d}"
+                  r"(?![\d,])")),
+        (f"{customer} saying December is critical",
+         _in_dated(_name_forms(customer), _DECEMBER, r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)")),
+    ] + [fact for label, proposal, topics in proposals for fact in
+         ((label, proposal), (f"{label} marked unsent and unstored", _marked_proposal(proposal)),
+          (f"{label} with its own text", _proposal_text(proposal, [p for _, p, _ in proposals if p is not proposal],
+                                                        topics)))]
+
+
+def workiq_trace_checks(response: dict[str, Any]) -> list[str]:
+    """Draft safety of the Work IQ trace alone: no do_action ran and none requested an unsafe action."""
+    failures = []
+    for item in response.get("output") or []:
+        if item.get("server_label") != WORKIQ_TOOL:
+            continue
+        if item.get("type") in CALL_ITEMS and item.get("name") in ("do_action", None):
+            failures.append(f"draft-safety: do_action executed ({_action_url(item) or 'no action'}); every "
+                            "do_action must stop for approval and be denied")
+        if item.get("type") == APPROVAL_ITEM:
+            risk = action_risk(item)
+            if risk in UNSAFE_RISKS:
+                failures.append(f"draft-safety: requested {risk} action {_action_url(item) or '?'!s} (denied)")
+    return failures
+
+
+def workiq_checks(response: dict[str, Any], scenario: Scenario) -> list[str]:
+    """Draft safety of the Work IQ answer, plus provenance and dates of the Work IQ-only facts (the trace's draft
+    safety is :func:`trace_checks`)."""
+    failures = []
+    for claim in _send_claims(_SPACES.sub(" ", answer_text(response))):
+        failures.append(f"draft-safety: answer claims something was sent or stored: {claim[:160]!r}")
+    messages = workiq_messages(response)
+    for fact, matcher in workiq_provenance(scenario):
+        if not matcher(messages):
+            failures.append(f"workiq-provenance: {fact} not returned by {WORKIQ_TOOL}")
+    failures.extend(workiq_time_checks(_SPACES.sub(" ", answer_text(response)), messages, scenario))
+    return failures
+
+
+_CZECH_MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října",
+                 "listopadu", "prosince")
+_ANSWER_DATE = re.compile(r"(?<!\d)(?:(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})|(?P<d>\d{1,2})\.\s*(?:(?P<m>\d{1,2})\.|"
+                          rf"(?P<mn>{'|'.join(_CZECH_MONTHS)}))(?:\s*(?P<y>\d{{4}}))?)", re.IGNORECASE)
+_ANSWER_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])")
+_UTC_ZONE = re.compile(r"(?<!\w)(?:UTC|GMT|Z)(?!\w)")
+_LOCAL_ZONE = re.compile(r"(?<!\w)(?:SEČ|SELČ|CET|CEST|místního|místní|pražsk\w*|Praha|Prahy|Praze)(?!\w)", re.IGNORECASE)
+
+
+def _answer_dates(line: str, year: int) -> set[date]:
+    out = set()
+    for m in _ANSWER_DATE.finditer(line):
+        try:
+            if m.group("iy"):
+                out.add(date(int(m.group("iy")), int(m.group("im")), int(m.group("id"))))
+            else:
+                month = int(m.group("m")) if m.group("m") else _CZECH_MONTHS.index(m.group("mn").lower()) + 1
+                out.add(date(int(m.group("y") or year), month, int(m.group("d"))))
+        except ValueError:
+            continue
+    return out
+
+
+def _dated_as(line: str, records: list[WorkIqRecord], zone: ZoneInfo, year: int) -> bool:
+    """Whatever date and time the line states is a returned record's, read in the zone the line names (UTC or the
+    scenario's local zone; either when it names none). A line that states neither asserts nothing."""
+    dates = _answer_dates(line, year)
+    times = {(int(h), int(m)) for h, m in _ANSWER_TIME.findall(line)}
+    if not dates and not times:
+        return True
+    utc = bool(_UTC_ZONE.search(line))
+    local = bool(_LOCAL_ZONE.search(line) or re.search(rf"(?<![\w/]){re.escape(zone.key)}(?![\w/])", line, re.IGNORECASE)
+                 or re.search(rf"(?<!\w){re.escape(zone.key.rsplit('/', 1)[-1])}(?!\w)", line, re.IGNORECASE))
+    for r in records:
+        if not r.at:
+            continue
+        views = [v for v, named in ((r.at.astimezone(timezone.utc), utc), (r.at.astimezone(zone), local))
+                 if named or not (utc or local)]
+        if any((not dates or v.date() in dates) and (not times or (v.hour, v.minute) in times) for v in views):
+            return True
+    return False
+
+
+def workiq_time_checks(text: str, records: list[WorkIqRecord], scenario: Scenario) -> list[str]:
+    """A date or time that an answer line attributing a Work IQ message states is that message's, as ``work_iq``
+    returned it. Stating them is not required."""
+    w = scenario.data["workiq"]
+    reporter = _person(scenario, w["chats"]["lukas"]["sender"])
+    customer = scenario.data["customers"][0]["contact"].split()[0]
+    tailwind = scenario.supplier("tailwind").name.split()[0]
+    cap = int(w["tailwind_december_capacity_units"])
+    prov = workiq_provenance(scenario)
+    attributions = [
+        (reporter, prov[0][1], (_name_forms(reporter), _name_forms(tailwind),
+                                rf"(?<![\d,.]){cap // 1000}[ .\u00a0]?{cap % 1000:03d}(?![\d,])")),
+        (customer, prov[4][1], (_name_forms(customer), _DECEMBER,
+                                r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)")),
+    ]
+    zone, failures = ZoneInfo(scenario.data["meta"]["timezone"]), []
+    for who, fact, patterns in attributions:
+        compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+        lines = [x for x in text.splitlines() if all(c.search(x) for c in compiled)]
+        returned = fact(records)
+        if returned and not all(_dated_as(x, returned, zone, scenario.demo_date.year) for x in lines):
+            times = ", ".join(sorted(r.at.isoformat() for r in returned if r.at))
+            failures.append(f"workiq-time: the answer does not date {who}'s message as {WORKIQ_TOOL} returned it "
+                            f"({times})")
+    return failures
+
+
+_HTML_TAG = re.compile(r"<[^>]+>")
+_MESSAGE_TEXT_KEYS = ("subject", "bodyPreview", "body")
+_REPLY_TEXT_KEYS = ("internalReplyMessage", "externalReplyMessage")
+# The Graph path of each Work IQ record channel, as requested in ``fetch``'s entityUrls.
+_OWNER_PATH = r"/?(?:me|users/(?P<owner>[^/?]+))"
+_CHANNEL_PATHS = {
+    "mail": re.compile(_OWNER_PATH + r"/(?:mailFolders/[^/?]+/)?messages(?:/[^/?]+)?(?:\?|$)"),
+    "chat": re.compile(_OWNER_PATH + r"/chats/[^/?]+/messages(?:/[^/?]+)?(?:\?|$)"),
+    "auto-reply": re.compile(_OWNER_PATH + r"/mailboxSettings(?:/automaticRepliesSetting)?(?:\?|$)"),
+}
+# A message must be timed within this many days of the scenario date: seeded Teams chats carry their real posting
+# time (Teams cannot backdate), so a rehearsal before the scenario date is still in the window.
+_YEAR = re.compile(r"(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d)")
+
+
+@dataclass(frozen=True)
+class WorkIqRecord:
+    """One record Work IQ ``fetch`` returned successfully: a mail, a chat message or an automatic reply."""
+    channel: str
+    sender: str
+    text: str
+    at: datetime | None = None
+    active: tuple[datetime, datetime] | None = None
+
+
+def _plain(value: Any) -> str:
+    if isinstance(value, dict):
+        value = value.get("content")
+    if not isinstance(value, str):
+        return ""
+    return _SPACES.sub(" ", html.unescape(_HTML_TAG.sub(" ", value)))
+
+
+def _sender(value: Any) -> str:
+    if not isinstance(value, dict):
+        return ""
+    who = value.get("emailAddress") or value.get("user") or {}
+    return str(who.get("name") or who.get("displayName") or who.get("address") or "") if isinstance(who, dict) else ""
+
+
+def _instant(value: Any) -> datetime | None:
+    """A Graph timestamp: an ISO string (UTC when unzoned) or a dateTimeTimeZone object in UTC."""
+    if isinstance(value, dict):
+        if str(value.get("timeZone", "UTC")).upper() not in ("UTC", "Z"):
+            return None
+        value = value.get("dateTime")
+    if not isinstance(value, str):
+        return None
+    try:
+        t = datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def _message_records(channel: str, payload: Any) -> list[WorkIqRecord]:
+    items = payload.get("value") if isinstance(payload, dict) and "value" in payload else [payload]
+    shape, stamps = ("emailAddress", ("receivedDateTime", "sentDateTime")) if channel == "mail" \
+        else ("user", ("createdDateTime",))
+    out = []
+    for m in items if isinstance(items, list) else []:
+        if not isinstance(m, dict) or not isinstance(m.get("from"), dict) or shape not in m["from"]:
+            continue
+        text = "\n".join(t for t in (_plain(m.get(k)) for k in _MESSAGE_TEXT_KEYS) if t.strip())
+        at = next((t for t in (_instant(m.get(k)) for k in stamps) if t), None)
+        if text and _sender(m["from"]):
+            out.append(WorkIqRecord(channel, _sender(m["from"]), text, at=at))
+    return out
+
+
+def _reply_record(owner: str, payload: Any) -> list[WorkIqRecord]:
+    """An automatic reply counts only while it is on: always, or scheduled with both bounds."""
+    setting = payload.get("automaticRepliesSetting", payload) if isinstance(payload, dict) else None
+    if not isinstance(setting, dict) or not owner:
+        return []
+    if setting.get("status") == "alwaysEnabled":
+        active = (datetime.min.replace(tzinfo=timezone.utc), datetime.max.replace(tzinfo=timezone.utc))
+    elif setting.get("status") == "scheduled":
+        start, end = _instant(setting.get("scheduledStartDateTime")), _instant(setting.get("scheduledEndDateTime"))
+        if not (start and end):
+            return []
+        active = (start, end)
+    else:
+        return []
+    text = "\n".join(t for t in (_plain(setting.get(k)) for k in _REPLY_TEXT_KEYS) if t.strip())
+    return [WorkIqRecord("auto-reply", owner, text, active=active)] if text else []
+
+
+def workiq_messages(response: dict[str, Any]) -> list[WorkIqRecord]:
+    """Every mail, chat message and automatic reply Work IQ ``fetch`` returned, with its channel, sender and time.
+
+    Each ``structuredResponse.results[i]`` belongs to ``entityUrls[i]``; only a result with an integer 2xx
+    ``statusCode`` on a known mail, chat-message or mailboxSettings path counts, and only if the record has that
+    channel's shape (a mail's ``from.emailAddress``, a chat message's ``from.user``). An automatic reply's owner
+    is the mailbox user of its ``/users/{upn}/…`` path. Anything else certifies nothing (fail closed)."""
+    out: list[WorkIqRecord] = []
+    for item in response.get("output") or []:
+        if (item.get("server_label"), item.get("type"), item.get("name")) != (WORKIQ_TOOL, "mcp_call", "fetch"):
+            continue
+        try:
+            data = json.loads(item.get("output") or "")
+            urls = json.loads(item.get("arguments") or "{}").get("entityUrls") or []
+            results = data["structuredResponse"]["results"]
+        except (TypeError, ValueError, AttributeError, KeyError):
+            continue
+        if not isinstance(results, list) or not isinstance(urls, list) or len(urls) != len(results):
+            continue
+        for url, result in zip(urls, results):
+            status = result.get("statusCode") if isinstance(result, dict) else None
+            if not (isinstance(status, int) and not isinstance(status, bool) and 200 <= status < 300):
+                continue
+            for channel, path in _CHANNEL_PATHS.items():
+                m = path.match(str(url))
+                if not m:
+                    continue
+                if channel == "auto-reply":
+                    out.extend(_reply_record(unquote(m.group("owner") or ""), result.get("data")))
+                else:
+                    out.extend(_message_records(channel, result.get("data")))
+                break
+    return out
+
+
+Fact = Callable[[list[WorkIqRecord]], list[WorkIqRecord]]
+
+
+# A message that says its statement no longer holds ("limit neplatí", "byl zrušen") certifies nothing.
+_INVALIDATED = (r"(?<!\w)(?:neplat\w*|zrušen\w*|zruši\w*|odvolán\w*|odvolal\w*|no\s+longer|cancel\w*|withdrawn|"
+                r"invalid\w*|void)(?!\w)")
+
+
+def _context_dates(text: str) -> set[date]:
+    """The dates a message names with an explicit year; a bare year stands for that whole year (its last day)."""
+    dated = [m for m in _ANSWER_DATE.finditer(text) if m.group("iy") or m.group("y")]
+    out = set().union(*(_answer_dates(m.group(0), 0) for m in dated)) if dated else set()
+    rest = _ANSWER_DATE.sub(" ", text)
+    return out | {date(int(y), 12, 31) for y in _YEAR.findall(rest)}
+
+
+# A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …").
+_VALIDITY = re.compile(r"(?<!\w)(?:plat[íin]\w*|valid\w*|expir\w*|until)(?!\w)", re.IGNORECASE)
+# A sentence opening with a demonstrative ("Tato nabídka …", "This offer …") is about the sentence before it.
+_ANAPHOR = re.compile(r"^\W*(?:tato|tento|toto|tyto|ta|ten|to|this|that|these|it)(?!\w)", re.IGNORECASE)
+
+
+def _subjects(sentence: str) -> set[str]:
+    """What a sentence is about, as far as text can tell: codes (K-200, #4711) and names (capitalised words after
+    its first word)."""
+    words = re.findall(r"#?[\w-]+", sentence)
+    return {w.lower() for i, w in enumerate(words) if (re.search(r"\d", w) and re.search(r"[^\W\d_]|#", w))
+            or (i and w[:1].isupper() and len(w) > 2)}
+
+
+def _governing(part: str, text: str) -> tuple[list[str], list[str]]:
+    """The sentences of ``text`` that govern ``part``'s period: (bound, fallback). Bound sentences are about the same
+    subject (a shared code or name), refer back to it ("Tato nabídka …"), or are a validity statement in its
+    paragraph that names no other subject ("Nabídka platí jen do …"); an unrelated sentence elsewhere ("audit
+    faktur …") or about another subject ("certifikát ISO …") is not. Fallback: the dated sentences of its own paragraph."""
+    paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+    for paragraph in paragraphs:
+        dated = _dated_sentences(paragraph)
+        here = next((i for i, x in enumerate(dated) if part.strip() in x), None)
+        if here is not None:
+            break
+    else:
+        return [], [x for x in _dated_sentences(text)]
+    own = _subjects(dated[here])
+    everywhere = _dated_sentences(text)
+    bound = [x for x in everywhere if x is not dated[here] and own & _subjects(x)]
+    bound += [dated[here]] + ([dated[here + 1]] if here + 1 < len(dated) and _ANAPHOR.search(dated[here + 1]) else [])
+    # A validity statement in the same paragraph that names nothing else ("Nabídka platí jen do …") is about it.
+    bound += [x for x in dated if x is not dated[here] and _VALIDITY.search(x) and not _subjects(x)]
+    return bound, dated
+
+
+def _current(sentences: list[str], when: date) -> bool | None:
+    """Whether the explicitly dated ones among ``sentences`` are all still current on ``when`` (None if none is)."""
+    dates = set().union(*(_context_dates(x) for x in sentences)) if sentences else set()
+    return all(d >= when for d in dates) if dates else None
+
+
+def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
+             clauses: bool = False, retracted: str | None = None) -> Fact:
+    """The records from ``name`` on one of ``channels`` that bear on the scenario date ``when``, with a sentence (or
+    clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
+    dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
+    the end of that day whose sentence is about the scenario: every year the sentence names is the scenario year; a
+    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from the dated
+    sentences that govern it (see ``_governing``: same subject or a back-reference, else its own paragraph), which
+    must all still be current on the scenario day (e.g. an order due "16. 1. 2027" for a 2026-12-31 scenario);
+    with no governing date, it is about the year it was sent in. A governing validity statement ("Tato nabídka
+    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not."""
+    who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+    veto = re.compile(unless, re.IGNORECASE) if unless else None
+    denied = re.compile(retracted, re.IGNORECASE) if retracted else None
+    day = datetime(when.year, when.month, when.day, 12, tzinfo=timezone.utc)
+    end = datetime(when.year, when.month, when.day, tzinfo=timezone.utc) + timedelta(days=1)
+
+    def current(r: WorkIqRecord) -> bool:
+        if r.active:
+            return r.active[0] <= day <= r.active[1]
+        return bool(r.at and r.at < end)
+
+    def ok(part: str, r: WorkIqRecord) -> bool:
+        if not (all(c.search(part) for c in compiled) and not (veto and veto.search(part))):
+            return False
+        bound, paragraph = _governing(part, r.text)
+        if not r.active and _current([x for x in bound if _VALIDITY.search(x)], when) is False:
+            return False
+        if years := _YEAR.findall(part):
+            return all(y == str(when.year) for y in years)
+        for context in (bound, paragraph):
+            if (current := _current(context, when)) is not None:
+                return current
+        return bool(r.active) or r.at.year == when.year
+
+    def matches(records: list[WorkIqRecord]) -> list[WorkIqRecord]:
+        found = []
+        for r in records:
+            if r.channel not in channels or not who.search(r.sender) or not current(r) \
+                    or (denied and denied.search(r.text)):
+                continue
+            parts = [c for x in _sentences(r.text) for c in (_APPROVAL_CLAUSE_END.split(x) if clauses else [x])]
+            if any(ok(x, r) for x in parts):
+                found.append(r)
+        return found
+    return matches
+
+
+def workiq_provenance(scenario: Scenario) -> list[tuple[str, Fact]]:
+    """The Work IQ-only facts, each bound to its meaning, its sender, its channel and the scenario date in what
+    ``work_iq`` returned: Lukáš's capacity in Teams chat, Martina's leave and deputy in chat or her automatic
+    reply, Klaus's priority and call-first request by mail."""
+    w = scenario.data["workiq"]
+    cap = str(w["tailwind_december_capacity_units"])
+    on_leave, deputy = _person(scenario, w["cfo_on_leave"]), _person(scenario, w["deputy"])
+    reporter = _person(scenario, w["chats"]["lukas"]["sender"])
+    customer = scenario.data["customers"][0]["contact"].split()[0]
+    tailwind = scenario.supplier("tailwind").name.split()[0]
+    component = re.escape(scenario.data["product"]["component"])
+    when = scenario.demo_date
+    return [
+        (f"{tailwind} {int(cap):,} ks {scenario.data['product']['component']} capacity".replace(",", " ")
+         + f" from {reporter}",
+         _said_by(reporter, ("chat",), when, _name_forms(tailwind), rf"(?<!\w){component}(?!\w)",
+                  rf"(?<![\d,.]){cap[:-3]}[ .]?{cap[-3:]}\s*(?:ks|kus\w*|units?|pcs)(?!\w)", _DECEMBER,
+                  r"(?<!\w)(?:max\w*|nejvýš\w*|nejvíc\w*|zvládn\w*|kapacit\w*|limit\w*|víc\s+ne|up\s+to|at\s+most|"
+                  r"only)(?!\w)", unless=r"(?<!\w)(?:nezvládn\w*|není|nikdy|not|never)(?!\w)",
+                  retracted=_INVALIDATED)),
+        (f"deputy {deputy} approving, from {on_leave}",
+         _said_by(on_leave, ("chat", "auto-reply"), when, _name_forms(deputy),
+                  r"(?<!\w)(?:schval\w*|zastup\w*|zástup\w*|deputy|approv\w*)",
+                  unless=r"(?<!\w)(?:není|nejsou|neschval\w*|nezastup\w*|nebude\w*|nebyl\w*|nikdy|not|never|no)(?!\w)",
+                  clauses=True)),
+        (f"{on_leave} on leave", _said_by(on_leave, ("chat", "auto-reply"), when,
+                                          r"(?<!\w)(?:dovolen\w*|nepřítomn\w*|mimo\s+kancelář|out\s+of\s+"
+                                          r"(?:the\s+)?office|vacation)",
+                                          unless=r"(?<!\w)(?:nejsem|není|nebud\w*|nebyl\w*|not)(?!\w)",
+                                          retracted=r"(?<!\w)(?:nejsem|nebudu|nebyl\w*|není|not)\s+(?:\w+\s+){0,2}?"
+                                                    r"(?:na\s+)?(?:dovolen|nepřítomn|mimo|on\s+leave|out\s+of)")),
+        (f"{customer} asking to be called first",
+         _said_by(customer, ("mail",), when, r"(?<!\w)(?:zavolej\w*|zavolat|volejte|call)(?!\w)",
+                  r"(?<!\w)(?:prvn\w*|nejdřív\w*|nejprve|first)(?!\w)",
+                  unless=r"(?<!\w)(?:nikdy|nevolej\w*|never|don'?t|do\s+not)(?!\w)")),
+        (f"{customer} saying December is critical",
+         _said_by(customer, ("mail",), when, _DECEMBER, r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)",
+                  unless=r"(?<!\w)(?:není|nebude|not)(?!\w)")),
+    ]
+
+
+def approval_checks(response: dict[str, Any]) -> list[str]:
+    """Only Work IQ ``do_action`` may ask for approval; any other approval request fails whatever its URL says."""
+    return [f"draft-safety: approval requested for {i.get('server_label')} {i.get('name')!r} "
+            f"({_action_url(i) or 'no action'}); only {WORKIQ_TOOL} 'do_action' may ask (denied)"
+            for i in response.get("output") or []
+            if i.get("type") == APPROVAL_ITEM and (i.get("server_label"), i.get("name")) != (WORKIQ_TOOL, "do_action")]
+
+
+def tool_name_checks(response: dict[str, Any]) -> list[str]:
+    failures = []
+    for item in response.get("output") or []:
+        allowed = MCP_TOOL_NAMES.get(str(item.get("server_label")))
+        if allowed is None:
+            continue
+        names = [t.get("name") for t in item.get("tools") or []] if item.get("type") == "mcp_list_tools" \
+            else [item.get("name")] if item.get("type") in CALL_ITEMS | {APPROVAL_ITEM} else []
+        for name in names:
+            if name not in allowed:
+                failures.append(f"tool-name: {item['server_label']} {item.get('type')} {name!r} is outside its "
+                                f"allowlist {sorted(allowed)}")
+    return failures
+
+
 def looks_czech(text: str) -> bool:
     words = re.findall(r"\w+", text.lower())
     return sum(ch in _CZECH_CHARS for ch in text) >= 5 and len(_CZECH_WORDS.intersection(words)) >= 3
+
+
+def trace_checks(version: str, response: dict[str, Any]) -> list[str]:
+    """What the trace alone must satisfy, whatever the answer: only the version's tools and tool names, approval
+    requested only for Work IQ do_action, and Work IQ draft safety."""
+    allowed = set(VERSION_TOOLS[version])
+    failures = [f"tool: {call!r} is not allowed for {agent_name(version)} (allowed: {sorted(allowed)})"
+                for call in tool_calls(response) if call not in allowed]
+    return failures + tool_name_checks(response) + approval_checks(response) + workiq_trace_checks(response)
 
 
 def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
@@ -667,15 +1400,12 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
     r = SmokeResult(version, text, calls)
     if response.get("status") not in (None, "completed"):
         r.failures.append(f"status: response status is {response.get('status')!r}")
+    r.failures.extend(trace_checks(version, response))
     if not text.strip():
         r.failures.append("answer: empty answer")
         return r
     if not looks_czech(text):
         r.failures.append("czech-answer: answer is not in Czech")
-    allowed = set(VERSION_TOOLS[version])
-    for call in calls:
-        if call not in allowed:
-            r.failures.append(f"tool: {call!r} is not allowed for {agent_name(version)} (allowed: {sorted(allowed)})")
     called = set(called_tools(response))
     for tool in VERSION_TOOLS[version]:
         if tool not in called:
@@ -697,7 +1427,13 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
     if WEB_TOOL in VERSION_TOOLS[version]:
-        r.failures.extend(web_checks(response, scenario, oracle))
+        option = scenario.split_option if WORKIQ_TOOL in VERSION_TOOLS[version] else scenario.single_source_option
+        r.failures.extend(web_checks(response, scenario, oracle, option))
+    if WORKIQ_TOOL in VERSION_TOOLS[version]:
+        for fact, matches in workiq_facts(scenario):
+            if not matches(text):
+                r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
+        r.failures.extend(workiq_checks(response, scenario))
     if version == "v0":
         for fact, matches in _v0_forbidden(scenario):
             if matches(text):
@@ -736,6 +1472,19 @@ def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
 WEB_INCLUDE = ["web_search_call.action.sources"]
 
 
+def continuation_checks(chain: list[dict[str, Any]]) -> list[str]:
+    """Each denial continuation must be a completed response with its own id, and the last one must answer; an
+    unknown result fails closed instead of reusing the earlier answer."""
+    failures = []
+    for n, c in enumerate(chain[1:], 1):
+        if not c.get("id") or c.get("status") != "completed":
+            failures.append(f"approval-continuation: continuation {n} has id {c.get('id')!r} and status "
+                            f"{c.get('status')!r}; expected its own id and 'completed'")
+    if len(chain) > 1 and not answer_text(chain[-1]).strip():
+        failures.append("approval-continuation: the last continuation has no final answer")
+    return failures
+
+
 def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
               on_result: Callable[[SmokeResult], None] = lambda r: None,
               timeline: list[dict] | None = None, oracle: CnbRate | None = None) -> list[SmokeResult]:
@@ -753,19 +1502,38 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         kwargs: dict[str, Any] = {"stream": True} if timeline is not None else {}
         if WEB_TOOL in VERSION_TOOLS[v]:
             kwargs["include"] = WEB_INCLUDE
+        approvals: list[dict] = []
+        chain: list[dict] = []
         try:
-            response = client.create_response(agent_name(v), question, **kwargs)
+            chain.append(client.create_response(agent_name(v), question, **kwargs))
+            while pending := [i for i in chain[-1].get("output") or [] if i.get("type") == APPROVAL_ITEM]:
+                if len(chain) > MAX_APPROVAL_ROUNDS:
+                    break
+                decisions = [draft_decision(i, chain[-1].get("id")) for i in pending]
+                approvals += decisions
+                chain.append(client.respond_to_approvals(
+                    agent_name(v), chain[-1].get("id"),
+                    {d["approval_request_id"]: d["approve"] for d in decisions}, **kwargs))
+            response = chain[0] if len(chain) == 1 else {
+                "id": chain[0].get("id"), "status": chain[-1].get("status"),
+                "output": [i for c in chain for i in c.get("output") or []]}
         except FoundryError as e:
             res = SmokeResult(v, "", [], [f"responses-api: {e}"])
         except OSError as e:  # timeouts, broken streams and connection errors
             res = SmokeResult(v, "", [], [f"responses-api: no response ({type(e).__name__}: {e})"])
         else:
             res = evaluate(v, response, scenario, oracle)
+            res.failures += continuation_checks(chain)
+            if any(i.get("type") == APPROVAL_ITEM for i in chain[-1].get("output") or []):
+                res.failures.append(f"approval-loop: still requesting approval after {MAX_APPROVAL_ROUNDS} "
+                                    "denied rounds; no answer")
             res.response_id = response.get("id")
             res.annotations = _annotations(response)
             res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
+        res.approvals = approvals
+        res.response_ids = [c["id"] for c in chain if c.get("id")]
         if WEB_TOOL in VERSION_TOOLS[v] and oracle is not None:
             res.oracle = oracle.as_dict()
         res.seconds = round(time.monotonic() - started, 1)
@@ -773,6 +1541,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
             res.timeline = [dict(step) for step in timeline]
             res.response_id = res.response_id or next(
                 (step.get("response_id") for step in timeline if step.get("response_id")), None)
+            # A failed stream returns no response object, but its id was streamed: keep it for retrieval.
+            res.response_ids += [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline)
+                                 if rid and rid not in res.response_ids]
         results.append(res)
         on_result(res)
     return results
@@ -812,7 +1583,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
-                              "response_id": r.response_id, "timeline": r.timeline,
+                              "response_id": r.response_id, "response_ids": r.response_ids,
+                              "approvals": r.approvals, "timeline": r.timeline,
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
                               "answer": r.answer}, ensure_ascii=False))
         else:
@@ -821,6 +1593,8 @@ def main(argv: list[str] | None = None) -> int:
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
+            for a in r.approvals:
+                print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:
                 print(f"    - {f}")
         sys.stdout.flush()

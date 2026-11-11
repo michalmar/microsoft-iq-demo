@@ -69,3 +69,55 @@ class UpsertAgentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VersionSelectionCliTest(unittest.TestCase):
+    """`python3 -m miq_demo.agents --versions v4` reads and writes karel-v4 only; stored karel-v0..v3 stay as they
+    are (a diagnostic v4 deployment does not redefine accepted earlier versions)."""
+
+    def test_v4_only_upsert_leaves_the_stored_earlier_versions_untouched(self):
+        import contextlib
+        import copy
+        import io
+        from unittest.mock import patch
+
+        from miq_demo import agents
+        from miq_demo.config import load_settings
+
+        settings = load_settings({"AZURE_AI_PROJECT_ENDPOINT": EP})
+        tools = {name: {"type": "mcp", "server_label": name} for name in ("fabric", "foundry_iq", "web", "work_iq")}
+
+        class Client:
+            def __init__(self):
+                self.agents = {f"karel-v{n}": {"kind": "prompt", "instructions": f"stored v{n}"} for n in range(4)}
+                self.reads, self.writes = [], []
+
+            def get_agent(self, name):
+                self.reads.append(name)
+                a = self.agents.get(name)
+                return a and {"versions": {"latest": {"definition": a}}}
+
+            def create_agent(self, name, definition):
+                self.writes.append(("create", name))
+                self.agents[name] = definition
+
+            def create_agent_version(self, name, definition):
+                self.writes.append(("version", name))
+                self.agents[name] = definition
+
+        client = Client()
+        before = copy.deepcopy(client.agents)
+        with patch.object(agents, "load_environment", return_value={}), \
+                patch.object(agents, "load_settings", return_value=settings), \
+                patch.object(agents, "current_account", return_value={}), \
+                patch.object(agents, "verify_target"), \
+                patch.object(agents, "az_cli_token", return_value=lambda: "offline"), \
+                patch.object(agents, "FoundryClient", return_value=client), \
+                patch.object(agents, "tool_specs", return_value=tools) as specs, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agents.main(["--versions", "v4"]), 0)
+            self.assertEqual(agents.main(["--versions", "v4"]), 0)
+        self.assertEqual(client.writes, [("create", "karel-v4")])
+        self.assertEqual(client.reads, ["karel-v4", "karel-v4"])
+        self.assertEqual({k: v for k, v in client.agents.items() if k != "karel-v4"}, before)
+        self.assertEqual([c.args[0] for c in specs.call_args_list], [["v4"], ["v4"]])

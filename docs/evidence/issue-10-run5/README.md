@@ -34,6 +34,7 @@ The replay checks the linkage from the frozen rows themselves:
 - Each result's length matches the server's length.
 - Each knowledge-base output ends with its end-of-content marker, and each Fabric output is complete JSON.
 - The client's `mcp_call` order matches the server's.
+- Each replayed `mcp_call` takes its server label and tool name from the recorded span's `toolName` (`mcp_<label>.<name>`). This keeps the replay compatible with the strict per-server tool allowlist added in #13, which rejects calls without a name.
 
 The replay then scores the answer with the final checker in `src/`. The expected output:
 

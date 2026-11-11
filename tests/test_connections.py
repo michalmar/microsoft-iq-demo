@@ -239,3 +239,48 @@ class WarmUpTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkIqConnectionTest(unittest.TestCase):
+    def test_connection_is_user_entra_token_for_the_work_iq_audience_from_spike_5(self):
+        from miq_demo.connections import WORKIQ_CONNECTION, workiq_connection_properties
+        p = workiq_connection_properties()
+        self.assertEqual(WORKIQ_CONNECTION, "work-iq")
+        self.assertEqual((p["authType"], p["audience"], p["category"], p["group"], p["target"], p["metadata"]),
+                         ("UserEntraToken", "fdcc1f02-fc51-4226-8753-f668596af7f7", "RemoteTool", "GenericProtocol",
+                          "https://workiq.svc.cloud.microsoft/mcp", {"type": "custom_MCP"}))
+        self.assertNotIn("credentials", p)
+
+    def test_tool_allows_only_do_action_get_schema_fetch_and_gates_do_action_behind_approval(self):
+        from miq_demo.connections import WORKIQ_TOOLS, workiq_tool
+        t = workiq_tool("https://workiq.svc.cloud.microsoft/mcp")
+        self.assertEqual(WORKIQ_TOOLS, ("do_action", "get_schema", "fetch"))
+        self.assertEqual(t["server_label"], "work_iq")
+        self.assertEqual(t["project_connection_id"], "work-iq")
+        self.assertEqual(t["allowed_tools"], {"tool_names": ["do_action", "get_schema", "fetch"]})
+        # do_action can send mail/invitations or post messages: every call needs an explicit approval response.
+        self.assertEqual(t["require_approval"], {"always": {"tool_names": ["do_action"]},
+                                                 "never": {"tool_names": ["get_schema", "fetch"]}})
+
+
+class KarelV4DefinitionTest(unittest.TestCase):
+    def test_v4_is_v3_plus_only_the_work_iq_tool_from_the_deployed_connection(self):
+        from miq_demo.connections import WORKIQ_CONNECTION, workiq_connection_properties, workiq_tool
+        fake = FakeArm()
+        self.assertEqual(upsert_connection(arm(fake), WORKIQ_CONNECTION, workiq_connection_properties()), "created")
+        self.assertEqual(upsert_connection(arm(fake), WORKIQ_CONNECTION, workiq_connection_properties()), "unchanged")
+        kb = "https://srch.search.windows.net/knowledgebases/kb/mcp?api-version=2026-08-01-preview"
+        upsert_connection(arm(fake), FABRIC_CONNECTION, fabric_connection_properties(MCP))
+        upsert_connection(arm(fake), KB_CONNECTION, kb_connection_properties(kb))
+        s = Settings(chat_model="gpt-5.5", web_provider="bing")
+        specs = tool_specs(["v3", "v4"], lambda: arm(fake), "bing")
+        v3, v4 = build_agent_definition("v3", s, specs), build_agent_definition("v4", s, specs)
+        self.assertEqual({k: v for k, v in v4.items() if k != "tools"}, {k: v for k, v in v3.items() if k != "tools"})
+        self.assertEqual(v4["tools"], v3["tools"] + [workiq_tool("https://workiq.svc.cloud.microsoft/mcp")])
+
+    def test_v4_without_the_work_iq_connection_refuses(self):
+        fake = FakeArm()
+        upsert_connection(arm(fake), FABRIC_CONNECTION, fabric_connection_properties(MCP))
+        upsert_connection(arm(fake), KB_CONNECTION, kb_connection_properties("https://k/mcp"))
+        with self.assertRaisesRegex(ConfigError, "work-iq"):
+            tool_specs(["v4"], lambda: arm(fake), "bing")

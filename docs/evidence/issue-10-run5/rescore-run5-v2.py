@@ -44,7 +44,12 @@ assert client_calls == server_calls, (client_calls, server_calls)
 print("linkage OK: rid->op", OP, "root", ROOT, "tools", len(tools), "op spans", len(op), "all Success, ItemCount=1")
 print("answer sha256:", hashlib.sha256(v2["answer"].encode()).hexdigest())
 
-items = [{"type": "mcp_call", "server_label": s, "output": r["result"]} for s, r in zip(server_calls, tools)]
+# Each item's server label and tool name come from the recorded span's toolName ("mcp_<label>.<name>"), so the
+# strict per-server tool allowlist is checked against what actually ran.
+recorded = [r["toolName"].removeprefix("mcp_").split(".", 1) for r in tools]
+assert [label for label, _ in recorded] == server_calls, recorded
+items = [{"type": "mcp_call", "server_label": label, "name": name, "output": r["result"]}
+         for (label, name), r in zip(recorded, tools)]
 resp = {"status": "completed", "output": [*items, {"type": "message", "content": [{"type": "output_text", "text": v2["answer"]}]}]}
 e = evaluate("v2", resp, load_scenario())
 print("with returned outputs:", e.passed, e.failures)

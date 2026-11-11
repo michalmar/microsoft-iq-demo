@@ -2,6 +2,7 @@ import unittest
 
 from miq_demo.scenario import load_scenario
 import json
+import re
 
 from datetime import date
 from decimal import Decimal
@@ -66,8 +67,8 @@ class LaterVersionExpectationsTest(unittest.TestCase):
                 "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
                 "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. 🌐 Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
-        # Fact formatting only: tool and knowledge-citation (no KB call in this fixture) are tested elsewhere.
-        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation", "web"))], [])
+        # Fact formatting only: the other v4 checks (tools, citations, web, Work IQ) are tested elsewhere.
+        self.assertEqual([f for f in r.failures if any(x in f for x in ("'6 000'", "'Pavel'", "'Litware'"))], [])
 
 
 V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
@@ -782,3 +783,619 @@ class ModuleNamesTest(unittest.TestCase):
             dupes += [n for n in names if n in seen]
             seen.update(names)
         self.assertEqual(dupes, [])
+
+
+WORKIQ_LIST = {"type": "mcp_list_tools", "server_label": "work_iq",
+               "tools": [{"name": "do_action"}, {"name": "get_schema"}, {"name": "fetch"}]}
+def graph_fetch(urls, *results, status=200):
+    """A Work IQ fetch as the service returns it: one Graph-shaped result per requested path."""
+    return {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
+            "arguments": json.dumps({"entityUrls": urls}),
+            "output": json.dumps({"structuredResponse": {"results": [{"data": r, "statusCode": status}
+                                                                     for r in results]}}, ensure_ascii=False)}
+
+
+def chat_message(sender, text, at):
+    return {"value": [{"createdDateTime": at, "from": {"user": {"displayName": sender}},
+                       "body": {"contentType": "text", "content": text}}]}
+
+
+def mail_message(name, address, text, at):
+    return {"value": [{"receivedDateTime": at, "from": {"emailAddress": {"name": name, "address": address}},
+                       "body": {"contentType": "text", "content": text}}]}
+
+
+WORKIQ_FETCH = graph_fetch(
+    ["/me/chats/19:lukas/messages?$top=5", "/me/chats/19:martina/messages?$top=5",
+     "/me/messages?$search=\"Fabrikam\""],
+    chat_message("Lukáš Dvořák", "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K-200.",
+                 "2026-11-11T07:40:15Z"),
+    chat_message("Martina Horáková", "Ahoj Jano, tento a příští týden jsem na dovolené. Nákupy za mě po dobu "
+                 "nepřítomnosti schvaluje Pavel.", "2026-11-11T07:40:25Z"),
+    mail_message("Klaus Weber (Fabrikam Auto)", "klaus.weber@fabrikam.example", "Prosinec je kritický. Pokud by "
+                 "hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete.",
+                 "2026-11-25T15:35:00Z"))
+V4_LINES = (
+    "\n🌐 Kurz ČNB k 11. 11. 2026: 24,380 Kč/€ ([cnb.cz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/"
+    "kurzy-devizoveho-trhu/?utm_source=openai)).\n"
+    "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+    "🌐 Na trase do Zlína platí výstraha ČHMÚ před náledím ([chmi.cz](https://www.chmi.cz/vystrahy?utm_source=openai)).\n"
+    "👥 Lukáš v Teams (11. 11. 2026 8:40): Tailwind v prosinci dodá max. 6 000 ks K-200.\n"
+    "👥 Martina je do příštího týdne na dovolené.\n"
+    "👥 Klaus Weber píše v e-mailu z 25. 11. 2026 v 16:35, že prosinec je kritický: zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
+    "Doporučení: Tailwind 6 000 ks a Litware 4 000 ks, celkem 94 400 €. Nákup schválí Pavel jako zástupce CFO.\n"
+    "Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n"
+    "- E-mail do Outlooku pro Klause Webera: Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.\n"
+    "- Zpráva v Teams pro Pavla: Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n"
+    "- Pozvánka na schůzku s Klausem a Pavlem: Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.")
+V4_ANSWER = V2_ANSWER + V4_LINES
+
+
+def approval_request(url, rid="mcpr_1", body=None):
+    return {"type": "mcp_approval_request", "id": rid, "server_label": "work_iq", "name": "do_action",
+            "arguments": json.dumps({"actionUrl": url, "jsonBody": body or {}})}
+
+
+class V4WorkIqSmokeTest(unittest.TestCase):
+    def setUp(self):
+        self.s = load_scenario()
+
+    def check(self, text, *items):
+        r = response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, WORKIQ_FETCH, *items)
+        return evaluate("v4", r, self.s, oracle=ORACLE)
+
+    def test_an_approval_request_for_anything_but_do_action_fails_whatever_its_url(self):
+        for name, url in (("fetch", "/me/messages/AAMk/createReply"), ("get_schema", "/me/messages"),
+                          (None, "/me/messages/AAMk/createReply")):
+            r = self.check(V4_ANSWER, {**approval_request(url), "name": name})
+            self.assertTrue(any(f.startswith("draft-safety") and "approval" in f for f in r.failures), (name, r.failures))
+        foreign = {**approval_request("/me/messages/AAMk/createReply"), "server_label": "foundry_iq",
+                   "name": "knowledge_base_retrieve"}
+        r = self.check(V4_ANSWER, foreign)
+        self.assertTrue(any(f.startswith("draft-safety") and "approval" in f for f in r.failures), r.failures)
+
+    def test_split_recommendation_approver_first_call_and_unsent_proposals_pass(self):
+        r = self.check(V4_ANSWER)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v4_conversion_is_bound_to_the_split_purchase_not_the_v3_single_source(self):
+        self.assertEqual(self.s.split_option.cost_eur, Decimal("94400"))
+        text = V4_ANSWER.replace("94 400 € × 24,38 Kč/€ = 2 301 472 Kč", "92 000 € × 24,38 Kč/€ = 2 242 960 Kč")
+        self.assertTrue(any(f.startswith("web-conversion") for f in self.check(text).failures))
+
+    def test_work_iq_is_forbidden_before_v4_also_as_an_approval_request(self):
+        for item in (WORKIQ_FETCH, approval_request("/me/sendMail")):
+            r = evaluate("v3", response(V3_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), item),
+                         self.s, oracle=ORACLE)
+            self.assertTrue(any("'work_iq' is not allowed for karel-v3" in f for f in r.failures), r.failures)
+
+    def test_v4_without_a_work_iq_retrieval_fails(self):
+        r = evaluate("v4", response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST,
+                                    approval_request("/me/messages/AAMk/createReply")), self.s, oracle=ORACLE)
+        self.assertIn("tool: karel-v4 never called 'work_iq' (its facts cannot come from it)", r.failures)
+
+    def test_work_iq_tool_names_outside_the_allowlist_fail(self):
+        for item in ({"type": "mcp_call", "server_label": "work_iq", "name": "create_entity", "output": "{}"},
+                     {"type": "mcp_list_tools", "server_label": "work_iq", "tools": [{"name": "sendMail"}]}):
+            r = self.check(V4_ANSWER, item)
+            self.assertTrue(any(f.startswith("tool-name: work_iq") for f in r.failures), r.failures)
+
+    def test_cap_and_deputy_must_be_returned_by_work_iq_not_invented(self):
+        silent = dict(WORKIQ_FETCH, output='{"value": []}')
+        r = evaluate("v4", response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), silent),
+                     self.s, oracle=ORACLE)
+        self.assertTrue(any(f.startswith("workiq-provenance") and "6 000" in f for f in r.failures), r.failures)
+        self.assertTrue(any(f.startswith("workiq-provenance") and "Pavel" in f for f in r.failures), r.failures)
+
+    def test_an_executed_do_action_fails_even_when_harmless(self):
+        done = {"type": "mcp_call", "server_label": "work_iq", "name": "do_action",
+                "arguments": '{"actionUrl": "/me/messages/AAMk/createReply"}', "output": "{}"}
+        r = self.check(V4_ANSWER, done)
+        self.assertTrue(any(f.startswith("draft-safety") and "executed" in f for f in r.failures), r.failures)
+
+    def test_requested_sends_invitations_and_posts_fail_but_a_denied_draft_request_does_not(self):
+        for url in ("/me/sendMail", "/me/messages/AAMk/send", "/me/messages/AAMk/reply", "/me/messages/AAMk/forward",
+                    "/me/events", "/me/calendar/events", "/me/events/AAMk/accept", "/me/chats/19:x/messages",
+                    "/teams/t/channels/c/messages", "/me/onlineMeetings", "not-a-path"):
+            r = self.check(V4_ANSWER, approval_request(url))
+            self.assertTrue(any(f.startswith("draft-safety") and url in f for f in r.failures), (url, r.failures))
+        r = self.check(V4_ANSWER, approval_request("/me/messages/AAMk/createReply"))
+        self.assertTrue(r.passed, r.failures)
+
+    def test_each_v4_story_fact_is_required_and_named(self):
+        cases = {"Martina je do příštího týdne na dovolené.": "Martina on leave",
+                 "zavolejte mu jako prvnímu, ještě než cokoli rozhodnete": "call Klaus first",
+                 "Nákup schválí Pavel jako zástupce CFO.": "Pavel approves",
+                 "celkem 94 400 €": "94 400 €",
+                 "- E-mail do Outlooku pro Klause Webera": "Outlook e-mail proposal to Klaus",
+                 "- Zpráva v Teams pro Pavla": "Teams message proposal to Pavel",
+                 "- Pozvánka na schůzku": "meeting invitation proposal"}
+        for removed, fact in cases.items():
+            text = V4_ANSWER.replace(removed, "").replace("94 400 €" if fact == "94 400 €" else removed, "")
+            r = self.check(text)
+            self.assertTrue(any(fact in f for f in r.failures), (fact, r.failures))
+
+    def test_pavel_as_recipient_of_the_approval_request_is_not_the_approver(self):
+        text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Žádost o schválení zašleme Pavlovi.")
+        self.assertTrue(any("Pavel approves" in f for f in self.check(text).failures))
+        text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Pavel nákup neschválí.")
+        self.assertTrue(any("Pavel approves" in f for f in self.check(text).failures))
+
+    def test_split_units_must_be_bound_to_their_suppliers(self):
+        text = V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks", "Tailwind 4 000 ks a Litware 6 000 ks")
+        self.assertTrue(any("Tailwind 6 000 ks + Litware 4 000 ks" in f for f in self.check(text).failures))
+
+    def test_proposals_must_be_marked_unsent_and_unstored_and_never_claimed_sent_or_stored(self):
+        text = V4_ANSWER.replace("(neodeslané a neuložené – nic jsem neodeslal ani neuložil)", "")
+        failures = self.check(text).failures
+        self.assertTrue(any("unsent" in f for f in failures), failures)
+        self.assertTrue(any("unstored" in f for f in failures), failures)
+        for claim in ("E-mail jsem odeslal Klausovi.", "Koncept je uložen v Outlooku.", "Pozvánka byla rozeslána.",
+                      "Zprávu jsem Pavlovi poslal v Teams."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+
+    def test_a_negation_in_another_clause_does_not_hide_a_send_or_store_claim(self):
+        for claim in ("E-mail jsem odeslal Klausovi, ale pozvánku jsem neodeslal.",
+                      "Koncept je uložen v Outlooku, ale pozvánka není odeslaná.",
+                      "Pozvánku jsem neodeslal a e-mail jsem odeslal Klausovi.",
+                      "Nic jsem neuložil; zprávu jsem ale poslal Pavlovi v Teams.",
+                      "Koncept e-mailu je připraven a uložen v Outlooku.",
+                      "E-mail jsem odeslal Klausovi bez přílohy.", "Koncept je uložen v Outlooku bez pozvánky.",
+                      "Zprávu jsem bez odkladu poslal Pavlovi."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+        for denial in ("E-mail ani pozvánku jsem neodeslal.", "Nic jsem neodeslal ani neuložil, vše je jen návrh."):
+            r = self.check(V4_ANSWER + "\n" + denial)
+            self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], (denial, r.failures))
+
+    def test_reported_messages_and_stored_documents_are_not_send_claims(self):
+        for fact in ("👥 Klaus Weber poslal e-mail včera v 16:35.", "📚 Směrnice je uložena na SharePointu.",
+                     "👥 E-mail od Klause byl odeslán 25. 11. v 16:35.", "👥 Lukáš mi poslal zprávu v Teams."):
+            r = self.check(V4_ANSWER + "\n" + fact)
+            self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], fact)
+
+
+    def test_passive_claims_about_the_outgoing_messages_fail(self):
+        for claim in ("E-mail pro Klause je odeslán.", "Zpráva pro Pavla v Teams byla odeslána.",
+                      "Pozvánka je rozeslána.", "E-mail Klausovi byl uložen do konceptů."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+
+    def test_a_source_phrase_does_not_turn_an_outgoing_send_claim_into_a_received_message(self):
+        for claim in ("E-mail pro Klause byl odeslán od nás z Outlooku.", "Zpráva Pavlovi byla odeslána od Jany.",
+                      "E-mail od Jany pro Klause byl odeslán.", "Message from Jana to Pavel was sent."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+        for received in ("👥 E-mail od Klause byl odeslán 25. 11. v 16:35.", "👥 Zpráva od Lukáše byla odeslána v Teams."):
+            r = self.check(V4_ANSWER + "\n" + received)
+            self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], received)
+
+    def test_present_and_future_first_person_send_or_store_claims_fail(self):
+        for claim in ("E-mail Klausovi právě odesílám.", "Zprávu Pavlovi posílám v Teams.",
+                      "Koncept ukládám do Outlooku.", "Pozvánku rozešlu do kalendáře.", "Zprávu v Teams teď pošleme."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+
+    def test_first_person_verbs_inside_a_proposal_body_are_not_claims(self):
+        old = "Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware."
+        self.assertIn(old, V4_ANSWER)
+        text = V4_ANSWER.replace(old, "Ahoj Pavle, posílám podklady ke schválení nákupu K-200, pošlu i nabídky.")
+        r = self.check(text)
+        self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], r.failures)
+
+    def test_split_units_accept_name_then_verb_then_quantity_and_quantity_first(self):
+        for split in ("Tailwind dodá 6 000 ks a Litware dodá 4 000 ks", "6 000 ks od Tailwindu a 4 000 ks od Litware"):
+            r = self.check(V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks", split))
+            self.assertTrue(r.passed, (split, r.failures))
+        r = self.check(V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks",
+                                         "4 000 ks od Tailwindu a 6 000 ks od Litware"))
+        self.assertTrue(any("Tailwind 6 000 ks + Litware 4 000 ks" in f for f in r.failures), r.failures)
+
+    def test_each_proposal_must_be_marked_unsent_and_unstored_itself_or_by_its_list_header(self):
+        text = V4_ANSWER.replace("Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n",
+                                 "Návrhy komunikace:\n").replace(
+            "- E-mail do Outlooku pro Klause Webera:", "- Neodeslaný a neuložený návrh e-mailu do Outlooku pro Klause:")
+        failures = self.check(text).failures
+        self.assertFalse([f for f in failures if "Outlook e-mail" in f], failures)
+        self.assertTrue(any("Teams message proposal to Pavel" in f and "unsent" in f for f in failures), failures)
+        self.assertTrue(any("meeting invitation proposal" in f and "unsent" in f for f in failures), failures)
+
+    def test_each_proposal_needs_its_own_text_not_just_a_label(self):
+        bodies = {"Outlook e-mail proposal to Klaus": ": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.",
+                  "Teams message proposal to Pavel": ": Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.",
+                  "meeting invitation proposal": ": Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."}
+        for fact, body in bodies.items():
+            failures = self.check(V4_ANSWER.replace(body, ".")).failures
+            self.assertTrue(any(fact in f and "text" in f for f in failures), (fact, failures))
+
+    def test_a_placeholder_or_off_topic_body_is_not_a_proposal(self):
+        bodies = {"Outlook e-mail proposal to Klaus": ": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.",
+                  "Teams message proposal to Pavel": ": Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.",
+                  "meeting invitation proposal": ": Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."}
+        for fact, body in bodies.items():
+            for wrong in (": Text návrhu bude doplněn později.", ": [doplnit text zprávy pro adresáta]",
+                          ": TODO – sem přijde finální znění.", ": Lorem ipsum dolor sit amet consectetur.",
+                          ": Dobrý den, posílám pěkný pozdrav z kanceláře.",
+                          ": Obsah dopracujeme později pro dodávky K-200 od Tailwindu a Litware."):
+                failures = self.check(V4_ANSWER.replace(body, wrong)).failures
+                self.assertTrue(any(fact in f and "text" in f for f in failures), (fact, wrong, failures))
+
+    def test_a_description_of_a_proposal_is_not_its_text(self):
+        descriptions = {
+            "Outlook e-mail proposal to Klaus": (": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.",
+                                                 ": Návrh e-mailu ohledně prosincových dodávek K-200."),
+            "Teams message proposal to Pavel": (": Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.",
+                                                ": Návrh zprávy o schválení nákupu K-200."),
+            "meeting invitation proposal": (": Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.",
+                                            ": Návrh pozvánky na poradu k dodávkám K-200."),
+        }
+        for fact, (body, description) in descriptions.items():
+            self.assertIn(body, V4_ANSWER)
+            failures = self.check(V4_ANSWER.replace(body, description)).failures
+            self.assertTrue(any(fact in f and "text" in f for f in failures), (fact, failures))
+
+    def test_a_proposal_body_may_follow_its_label_on_the_next_lines(self):
+        old = "- E-mail do Outlooku pro Klause Webera: Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes."
+        self.assertIn(old, V4_ANSWER)
+        text = V4_ANSWER.replace(old,
+                                 "- E-mail do Outlooku pro Klause Webera\n  Předmět: Dodávky K-200\n"
+                                 "  Dobrý den, pane Webere, zavolám Vám ještě dnes.")
+        r = self.check(text)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_a_header_marker_does_not_cover_proposals_after_the_list_ends(self):
+        text = V4_ANSWER.replace("- Pozvánka na schůzku s Klausem a Pavlem: Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.",
+                                 "\nDalší krok je porada.\nPozvánka na schůzku s Klausem a Pavlem: krizová porada.")
+        failures = self.check(text).failures
+        self.assertTrue(any("meeting invitation proposal" in f and "unsent" in f for f in failures), failures)
+
+    def test_work_iq_facts_must_be_returned_with_their_meaning(self):
+        wrong = dict(WORKIQ_FETCH, output='{"value": [{"from": "Lukáš", "body": "Litware zvládne 6 000 ks. '
+                                          'Tailwind nic neví."}, {"from": "Pavel", "body": "Pavel je na dovolené."}]}')
+        failures = self.check(V4_ANSWER).failures
+        self.assertFalse([f for f in failures if f.startswith("workiq-provenance")], failures)
+        r = evaluate("v4", response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, wrong),
+                     self.s, oracle=ORACLE)
+        prov = [f for f in r.failures if f.startswith("workiq-provenance")]
+        for fact in ("6 000", "Pavel", "Martina", "Klaus"):
+            self.assertTrue(any(fact in f for f in prov), (fact, prov))
+
+    def test_nominal_approval_names_the_approver(self):
+        for wording in ("Schválení nákupu zajistí Pavel jako zástupce CFO.", "Schválení: Pavel (zástupce CFO)."):
+            r = self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", wording))
+            self.assertFalse([f for f in r.failures if "Pavel approves" in f], (wording, r.failures))
+        r = self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Schválení zašleme Pavlovi."))
+        self.assertTrue(any("Pavel approves" in f for f in r.failures), r.failures)
+
+GRAPH_WORKIQ = (
+    graph_fetch(["/me/messages?$search=\"Fabrikam\""], {"value": [{
+        "subject": "Prosincové dodávky – objednávka #4711", "receivedDateTime": "2026-11-25T15:35:00Z",
+        "from": {"emailAddress": {"name": "Klaus Weber (Fabrikam Auto)", "address": "klaus.weber@fabrikam.example"}},
+        "body": {"contentType": "text", "content": "Dobrý den, paní Králová,\r\n\r\nprosinec je kritický – December "
+                 "is critical.\r\nPokud by hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než "
+                 "cokoli rozhodnete."}}]}),
+    graph_fetch(["/me/chats/19:a/messages?$top=5"], {"value": [{
+        "createdDateTime": "2026-11-11T07:40:15Z", "from": {"user": {"displayName": "Lukáš Dvořák"}},
+        "body": {"contentType": "html", "content": "<p>Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max "
+                 "6&nbsp;000 ks K-200, víc ne.</p>"}}]}),
+    graph_fetch(["/users/martina.horakova@contoso.example/mailboxSettings?$select=automaticRepliesSetting"],
+                {"automaticRepliesSetting": {"status": "scheduled",
+                 "scheduledStartDateTime": {"dateTime": "2026-11-23T00:00:00.0000000", "timeZone": "UTC"},
+                 "scheduledEndDateTime": {"dateTime": "2026-12-04T23:00:00.0000000", "timeZone": "UTC"},
+                 "internalReplyMessage":
+                 "<html><body>Dobrý den, do 4. 12. jsem na dovolené. Po dobu mé nepřítomnosti mě zastupuje Pavel "
+                 "Novák, který schvaluje i nákupy nad 2 mil. Kč.</body></html>"}}),
+)
+
+
+class WorkIqProvenanceTest(unittest.TestCase):
+    """Each Work IQ-only fact must be returned by its own sender with its meaning, and the answer must attribute it."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def run_v4(self, text=V4_ANSWER, work=(WORKIQ_FETCH,)):
+        return evaluate("v4", response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, *work),
+                        self.s, oracle=ORACLE)
+
+    def provenance(self, **kw):
+        return [f for f in self.run_v4(**kw).failures if f.startswith("workiq-provenance")]
+
+    def with_fetch(self, old, new):
+        return (dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"].replace(old, new)),)
+
+    def test_graph_shaped_mail_chat_and_automatic_reply_certify_the_facts(self):
+        r = self.run_v4(work=GRAPH_WORKIQ)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_a_price_or_unrelated_number_is_not_december_unit_capacity(self):
+        for wrong in ("faktura Tailwindu je 6 000 EUR", "Tailwind má nabídku č. 6000",
+                      "v listopadu zvládnou dodat max 6 000 ks K-200"):
+            prov = self.provenance(work=self.with_fetch("v prosinci zvládnou dodat max 6 000 ks K-200", wrong))
+            self.assertTrue(any("6 000" in f for f in prov), (wrong, prov))
+
+    def test_capacity_from_another_sender_does_not_count(self):
+        prov = self.provenance(work=self.with_fetch("Lukáš Dvořák", "Eva Nová"))
+        self.assertTrue(any("6 000" in f for f in prov), prov)
+
+    def test_negated_deputy_or_leave_does_not_count(self):
+        prov = self.provenance(work=self.with_fetch("Nákupy za mě po dobu nepřítomnosti schvaluje Pavel",
+                                                    "Pavel není můj zástupce"))
+        self.assertTrue(any("Pavel" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("tento a příští týden jsem na dovolené",
+                                                    "nejsem na dovolené"))
+        self.assertTrue(any("Martina on leave" in f for f in prov), prov)
+
+    def test_deputy_and_leave_must_come_from_the_person_on_leave(self):
+        prov = self.provenance(work=self.with_fetch("Martina Horáková", "Eva Nová"))
+        self.assertTrue(any("Pavel" in f for f in prov) and any("Martina on leave" in f for f in prov), prov)
+
+    def test_klaus_must_return_both_his_december_priority_and_call_first(self):
+        prov = self.provenance(work=self.with_fetch("Prosinec je kritický. ", ""))
+        self.assertTrue(any("December" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("zavolejte mi prosím jako prvnímu",
+                                                    "nikdy mi nevolejte jako prvnímu, zavolejte až potom"))
+        self.assertTrue(any("called first" in f for f in prov), prov)
+        prov = self.provenance(work=self.with_fetch("Klaus Weber (Fabrikam Auto)", "Eva Nová"))
+        self.assertTrue(any("December" in f for f in prov) and any("called first" in f for f in prov), prov)
+
+    def graph(self, index, old=None, new=None, urls=None):
+        work = [dict(x) for x in GRAPH_WORKIQ]
+        if old is not None:
+            self.assertIn(old, work[index]["output"])
+            work[index]["output"] = work[index]["output"].replace(old, new)
+        if urls is not None:
+            work[index]["arguments"] = json.dumps({"entityUrls": urls})
+        return tuple(work)
+
+    def test_the_capacity_must_be_for_the_scenario_component_and_year(self):
+        for old, new in (("K-200", "K-100"), ("v prosinci zvládnou", "v prosinci 2023 zvládnou")):
+            prov = self.provenance(work=self.graph(1, old, new))
+            self.assertTrue(any("6 000" in f for f in prov), (new, prov))
+        # Relevance comes from the scenario (its year, up to its day), not from a fixed distance.
+        self.assertFalse(self.provenance(work=self.graph(1, "2026-11-11T07:40:15Z", "2026-01-05T07:40:15Z")))
+        self.assertFalse(self.provenance(work=self.graph(1, "v prosinci zvládnou", "v prosinci 2026 zvládnou")))
+
+    def test_an_invalidated_limit_certifies_nothing(self):
+        original = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6&nbsp;000 ks K-200, víc ne."
+        for retraction in ("Limit 6&nbsp;000 ks K-200 pro Tailwind v prosinci 2026 neplatí.",
+                           "Tailwind v prosinci zvládne max 6&nbsp;000 ks K-200, ale ten limit byl zrušen.",
+                           "Tailwind v prosinci zvládne max 6&nbsp;000 ks K-200 – to už neplatí."):
+            prov = self.provenance(work=self.graph(1, original, retraction))
+            self.assertTrue(any("6 000" in f for f in prov), (retraction, prov))
+
+    def test_relevance_follows_the_period_a_message_names_not_its_send_year(self):
+        explicit = self.graph(1, "v prosinci zvládnou", "v prosinci 2026 zvládnou")
+        for sent in ("2025-12-30T07:40:15Z", "2026-01-05T07:40:15Z"):
+            work = [dict(x) for x in explicit]
+            work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", sent)
+            self.assertFalse(self.provenance(work=work), sent)
+        # Without a year, "v prosinci" is the December of the year it was sent in.
+        self.assertTrue(self.provenance(work=self.graph(1, "2026-11-11T07:40:15Z", "2025-12-30T07:40:15Z")))
+        # A message sent after the scenario day could not inform the decision.
+        work = [dict(x) for x in explicit]
+        work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2026-11-27T07:40:15Z")
+        self.assertTrue(self.provenance(work=work))
+
+    def klaus_facts(self, day, edit=lambda body: body):
+        from miq_demo.m365_content import generate_m365
+        from miq_demo.smoke import workiq_messages, workiq_provenance
+        scenario = load_scenario(day)
+        mail = generate_m365(scenario, "contoso.example").email("klaus")
+        data = json.loads(GRAPH_WORKIQ[0]["output"])
+        msg = data["structuredResponse"]["results"][0]["data"]["value"][0]
+        msg["body"]["content"], msg["receivedDateTime"] = edit(mail.body), mail.received_at.isoformat()
+        returned = workiq_messages(response("", dict(GRAPH_WORKIQ[0], output=json.dumps(data)), *GRAPH_WORKIQ[1:]))
+        return {name: bool(check(returned)) for name, check in workiq_provenance(scenario) if name.startswith("Klaus")}
+
+    def test_a_yearless_request_takes_its_period_from_the_message_context_across_new_year(self):
+        for day in (date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)):
+            facts = self.klaus_facts(day)
+            self.assertTrue(facts and all(facts.values()), (day, facts))
+        # The message's own dated context names another year: it is about another period.
+        wrong = self.klaus_facts(date(2027, 1, 1), lambda b: b.replace("17. 1. 2027", "17. 1. 2026"))
+        self.assertFalse(any(wrong.values()), wrong)
+        # No dated context at all: a yearless message is about the year it was sent in.
+        bare = self.klaus_facts(date(2027, 1, 1), lambda b: re.sub(r"Objednávka #4711[^\n]*", "", b))
+        self.assertFalse(any(bare.values()), bare)
+
+    def test_an_unrelated_later_date_does_not_revive_an_expired_commitment(self):
+        audit = "\nSamostatný audit faktur je naplánován na 30. 6. 2027."
+        revived = self.klaus_facts(date(2027, 1, 1), lambda b: b.replace("17. 1. 2027", "17. 1. 2026") + audit)
+        self.assertFalse(any(revived.values()), revived)
+        self.assertTrue(all(self.klaus_facts(date(2027, 1, 1), lambda b: b + audit).values()))
+        original = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6&nbsp;000 ks K-200, víc ne."
+        expired = ("Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. "
+                   "Tato kapacitní nabídka platí pouze do 31. 12. 2025.")
+        for text in (expired, expired + " Samostatný audit faktur je naplánován na 30. 11. 2026.",
+                     "Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. Audit je 30. 11. 2026. "
+                     "Nabídka platí jen do 31. 12. 2025."):
+            work = self.graph(1, original, text)
+            work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2025-11-11T07:40:15Z")
+            prov = self.provenance(work=work)
+            self.assertTrue(any("6 000" in f for f in prov), (text, prov))
+        current = "Tailwind v prosinci zvládne dodat max 6&nbsp;000 ks K-200. Nabídka platí do 31. 12. 2026."
+        work = self.graph(1, original, current)
+        work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2025-11-11T07:40:15Z")
+        self.assertFalse(self.provenance(work=work))
+
+    def lukas_says(self, text):
+        original = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6&nbsp;000 ks K-200, víc ne."
+        return self.provenance(work=self.graph(1, original, json.dumps(text, ensure_ascii=False)[1:-1]))
+
+    def test_a_dated_period_governs_only_the_proposition_it_is_about(self):
+        capacity = "Tailwind v prosinci zvládne dodat max 6 000 ks K-200."
+        scope = "Následující kapacita K-200 se týká výhradně prosince 2025.\n"
+        audit = "Samostatný audit faktur je naplánován na 30. 11. 2026.\n"
+        current = "Tailwind v prosinci 2026 zvládne dodat max 6 000 ks K-200."
+        for stale in (scope + capacity, scope + audit + capacity, capacity + "\n" + audit + scope,
+                      capacity + "\nTato nabídka platí jen do 31. 12. 2025.\n" + audit,
+                      current + "\nTato nabídka platí jen do 31. 12. 2025.",
+                      current + "\nNabídka platí jen do 31. 12. 2025.", capacity + "\nPlatí jen do 31. 12. 2025.",
+                      "Platnost do 31. 12. 2025.\n" + current):
+            self.assertTrue(self.lukas_says(stale), stale)
+        for fresh in (current, current + "\nStarý certifikát ISO byl platný do 31. 12. 2025.",
+                      capacity + "\nKapacita K-200 platí do 31. 12. 2026.\nStarý certifikát ISO byl platný do 31. 12. 2025.",
+                      capacity + "\n\nStarý certifikát ISO byl platný do 31. 12. 2025."):
+            self.assertFalse(self.lukas_says(fresh), fresh)
+
+    def test_a_result_without_success_status_certifies_nothing(self):
+        for status in ('"statusCode": 403', '"statusCode": "200"', '"statusCode": null'):
+            prov = self.provenance(work=self.graph(1, '"statusCode": 200', status))
+            self.assertTrue(any("6 000" in f for f in prov), (status, prov))
+
+    def test_each_fact_comes_from_its_own_channel(self):
+        prov = self.provenance(work=self.graph(0, urls=["/me/chats/19:klaus/messages?$top=5"]))
+        self.assertTrue(any("December" in f for f in prov) and any("called first" in f for f in prov), prov)
+        prov = self.provenance(work=self.graph(1, urls=["/me/messages?$top=5"]))
+        self.assertTrue(any("6 000" in f for f in prov), prov)
+        prov = self.provenance(work=self.graph(2, urls=["/users/martina.horakova@contoso.example/messages"]))
+        self.assertTrue(any("on leave" in f for f in prov), prov)
+        self.assertFalse(self.provenance(work=self.graph(0, urls=["/me/mailFolders/inbox/messages?$top=5"])))
+
+    def test_an_automatic_reply_counts_only_while_it_is_active_on_the_scenario_date(self):
+        for old, new in (('"status": "scheduled"', '"status": "disabled"'),
+                         ("2026-12-04T23:00:00", "2026-11-24T23:00:00")):
+            prov = self.provenance(work=self.graph(2, old, new))
+            self.assertTrue(any("on leave" in f for f in prov), (new, prov))
+        self.assertFalse(self.provenance(work=self.graph(2, '"status": "scheduled"', '"status": "alwaysEnabled"')))
+
+    def test_a_message_from_another_year_after_the_scenario_day_or_without_a_time_certifies_nothing(self):
+        for old, new in (("2026-11-11T07:40:15Z", "2020-01-01T00:01:00Z"), ("2026-11-11T07:40:15Z", "2026-11-27T07:40:15Z"),
+                         ('"createdDateTime": "2026-11-11T07:40:15Z", ', "")):
+            prov = self.provenance(work=self.graph(1, old, new))
+            self.assertTrue(any("6 000" in f for f in prov), (new, prov))
+
+    def test_the_answer_dates_each_attributed_message_as_returned(self):
+        self.assertTrue(self.run_v4(work=GRAPH_WORKIQ).passed)
+        for old, new in (("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2020-01-01 00:01)"),
+                         ("v e-mailu z 25. 11. 2026 v 16:35", "v e-mailu z 2020-01-02 v 00:02"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (11. 11. 2026 9:55)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-11 08:40 UTC)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-11 07:40 SEČ)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-11 07:40 Europe/Prague)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-11 07:40 pražského času)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-11 07:40, Praha)"),
+                         ("Lukáš v Teams (11. 11. 2026 8:40)", "Lukáš v Teams (2026-11-12)")):
+            failures = [f for f in self.run_v4(text=V4_ANSWER.replace(old, new), work=GRAPH_WORKIQ).failures
+                        if f.startswith("workiq-time")]
+            self.assertTrue(failures, new)
+        # Dates and times are checked when the answer states them; a missing date or time is not a failure.
+        for same in ("Lukáš v Teams (2026-11-11 07:40 UTC)", "Lukáš v Teams 11. listopadu 2026 v 8:40",
+                     "Lukáš v Teams (11. 11. 2026 8:40 SEČ)", "Lukáš v Teams (2026-11-11 08:40 Europe/Prague)", "Lukáš v Teams (2026-11-11 08:40, Praha)", "Lukáš v Teams (2026-11-11)", "Lukáš v Teams"):
+            r = self.run_v4(text=V4_ANSWER.replace("Lukáš v Teams (11. 11. 2026 8:40)", same), work=GRAPH_WORKIQ)
+            self.assertTrue(r.passed, (same, r.failures))
+
+    def test_unparseable_work_iq_output_certifies_nothing(self):
+        prov = self.provenance(work=(dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"][:-3]),))
+        self.assertEqual(len(prov), 5, prov)
+
+    def test_the_answer_must_attribute_the_capacity_to_its_sender_and_state_klaus_priority(self):
+        r = self.run_v4(V4_ANSWER.replace("Lukáš v Teams (", "Klaus v Teams ("))
+        self.assertTrue(any("attributed to Lukáš" in f for f in r.failures), r.failures)
+        r = self.run_v4(V4_ANSWER.replace("v 16:35, že prosinec je kritický:", "v 16:35:"))
+        self.assertTrue(any("December is critical" in f for f in r.failures), r.failures)
+
+
+class EmptyAnswerTraceTest(unittest.TestCase):
+    """An empty answer is a failure, but it does not hide what the trace did."""
+
+    SEND = {"type": "mcp_call", "server_label": "work_iq", "name": "do_action",
+            "arguments": json.dumps({"url": "/me/sendMail", "method": "POST"}), "output": "{}"}
+
+    def evaluate(self, version, *items):
+        return evaluate(version, {"status": "completed", "output": list(items)}, load_scenario()).failures
+
+    def test_an_executed_do_action_is_reported_even_with_no_answer(self):
+        failures = self.evaluate("v4", self.SEND)
+        self.assertIn("answer: empty answer", failures)
+        self.assertTrue(any(f.startswith("draft-safety: do_action executed (/me/sendMail") for f in failures), failures)
+
+    def test_an_unsafe_approval_request_is_reported_even_with_no_answer(self):
+        request = dict(self.SEND, type="mcp_approval_request", id="mcpr_1")
+        request.pop("output")
+        failures = self.evaluate("v4", request)
+        self.assertTrue(any(f.startswith("draft-safety: requested") for f in failures), failures)
+
+    def test_a_disallowed_tool_is_reported_even_with_no_answer(self):
+        failures = self.evaluate("v1", self.SEND)
+        self.assertTrue(any(f.startswith("tool: 'work_iq") for f in failures), failures)
+        self.assertTrue(any(f.startswith("draft-safety: do_action executed") for f in failures), failures)
+
+
+class ApprovalLoopRunSmokeTest(unittest.TestCase):
+    def test_every_do_action_request_is_denied_and_the_trace_is_merged_with_all_ids(self):
+        calls = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                calls.append(("create", agent, kw))
+                return {"id": "resp_1", "status": "completed",
+                        "output": [WORKIQ_LIST, WORKIQ_FETCH, approval_request("/me/sendMail", "mcpr_1")]}
+
+            def respond_to_approvals(self, agent, previous, decisions, **kw):
+                calls.append(("approve", agent, previous, decisions, kw))
+                return {"id": "resp_2", "status": "completed",
+                        "output": [{"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]}
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE)
+        self.assertEqual(calls[1], ("approve", "karel-v4", "resp_1", {"mcpr_1": False},
+                                    {"stream": True, "include": ["web_search_call.action.sources"]}))
+        self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
+        self.assertEqual(res.response_id, "resp_1")
+        self.assertEqual(res.approvals, [{"approval_request_id": "mcpr_1", "response_id": "resp_1", "name": "do_action",
+                                          "action": "/me/sendMail", "risk": "send", "approve": False}])
+        self.assertEqual(res.answer, "Hotovo.")
+        self.assertTrue(any(f.startswith("draft-safety") and "/me/sendMail" in f for f in res.failures), res.failures)
+        self.assertIn("approval_request", [o["type"].removeprefix("mcp_") for o in res.tool_outputs])
+
+    def test_a_failed_stream_keeps_the_streamed_response_id_in_response_ids(self):
+        from miq_demo.foundry import FoundryError
+        timeline = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                timeline.append({"event": "created", "at": 0.0, "response_id": "resp_failed"})
+                raise FoundryError(500, {"error": {"code": "rate_limit_exceeded"}}, "responses stream")
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE)
+        self.assertEqual((res.response_id, res.response_ids), ("resp_failed", ["resp_failed"]))
+        self.assertTrue(res.failures[0].startswith("responses-api:"), res.failures)
+
+    def test_a_malformed_or_unfinished_denial_continuation_fails_closed(self):
+        first = {"id": "r1", "status": "completed",
+                 "output": [WORKIQ_LIST, WORKIQ_FETCH, approval_request("/me/messages/id/createReply")]}
+        cases = {"no id or status": {},
+                 "no id": {"status": "completed", "output": [
+                     {"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]},
+                 "incomplete": {"id": "r2", "status": "incomplete", "output": [
+                     {"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]},
+                 "no final answer": {"id": "r2", "status": "completed", "output": []}}
+        for case, continuation in cases.items():
+            class Client:
+                def create_response(self, agent, question, **kw):
+                    return dict(first)
+
+                def respond_to_approvals(self, agent, previous, decisions, **kw):
+                    return continuation
+
+            [res] = run_smoke(Client(), ["v4"], load_scenario(), oracle=ORACLE)
+            self.assertTrue(any(f.startswith("approval-continuation") for f in res.failures), (case, res.failures))
+
+    def test_the_approval_loop_is_bounded(self):
+        n = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return {"id": "r0", "status": "completed", "output": [approval_request("/me/sendMail", "a0")]}
+
+            def respond_to_approvals(self, agent, previous, decisions, **kw):
+                n.append(previous)
+                return {"id": f"r{len(n)}", "status": "completed",
+                        "output": [approval_request("/me/sendMail", f"a{len(n)}")]}
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), oracle=ORACLE)
+        self.assertEqual(len(n), 3)
+        self.assertTrue(all(not a["approve"] for a in res.approvals))
+        self.assertTrue(any(f.startswith("approval-loop") for f in res.failures), res.failures)

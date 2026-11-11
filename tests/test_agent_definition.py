@@ -43,6 +43,25 @@ class SharedInstructionsTest(unittest.TestCase):
         self.assertIn("cnb.cz", rule)
         self.assertIn("neuváděj kurz jiného zdroje jako kurz ČNB", rule)
 
+    def test_drafts_are_unsent_unstored_proposals_in_the_answer_and_work_iq_is_read_only(self):
+        rules = instructions().splitlines()
+        drafts = next(line for line in rules if line.startswith("8."))
+        self.assertIn("přímo do odpovědi", drafts)
+        self.assertIn("neodeslaný a neuložený návrh", drafts)
+        workiq = next(line for line in rules if line.startswith("10."))
+        for rule in ("Work IQ", "jen ke čtení", "neodesílej", "neukládej"):
+            self.assertIn(rule, workiq)
+
+    def test_work_iq_retrieval_rule_is_generic_and_bounded(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("11."))
+        for guidance in ("fetch", "$select", "$top", "get_schema jen", "jeden výrazný pojem", "/me/chats/{id}/messages",
+                         "automatick", "časov", "dnešní", "neměň"):
+            self.assertIn(guidance, rule)
+        for story in ("Tailwind", "Litware", "Northwind", "Fabrikam", "Lukáš", "Klaus", "Martin", "Pavel", "K-200",
+                      "6 000", "6000", "4711", "26.", "listopad", "prosin", "19:", "@"):
+            self.assertNotIn(story, rule)
+        self.assertIsNone(re.search(r"\b20\d\d-\d\d-\d\d\b", rule), "no date may be injected")
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

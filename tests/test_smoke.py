@@ -97,6 +97,17 @@ class V1SmokeTest(unittest.TestCase):
         r = evaluate("v1", response(V1_ANSWER, call), self.s)
         self.assertTrue(any(f.startswith("tool-error") and "401" in f for f in r.failures), r.failures)
 
+    def test_citing_the_data_agents_working_file_fails(self):
+        # observed live: the data agent appends "Zdroj: `k200_ohrozene_objednavky_a_alternativy.json`"
+        for name in ("k200_ohrozene_objednavky_a_alternativy.json", "podklady_K200_20260319.csv"):
+            r = evaluate("v1", response(V1_ANSWER + f" 📊 Zdroj: `{name}`", FABRIC_CALL), self.s)
+            self.assertTrue(any(f.startswith("citation") and name in f for f in r.failures), r.failures)
+
+    def test_real_fabric_tables_and_tool_label_are_valid_citations(self):
+        text = V1_ANSWER + " 📊 Zdroj: Fabric IQ (datový agent), tabulky objednavky_zakazniku a zasoby.csv"
+        r = evaluate("v1", response(text, FABRIC_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+
     def test_v0_still_must_not_know_the_shortage(self):
         r = evaluate("v0", response(CZECH_GENERIC + " Chybí 9 600 ks."), self.s)
         self.assertTrue(any("9600" in f for f in r.failures), r.failures)

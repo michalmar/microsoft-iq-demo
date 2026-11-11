@@ -195,6 +195,29 @@ bodies and checks, not live behaviour.
 - Not verified: Jana's Entra sign-in-log row for the Foundry → Fabric OBO hop (the admin Graph token hit a CAE
   re-auth challenge). The call had only Jana's Responses token to exchange, so it ran as Jana by construction of
   `UserEntraToken`, but that is not a captured log. Playground as Jana remains manual (#17).
-- Caveats: Karel cites invented CSV-like source names (e.g. `k200_dopady_northwind_21dni.csv`) instead of the
-  Fabric table names, and one answer flagged the Fabric notice timestamp (25. 11. 2026) as inconsistent with the run
-  date because data were generated for the scenario's default `DEMO_DATE`. Two passes are evidence, not a guarantee.
+- Caveats at fbf28e3 (both addressed below): Karel cited invented CSV-like source names (e.g.
+  `k200_dopady_northwind_21dni.csv`), and one answer flagged the Fabric notice timestamp (25. 11. 2026) as
+  inconsistent with the run date. Two passes are evidence, not a guarantee.
+
+## Answer-quality follow-up: citations and scenario date
+- **Citations, root cause.** One direct MCP call to the data agent as Jana ended with
+  ``Zdroj: `k200_ohrozene_objednavky_a_alternativy.json` ``. The data agent names a working file of its own; no
+  such file or table exists (real tables: `fabric_data.TABLES`), and the data-agent instructions do not ask for it.
+  Karel echoed that pattern.
+- **Citations, fix (Karel side only, no Fabric change).** The shared rule 3 in `karel_instructions.cs.md` now says:
+  cite only provenance a tool actually returned, never invent file, table, document or URL names, never cite a
+  tool's working files (.csv/.json) as a source, and otherwise cite the tool itself, e.g. „📊 Fabric IQ (datový
+  agent)“. It adds no facts. The smoke check now fails any cited `*.csv/.json/.parquet/.xls(x)` whose stem is not a
+  Fabric table (`invented_data_files`). Re-scoring the saved fbf28e3 answers with it flags both v1 runs
+  (`podklady_K200_20260319.csv`, `k200_dopady_northwind_21dni.csv`), so the regression catches the observed defect.
+  This is offline evidence; the live result is listed next.
+- **Live after the fix (2026-11-11, first attempt, no retry).** `agents --versions v0 v1` → both `updated`.
+  Smoke as Jana: v0 PASS (36.3 s, no tools); v1 PASS (122 s, trace `['fabric', 'fabric']`, no failures). Every v1
+  📊 fact cites „Fabric IQ (datový agent)“ or „výpočet z dat Fabric IQ“; no file names. One run is evidence, not a guarantee.
+- **Scenario date: honest warning, not suppressed.** Fabric data are generated for `default_demo_date =
+  "2026-11-26"` (`scenario.toml`); the notice is `sent_day_offset = -1` at 22:14, i.e. 25. 11. 2026. Rehearsing on
+  another day therefore shows a future-dated notice. Karel's remark was an accurate observation of real data, not a
+  fabricated date, so the instructions do not hide it. Seeding data for the actual demo day (the demo-day prep
+  ticket) removes it. No date was injected into instructions.
+- **Recommendation for the #7 owner (not done here):** tell the data agent not to name output files as sources.
+  That needs a data-agent redeploy, which #8 must not do.

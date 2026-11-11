@@ -21,6 +21,11 @@ class SharedInstructionsTest(unittest.TestCase):
             self.assertIn(rule, text)
         self.assertIn("Contoso Moravia a.s.", text)
 
+    def test_citation_rule_forbids_invented_or_working_file_sources(self):
+        text = instructions()
+        for rule in ("skutečně vrátil", "nikdy nevymýšlej", "nejsou zdroj", "Fabric IQ (datový agent)"):
+            self.assertIn(rule, text)
+
     def test_instructions_contain_no_story_numbers(self):
         text = instructions()
         for fact in ("21,62", "4711", "22:14", "890", "9,20", "6 000"):

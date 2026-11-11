@@ -20,6 +20,7 @@ from typing import Any
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
+from miq_demo.fabric_data import TABLES as FABRIC_TABLES
 from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token
 from miq_demo.scenario import Scenario, load_scenario
 
@@ -30,7 +31,14 @@ _CZECH_CHARS = set("ěščřžýáíéůúťďňóĚŠČŘŽÝÁÍÉŮÚŤĎŇÓ
 _CZECH_WORDS = {"a", "je", "se", "na", "pro", "že", "v", "ve", "do", "k", "s", "od", "aby", "nebo", "ale", "jak",
                 "co", "kdo", "bude", "jsou", "které", "který", "to", "při", "po", "z", "o", "u", "také"}
 
+_DATA_FILE = re.compile(r"[\w.-]+\.(?:csv|json|parquet|xlsx?)\b", re.IGNORECASE)
+
 Matcher = Callable[[str], bool]
+
+
+def invented_data_files(text: str) -> list[str]:
+    """Data-file names cited as sources that are not real Fabric tables (e.g. a data agent's working file)."""
+    return sorted({m for m in _DATA_FILE.findall(text) if m.rsplit(".", 1)[0].lower() not in FABRIC_TABLES})
 
 
 def canonical_question(scenario: Scenario) -> str:
@@ -162,6 +170,8 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
             r.failures.append(f"tool: {agent_name(version)} never called {tool!r} (its facts cannot come from it)")
     for err in tool_errors(response):
         r.failures.append(f"tool-error: {err}")
+    for name in invented_data_files(text):
+        r.failures.append(f"citation: {name!r} is not a Fabric table; cite only real tool provenance")
     for fact, matches in expected_facts(version, scenario):
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")

@@ -133,3 +133,15 @@ cfo_on_leave = "martina"
 deputy = "pavel"
 customer_quote = "December is critical"
 customer_quote_author = "Klaus Weber"
+
+# Document metadata (#9). Story facts for the documents come from the sections above;
+# only document-specific identifiers and relative dates live here.
+[documents]
+team_name = "Contoso Moravia – Provoz"
+fabrikam_contract_number = "RS-FAB-2024/017"
+fabrikam_signed_offset_days = -610
+northwind_contract_number = "RS-NWC-2023/044"
+northwind_signed_offset_days = -1050
+directive_number = "SM-NAK-07"
+directive_effective_offset_days = -240
+register_review_offset_days = -35

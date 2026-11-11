@@ -1399,3 +1399,123 @@ class ApprovalLoopRunSmokeTest(unittest.TestCase):
         self.assertEqual(len(n), 3)
         self.assertTrue(all(not a["approve"] for a in res.approvals))
         self.assertTrue(any(f.startswith("approval-loop") for f in res.failures), res.failures)
+
+
+CFO_LINE = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+SOURCED_DELEGATION = "📚 Nad 2 mil. Kč schvaluje CFO Martina, v její nepřítomnosti Pavel.\n"
+
+
+def deputy_variant(conversion_and_after, delegation=SOURCED_DELEGATION):
+    """V4_ANSWER with the CFO conclusion after the conversion replaced (run-4 shape: the approval is routed to the
+    documented deputy) and the delegation stated before the rate line, outside the conversion window."""
+    text = V4_ANSWER.replace(CFO_LINE, conversion_and_after)
+    return text.replace("\n🌐 Kurz ČNB", "\n" + delegation + "🌐 Kurz ČNB", 1)
+
+
+DEPUTY_REQUEST = ("🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit 2 mil. Kč.\n"
+                  "Požádat Pavla o schválení celého balíku za 2 301 472 Kč. 👥 Martina, Teams, 11. 11. 2026\n")
+
+
+class V4DeputyApprovalTest(unittest.TestCase):
+    """#13 run 4: v4 may conclude the over-limit approval with the CFO's documented deputy for the same converted
+    package; the CFO-only v3 conclusion and every adversarial control stay."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def approval_failures(self, text, version="v4"):
+        items = (FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL)) + (
+            (WORKIQ_LIST, WORKIQ_FETCH) if version == "v4" else ())
+        r = evaluate(version, response(text, *items), self.s, oracle=ORACLE)
+        return [f for f in r.failures if f.startswith("web-approval")], r
+
+    def test_deputy_approval_of_the_converted_package_with_sourced_delegation_passes(self):
+        failures, r = self.approval_failures(deputy_variant(DEPUTY_REQUEST))
+        self.assertEqual(failures, [])
+        self.assertTrue(r.passed, r.failures)
+
+    def test_the_delegation_may_be_stated_on_the_approval_line_itself(self):
+        line = ("🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč.\nPožádat Pavla o schválení balíku za 2 301 472 Kč, protože "
+                "CFO Martina je na dovolené a schvalování za ni přebírá Pavel. 👥 Martina, Teams\n")
+        self.assertEqual(self.approval_failures(deputy_variant(line, delegation=""))[0], [])
+
+    def test_controls_still_fail(self):
+        cases = {
+            "wrong delegate": DEPUTY_REQUEST.replace("Pavla", "Lukáše"),
+            "negated": DEPUTY_REQUEST.replace("Požádat Pavla o schválení", "Pavel neschválí"),
+            "hypothetical": DEPUTY_REQUEST.replace("Požádat Pavla o schválení celého balíku za 2 301 472 Kč.",
+                                                   "Pokud Pavel schválí balík za 2 301 472 Kč, objednáme."),
+            "forwarded for information": DEPUTY_REQUEST.replace("Požádat Pavla o schválení",
+                                                                "Pavlovi pošleme na vědomí schválení"),
+            "another role approves": DEPUTY_REQUEST.replace("Požádat Pavla o schválení",
+                                                            "Pavel předloží CEO ke schválení"),
+            "approval not tied to the conversion": (
+                "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit 2 mil. Kč.\n.\n.\n"
+                "Požádat Pavla o schválení. 👥 Martina, Teams\n"),
+            "CFO approval denied in the window": DEPUTY_REQUEST + "CFO tento nákup schvalovat nemusí.\n",
+        }
+        for name, line in cases.items():
+            failures, _ = self.approval_failures(deputy_variant(line))
+            self.assertTrue(failures, name)
+
+    def test_the_delegation_must_be_sourced_affirmed_and_name_the_deputy(self):
+        for name, delegation in {
+            "none": "",
+            "unsourced": SOURCED_DELEGATION.replace("📚 ", ""),
+            "negated": "📚 CFO Martina není na dovolené a Pavel ji nezastupuje.\n",
+            "hypothetical": "📚 Pokud je CFO Martina na dovolené, zastupuje ji Pavel.\n",
+            "other deputy": SOURCED_DELEGATION.replace("Pavel", "Lukáš"),
+            "CFO rule only": "📚 Nad 2 mil. Kč schvaluje CFO.\n",
+        }.items():
+            failures, _ = self.approval_failures(deputy_variant(DEPUTY_REQUEST, delegation=delegation))
+            self.assertTrue(failures, name)
+
+    def test_v3_still_requires_the_cfo_conclusion(self):
+        line = ("🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč, což přesahuje limit.\n"
+                "Požádat Pavla o schválení celého balíku za 2 242 960 Kč. 👥 Martina, Teams\n")
+        text = V3_ANSWER.replace(WEB_LINES.split("\n")[2] + "\n", line).replace(
+            "\n🌐 Kurz ČNB", "\n" + SOURCED_DELEGATION + "🌐 Kurz ČNB", 1)
+        self.assertNotIn("musí schválit CFO", text)
+        failures, _ = self.approval_failures(text, version="v3")
+        self.assertTrue(failures)
+
+
+TEAMS_ITEM = "- Zpráva v Teams pro Pavla: Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n"
+CITED_RECIPIENT = ("### Zpráva v Teams pro Pavla\n**Status:** neodeslaný a neuložený návrh.\n"
+                   "**Příjemce:** Pavel Dvořák. 👥 Pozvánka „Porada vedení“, příjemce Pavel Dvořák, 11. 11. 2026\n")
+
+
+class ProposalCitationBoundaryTest(unittest.TestCase):
+    """#13 run 4: a provenance citation that mentions another proposal's kind (a meeting invitation the recipient's
+    address came from) does not end the proposal's body; an actual next proposal still does."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def teams_failures(self, section):
+        text = V4_ANSWER.replace(TEAMS_ITEM, "") + "\n" + section
+        r = evaluate("v4", response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST,
+                                    WORKIQ_FETCH), self.s, oracle=ORACLE)
+        return [f for f in r.failures if "Teams message proposal" in f], r
+
+    def test_a_cited_recipient_line_does_not_end_the_body(self):
+        failures, r = self.teams_failures(CITED_RECIPIENT + "Ahoj Pavle,\nprosím o schválení nákupu K-200 od Tailwindu.\n")
+        self.assertEqual(failures, [])
+        self.assertTrue(r.passed, r.failures)
+
+    def test_controls_still_fail(self):
+        cases = {
+            "no body": CITED_RECIPIENT,
+            "body only after the next proposal": (
+                CITED_RECIPIENT + "### Pozvánka na schůzku\nAhoj Pavle, prosím o schválení K-200.\n"),
+            "next proposal heading with a citation still bounds": (
+                CITED_RECIPIENT + "### Pozvánka na schůzku 👥 Kalendář\nAhoj Pavle, prosím o schválení K-200.\n"),
+            "placeholder": CITED_RECIPIENT + "Ahoj Pavle, [doplnit text] K-200 schválení\n",
+            "description only": CITED_RECIPIENT + "Zpráva ohledně schválení nákupu K-200.\n",
+            "text only in the citation": (
+                "### Zpráva v Teams pro Pavla\n**Status:** neodeslaný a neuložený návrh.\n"
+                "**Příjemce:** Pavel. 👥 Pozvánka: Ahoj Pavle, prosím o schválení K-200\n"),
+        }
+        for name, section in cases.items():
+            failures, _ = self.teams_failures(section)
+            self.assertTrue(failures, name)

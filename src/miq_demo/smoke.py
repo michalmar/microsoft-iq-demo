@@ -546,6 +546,48 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     return affirmed, denied
 
 
+_DELEGATED = re.compile(r"(?<!\w)(?:dovolen\w*|nepřítomn\w*|zastup\w*|zástup\w*|přebír\w*|deputy|on\s+leave)|"
+                        r"(?<!\w)(?:za\s+ni|místo\s+ní)(?!\w)", re.IGNORECASE)
+_DELEGATION_DENIED = re.compile(r"(?<!\w)(?:není|nejsou|nezastup\w*|nepřebír\w*|nebude\w*|nebyl\w*|nikdy|not|never)"
+                                r"(?!\w)", re.IGNORECASE)
+_SOURCED = re.compile(r"👥|📚")
+_APPROVAL_WORD = re.compile(r"(?<!\w)(?:schv[aá]l\w*|odsouhlas\w*)", re.IGNORECASE)
+
+
+def _delegation_stated(lines: list[str], on_leave: str, deputy: str) -> bool:
+    """A cited (👥 Work IQ or 📚 document) line says, in one affirmed factual sentence, that the deputy takes over
+    from the CFO: the CFO (by role or name), the deputy and delegation/absence wording ("v její nepřítomnosti
+    Pavel", "je na dovolené a schvalování přebírá Pavel")."""
+    cfo = re.compile(rf"{_CFO.pattern}|{_name_forms(on_leave)}", re.IGNORECASE)
+    who = re.compile(_name_forms(deputy), re.IGNORECASE)
+    return any(cfo.search(s) and who.search(s) and _DELEGATED.search(s) and not _HYPOTHETICAL.search(s)
+               and not _DELEGATION_DENIED.search(s)
+               for line in lines if _SOURCED.search(line) for s in _SENTENCE_END.split(line))
+
+
+def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario) -> bool:
+    """The deputy is the package's approver in an affirmed factual clause ("Požádat Pavla o schválení balíku…"):
+    the clause names the deputy and approval, no role and no other person (not "Pavel předloží CEO ke schválení"),
+    is not forwarded, negated or conditional (judged as in ``_approval_sentences``)."""
+    who = re.compile(_name_forms(deputy), re.IGNORECASE)
+    others = [re.compile(_name_forms(p["name"].split()[0]), re.IGNORECASE) for p in scenario.data["people"]
+              if p["name"].split()[0] != deputy.split()[0]]
+    for line in lines:
+        for sentence in _SENTENCE_END.split(line):
+            parts = re.split(r"\s*[,;]\s*", sentence)
+            hypothetical = set()
+            for k, part in enumerate(parts):
+                if _HYPOTHETICAL.search(part):
+                    hypothetical.update((k, k + 1) if k + 1 < len(parts) else (k, k - 1))
+            for clause in (c for k, part in enumerate(parts) if k not in hypothetical
+                           for c in _APPROVAL_CLAUSE_END.split(part)):
+                if (who.search(clause) and _APPROVAL_WORD.search(clause) and not _ROLE.search(clause)
+                        and not any(o.search(clause) for o in others) and not _APPROVAL_FORWARDED.search(clause)
+                        and not _NEGATED_APPROVAL.search(clause)):
+                    return True
+    return False
+
+
 def _number(text: str) -> Decimal:
     return Decimal(re.sub(r"[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
 
@@ -586,7 +628,7 @@ def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, r
 
 
 def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None,
-               option: PurchaseOption | None = None) -> list[str]:
+               option: PurchaseOption | None = None, delegation: tuple[str, str] | None = None) -> list[str]:
     """v3+ web facts against the ČNB oracle and the web tool's returned sources.
 
     ``option`` is the purchase the version recommends: v3's single source (default) or v4's split, which needs
@@ -597,7 +639,10 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     - conversion: the purchase in € (or as returned quantity × € unit price × fixing) and its CZK amount ≈ cost ×
       fixing (rounding of a 2-decimal rate allowed);
     - approval: on the conversion line or the two after it, a sentence concludes the CFO approval the oracle
-      implies (affirmed above the limit, denied below it), so the v2 limit rule alone is not the conclusion;
+      implies (affirmed above the limit, denied below it), so the v2 limit rule alone is not the conclusion; with
+      ``delegation`` (v4's on-leave CFO and deputy names) and no CFO conclusion either way, a cited line stating the
+      CFO's approval passes to the deputy plus an affirmative, unforwarded clause in that window asking the deputy
+      (and no other person or role) to approve also concludes it;
     - alerts: a weather/transport line cites a returned web URL other than cnb.cz.
     """
     if oracle is None:
@@ -654,6 +699,8 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
                             "(same or previous line)")
         window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
         affirmed, denied = _approval_sentences([texts[j] for j in window])
+        if not affirmed and not denied and delegation and _delegation_stated(texts, *delegation):
+            affirmed = _deputy_approves([texts[j] for j in window], delegation[1], scenario)
         need = option.exceeds_cfo_limit(oracle.rate)
         if need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
@@ -840,10 +887,17 @@ _DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mi
                             r"hello|hi|dear|please|you)(?!\w)", re.IGNORECASE)
 
 
+# Provenance a line cites (👥 Work IQ, 📚 documents, 📊 Fabric, 🌐 web): from its first marker to the line's end.
+_PROVENANCE = re.compile(r"\s*(?:👥|📚|📊|🌐).*$")
+
+
 def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
     """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
-    template stand-in or deferral, addresses its recipients and is about every one of ``topics``."""
+    template stand-in or deferral, addresses its recipients and is about every one of ``topics``.
+
+    A line is the next proposal only by its own words: one that names another proposal's kind only in its cited
+    provenance ("Příjemce: Pavel. 👥 Pozvánka „Porada vedení“…") continues the body without that citation."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
 
     def matches(text: str) -> bool:
@@ -851,8 +905,13 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
         for i in _marked_proposal_lines(proposal, lines):
             body = [lines[i].split(":", 1)[1] if ":" in lines[i] else ""]
             for nxt in lines[i + 1:]:
-                if _TOP_ITEM.match(nxt) or any(p(nxt) for p in others):
+                if _TOP_ITEM.match(nxt):
                     break
+                if any(p(nxt) for p in others):
+                    own = _PROVENANCE.sub("", nxt)
+                    if any(p(own) for p in others):
+                        break
+                    nxt = own
                 body.append(nxt)
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
@@ -1429,7 +1488,10 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
     if WEB_TOOL in VERSION_TOOLS[version]:
         option = scenario.split_option if WORKIQ_TOOL in VERSION_TOOLS[version] else scenario.single_source_option
-        r.failures.extend(web_checks(response, scenario, oracle, option))
+        w = scenario.data["workiq"]
+        delegation = ((_person(scenario, w["cfo_on_leave"]), _person(scenario, w["deputy"]))
+                      if WORKIQ_TOOL in VERSION_TOOLS[version] else None)
+        r.failures.extend(web_checks(response, scenario, oracle, option, delegation))
     if WORKIQ_TOOL in VERSION_TOOLS[version]:
         for fact, matches in workiq_facts(scenario):
             if not matches(text):

@@ -1,0 +1,16 @@
+raw verdict (of record): FAIL
+  raw: web-approval: the conversion is not followed by the conclusion that the CFO must approve
+  raw: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+  raw: fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+corrected replay: FAIL
+  corrected: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+resolved by the corrections: ['web-approval: the conversion is not followed by the conclusion that the CFO must approve', "fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer"]
+control (Teams body removed, meeting-citing recipient line kept): FAIL
+  control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+  control: fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+control (deputy replaced by the purchasing head): FAIL
+  control: web-approval: the conversion is not followed by the conclusion that the CFO must approve
+  control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+control (deputy approval negated): FAIL
+  control: web-approval: the conversion is not followed by the conclusion that the CFO must approve
+  control: fact: expected 'Klaus saying December is critical' in the karel-v4 answer

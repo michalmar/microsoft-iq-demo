@@ -65,3 +65,12 @@ What it did:
 | v3 mentions route alerts | Met |
 | Switching `WEB_PROVIDER` changes only the web tool | Proven offline only; the live Web IQ run is pending #16 |
 | Smoke v0–v3 passes | Not met (v1 and v3) |
+
+## Decisions after run 1
+
+- **92 000 €:** the user chose to seed the 10 000-unit purchase demand into retrievable data, done by the #10
+  owner. The story and acceptance stay unchanged.
+- **Rate source:** rule 9 now asks Karel to take the rate from cnb.cz. If no cnb.cz source is returned, Karel
+  must say so instead of presenting another source's rate as ČNB's.
+- **Next run:** no further live run until the source correction is integrated and its retrieval verified. The
+  failures above, and the earlier 50k TPM `rate_limit_exceeded` outcome, stay recorded as observed.

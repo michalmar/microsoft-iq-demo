@@ -63,7 +63,9 @@ the web tool:
 - current weather and transport alerts on the route to the plant.
 
 Each such fact must state its date and the URL the tool returned. Web data is as of today and must not change
-dates from company data.
+dates from company data. The rate must come from the official ČNB site (cnb.cz). If the tool returns no
+cnb.cz source, Karel must say so and not present another source's rate as ČNB's. This addition followed run 1,
+which presented a kurzy.cz page as the source of the ČNB rate.
 
 Without a web tool, Karel must not present a rate or alerts as found. The rule carries no rates, amounts or
 story values; `tests/test_agent_definition.py` asserts this.
@@ -118,4 +120,7 @@ cheap.
 [`evidence/issue-11-run1`](evidence/issue-11-run1/README.md) holds the first live v0–v3 run as Jana, with
 `bing`, streamed, single first attempt.
 
-**Acceptance is not met yet**; see that README for the open decisions.
+**Acceptance is not met yet.** The user chose to seed the 10 000-unit purchase demand into retrievable source
+data; the #10 owner is doing that. The next bounded live run waits until that change is integrated and its
+retrieval is verified. The cnb.cz wording of rule 9 is in the source but not deployed yet: it is deployed with
+`agents --versions v0 v1 v2 v3` just before that run.

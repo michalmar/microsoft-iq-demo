@@ -38,6 +38,11 @@ class SharedInstructionsTest(unittest.TestCase):
         for rule in ("webový nástroj", "kurz ČNB", "výstrahy", "doprav", "datum", "URL", "termíny z firemních dat"):
             self.assertIn(rule, text)
 
+    def test_web_rule_takes_the_rate_from_the_official_cnb_site_and_admits_when_it_cannot(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("9."))
+        self.assertIn("cnb.cz", rule)
+        self.assertIn("neuváděj kurz jiného zdroje jako kurz ČNB", rule)
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

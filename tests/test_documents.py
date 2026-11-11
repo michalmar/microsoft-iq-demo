@@ -28,7 +28,7 @@ def facts(s, files):
 
 
 class GenerationTest(unittest.TestCase):
-    def test_four_documents_generated_deterministically(self):
+    def test_five_documents_generated_deterministically(self):
         a, b = docs.build_documents(scenario()), docs.build_documents(scenario())
         self.assertEqual(list(a), list(docs.FILENAMES))
         self.assertEqual(a, b)
@@ -44,6 +44,24 @@ class GenerationTest(unittest.TestCase):
         b = extract_text(docs.build_documents(scenario(demo_date=date(2026, 12, 3)))[docs.FABRIKAM_CONTRACT])
         self.assertIn("12. 12. 2026", a)
         self.assertIn("19. 12. 2026", b)
+
+    def test_purchase_requisition_states_only_the_demand(self):
+        s = scenario()
+        t = extract_text(docs.build_documents(s)[docs.PURCHASE_REQUISITION])
+        self.assertIn("Nákupní požadavek č. NP-2026/118", t)
+        self.assertIn("vystaveno dne 26. 11. 2026", t)
+        self.assertRegex(t, r"Požadované množství \| 10 000 ks")
+        self.assertRegex(t, r"Komponenta \| K-200")
+        self.assertIn("Northwind Connectors", t)
+        self.assertIn("21 dní", t)
+        # The demand only: no price, total, supplier choice, exchange rate or Work IQ facts.
+        for leak in ("€", "EUR", "Kč", "Tailwind", "Litware", "kurz", "92", "9 600", "6 000"):
+            self.assertNotIn(leak, t)
+
+    def test_purchase_requisition_follows_demo_date(self):
+        t = extract_text(docs.build_documents(scenario(demo_date=date(2027, 1, 4)))[docs.PURCHASE_REQUISITION])
+        self.assertIn("Nákupní požadavek č. NP-2027/118", t)
+        self.assertIn("vystaveno dne 4. 1. 2027", t)
 
     def test_clauses_are_czech_text(self):
         t = extract_text(docs.build_documents(scenario())[docs.NORTHWIND_CONTRACT])
@@ -106,11 +124,25 @@ class ValidationTest(unittest.TestCase):
                 otif_percent=90),
             "doc-fabrikam-approved-subsupplier-tailwind": lambda d: d["suppliers"][1].update(
                 approved_second_source=False),
+            "doc-requisition-k200-10000-units": lambda d: d["product"].update(purchase_units=12000),
         }
         for fact, edit in cases.items():
             with self.subTest(fact=fact):
                 s = scenario(edit)
                 self.assertIn(fact, facts(s, docs.build_documents(s)))
+
+    def test_stale_requisition_against_changed_demand_is_named(self):
+        files = docs.build_documents(scenario())
+        s = scenario(lambda d: d["product"].update(purchase_units=12000))
+        self.assertIn("doc-requisition-units-match-scenario", facts(s, files))
+
+    def test_requisition_from_another_demo_date_is_named(self):
+        s = scenario(demo_date=date(2027, 1, 4))
+        files = docs.build_documents(s)
+        files[docs.PURCHASE_REQUISITION] = docs.build_documents(scenario())[docs.PURCHASE_REQUISITION]
+        found = facts(s, files)
+        self.assertIn("doc-requisition-number-NP-year-118", found)
+        self.assertIn("doc-requisition-issued-on-demo-date", found)
 
     def test_tampered_document_is_named(self):
         s = scenario()

@@ -1,7 +1,9 @@
 # Foundry IQ knowledge base and Karel v2 (issue #10)
 
 `python3 -m miq_demo.knowledge` builds one Foundry IQ knowledge base (KB). It has two
-interchangeable knowledge sources (KS) over the same four #9 documents, each in DOCX and PDF.
+interchangeable knowledge sources (KS) over the same #9 documents, each in DOCX and PDF. The four
+contract/policy documents were later joined by a purchase requisition for #11 (see
+[Purchase requisition](#purchase-requisition-for-11)).
 Only one source is active at a time. The KB name and its MCP endpoint never change, so
 switching the source does not touch the agents or the Foundry connection.
 
@@ -203,6 +205,28 @@ deadline is unchanged. An unfinished stream is still reported as that version's 
 retry. In run 5 streaming delivered all three versions within the deadline. Repeated Fabric calls
 remain the latency driver (v1 made 8 calls), and Karel's tool orchestration was not changed.
 
+## Purchase requisition (for #11)
+
+Live 11 Nov 2026 (admin). The new `05-nakupni-pozadavek-k200` DOCX and PDF were uploaded to the existing
+library. The 8 existing files were overwritten in place with the same item ids. The admin delegated Graph token
+hit a CAE `InteractionRequired` challenge in the group/team checks, so only the stage's own seeder-app upload and
+library check ran, against the recorded `MIQ_TEAM_DRIVE_ID`. The group, team and site were not touched.
+
+- **First targeted retrieval found nothing.** The SharePoint source then held all 10 files, but the KB planner
+  issued no search (activity showed only `modelAnswerSynthesis`). The source description listed only contracts,
+  directives and the register. It now also names purchase requisitions, as a document type only. The KS and KB
+  names, the MCP endpoint and the connection are unchanged.
+- **Query:** "Jaké množství komponenty K-200 je potřeba nakoupit jako náhradu za zpožděné dodávky od Northwind
+  Connectors?"
+- **SharePoint:** "…je potřeba nakoupit 10 000 ks komponenty K-200 … nákupní požadavek č. NP-2026/118 … zpoždění
+  o 21 dní u dodavatele Northwind Connectors [Nákupní požadavek č. NP-2026/118]". Both requisition files came
+  back as references, with the snippet "Komponenta K-200 / Požadované množství 10 000 ks / Důvod Náhrada dodávek od
+  Northwind Connectors zpožděných o 21 dní".
+- **Index fallback:** same answer, citing `[05-nakupni-pozadavek-k200.docx, …][05-nakupni-pozadavek-k200.pdf, …]`.
+  The sync pushed only the 2 new files (the 8 existing ones were unchanged).
+- **Restored:** SharePoint is active again with 10/10 files indexed, and the general retrieval check passes. The
+  agent versions (created by #11 before this change) and the `foundry-iq-kb` connection did not change.
+
 ## Caveats
 
 - **Planner skip.** At `medium` effort, the KB planner sometimes skips retrieval. The activity then
@@ -218,6 +242,11 @@ remain the latency driver (v1 made 8 calls), and Karel's tool orchestration was 
 - **Latency.** v1/v2 responses take about 4.5–5 minutes on the server, mostly in repeated Fabric
   calls. Smoke streams with a 900 s total deadline and records an unfinished response as that
   version's failure, with no retry.
-- **SharePoint KS ingestion is asynchronous.** The stage waits for the indexer run and reports
-  `itemsProcessed`/`itemsFailed`.
+- **SharePoint KS ingestion is asynchronous and incremental, on a daily schedule.** The stage runs the
+  source's own generated indexer, waits for a synchronization newer than the one before the trigger, and then
+  requires every library file in the generated index. `itemsUpdatesProcessed` counts only changed items, so
+  it is reported but not used for completeness. If a synchronization is already running (HTTP 409) the stage
+  refuses: that run may predate the upload, so overwritten content with unchanged names could be stale. The
+  index fallback likewise requires exactly the expected file names in the library (no missing, extra or
+  duplicate files), not just the expected count.
 - The Graph sign-in-log evidence for #4 is still not captured (admin CAE challenge).

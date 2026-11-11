@@ -11,7 +11,8 @@ from miq_demo.config import ConfigError, Settings
 from miq_demo.knowledge import (KB_NAME, KS_INDEX, KS_SHAREPOINT, SEARCH_INDEX, SEMANTIC_CONFIG, SearchClient,
                                 check_retrieval, chunks, document_stems, fetch_library, index_definition,
                                 index_documents, index_source, knowledge_base, sharepoint_source, sync_documents,
-                                upsert)
+                                sync_index, sync_sharepoint_source, upsert)
+from unittest.mock import patch
 from tests.test_documents import scenario
 
 ENDPOINT = "https://srch.search.windows.net"
@@ -45,6 +46,108 @@ class FakeSearch:
             self.writes.append(path)
             return 200, payload
         raise AssertionError(f"unexpected {method} {url}")
+
+
+class FakeSharePointSource:
+    """Indexed SharePoint knowledge source: status, its generated indexer and index (chunks per library file)."""
+
+    def __init__(self, indexed, *, last="2026-11-11T13:53:00Z", run_status=202, failed=0, polls_before_done=1):
+        self.indexed, self.last, self.run_status, self.failed = list(indexed), last, run_status, failed
+        self.library, self.polls, self.runs, self.pending = [], polls_before_done, 0, False
+
+    def __call__(self, method, url, headers, body):
+        path = url.removeprefix(ENDPOINT).partition("?")[0]
+        if path == f"/knowledgesources/{KS_SHAREPOINT}" and method == "GET":
+            return 200, {"name": KS_SHAREPOINT, "indexedSharePointParameters": {"createdResources": {
+                "indexer": "ks-i", "index": "ks-x"}}}
+        if path == f"/knowledgesources/{KS_SHAREPOINT}/status":
+            if self.pending:
+                self.polls -= 1
+                if self.polls < 0:
+                    self.pending, self.indexed, self.last = False, list(self.library), "2026-11-11T17:00:00Z"
+                else:
+                    return 200, {"currentSynchronizationState": {"startTime": "2026-11-11T17:00:00Z"},
+                                 "lastSynchronizationState": {"startTime": self.last, "endTime": "x",
+                                                              "itemsUpdatesProcessed": 8}}
+            return 200, {"currentSynchronizationState": None, "lastSynchronizationState": {
+                "startTime": self.last, "endTime": "x", "itemsUpdatesProcessed": 2, "itemsUpdatesFailed": self.failed}}
+        if path == "/indexers/ks-i/run" and method == "POST":
+            self.runs += 1
+            self.pending = self.run_status in (202, 409)
+            return self.run_status, None
+        if path == "/indexes/ks-x/docs/search":
+            return 200, {"value": [{"doc_url": f"/drives/b!d/root:/{n}"} for n in self.indexed for _ in range(2)]}
+        raise AssertionError(f"unexpected {method} {url}")
+
+
+class SharePointSyncTest(unittest.TestCase):
+    FILES = [n for stem in document_stems() for n in (f"{stem}.docx", f"{stem}.pdf")]
+
+    def sync(self, fake, **kw):
+        return sync_sharepoint_source(SearchClient(ENDPOINT, lambda: "t", fake), KS_SHAREPOINT, self.FILES,
+                                      sleep=lambda _: None, **kw)
+
+    def test_new_library_file_is_ingested_by_a_triggered_incremental_sync(self):
+        fake = FakeSharePointSource(self.FILES[:8])
+        fake.library = self.FILES
+        r = self.sync(fake)
+        self.assertEqual(fake.runs, 1)
+        self.assertEqual((r["indexedFiles"], r["missing"], r["synchronizationStart"]),
+                         (len(self.FILES), [], "2026-11-11T17:00:00Z"))
+
+    def test_sync_already_running_is_refused_as_possibly_stale(self):
+        # It may have started before the upload, so overwritten content with matching names could be old.
+        fake = FakeSharePointSource(self.FILES, run_status=409)
+        fake.library = self.FILES
+        with self.assertRaisesRegex(ConfigError, "already running"):
+            self.sync(fake)
+
+    def test_stale_synchronization_is_not_accepted(self):
+        fake = FakeSharePointSource(self.FILES[:8], polls_before_done=10**6)
+        clock = iter(range(0, 10**6, 100))
+        with self.assertRaisesRegex(ConfigError, "still ingesting"):
+            self.sync(fake, timeout=500, clock=lambda: next(clock))
+
+    def test_file_missing_from_the_index_is_named(self):
+        fake = FakeSharePointSource(self.FILES[:8])
+        fake.library = self.FILES[:9]
+        with self.assertRaisesRegex(ConfigError, self.FILES[9]):
+            self.sync(fake)
+
+    def test_failed_items_are_refused(self):
+        fake = FakeSharePointSource(self.FILES, failed=1)
+        fake.library = self.FILES
+        with self.assertRaisesRegex(ConfigError, "failed to ingest"):
+            self.sync(fake)
+
+
+class IndexSyncLibraryTest(unittest.TestCase):
+    ENV = {"MIQ_TEAM_DRIVE_ID": "d", "MIQ_KB_READER_APP_ID": "a", "MIQ_KB_READER_CLIENT_SECRET": "s",
+           "AZURE_AI_SEARCH_NAME": "srch"}
+    FILES = [n for stem in document_stems() for n in (f"{stem}.docx", f"{stem}.pdf")]
+
+    def sync(self, names):
+        lib = [{"name": n, "url": f"https://t/{n}", "data": b""} for n in names]
+        with patch("miq_demo.knowledge.fetch_library", return_value=lib), \
+                patch("miq_demo.knowledge.app_token", return_value="t"), \
+                patch("miq_demo.knowledge.admin_key", return_value=lambda: "k"), \
+                patch("miq_demo.knowledge.index_documents", return_value=[]), \
+                patch("miq_demo.knowledge.sync_documents", return_value={"result": "unchanged"}):
+            return sync_index(SETTINGS, self.ENV, SearchClient(ENDPOINT, lambda: "t", FakeSearch()), lambda: "t",
+                              expected=self.FILES)
+
+    def test_exact_expected_files_are_synced(self):
+        self.assertEqual(self.sync(self.FILES)["indexDocuments"], {"result": "unchanged"})
+
+    def test_unrelated_files_with_the_same_count_are_refused(self):
+        names = [n.replace("05-nakupni-pozadavek-k200", "unrelated-document") for n in self.FILES]
+        with self.assertRaisesRegex(ConfigError, "05-nakupni-pozadavek-k200.docx"):
+            self.sync(names)
+
+    def test_extra_or_duplicate_files_are_refused(self):
+        for names in (self.FILES + ["extra.docx"], self.FILES[:-1] + self.FILES[:1]):
+            with self.assertRaises(ConfigError):
+                self.sync(names)
 
 
 def library():

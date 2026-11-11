@@ -49,6 +49,13 @@ def _doc_checks(s: Scenario, t: Mapping[str, str]) -> list[tuple[str, str, str]]
          r"Tailwind Components \| [^|\n]+ \| 96 % \| 9,20 €/ks \| Ano"),
         ("doc-register-litware-price-9.80", docs.REGISTER, r"Litware Supply \| [^|\n]+ \| — \| 9,80 €/ks \|"),
         ("doc-register-litware-air-freight", docs.REGISTER, r"Litware Supply zahrnuje leteckou přepravu"),
+        # Issued on the demo date, numbered in its year (talk script: the requisition is raised today).
+        ("doc-requisition-number-NP-year-118", docs.PURCHASE_REQUISITION, rf"Nákupní požadavek č\. NP-{d.year}/118\b"),
+        ("doc-requisition-issued-on-demo-date", docs.PURCHASE_REQUISITION,
+         rf"vystaveno dne {d.day}\. {d.month}\. {d.year}\b"),
+        ("doc-requisition-k200-10000-units", docs.PURCHASE_REQUISITION,
+         r"Komponenta \| K-200\nPožadované množství \| 10 000 ks\nDůvod \| Náhrada dodávek od Northwind Connectors "
+         r"zpožděných o 21 dní"),
     ]
 
 
@@ -67,6 +74,11 @@ def _cross_checks(s: Scenario, t: Mapping[str, str]) -> list[tuple[str, Callable
         ("doc-directive-limit-matches-scenario",
          lambda: (s.data["directive"]["cfo_approval_above_czk"],
                   re.sub(r"\D", "", re.search(r"nad ([\d ]+) Kč vyžaduje", t[docs.DIRECTIVE]).group(1)))),
+        ("doc-requisition-units-match-scenario",
+         lambda: (str(s.purchase_units), re.sub(r"\D", "", re.search(r"Požadované množství \| ([\d ]+) ks",
+                                                                   t[docs.PURCHASE_REQUISITION]).group(1)))),
+        ("doc-requisition-no-price-or-supplier-choice",
+         lambda: (False, _has(t[docs.PURCHASE_REQUISITION], r"€|EUR|Kč|Tailwind|Litware|kurz"))),
         ("doc-no-december-capacity-leak",
          lambda: (False, _has(corpus, r"(?<![\d.,])6[ _.,]?000(?!\d)") or _has(corpus, r"kapacit"))),
         ("doc-no-cfo-leave-leak", lambda: (False, _has(corpus, r"dovolen"))),

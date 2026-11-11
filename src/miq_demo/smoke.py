@@ -438,15 +438,17 @@ _CNB = re.compile(r"(?<!\w)(?:ČNB|CNB|Česk\w+ národní\w* bank\w*)(?!\w)", re
 # Whole currency tokens only: "eurocent" is not euro, and "€/Kč" is a ratio, not an amount in €.
 _EUR = r"(?:€|(?<!\w)(?:EUR|eur(?:o|a|u|em|ech|ům|y)?)(?!\w))(?!\s*/)"
 _KC = r"(?:(?<!\w)Kč(?!\w)|(?<!\w)CZK(?!\w))"
+# A stated amount (or the result of "1 € = …") ends with its currency; "Kč/€", "Kč/USD" are ratios, not amounts.
+_KC_AMOUNT = _KC + r"(?!\s*/)"
 _RATE = r"(?<![\d,.])(\d{2})[,.](\d{2,4})(?![\d])"
 # The fixing is only a fixing when its unit says CZK per one euro: "24,38 Kč/€", "Kč za (1) euro", "EUR/CZK 24,38",
 # "1 € = 24,38 Kč". A bare number, "€/Kč" or another currency is not read as the rate.
 _RATE_CZK_PER_EUR = re.compile(
     rf"{_RATE}\s*{_KC}\s*(?:/|za\s+(?:1\s+|jedno\s+)?){_EUR}|"
     rf"(?<!\w)EUR\s*/\s*CZK\s*:?\s*{_RATE}|"
-    rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC}", re.IGNORECASE)
-_CZK_AMOUNT = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{5,})(?:,(\d+))?\s*(?:Kč|CZK)")
-_CZK_MILLIONS = re.compile(r"(?<![\d,.])(\d+),(\d{2,})\s*mil\w*\.?\s*(?:Kč|CZK)", re.IGNORECASE)
+    rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC_AMOUNT}", re.IGNORECASE)
+_CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
+_CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 _APPROVE = re.compile(r"schv[aá]l", re.IGNORECASE)
 _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodléh\w*|nenutn\w*|"
@@ -456,9 +458,10 @@ _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodlé
 # exceptions are Czech words that merely start with "ne": nebo, než, nejen, nezbytný and "nej-" superlatives.
 _NEGATED_APPROVAL = re.compile(r"(?<!\w)(?:ne(?!bo(?!\w)|ž(?!\w)|jen(?!\w)|zbytn|j(?!sou(?!\w)|de(?!\w)))\w+|"
                                r"bez\s+schválení|žádn\w+|ani)(?!\w)", re.IGNORECASE)
-_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:ne|nikoli|nikoliv|ale|avšak)\s)", re.IGNORECASE)
+_APPROVAL_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:a|i|nebo|ani|ale|avšak|ne|nikoli|nikoliv|místo)\s)",
+                                  re.IGNORECASE)
 _ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
-                   r"manažer\w*|jednatel\w*|nákupčí\w*|představenstv\w*|vedení)(?!\w)", re.IGNORECASE)
+                   r"manažer\w*|jednatel\w*|nákupčí\w*|představenstv\w*)(?!\w)", re.IGNORECASE)
 _ALERT = re.compile(r"počas|výstrah|meteo|sněh|sníh|náled|vítr|větr|bouř|mlh|doprav|silnic|dálnic|uzav[íř]r|"
                     r"nehod|kolon|objížď|ŘSD|ČHMÚ|chmi|rsd|dopravniinfo", re.IGNORECASE)
 
@@ -471,21 +474,20 @@ def _date_matcher(d: date) -> re.Pattern:
 def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     """(affirmed, denied) for the CFO's approval, judged per clause.
 
-    A clause is a sentence part between commas, semicolons or a contrastive "ne/nikoli/ale". The approval
-    (``schvál…`` or a "not needed" phrase) belongs to the role mentioned nearest to it in its clause, so "schválit
-    CEO, ne CFO" or "schválit CEO a CFO informovat" is not the CFO's approval. A negated word in that clause
-    denies it; a negation in another clause ("…, protože není pod limitem") does not.
+    A clause is a sentence part between commas, semicolons, or a coordinating/contrastive conjunction (a, i,
+    nebo, ani, ale, avšak, ne, nikoli, místo), so each clause carries one predicate. The approval (``schvál…`` or a
+    "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO: "CEO musí schválit a CFO
+    informovat" or "schvaluje CEO místo CFO" is not. A negated word in that clause denies it; a negation in
+    another clause ("…, protože není pod limitem") does not.
     """
     affirmed = denied = False
     for line in lines:
         for sentence in _SENTENCE_END.split(line):
-            for clause in _CLAUSE_END.split(sentence):
+            for clause in _APPROVAL_CLAUSE_END.split(sentence):
                 anchors = [m.start() for m in _APPROVE.finditer(clause)]
                 anchors += [m.start() for m in _NO_APPROVAL.finditer(clause)]
-                roles = [(m.start(), m.group("cfo") is not None) for m in _ROLE.finditer(clause)]
-                if not anchors or not roles:
-                    continue
-                if not any(min(roles, key=lambda r: (abs(r[0] - a), r[1]))[1] for a in anchors):
+                roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
+                if not anchors or not roles or not all(roles):
                     continue
                 if _NEGATED_APPROVAL.search(clause):
                     denied = True

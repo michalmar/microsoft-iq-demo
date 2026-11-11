@@ -591,6 +591,27 @@ class V3WebSmokeTest(unittest.TestCase):
             r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
             self.assertEqual(web_failures(r), [], new)
 
+    def test_czk_amounts_and_equation_units_must_be_terminal_current_czk(self):
+        for old, new, prefix in (("2 242 960 Kč", "2 242 960 Kč/€", "web-conversion"),
+                                 ("2 242 960 Kč", "2 242 960 Kčs", "web-conversion"),
+                                 ("2 242 960 Kč", "2 242 960 CZK/EUR", "web-conversion"),
+                                 ("2 242 960 Kč", "2,24 mil. Kč/€", "web-conversion"),
+                                 ("24,380 Kč/€", "1 € = 24,380 Kč/USD", "web-rate"),
+                                 ("24,380 Kč/€", "1 € = 24,380 Kčs", "web-rate"),
+                                 ("24,380 Kč/€", "24,380 Kčs/€", "web-rate")):
+            r = self.check(V3_ANSWER.replace(old, new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith(prefix) for f in r.failures), (new, r.failures))
+
+    def test_approval_predicate_binds_to_its_own_coordinated_clause(self):
+        for new in ("CEO musí nákup schválit a CFO pouze informovat", "schvaluje ho CEO místo CFO",
+                    "nákup schválí CEO nebo CFO podepíše objednávku", "nákup schválí jednatel i CFO ho uvidí"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertTrue(any(f.startswith("web-approval") for f in r.failures), (new, r.failures))
+        for new in ("nákup musí schválit CFO a podepsat jednatel", "schvaluje CFO nebo zástupce CFO",
+                    "Doporučení pro vedení: nákup musí schválit CFO"):
+            r = self.check(V3_ANSWER.replace("nákup musí schválit CFO", new), web_call(CNB_URL, CHMI_URL))
+            self.assertEqual(web_failures(r), [], new)
+
     def test_v2_cfo_limit_sentence_alone_is_not_the_web_conclusion(self):
         r = self.check(V3_ANSWER.replace("takže nákup musí schválit CFO", "takže je to drahé"),
                        web_call(CNB_URL, CHMI_URL))
@@ -644,3 +665,22 @@ class CanonicalQuestionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModuleNamesTest(unittest.TestCase):
+    def test_no_module_level_name_in_smoke_is_bound_twice(self):
+        """A second binding silently replaces the first checker's regex (e.g. #10 provenance vs #11 web checks)."""
+        import ast
+        from pathlib import Path
+        import miq_demo.smoke as smoke
+        tree = ast.parse(Path(smoke.__file__).read_text(encoding="utf-8"))
+        seen, dupes = set(), []
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else (
+                [node.target] if isinstance(node, ast.AnnAssign) else [])
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                names = [node.name]
+            dupes += [n for n in names if n in seen]
+            seen.update(names)
+        self.assertEqual(dupes, [])

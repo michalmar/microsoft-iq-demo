@@ -138,7 +138,10 @@ cheap.
 [`evidence/issue-11-run1`](evidence/issue-11-run1/README.md) holds the first live v0–v3 run as Jana, with
 `bing`, streamed, single first attempt.
 
-**Acceptance is not met yet.** The user chose to seed the 10 000-unit purchase demand into retrievable source
-data; the #10 owner is doing that. The next bounded live run waits until that change is integrated and its
-retrieval is verified. The cnb.cz wording of rule 9 is in the source but not deployed yet: it is deployed with
-`agents --versions v0 v1 v2 v3` just before that run.
+[`evidence/issue-11-run2`](evidence/issue-11-run2/README.md) holds the second run, after the purchase-demand
+seed was integrated and the generic instructions (with the cnb.cz rule) were deployed. v0, v1 and v2 pass. v3
+cites the current ČNB rate and a transport alert, and computes 2 242 960 Kč with CFO approval, but converts
+per unit without stating the 92 000 € purchase, so the checker fails it.
+
+**Acceptance is not met yet.** Whether that per-unit conversion is enough is pending acceptance review; the
+checker was not changed after the run. Live Web IQ switching is pending #16.

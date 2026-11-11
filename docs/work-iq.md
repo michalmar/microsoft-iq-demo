@@ -222,6 +222,33 @@ authorized probe. The shared knowledge base keeps its settings. With the user's 
 alone was raised from 200k to 500k TPM ([web-grounding.md](web-grounding.md#quota)). The savings estimates
 remain hypotheses, not measured usage.
 
+### Rule 13: leadership communication (Work IQ only)
+
+Run 3 ([evidence](evidence/issue-13-run3/README.md)) retrieved all three people sources. The answer still:
+
+- chose the first contact without using a stakeholder's explicit call-first request or stated priority;
+- produced proposals to other recipients;
+- left out the Teams message to the approver and the meeting invitation.
+
+Rules 7 and 8 only say to name a first contact and how to draft. They do not say which drafts to write, so they
+stay unchanged for v0–v3. Rule 13 applies only when the Work IQ tool is available and the answer is a
+leadership-meeting recommendation, which is the #13 v4 workflow. It is not a general draft-for-every-contact
+policy. It requires:
+
+- the contact order and priorities to follow the explicit requests and priorities people stated in returned
+  messages, each one cited with sender and time;
+- three drafts under rule 8:
+  - an Outlook e-mail to the external party recommended as the first contact;
+  - a Teams message to the approver, or to the documented deputy when the approver is absent;
+  - a meeting invitation for the people involved;
+- recipients derived from roles in returned messages and documents, never invented. When a recipient cannot be
+  sourced, the answer must say so;
+- each draft to name its channel and recipient, contain its full text (not a topic or placeholder), and be
+  marked unsent and unstored. Nothing is sent, stored or created in mail, Teams or the calendar.
+
+The rule contains no names, firms, numbers or dates (tests in `tests/test_agent_definition.py`). It is not yet
+deployed or live-tested.
+
 Deploying a changed rule 11 creates new agent versions. Deploying only v4 (`agents.py --versions`) would leave
 v0–v3 on the earlier instructions, so their accepted runs still describe their deployed versions.
 

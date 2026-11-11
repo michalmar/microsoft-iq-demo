@@ -157,3 +157,44 @@ intermittently returned JSON-RPC -32603.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).
+
+# Karel v1: Fabric data agent as a Foundry tool (issue #8)
+
+Run with the operator profile (`AZURE_CONFIG_DIR=$HOME/.azure-365`, `PYTHONPATH=src`) from the checkout that holds the azd env:
+
+```
+python3 -m miq_demo.connections                       # project connection `fabric-data-agent` (idempotent)
+python3 -m miq_demo.agents --versions v0 v1           # karel-v1 = karel-v0 + the Fabric MCP tool
+python3 -m miq_demo.warmup [--azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…]   # one data-agent call
+python3 -m miq_demo.smoke --versions v0 v1 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@… [--json]
+```
+
+- **Connection** (ARM `2025-06-01`, same pattern as the #5 Work IQ spike): `authType: UserEntraToken`,
+  `audience: https://analysis.windows.net/powerbi/api` (spec #1 and the BRK240 reference), `category: RemoteTool`,
+  `group: GenericProtocol`, `metadata.type: custom_MCP`, `target` = the published agent's MCP endpoint. The target is
+  taken from `FABRIC_WORKSPACE_ID`/`FABRIC_DATA_AGENT_ID` if set, otherwise looked up read-only by the #7 display
+  names. The stage only creates/updates the Foundry connection; it never touches Fabric items.
+- **Agent tool**: `{"type": "mcp", "server_label": "fabric", "server_url": <connection target>,
+  "project_connection_id": "fabric-data-agent", "require_approval": "never"}`. The agents stage reads the
+  target from the deployed connection and refuses if it is missing. Instructions and model are unchanged from v0.
+- **Warm-up**: exactly one MCP call to the data agent with the caller's token for the connection audience; it
+  succeeds when an answer comes back. No facts are checked and nothing is retried; the smoke test is the gate.
+- **Smoke v1** (expected values derived from the scenario model): 21,62, #4711, 5 days of stock, 9 600 ks
+  shortage, Tailwind, Litware and the 📊 icon. The trace must contain at least one `fabric` `mcp_call`, no
+  other tool and no tool error. v0 must still not state the shortage or alternatives.
+
+Offline tests (`tests/test_connections.py`, `tests/test_smoke.py`) fake the HTTP boundary. They prove the request
+bodies and checks, not live behaviour.
+
+## Live evidence (2026-11-11, F8, Preview runtime agent unchanged)
+- `connections` → `created`, re-run → `unchanged`. `agents --versions v0 v1` → v0 `unchanged`, v1 `created`.
+- Warm-up as Jana: `ok`, 80 s, a 643-character answer. A Power BI-audience token from Jana's profile is accepted by the MCP endpoint.
+- Smoke as Jana, first attempt: v0 PASS (35.6 s, no tools); v1 PASS (166 s, trace `['fabric', 'fabric']`:
+  two Fabric output items, which passed the required-`mcp_call` check, and no other tool). A second independent v1 run as Jana also passed (148 s, same trace). Both answers carried
+  6 orders, 21,62 mil. Kč, #4711 (12. 12. 2026), 5 days, 9 600 ks, Tailwind (OTIF 96 %, 9,20 €) and Litware (9,80 € incl. air freight).
+- Not verified: Jana's Entra sign-in-log row for the Foundry → Fabric OBO hop (the admin Graph token hit a CAE
+  re-auth challenge). The call had only Jana's Responses token to exchange, so it ran as Jana by construction of
+  `UserEntraToken`, but that is not a captured log. Playground as Jana remains manual (#17).
+- Caveats: Karel cites invented CSV-like source names (e.g. `k200_dopady_northwind_21dni.csv`) instead of the
+  Fabric table names, and one answer flagged the Fabric notice timestamp (25. 11. 2026) as inconsistent with the run
+  date because data were generated for the scenario's default `DEMO_DATE`. Two passes are evidence, not a guarantee.

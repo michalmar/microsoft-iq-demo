@@ -14,11 +14,10 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
 
-from miq_demo.foundry import FoundryClient, FoundryError, Transport, urllib_transport
+from miq_demo.foundry import ArmConnections, FoundryClient, project_arm_id, urllib_transport  # noqa: F401
 
 WORKIQ_AUDIENCE = "fdcc1f02-fc51-4226-8753-f668596af7f7"
 WORKIQ_MCP_URL = "https://workiq.svc.cloud.microsoft/mcp"
-ARM_CONNECTIONS_API = "2025-06-01"
 SPIKE_PREFIX = "spike5-"
 SPIKE_INSTRUCTIONS = ("You are a diagnostic agent. Always call the Work IQ tool to answer. "
                       "Report exactly what the tool returned, including any error text verbatim.")
@@ -94,30 +93,6 @@ def workiq_tool(connection: str) -> dict[str, Any]:
             "project_connection_id": connection, "require_approval": "never"}
 
 
-class ArmConnections:
-    """Foundry project connections via ARM (``.../accounts/<a>/projects/<p>``)."""
-
-    def __init__(self, project_id_url: str, token: Callable[[], str], transport: Transport = urllib_transport):
-        self.base = project_id_url.rstrip("/")
-        self._token = token
-        self._transport = transport
-
-    def _call(self, method: str, name: str, body: dict | None) -> Any:
-        headers = {"Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"}
-        data = json.dumps(body).encode() if body is not None else None
-        url = f"{self.base}/connections/{quote(name)}?api-version={ARM_CONNECTIONS_API}"
-        status, payload = self._transport(method, url, headers, data)
-        if status >= 300 and not (method == "DELETE" and status == 404):
-            raise FoundryError(status, payload, f"{method} connection {name}")
-        return payload
-
-    def put(self, name: str, properties: dict[str, Any]) -> Any:
-        return self._call("PUT", name, {"properties": properties})
-
-    def delete(self, name: str) -> None:
-        self._call("DELETE", name, None)
-
-
 def run_spike(arm: ArmConnections, admin: FoundryClient, user: FoundryClient, name: str, question: str,
               model: str) -> WorkIqDiagnosis:
     """Create throwaway connection+agent as admin, ask as ``user``, diagnose, always clean up."""
@@ -140,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from miq_demo.config import (ConfigError, current_account, load_environment,
                                  load_settings, verify_target)
-    from miq_demo.foundry import az_cli_token
+    from miq_demo.foundry import ARM_RESOURCE, az_cli_token
 
     p = argparse.ArgumentParser(description="#5 spike: Work IQ via UserEntraToken, called as a real user.")
     p.add_argument("--azure-config-dir", help="az CLI profile of the caller (e.g. Jana); default: operator")
@@ -161,12 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as e:
         print(f"spike refused: {e}", file=sys.stderr)
         return 2
-    account = settings.project_endpoint.split("//", 1)[1].split(".", 1)[0]
-    project = settings.project_endpoint.rsplit("/", 1)[1]
-    arm = ArmConnections(
-        f"https://management.azure.com/subscriptions/{settings.subscription_id}/resourceGroups/"
-        f"{settings.resource_group}/providers/Microsoft.CognitiveServices/accounts/{account}/projects/{project}",
-        az_cli_token(settings.azure_config_dir, "https://management.azure.com"))
+    arm = ArmConnections(project_arm_id(settings), az_cli_token(settings.azure_config_dir, ARM_RESOURCE))
     admin = FoundryClient(settings.project_endpoint, az_cli_token(settings.azure_config_dir))
     captured: dict[str, Any] = {}
 

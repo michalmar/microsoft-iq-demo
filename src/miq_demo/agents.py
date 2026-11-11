@@ -4,12 +4,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from miq_demo.agent_definition import AGENT_VERSIONS, agent_name, build_agent_definition
+from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name, build_agent_definition
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
-from miq_demo.foundry import FoundryClient, az_cli_token
+from miq_demo.connections import arm_connections, connection_target, fabric_tool
+from miq_demo.foundry import ArmConnections, FoundryClient, az_cli_token
 
 COMPARED_KEYS = ("kind", "model", "instructions", "tools")
 
@@ -30,6 +32,15 @@ def upsert_agent(client: FoundryClient, name: str, definition: dict[str, Any]) -
     return "updated"
 
 
+def tool_specs(versions: list[str], arm_factory: Callable[[], ArmConnections]) -> dict[str, dict[str, Any]]:
+    """Tool payloads for the requested versions, built from deployed connections (never invented)."""
+    needed = {t for v in versions for t in VERSION_TOOLS[v]}
+    specs: dict[str, dict[str, Any]] = {}
+    if "fabric" in needed:
+        specs["fabric"] = fabric_tool(connection_target(arm_factory()))
+    return specs
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Create/update karel-vN prompt agents (idempotent).")
     p.add_argument("--versions", nargs="+", default=["v0"], choices=AGENT_VERSIONS)
@@ -40,8 +51,9 @@ def main(argv: list[str] | None = None) -> int:
         if not settings.project_endpoint:
             raise ConfigError("AZURE_AI_PROJECT_ENDPOINT missing: run `azd up` (infra) first")
         client = FoundryClient(settings.project_endpoint, az_cli_token(settings.azure_config_dir))
+        specs = tool_specs(args.versions, lambda: arm_connections(settings))
         for v in args.versions:
-            result = upsert_agent(client, agent_name(v), build_agent_definition(v, settings))
+            result = upsert_agent(client, agent_name(v), build_agent_definition(v, settings, specs))
             print(json.dumps({"agent": agent_name(v), "model": settings.chat_model, "result": result}))
     except ConfigError as e:
         print(f"agents stage refused: {e}", file=sys.stderr)

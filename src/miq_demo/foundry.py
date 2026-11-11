@@ -17,6 +17,8 @@ from miq_demo.config import az_env
 
 API_VERSION = "v1"
 AI_RESOURCE = "https://ai.azure.com"
+ARM_RESOURCE = "https://management.azure.com"
+ARM_CONNECTIONS_API = "2025-06-01"
 
 Transport = Callable[[str, str, dict[str, str], bytes | None], tuple[int, Any]]
 
@@ -87,3 +89,41 @@ class FoundryClient:
         body = {"input": [{"role": "user", "content": text}]}
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
                           f"responses call to {agent}")
+
+
+def project_arm_id(settings: Any) -> str:
+    """ARM id of the Foundry project behind ``settings.project_endpoint`` (account/project parsed from it)."""
+    account = settings.project_endpoint.split("//", 1)[1].split(".", 1)[0]
+    project = settings.project_endpoint.rsplit("/", 1)[1]
+    return (f"{ARM_RESOURCE}/subscriptions/{settings.subscription_id}/resourceGroups/{settings.resource_group}"
+            f"/providers/Microsoft.CognitiveServices/accounts/{account}/projects/{project}")
+
+
+class ArmConnections:
+    """Foundry project connections via ARM (``.../accounts/<a>/projects/<p>``)."""
+
+    def __init__(self, project_id_url: str, token: Callable[[], str], transport: Transport = urllib_transport):
+        self.base = project_id_url.rstrip("/")
+        self._token = token
+        self._transport = transport
+
+    def _call(self, method: str, name: str, body: dict | None) -> Any:
+        headers = {"Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"}
+        data = json.dumps(body).encode() if body is not None else None
+        url = f"{self.base}/connections/{quote(name)}?api-version={ARM_CONNECTIONS_API}"
+        status, payload = self._transport(method, url, headers, data)
+        if method == "GET" and status == 404:
+            return None
+        if status >= 300 and not (method == "DELETE" and status == 404):
+            raise FoundryError(status, payload, f"{method} connection {name}")
+        return payload
+
+    def get(self, name: str) -> dict | None:
+        """Connection resource, or None when it does not exist."""
+        return self._call("GET", name, None)
+
+    def put(self, name: str, properties: dict[str, Any]) -> Any:
+        return self._call("PUT", name, {"properties": properties})
+
+    def delete(self, name: str) -> None:
+        self._call("DELETE", name, None)

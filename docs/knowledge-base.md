@@ -130,7 +130,24 @@ and positive regression tests:
 5. `check_retrieval` accepted a fabricated `[document, article]` citation beside an unrelated real
    reference. Every inline citation must now resolve to a returned reference of a #9 document.
 
-Saved evidence re-scored with the corrected validators:
+Second review of 39de3d3 found three variants. These are also fixed, with tests:
+
+- **Negation before the status.** `Není schválený druhý zdroj Tailwind` now fails. A negation or a
+  negated status (`neschválený`) anywhere in the clause up to the name fails, while a negation in an
+  unrelated clause does not.
+- **Disowning cue about something else.** `Neexistuje riziko při použití invented.csv jako zdroje`
+  now flags the file. A disowning cue must govern the file: either right after it
+  (`x.csv neexistuje`), or right before it with only filler words in between (`nepoužívám soubor x.csv`).
+  It never applies after a citing preposition (`Podle x.csv …`).
+- **Fabricated document outside a 📚 segment.** `Zdroj: 09-vymysleny-dodatek.pdf` beside a valid 📚
+  citation now fails for every version. Any `.docx`/`.pdf` name, and any document number introduced
+  as a document (`smlouva`/`směrnice`/`č.`/`Zdroj`/`viz` …), must have been returned by some tool.
+  Bare Fabric data codes such as `CM-100` and `UD-001` are not treated as documents.
+
+Smoke JSON now also records each tool's returned output (never its model-authored arguments), so a
+saved result can be re-scored against its real provenance.
+
+Saved evidence re-scored with the corrected validators (unchanged by the second fixes):
 
 - v0 runs 1, 2 and 4: still pass.
 - v1 run 2: still passes.

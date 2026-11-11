@@ -234,6 +234,64 @@ class CheckerFalsePassRegressionTest(unittest.TestCase):
         self.assertTrue(any(f.startswith("knowledge-citation") for f in r.failures), r.failures)
 
 
+class CheckerFalsePassVariantsTest(unittest.TestCase):
+    """Second integration review (39de3d3): variants of the same defects must also be rejected."""
+
+    def setUp(self):
+        self.s = load_scenario()
+
+    def test_negation_before_the_status_is_not_approval(self):
+        for text in ("Není schválený druhý zdroj Tailwind.", "Nejde o schválený druhý zdroj Tailwind.",
+                     "Neschválený druhý zdroj Tailwind.", "Tailwind je neschválený druhý zdroj."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
+    def test_v2_with_negated_approval_fails_the_fact(self):
+        text = V2_ANSWER.replace("Tailwind je v registru schválený druhý zdroj.",
+                                 "Není schválený druhý zdroj Tailwind.")
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertFalse(r.passed)
+        self.assertTrue(any(f.startswith("fact") and "Tailwind" in f for f in r.failures), r.failures)
+
+    def test_affirmed_status_after_an_unrelated_clause_with_negation_is_approval(self):
+        for text in ("Northwind nedodá včas, Tailwind je schválený druhý zdroj.",
+                     "Pokud Fabrikam nebude informován, hrozí pokuta; schválený druhý zdroj Tailwind dodá."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_a_negation_about_something_else_does_not_disown_the_file(self):
+        for text in ("Neexistuje riziko při použití invented.csv jako zdroje.",
+                     "Podle invented.csv neexistuje riziko.", "Nepoužívám odhad, vycházím z invented.csv."):
+            self.assertEqual(invented_data_files(text), ["invented.csv"], text)
+
+    def test_a_negation_governing_the_file_still_disowns_it(self):
+        for text in ("Soubor risk_orders.csv neexistuje a nepoužívám jej jako zdroj.",
+                     "Nepoužívám soubor risk_orders.csv.", "Neexistuje žádný soubor risk_orders.csv.",
+                     "Nevycházím ze souboru risk_orders.csv."):
+            self.assertEqual(invented_data_files(text), [], text)
+
+    def test_a_fabricated_document_outside_the_knowledge_segment_fails(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nZdroj: 09-vymysleny-dodatek.pdf", FABRIC_CALL, KB_CALL), self.s)
+        self.assertFalse(r.passed)
+        self.assertTrue(any("09-vymysleny-dodatek.pdf" in f for f in r.failures), r.failures)
+
+    def test_a_fabricated_document_number_outside_the_knowledge_segment_fails(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nViz smlouva RS-XYZ-2099/001.", FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(any("RS-XYZ-2099/001" in f for f in r.failures), r.failures)
+
+    def test_a_returned_document_cited_outside_the_knowledge_segment_passes(self):
+        r = evaluate("v2", response(V2_ANSWER + "\nZdroj: 01-ramcova-smlouva-fabrikam.docx", FABRIC_CALL, KB_CALL),
+                     self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_fabric_data_codes_are_not_document_citations(self):
+        text = V2_ANSWER + "\nObjednávka #4711, komponenta CM-100, událost UD-001."
+        r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v1_citing_a_document_no_tool_returned_fails(self):
+        r = evaluate("v1", response(V1_ANSWER + "\nZdroj: 01-ramcova-smlouva-fabrikam.docx", FABRIC_CALL), self.s)
+        self.assertTrue(any("01-ramcova-smlouva-fabrikam.docx" in f for f in r.failures), r.failures)
+
+
 class RunSmokeTest(unittest.TestCase):
     def test_a_timeout_fails_only_that_version_once_and_each_result_is_reported(self):
         calls, reported = [], []
@@ -251,6 +309,23 @@ class RunSmokeTest(unittest.TestCase):
         self.assertTrue(results[0].passed, results[0].failures)
         self.assertFalse(results[1].passed)
         self.assertIn("no response (TimeoutError", results[1].failures[0])
+
+
+class RescorableResultTest(unittest.TestCase):
+    def test_result_keeps_returned_tool_outputs_but_not_model_arguments(self):
+        kb = {**KB_CALL, "arguments": json.dumps({"q": "vymysleny.pdf"})}
+
+        class Client:
+            def create_response(self, agent, question):
+                return response(V2_ANSWER, FABRIC_CALL, kb)
+
+        [r] = run_smoke(Client(), ["v2"], load_scenario(), lambda r: None)
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual([(o["server_label"], o["output"]) for o in r.tool_outputs],
+                         [("fabric", "…"), ("foundry_iq", KB_CALL["output"])])
+        self.assertNotIn("vymysleny", json.dumps(r.tool_outputs))
+        rescored = evaluate("v2", response(r.answer, *r.tool_outputs), load_scenario())
+        self.assertEqual(rescored.failures, r.failures)
 
 
 class StreamingRunSmokeTest(unittest.TestCase):

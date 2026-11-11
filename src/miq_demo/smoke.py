@@ -37,9 +37,24 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 # Clause boundaries: a disowning cue only covers the file named in its own clause ("x.csv neexistuje"),
 # never one cited after a separator ("Neexistuje riziko; zdroj: x.csv").
 _CLAUSE_END = re.compile(r"[;:,()\[\]|—–]|\s-\s")
-# The clause says the file is *not* a source (it does not exist / is not used / is not cited).
-_DISOWNED = re.compile(r"\b(?:neexist|nepoužív|nepouži|necitu|nevycház|(?:není|nejsou)\s+(?:to\s+)?zdroj|"
-                       r"nejde\s+o\s+zdroj)", re.IGNORECASE)
+# A disowning cue ("does not exist / not used / not cited / not a source") only disowns a file it governs:
+# right after the file ("x.csv neexistuje") or right before it with at most filler words ("nepoužívám soubor
+# x.csv"). A cue about something else ("Neexistuje riziko při použití x.csv") or a citing preposition
+# ("Podle x.csv neexistuje riziko") does not.
+_CUE = r"(?:neexist|nepoužív|nepouži|necitu|nevycház|(?:není|nejsou)\s+(?:to\s+)?zdroj|nejde\s+o\s+zdroj)\w*"
+_DISOWN_AFTER = re.compile(rf"^\s*{_CUE}", re.IGNORECASE)
+_DISOWN_BEFORE = re.compile(rf"(?<!\w){_CUE}\s+(?:(?:z|ze|žádn\w*|soubor\w*|jako|zdroj\w*)\s+){{0,3}}$",
+                            re.IGNORECASE)
+_CITING_BEFORE = re.compile(r"(?<!\w)(?:podle|dle|z|ze|viz|zdroj\w*)\s+(?:soubor\w*\s+)?$", re.IGNORECASE)
+
+
+def _disowned(clause: str, start: int, end: int) -> bool:
+    before, after = clause[:start], clause[end:]
+    if _DISOWN_BEFORE.search(before):
+        return True
+    return bool(_DISOWN_AFTER.search(after)) and not _CITING_BEFORE.search(before)
+
+
 # Fields of a tool item that the *tool* produced; ``arguments``/``name`` are model-authored intent.
 RETURNED_FIELDS = ("output", "results")
 
@@ -49,8 +64,8 @@ Matcher = Callable[[str], bool]
 def invented_data_files(text: str, tool_text: str = "") -> list[str]:
     """Data-file names cited as sources that are not real Fabric tables (e.g. a data agent's working file).
 
-    Not a citation: a URL a tool actually returned (``tool_text``, see ``tool_output_text``), or a file its own
-    clause disowns (e.g. "Soubor x.csv neexistuje a nepoužívám jej jako zdroj."). A URL no tool returned is
+    Not a citation: a URL a tool actually returned (``tool_text``, see ``tool_output_text``), or a file a
+    disowning cue governs (e.g. "Soubor x.csv neexistuje a nepoužívám jej jako zdroj."). A URL no tool returned is
     still checked.
     """
     found: set[str] = set()
@@ -59,10 +74,9 @@ def invented_data_files(text: str, tool_text: str = "") -> list[str]:
             if tool_text and url.rstrip(".,;:") in tool_text:
                 sentence = sentence.replace(url, " ")
         for clause in _CLAUSE_END.split(sentence):
-            if _DISOWNED.search(clause):
-                continue
-            found.update(m for m in _DATA_FILE.findall(clause)
-                         if m.rsplit(".", 1)[0].lower() not in FABRIC_TABLES)
+            found.update(m.group() for m in _DATA_FILE.finditer(clause)
+                         if m.group().rsplit(".", 1)[0].lower() not in FABRIC_TABLES
+                         and not _disowned(clause, m.start(), m.end()))
     return sorted(found)
 
 
@@ -88,29 +102,46 @@ _DOC_FILE = re.compile(r"[\w.-]+\.(?:docx|pdf)\b", re.IGNORECASE)
 _DOC_NUMBER = re.compile(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}(?:-[A-Z0-9]+)+(?:/\d+)?\b")
 
 
+# Outside 📚 segments a document number is a citation only when introduced as a document; bare data codes such
+# as component CM-100 or event UD-001 (Fabric values) are not documents.
+_DOC_CONTEXT = re.compile(r"(?<!\w)(?:smlouv\w*|směrnic\w*|dodat\w*|registr\w*|dokument\w*|zdroj\w*|viz|"
+                          r"č\.)[^.;\n]{0,40}$", re.IGNORECASE)
+
+
 def _annotations(response: dict[str, Any]) -> list[dict]:
     return [a for i in response.get("output") or [] if i.get("type") == "message"
             for c in i.get("content") or [] for a in c.get("annotations") or []]
 
 
-def knowledge_citations(text: str, response: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """(supported, unsupported) document identifiers cited in the answer's 📚 knowledge citations.
+def knowledge_citations(text: str, response: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
+    """(supported, unsupported_knowledge, unsupported_other) document identifiers cited anywhere in the answer.
 
-    An identifier is a document file name or document number; it is supported only if the knowledge tool
-    *returned* it (its output, not the model's query). Message annotations whose url/title the knowledge tool
-    returned also count as supported citations.
+    An identifier is a document file name or document number. Inside a 📚 knowledge citation it must be one the
+    knowledge tool *returned* (its output, not the model's query); anywhere else it must be one some tool
+    returned (a document number there only when introduced as a document, see ``_DOC_CONTEXT``). ``supported`` lists those the knowledge tool returned, plus message annotations whose url/title it
+    returned.
     """
     returned = tool_output_text(response, KNOWLEDGE_TOOL)
-    supported, unsupported = [], []
-    for segment in _KNOWLEDGE_SEGMENT.findall(text):
-        for ident in _DOC_FILE.findall(segment) + _DOC_NUMBER.findall(segment):
-            key = ident.rsplit(".", 1)[0] if _DOC_FILE.fullmatch(ident) else ident
-            (supported if returned and key in returned else unsupported).append(ident)
+    any_returned = tool_output_text(response)
+    segments = [m.span(1) for m in _KNOWLEDGE_SEGMENT.finditer(text)]
+    supported, unsupported, other = [], [], []
+    for m in sorted([*_DOC_FILE.finditer(text), *_DOC_NUMBER.finditer(text)], key=lambda m: m.start()):
+        ident = m.group()
+        key = ident.rsplit(".", 1)[0] if _DOC_FILE.fullmatch(ident) else ident
+        in_kb = bool(returned) and key in returned
+        if in_kb:
+            supported.append(ident)
+        elif any(s <= m.start() < e for s, e in segments):
+            unsupported.append(ident)
+        elif _DOC_NUMBER.fullmatch(ident) and not _DOC_CONTEXT.search(text[max(0, m.start() - 60):m.start()]):
+            continue
+        elif not (any_returned and key in any_returned):
+            other.append(ident)
     for a in _annotations(response):
         ref = str(a.get("url") or a.get("title") or a.get("filename") or "")
         if ref and returned and ref in returned:
             supported.append(ref)
-    return sorted(set(supported)), sorted(set(unsupported))
+    return sorted(set(supported)), sorted(set(unsupported)), sorted(set(other))
 
 
 def canonical_question(scenario: Scenario) -> str:
@@ -150,24 +181,27 @@ def _millions_czk(value: Decimal) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
-_NEGATION = re.compile(r"(?<!\w)(?:ne|není|nejsou|nebyl\w*|nikoli\w*|not|no)(?!\w)", re.IGNORECASE)
+_NEGATION = re.compile(r"(?<!\w)(?:ne|není|nejsou|nejde|nebyl\w*|nikoli\w*|not|no)(?!\w)", re.IGNORECASE)
+_NEGATED_STATUS = re.compile(r"(?<!\w)ne(?:schválen|kvalifikovan)", re.IGNORECASE)
 
 
 def _approved_source(name: str) -> Matcher:
     """The supplier is affirmatively named with its approved/qualified second-source status.
 
-    The status word must not be negated ("neschválený") and nothing between it and the name may negate it
-    ("Tailwind není schválený").
+    Neither the status nor the name may be negated: no negation (or a negated status such as "neschválený")
+    between them or earlier in the same clause ("Tailwind není schválený", "Není schválený druhý zdroj
+    Tailwind"). A negation in an unrelated clause ("Northwind nedodá, Tailwind je schválený") does not count.
     """
-    near = r"([^.\n]{0,160}?)"
+    near = r"[^.\n]{0,160}?"
     status = r"(?<!\w)(?:schválen|kvalifikovan|druh\w*\s+zdroj|second.source)"
     pattern = re.compile(rf"{re.escape(name)}{near}{status}|{status}{near}{re.escape(name)}", re.IGNORECASE)
 
     def matches(text: str) -> bool:
         for sentence in _SENTENCE_END.split(text):
             for m in pattern.finditer(sentence):
-                between = m.group(1) if m.group(1) is not None else m.group(2)
-                if not _NEGATION.search(between):
+                bounds = [b.end() for b in _CLAUSE_END.finditer(sentence, 0, m.start())]
+                scope = sentence[bounds[-1] if bounds else 0:m.end()]
+                if not (_NEGATION.search(scope) or _NEGATED_STATUS.search(scope)):
                     return True
         return False
     return matches
@@ -235,6 +269,8 @@ class SmokeResult:
     seconds: float | None = None
     timeline: list[dict] = field(default_factory=list)
     response_id: str | None = None
+    # What each tool returned, kept so a saved result can be re-scored against its real provenance.
+    tool_outputs: list[dict] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
@@ -293,8 +329,10 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario) -> Smok
         r.failures.append(f"tool-error: {err}")
     for name in invented_data_files(text, tool_output_text(response)):
         r.failures.append(f"citation: {name!r} is not a Fabric table; cite only real tool provenance")
+    supported, unsupported, other = knowledge_citations(text, response)
+    for ident in other:
+        r.failures.append(f"citation: document {ident!r} was not returned by any tool; cite only real provenance")
     if KNOWLEDGE_TOOL in VERSION_TOOLS[version]:
-        supported, unsupported = knowledge_citations(text, response)
         for ident in unsupported:
             r.failures.append(f"knowledge-citation: {ident!r} was not returned by {KNOWLEDGE_TOOL}")
         if not supported:
@@ -361,6 +399,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         else:
             res = evaluate(v, response, scenario)
             res.response_id = response.get("id")
+            res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
+                                 "output": _returned(i)}
+                                for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.seconds = round(time.monotonic() - started, 1)
         if timeline is not None:
             res.timeline = [dict(step) for step in timeline]
@@ -400,7 +441,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "timeline": r.timeline,
-                              "answer": r.answer}, ensure_ascii=False))
+                              "tool_outputs": r.tool_outputs, "answer": r.answer}, ensure_ascii=False))
         else:
             mark = "PASS" if r.passed else "FAIL"
             print(f"[{mark}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls}")

@@ -66,6 +66,8 @@ Guidance stays within 200 characters per description. This is a query-generation
 it needs fresh first-attempt live answers and generated-query inspection before calling reliability fixed.
 For stronger instruction or example controls, configure AI Instructions or Verified Answers in the semantic
 model's **Prep data for AI** experience; do not assume agent-side `fewshots.json` provides that control.
+The exact portal recipe is [M7 - Prep for AI](manual/M7-prep-for-ai.md). `--ask` carries over portal-only
+model parts (`keep_portal_parts`) before `updateDefinition`; check this against a post-portal export before relying on it.
 
 MCP endpoint: `https://api.fabric.microsoft.com/v1/mcp/workspaces/{ws}/dataagents/{agent}/agent`
 (tool `DataAgent_da_contoso_moravia`, argument `userQuestion`). The client uses MCP tasks
@@ -122,6 +124,20 @@ intermittently returned JSON-RPC -32603.
   description text into a DAX comment. So the descriptions are read, but not applied in every run.
   MCP gives no per-run trace, so the w3 total error cannot be traced to the DAX or the summary; the w4 date
   error matches the serial-date mis-conversion seen in trace9.
+- Third run after portal Prep for AI (2026-11-11, F8 from 12:24, kept on F8 by user approval; no redeploy,
+  `--ask-only`; the culture part with the AI instructions was confirmed present beforehand). First-attempt canonical asks:
+  p1 admin pass, p2 Jana pass, p3 admin pass, p4 Jana **fail**, p5 admin pass. That is **4 of 5**, so **#7 is not accepted**.
+  p4 had the correct count, total, #4711 and dates, and 5 days of stock, but the alternatives were cross-joined: both
+  Tailwind and Litware were given "OTIF 96 %, 9,20 a 9,80 EUR/ks". This means the alternatives query did not use the
+  `Alternativní dodavatelé` measure. The serial-date and wrong-total failures seen in runs 1-2 did not recur.
+- Fourth run after adding a verified answer (2026-11-11, F8 kept; no redeploy, `--ask-only`). The verified answer is on
+  report `rpt_contoso_moravia` (3341c956-c7d0-4abc-b71f-e5644d1a4391): one Table visual with only the
+  `Alternativní dodavatelé` measure and three Czech alternatives phrases (see [M7 §3](manual/M7-prep-for-ai.md)).
+  First-attempt canonical asks: q1 admin **fail**, q2 Jana pass, q3 admin pass, q4 Jana pass, q5 admin **fail**.
+  That is **3 of 5**, so **#7 is not accepted**. q1 and q5 had the correct count, total, #4711 and date, and stock,
+  but cross-joined the alternatives: both Litware and Tailwind were given "OTIF 96 %, 9,20 EUR/ks" plus 9,80 EUR/ks.
+  The checker first passed q1 and q5. It now also fails an alternative that is given another supplier's
+  OTIF or price. Re-scored offline, run 3 is still 4 of 5. So the verified answer did not make alternatives reliable over MCP.
 - The checker also verifies a stated #4711 due date and accepts "objednávky: - Počet: 6".
 - The F2 capacity throttles under repeated agent runs (HTTP 429, "Fabric compute capacity has exceeded its limits").
   This adds to the 500s but is not the cause of the wrong answers (v4/v5 failed on F8).

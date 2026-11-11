@@ -383,8 +383,30 @@ class IqReport:
 _ID_KEYS = {"semanticModels": "semanticModel", "ontologies": "ontology", "dataAgents": "dataAgent"}
 
 
+def keep_portal_parts(existing: dict, generated: dict) -> dict:
+    """Carry over semantic-model parts that only the portal writes (e.g. Prep for AI cultures/Copilot files).
+
+    updateDefinition replaces the whole definition. Generated parts win; stale table parts and .platform are dropped;
+    `ref cultureInfo` lines and portal-added model annotations (e.g. PBI_ProTooling) of the deployed model.tmdl are kept."""
+    gen = {p["path"]: p for p in generated["parts"]}
+    parts = list(generated["parts"])
+    for p in existing.get("parts") or []:
+        path = p["path"]
+        if path == "definition/model.tmdl" and path in gen:
+            model = base64.b64decode(gen[path]["payload"]).decode("utf-8")
+            names = {l.split("=")[0].strip() for l in model.splitlines() if l.startswith("annotation ")}
+            missing = [l for l in base64.b64decode(p["payload"]).decode("utf-8").splitlines()
+                       if (l.startswith("ref cultureInfo ") and l not in model.splitlines())
+                       or (l.startswith("annotation ") and l.split("=")[0].strip() not in names)]
+            if missing:
+                parts[parts.index(gen[path])] = _part(path, model.rstrip("\n") + "\n" + "\n".join(missing) + "\n")
+        elif path not in gen and path != ".platform" and not path.startswith("definition/tables/"):
+            parts.append(p)
+    return {"parts": parts}
+
+
 def _upsert(client: FabricClient, ws: str, kind: str, name: str, definition: dict, r: IqReport,
-            description: str = "") -> str:
+            description: str = "", merge: Callable[[dict, dict], dict] | None = None) -> str:
     existing = next((i for i in client.list(f"/workspaces/{ws}/{kind}") if i.get("displayName") == name), None)
     if existing is None:
         body = {"displayName": name, "definition": definition} | ({"description": description} if description else {})
@@ -394,6 +416,9 @@ def _upsert(client: FabricClient, ws: str, kind: str, name: str, definition: dic
         r.steps[kind] = "created"
     else:
         item_id = existing["id"]
+        if merge:
+            current = client.post(f"/workspaces/{ws}/{kind}/{item_id}/getDefinition", {}) or {}
+            definition = merge(current.get("definition") or {}, definition)
         client.post(f"/workspaces/{ws}/{kind}/{item_id}/updateDefinition", {"definition": definition})
         r.steps[kind] = "updated"
     r.ids[_ID_KEYS[kind]] = item_id
@@ -430,7 +455,8 @@ def powerbi_framer(token: Callable[[], str], http: Http = urllib_http, poll_s: f
 def ensure_iq(client: FabricClient, ws: str, lh: str, frame: Callable[[str, str], str] | None = None,
               lakehouse_schema: str | None = None) -> IqReport:
     r = IqReport()
-    sm = _upsert(client, ws, "semanticModels", SEMANTIC_MODEL_NAME, semantic_model_definition(ws, lh), r)
+    sm = _upsert(client, ws, "semanticModels", SEMANTIC_MODEL_NAME, semantic_model_definition(ws, lh), r,
+                 merge=keep_portal_parts)
     if frame:
         r.steps["directLakeFraming"] = frame(ws, sm)
     onto = _upsert(client, ws, "ontologies", ONTOLOGY_NAME, ontology_definition(ws, lh, lakehouse_schema), r)
@@ -485,6 +511,13 @@ def answer_failures(answer: str, s: Scenario) -> list[str]:
             checks[f"{short} price {p1} EUR"] = any(v in seg for v in variants)
         if x.otif_percent is not None:
             checks[f"{short} OTIF {x.otif_percent} %"] = re.search(rf"\b{x.otif_percent}\s*%", seg) is not None
+        else:  # no OTIF in the data: a stated percentage is another supplier's value
+            checks[f"{short} OTIF not stated (none in data)"] = re.search(r"otif[^\n%]{0,20}?\d+([,.]\d+)?\s*%", seg) is None
+        for y in alts:
+            if y is not x and y.price_eur is not None and y.price_eur != x.price_eur:
+                q = f"{y.price_eur:.2f}".replace(".", ",")
+                checks[f"{short} price not {q} EUR ({y.name.split()[0]}'s)"] = not any(
+                    re.search(rf"(?<![\d,.]){re.escape(v)}(?![\d])", seg) for v in {q, q.replace(",", ".")})
     return [f"data agent answer misses {fact}" for fact, ok in checks.items() if not ok]
 
 

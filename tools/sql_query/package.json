@@ -1,0 +1,10 @@
+{
+  "name": "miq-sql-query",
+  "version": "1.0.0",
+  "description": "Read-only query of a Fabric SQL endpoint with an Entra token (env TOKEN, SERVER, DATABASE, QUERY); prints rows as JSON",
+  "type": "commonjs",
+  "dependencies": {
+    "tedious": "^20.3.8"
+  },
+  "private": true
+}

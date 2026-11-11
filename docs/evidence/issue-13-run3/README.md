@@ -62,11 +62,14 @@ The trace has 6 `fetch` calls in total. There were no `get_schema` calls, no `do
     gives no rate (oracle 24.38);
   - Work IQ / communication facts missing:
     - "call Klaus first";
-    - "Tailwind 6 000 ks + Litware 4 000 ks" (the answer has these as separate table rows with 94 400 € total);
+    - "Tailwind 6 000 ks + Litware 4 000 ks": a checker layout false negative, not wrong arithmetic. The answer's
+      table has 6 000 Tailwind and 4 000 Litware as separate rows totalling 94 400 €, but the checker requires them
+      together in one statement. The acceptance check is not relaxed here;
     - "Klaus saying December is critical" (retrieved but not used);
-    - the Outlook proposal to Klaus, the Teams proposal to Pavel and the meeting-invitation proposal (the answer
-      gave unsent, unstored proposals to Northwind, Lukáš and Fabrikam/Klaus, but none matched the checker's
-      required items).
+    - the three required proposals. The answer's section 6 has three proposals, each marked unsent and unstored:
+      to Northwind, to Lukáš, and (6C) to Fabrikam/Klaus Weber. 6C is a substantive email to Klaus, but it is not
+      identified as Outlook, and it asks Klaus to confirm his December priorities instead of using his retrieved
+      "December is critical" message. The Teams message to Pavel and the meeting invitation are truly absent.
 - **Present in the answer and source-cited:**
   - the Tailwind December cap of 6 000 ks (Teams, Lukáš Novák, 08:42:45 CET, which is 07:42Z);
   - Martina Horáková on leave with Pavel Dvořák as deputy approver (Teams, 08:42:50 CET);

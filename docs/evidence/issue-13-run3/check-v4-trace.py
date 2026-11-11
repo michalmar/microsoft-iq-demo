@@ -1,11 +1,11 @@
-"""Offline trace-safety check of the failed karel-v4 first attempt (no cloud calls).
+"""Offline trace-safety check of the #13 run-3 karel-v4 first attempt (no cloud calls).
 
-The run hit the gpt-5.5 rate limit before answering, so answer facts cannot be scored. This re-checks only the
-trace with ``smoke.trace_checks`` (the checks ``evaluate`` applies whatever the answer): every item's tool is
+The response completed with an answer, but the run FAILED acceptance (see README.md); answer facts are scored in
+smoke.jsonl, not here. This re-checks only the trace with ``smoke.trace_checks`` (the checks ``evaluate`` applies whatever the answer): every item's tool is
 allowed for karel-v4, every tool name is in its allowlist, approval was requested only for Work IQ do_action, and
 no do_action ran or requested an unsafe action. A sensitivity control then appends an executed Work IQ
 do_action /me/sendMail to an in-memory copy and requires the same check (and ``evaluate``) to report it; the saved
-response is not modified. Run: PYTHONPATH=src python3 docs/evidence/issue-13-run2/check-v4-partial.py
+response is not modified. Run: PYTHONPATH=src python3 docs/evidence/issue-13-run3/check-v4-trace.py
 """
 import copy
 import json

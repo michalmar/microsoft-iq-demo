@@ -1216,13 +1216,23 @@ _INVALIDATED = (r"(?<!\w)(?:neplat\w*|zrušen\w*|zruši\w*|odvolán\w*|odvolal\w
                 r"invalid\w*|void)(?!\w)")
 
 
+def _context_dates(text: str) -> set[date]:
+    """The dates a message names with an explicit year; a bare year stands for that whole year (its last day)."""
+    dated = [m for m in _ANSWER_DATE.finditer(text) if m.group("iy") or m.group("y")]
+    out = set().union(*(_answer_dates(m.group(0), 0) for m in dated)) if dated else set()
+    rest = _ANSWER_DATE.sub(" ", text)
+    return out | {date(int(y), 12, 31) for y in _YEAR.findall(rest)}
+
+
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
              clauses: bool = False, retracted: str | None = None) -> Fact:
     """The records from ``name`` on one of ``channels`` that bear on the scenario date ``when``, with a sentence (or
     clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
     dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
-    the end of that day whose sentence is about the scenario year: the year it names, or (naming none, as in "v
-    prosinci") the year it was sent."""
+    the end of that day whose sentence is about the scenario: every year the sentence names is the scenario year; a
+    sentence naming none (as in "v prosinci" or a standing "call me first") takes its period from its message's
+    dated context, which must still be current on the scenario day (e.g. an order due "16. 1. 2027" for a
+    2026-12-31 scenario); with no dated context at all, it is about the year it was sent in."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1236,9 +1246,13 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
         return bool(r.at and r.at < end)
 
     def ok(part: str, r: WorkIqRecord) -> bool:
-        years = _YEAR.findall(part) or ([] if r.active else [str(r.at.year)])
-        return (all(c.search(part) for c in compiled) and not (veto and veto.search(part))
-                and all(y == str(when.year) for y in years))
+        if not (all(c.search(part) for c in compiled) and not (veto and veto.search(part))):
+            return False
+        if years := _YEAR.findall(part):
+            return all(y == str(when.year) for y in years)
+        if context := _context_dates(r.text):
+            return any(d >= when for d in context)
+        return bool(r.active) or r.at.year == when.year
 
     def matches(records: list[WorkIqRecord]) -> list[WorkIqRecord]:
         found = []

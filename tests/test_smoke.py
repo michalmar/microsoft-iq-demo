@@ -2,6 +2,7 @@ import unittest
 
 from miq_demo.scenario import load_scenario
 import json
+import re
 
 from datetime import date
 from decimal import Decimal
@@ -1176,6 +1177,28 @@ class WorkIqProvenanceTest(unittest.TestCase):
         work = [dict(x) for x in explicit]
         work[1]["output"] = work[1]["output"].replace("2026-11-11T07:40:15Z", "2026-11-27T07:40:15Z")
         self.assertTrue(self.provenance(work=work))
+
+    def klaus_facts(self, day, edit=lambda body: body):
+        from miq_demo.m365_content import generate_m365
+        from miq_demo.smoke import workiq_messages, workiq_provenance
+        scenario = load_scenario(day)
+        mail = generate_m365(scenario, "contoso.example").email("klaus")
+        data = json.loads(GRAPH_WORKIQ[0]["output"])
+        msg = data["structuredResponse"]["results"][0]["data"]["value"][0]
+        msg["body"]["content"], msg["receivedDateTime"] = edit(mail.body), mail.received_at.isoformat()
+        returned = workiq_messages(response("", dict(GRAPH_WORKIQ[0], output=json.dumps(data)), *GRAPH_WORKIQ[1:]))
+        return {name: bool(check(returned)) for name, check in workiq_provenance(scenario) if name.startswith("Klaus")}
+
+    def test_a_yearless_request_takes_its_period_from_the_message_context_across_new_year(self):
+        for day in (date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)):
+            facts = self.klaus_facts(day)
+            self.assertTrue(facts and all(facts.values()), (day, facts))
+        # The message's own dated context names another year: it is about another period.
+        wrong = self.klaus_facts(date(2027, 1, 1), lambda b: b.replace("17. 1. 2027", "17. 1. 2026"))
+        self.assertFalse(any(wrong.values()), wrong)
+        # No dated context at all: a yearless message is about the year it was sent in.
+        bare = self.klaus_facts(date(2027, 1, 1), lambda b: re.sub(r"Objednávka #4711[^\n]*", "", b))
+        self.assertFalse(any(bare.values()), bare)
 
     def test_a_result_without_success_status_certifies_nothing(self):
         for status in ('"statusCode": 403', '"statusCode": "200"', '"statusCode": null'):

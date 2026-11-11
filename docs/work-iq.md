@@ -126,9 +126,13 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   mail (`/messages`). A message must have the channel's shape (mail `from.emailAddress`, chat `from.user`) and a
   time (`receivedDateTime`/`sentDateTime`, chat `createdDateTime`) no later than the scenario day (a message from
   after it could not inform the decision). Relevance comes from the period the certifying sentence is about, not
-  a cutoff on the send date: every year the sentence names must be the scenario year, and a sentence that names
-  none ("v prosinci") is about the year it was sent in. So "Tailwind v prosinci 2026 zvládne max 6 000 ks"
-  sent on 2025-12-30 counts; "v prosinci zvládnou …" sent on 2025-12-30 is about December 2025 and does not. An
+  a cutoff on the send date: every year the sentence names must be the scenario year. A sentence that names none
+  ("v prosinci", a standing "zavolejte mi jako prvnímu") takes its period from its message's dated context
+  (dates with an explicit year; a bare year stands for that year), which must still be current on the scenario
+  day; with no dated context it is about the year it was sent in. So "Tailwind v prosinci 2026 zvládne max
+  6 000 ks" sent on 2025-12-30 counts; "v prosinci zvládnou …" with no other date, sent on 2025-12-30, is about
+  December 2025 and does not; Klaus's generated mail of 2026-12-31 with an order due "17. 1. 2027" counts for a
+  2027-01-01 scenario, but not if that order was due "17. 1. 2026". An
   automatic reply counts only if it is `alwaysEnabled`, or `scheduled` with a window that covers the scenario
   date; `disabled` certifies nothing.
   The sender is `from.emailAddress` (mail), `from.user.displayName` (chat) or, for a record

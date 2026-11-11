@@ -48,20 +48,24 @@ during web search. Following the stop-on-failure rule, there was no retry.
 - No `get_schema` and no `do_action` ran, and there were no approval requests. Nothing was sent or stored.
 - The control that injects an executed `/me/sendMail` is reported.
 
-## Evidence-backed cause
+## Estimated context pressure (not measured usage)
 
-The failed response has no `usage`, so the token counts below are estimates. They are computed from the saved
-output items, not measured.
+The failed response has no `usage`, and server-side token admission accounting was not available, so everything
+below is an estimate computed from the saved output items. It shows repeated-input pressure that is consistent
+with the observed `rate_limit_exceeded`; it is not measured token usage and not isolated causal proof (other
+consumers of the same deployment quota, such as the built-in web search, were not measured).
 
-- **The context grows with every tool result, and every model turn re-sends all of it.** Twelve reasoning turns
+- **The context grows with every tool result, and each model turn is presumed to re-send all of it** (Responses
+  tool loop; not observed server-side). Twelve reasoning turns
   saw prior-output context of 8.9k, 12.6k, 38.2k, 69.3k, 101.9k, 103.3k, 106.7k, 109.9k, 111.7k, 112.3k, 113.0k
   and 113.7k characters. Instructions and tool schemas come on top of that.
 - **That totals about 1.0M characters re-sent, roughly 300k tokens at about 3.3 characters per token for Czech
   and JSON.** Most of it falls within the last 60 s. The last four turns came within about 6 s, during the web
   searches.
-- **This exceeds the 200k TPM deployment.** Azure evaluates TPM over short sub-minute windows, so a burst like
-  this is throttled even when the per-minute average is lower.
-- **The largest contributors are the two Foundry IQ retrievals (48.7 kB) and the noisy mail search (29.5 kB).**
+- **This estimate is above the 200k TPM deployment limit.** If the limit is also enforced over shorter windows,
+  a burst like this would be throttled even below the per-minute average. Neither the actual admitted tokens nor
+  the enforcement window were observed.
+- **By saved size, the largest contributors are the two Foundry IQ retrievals (48.7 kB) and the noisy mail search (29.5 kB).**
   The mail search returned bodyPreviews of 18 meeting invitations and cancellations that matched "K-200" or
   "Northwind".
 

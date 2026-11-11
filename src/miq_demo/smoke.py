@@ -450,7 +450,14 @@ _RATE_CZK_PER_EUR = re.compile(
 _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
-_APPROVE = re.compile(r"schv[aá]l", re.IGNORECASE)
+# An approval predicate, not just the word: a finite/infinitive approval verb ("schválit", "schvaluje", "schválí",
+# "odsouhlasit"; "ne-" forms are kept so a negated predicate is found and denied), or the approval noun whose
+# genitive agent follows it ("schválení CFO", "souhlas CFO", "odsouhlasení od CFO"). "CFO bude o schválení
+# informován" has no approval performed or required by the CFO.
+_APPROVE = re.compile(r"(?<!\w)(?:ne)?(?:schv[aá]l(?:it|í|ím|íme|íte|uje|ují|ujeme|ovat|oval\w*|il\w*)|"
+                      r"odsouhlas(?:it|í|ím|uje|ují|ovat|il\w*))(?!\w)|"
+                      r"(?<!\w)(?:schválení|odsouhlasení|souhlas(?:u|em)?)\s+(?:od\s+|ze\s+strany\s+)?"
+                      r"(?=CFO(?!\w)|finančn)", re.IGNORECASE)
 _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodléh\w*|nenutn\w*|"
                           r"(?:není|nejsou|nebude)\s+(?:\w+\s+)?(?:třeba|nutn\w*|potřeb\w*)|bez\s+schválení)",
                           re.IGNORECASE)
@@ -475,10 +482,10 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
     """(affirmed, denied) for the CFO's approval, judged per clause.
 
     A clause is a sentence part between commas, semicolons, or a coordinating/contrastive conjunction (a, i,
-    nebo, ani, ale, avšak, ne, nikoli, místo), so each clause carries one predicate. The approval (``schvál…`` or a
-    "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO: "CEO musí schválit a CFO
-    informovat" or "schvaluje CEO místo CFO" is not. A negated word in that clause denies it; a negation in
-    another clause ("…, protože není pod limitem") does not.
+    nebo, ani, ale, avšak, ne, nikoli, místo), so each clause carries one predicate. The approval predicate
+    (``_APPROVE``, or a "not needed" phrase) is the CFO's only in a clause whose sole named role is the CFO:
+    "CEO musí schválit a CFO informovat" or "schvaluje CEO místo CFO" is not. A negated word in that clause
+    denies it; a negation in another clause ("…, protože není pod limitem") does not.
     """
     affirmed = denied = False
     for line in lines:

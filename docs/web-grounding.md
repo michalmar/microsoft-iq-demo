@@ -88,8 +88,11 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
 - **approval:** the conversion line, or one of the two lines after it, concludes the CFO approval the oracle
   implies. The v2 limit rule elsewhere in the answer does not count. Approval is judged per clause, split at
   commas, semicolons and coordinating or contrastive conjunctions (`a`, `i`, `nebo`, `ani`, `ale`, `avšak`,
-  `ne`, `nikoli`, `místo`). The approval verb counts only in a clause whose sole named role is the CFO, so
-  "schválit CEO, ne CFO", "CEO musí schválit a CFO informovat" and "CEO místo CFO" fail. Any negated word in that clause (`nesmí`,
+  `ne`, `nikoli`, `místo`). Approval needs a predicate of approval performed or required by the CFO: an
+  approval verb (`schválit`, `schvaluje`, `schválí`, `odsouhlasit`, ...) or the approval noun with the CFO as
+  its agent right after it (`schválení CFO`, `souhlas CFO`, `odsouhlasení od CFO`). It counts only in a clause
+  whose sole named role is the CFO. So "schválit CEO, ne CFO", "CEO musí schválit a CFO informovat", "CEO místo
+  CFO" and "CFO bude o schválení informován" fail. Any negated word in that clause (`nesmí`,
   `neschválí`, `nemá`, `není`, `nejde`, `bez schválení`, ...) makes it a denial; a negation in another clause
   ("…, protože není pod limitem") does not. Words that merely start with "ne" (`nebo`, `než`, `nejen`,
   `nezbytné`, `nej-` superlatives) are not negations.

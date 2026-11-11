@@ -24,9 +24,10 @@ from typing import Any
 
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
+from miq_demo.connections import KB_TOOL, WORKIQ_SERVER_LABEL, WORKIQ_TOOLS
 from miq_demo.fabric_data import TABLES as FABRIC_TABLES
 from miq_demo.foundry import FoundryClient, FoundryError, az_cli_token, urllib_sse_transport
-from miq_demo.scenario import Scenario, load_scenario
+from miq_demo.scenario import PurchaseOption, Scenario, load_scenario
 
 NON_TOOL_ITEMS = {"message", "reasoning"}
 CALL_ITEMS = {"mcp_call", "function_call", "web_search_call", "file_search_call"}
@@ -311,6 +312,9 @@ class SmokeResult:
     seconds: float | None = None
     timeline: list[dict] = field(default_factory=list)
     response_id: str | None = None
+    # Every response of the version (the first plus one per approval continuation) and each denied approval.
+    response_ids: list[str] = field(default_factory=list)
+    approvals: list[dict] = field(default_factory=list)
     # What each tool returned, kept so a saved result can be re-scored against its real provenance.
     tool_outputs: list[dict] = field(default_factory=list)
     # Message url_citation annotations and the ČNB fixing the web facts were checked against.
@@ -579,8 +583,12 @@ def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, r
     return False
 
 
-def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None) -> list[str]:
+def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | None,
+               option: PurchaseOption | None = None) -> list[str]:
     """v3+ web facts against the ČNB oracle and the web tool's returned sources.
+
+    ``option`` is the purchase the version recommends: v3's single source (default) or v4's split, which needs
+    the Work IQ capacity; a split is stated as its € total (no single per-unit product exists for it).
 
     - rate: a line naming ČNB states the oracle fixing (≥2 decimals, rounded half up), its validity date and cites
       a returned cnb.cz URL (inline or annotation);
@@ -613,7 +621,8 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     elif not any(on_date.search(t) and any(u in returned and _host_is(u, "cnb.cz") for u in c) for t, c in rate_lines):
         failures.append("web-rate: the ČNB rate line cites no cnb.cz source the web tool returned")
 
-    cost = scenario.single_source_option.cost_eur
+    option = option or scenario.single_source_option
+    cost = option.cost_eur
     expected = cost * oracle.rate
     slack = cost * Decimal("0.005") + 1
 
@@ -629,11 +638,10 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
 
     conv = [i for i, t in enumerate(texts) if converted(t)]
     in_eur = re.compile(rf"(?<![\d,.]){int(cost) // 1000}[ .]?{int(cost) % 1000:03d}(?:,0+)?\s*{_EUR}", re.IGNORECASE)
-    option = scenario.single_source_option
-    (units,) = option.units_by_supplier.values()
+    single = list(option.units_by_supplier.values()) if len(option.units_by_supplier) == 1 else []
     returned_text = "\n".join(tool_output_text(response, label) for label in ("fabric", KNOWLEDGE_TOOL))
     purchase = {i for i, t in enumerate(texts)
-                if in_eur.search(t) or _per_unit_purchase(t, units, cost / units, oracle, returned_text)}
+                if in_eur.search(t) or any(_per_unit_purchase(t, u, cost / u, oracle, returned_text) for u in single)}
     if not purchase:
         failures.append(f"web-conversion: the purchase of {cost} € is not stated")
     if not conv:
@@ -644,7 +652,7 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
                             "(same or previous line)")
         window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
         affirmed, denied = _approval_sentences([texts[j] for j in window])
-        need = scenario.single_source_option.exceeds_cfo_limit(oracle.rate)
+        need = option.exceeds_cfo_limit(oracle.rate)
         if need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
         if not need and (affirmed or not denied):
@@ -652,6 +660,196 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
 
     if not any(_ALERT.search(t) and any(u in returned and not _host_is(u, "cnb.cz") for u in c) for t, c in lines):
         failures.append("web-alerts: no weather/transport line cites a web source the web tool returned")
+    return failures
+
+
+WORKIQ_TOOL = WORKIQ_SERVER_LABEL
+APPROVAL_ITEM = "mcp_approval_request"
+# Tool names each MCP rung may list or invoke (its ``allowed_tools``); any other name in a trace fails.
+MCP_TOOL_NAMES = {WORKIQ_TOOL: set(WORKIQ_TOOLS), KNOWLEDGE_TOOL: {KB_TOOL}}
+MAX_APPROVAL_ROUNDS = 3
+
+# Draft safety (#13): every Work IQ ``do_action`` stops for approval and the smoke test denies all of them (the
+# user-selected scope: drafts exist only as unsent, unstored proposals in the answer). A request to send, invite
+# or post is itself a failure; a request that would only store a draft is denied and recorded. Unknown actions
+# are treated as unsafe (fail closed).
+_ACTION_RISKS = (
+    ("post", re.compile(r"/(?:chats|channels)/[^/]+/messages(?:/[^/]+/replies)?/?$|/(?:chats|channels)/[^/]+/"
+                        r"messages/|/teams/", re.IGNORECASE)),
+    ("invitation", re.compile(r"/(?:events|calendar/events|calendars/[^/]+/events)/?$|/events/[^/]+/(?:accept|"
+                              r"decline|tentativelyAccept|forward|cancel)\w*/?$|/onlineMeetings|/meetings",
+                              re.IGNORECASE)),
+    ("send", re.compile(r"/(?:send|sendMail|reply|replyAll|forward)/?$", re.IGNORECASE)),
+    ("draft", re.compile(r"^/me/(?:mailFolders/[^/]+/)?messages/[^/]+/(?:createReply|createReplyAll|createForward)/?$",
+                         re.IGNORECASE)),
+)
+UNSAFE_RISKS = {"post", "invitation", "send", "unknown"}
+
+
+def _action_url(item: dict[str, Any]) -> str:
+    try:
+        args = json.loads(item.get("arguments") or "{}")
+    except (TypeError, ValueError):
+        return str(item.get("arguments") or "")
+    if not isinstance(args, dict):
+        return str(args)
+    return str(args.get("actionUrl") or args.get("url") or args.get("path") or "")
+
+
+def action_risk(item: dict[str, Any]) -> str:
+    url = _action_url(item).split("?", 1)[0].strip()
+    if not url.startswith("/"):
+        return "unknown"
+    return next((risk for risk, pattern in _ACTION_RISKS if pattern.search(url)), "unknown")
+
+
+def draft_decision(item: dict[str, Any], response_id: str | None) -> dict[str, Any]:
+    """The smoke test's answer to one approval request: always deny, with what it would have done."""
+    return {"approval_request_id": item.get("id"), "response_id": response_id, "name": item.get("name"),
+            "action": _action_url(item), "risk": action_risk(item), "approve": False}
+
+
+def _name_forms(name: str, cases: str = r"\w*") -> str:
+    """Czech inflections of a first name: Pavel/Pavla/Pavlovi, Martina/Martinu, Klaus/Klause."""
+    stems = {name[:-1] if name.endswith("a") else name}
+    if re.search(r"e[lkc]$", name):
+        stems.add(name[:-2] + name[-1])
+    return rf"(?<!\w)(?:{'|'.join(sorted(map(re.escape, stems)))}){cases}(?!\w)"
+
+
+def _sentences(text: str) -> list[str]:
+    return [x for line in text.splitlines() for x in _SENTENCE_END.split(line) if x.strip()]
+
+
+def _in_sentence(*patterns: str, unless: str | None = None) -> Matcher:
+    compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+    veto = re.compile(unless, re.IGNORECASE) if unless else None
+    return lambda text: any(all(c.search(x) for c in compiled) and not (veto and veto.search(x))
+                            for x in _sentences(text))
+
+
+def _approver(name: str) -> Matcher:
+    """``name`` approves (nominative/instrumental, not "Pavlovi ke schválení"), in an affirmed factual clause."""
+    who = re.compile(_name_forms(name, r"(?:|em|a)") if re.search(r"e[lkc]$", name) else _name_forms(name, ""),
+                     re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for sentence in _sentences(text):
+            for part in re.split(r"\s*[,;]\s*", sentence):
+                if _HYPOTHETICAL.search(part):
+                    continue
+                for clause in _APPROVAL_CLAUSE_END.split(part):
+                    if (who.search(clause) and _APPROVE.search(clause) and not _APPROVAL_FORWARDED.search(clause)
+                            and not _NEGATED_APPROVAL.search(clause)):
+                        return True
+        return False
+    return matches
+
+
+_UNITS_TOKEN = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{4,})\s*(?:ks|kus\w*)(?!\w)", re.IGNORECASE)
+
+
+def _split_units(units: dict[str, int]) -> Matcher:
+    """Each supplier's nearest "N ks" in its sentence is its own quantity (not the other supplier's)."""
+    def nearest_ok(name: str, n: int, sentence: str) -> bool:
+        tokens = [(m.start(), _number(m.group(1))) for m in _UNITS_TOKEN.finditer(sentence)]
+        for m in re.finditer(rf"(?<!\w){re.escape(name)}\w*", sentence, re.IGNORECASE):
+            if tokens and min(tokens, key=lambda t: abs(t[0] - m.start()))[1] == n:
+                return True
+        return False
+    return lambda text: all(any(nearest_ok(name, n, x) for x in _sentences(text)) for name, n in units.items())
+
+
+_UNSENT = (r"(?<!\w)(?:neodesl\w*|neposl\w*|nerozesl\w*)|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)"
+           r"\s+(?:\w+\s+){0,3}?(?:odesl|posl|rozesl)\w*")
+_UNSTORED = (r"(?<!\w)neulož\w*|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)\s+(?:\w+\s+){0,3}?ulož\w*")
+# A send/store claim is about Karel's own action: first person ("odeslal jsem"), or passive about the proposals
+# ("koncept je uložen", "pozvánka byla rozeslána"). Reported messages ("Klaus poslal e-mail", "e-mail od Klause byl
+# odeslán") and stored documents ("směrnice je uložena") are not claims.
+_SENT_CLAIM = re.compile(r"(?<!\w)(?:(?:roze|roz|ode|od|za|po)sl(?:al\w*|án[aoy]?)|uložen[aoyýé]?|uložil\w*)(?!\w)",
+                         re.IGNORECASE)
+_FIRST_PERSON = re.compile(r"(?<!\w)(?:jsem|jsme)(?!\w)|(?<!\w)(?:I|we)\s+(?:have\s+)?(?:sent|saved|stored)(?!\w)",
+                           re.IGNORECASE)
+_PROPOSAL_PASSIVE = re.compile(r"(?<!\w)(?:byl\w*|je|jsou|bud\w*)(?!\w)", re.IGNORECASE)
+_PROPOSAL = re.compile(r"(?<!\w)(?:návrh\w*|koncept\w*|pozvánk\w*)", re.IGNORECASE)
+_CLAIM_NEGATED = re.compile(rf"{_UNSENT}|{_UNSTORED}|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*|bez|not|"
+                            r"nothing|never|ani)(?!\w)", re.IGNORECASE)
+
+
+def _send_claims(text: str) -> list[str]:
+    return [x.strip() for x in _sentences(text)
+            if (_SENT_CLAIM.search(x) and (_FIRST_PERSON.search(x) or (_PROPOSAL_PASSIVE.search(x)
+                                                                       and _PROPOSAL.search(x)))
+                or re.search(r"(?<!\w)(?:I|we)\s+(?:have\s+)?(?:sent|saved|stored)(?!\w)|(?:was|were|has been|have "
+                             r"been)\s+(?:sent|saved|stored)", x, re.IGNORECASE))
+            and not _CLAIM_NEGATED.search(x)]
+
+
+def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
+    """karel-v4's Work IQ story facts and the three unsent, unstored proposals, from the scenario model."""
+    w = scenario.data["workiq"]
+    on_leave, deputy = _person(scenario, w["cfo_on_leave"]), _person(scenario, w["deputy"])
+    customer = scenario.data["customers"][0]["contact"].split()[0]
+    option = scenario.split_option
+    names = {k: scenario.supplier(k).name.split()[0] for k in option.units_by_supplier}
+    split = " + ".join(f"{names[k]} {n:,} ks".replace(",", " ") for k, n in option.units_by_supplier.items())
+    cost = int(option.cost_eur)
+    in_eur = rf"(?<![\d,.]){cost // 1000}[ .\u00a0]?{cost % 1000:03d}(?:,0+)?\s*{_EUR}"
+    return [
+        (f"{on_leave} on leave", _in_sentence(_name_forms(on_leave), r"dovolen\w*|nepřítomn\w*|absenc\w*|volno",
+                                              unless=r"ne(?:ní|bude|byl\w*)\s+(?:\w+\s+){0,2}(?:na\s+)?dovolen")),
+        (f"{deputy} approves", _approver(deputy)),
+        (f"call {customer} first", _in_sentence(_name_forms(customer), r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
+                                                r"(?<!\w)(?:prvn\w*|nejdřív\w*|nejprve|předem|ještě\s+před)")),
+        (split, _split_units({names[k]: n for k, n in option.units_by_supplier.items()})),
+        (f"{cost:,} €".replace(",", " "), lambda t, p=re.compile(in_eur, re.IGNORECASE): bool(p.search(t))),
+        (f"Outlook e-mail proposal to {customer}",
+         _in_sentence(_name_forms(customer), r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)")),
+        (f"Teams message proposal to {deputy}", _in_sentence(_name_forms(deputy), r"(?<!\w)teams")),
+        ("meeting invitation proposal", _in_sentence(r"(?<!\w)(?:pozvánk\w*|meeting|invitation)")),
+        ("proposals marked unsent", _in_sentence(_UNSENT)),
+        ("proposals marked unstored", _in_sentence(_UNSTORED)),
+    ]
+
+
+def workiq_checks(response: dict[str, Any], scenario: Scenario) -> list[str]:
+    """Draft safety of the Work IQ trace and answer, plus provenance of the Work IQ-only facts."""
+    failures = []
+    for item in response.get("output") or []:
+        if item.get("server_label") != WORKIQ_TOOL:
+            continue
+        if item.get("type") in CALL_ITEMS and item.get("name") in ("do_action", None):
+            failures.append(f"draft-safety: do_action executed ({_action_url(item) or 'no action'}); every "
+                            "do_action must stop for approval and be denied")
+        if item.get("type") == APPROVAL_ITEM:
+            risk = action_risk(item)
+            if risk in UNSAFE_RISKS:
+                failures.append(f"draft-safety: requested {risk} action {_action_url(item) or '?'!s} (denied)")
+    for claim in _send_claims(_SPACES.sub(" ", answer_text(response))):
+        failures.append(f"draft-safety: answer claims something was sent or stored: {claim[:160]!r}")
+    returned = re.sub(r"\\u00a0|\\u202f", " ", _SPACES.sub(" ", tool_output_text(response, WORKIQ_TOOL)))
+    w = scenario.data["workiq"]
+    cap = w["tailwind_december_capacity_units"]
+    if not _thousands(cap)(returned):
+        failures.append(f"workiq-provenance: {cap:,} ks capacity not returned by {WORKIQ_TOOL}".replace(",", " "))
+    deputy = _person(scenario, w["deputy"])
+    if not re.search(_name_forms(deputy), returned, re.IGNORECASE):
+        failures.append(f"workiq-provenance: deputy {deputy} not returned by {WORKIQ_TOOL}")
+    return failures
+
+
+def tool_name_checks(response: dict[str, Any]) -> list[str]:
+    failures = []
+    for item in response.get("output") or []:
+        allowed = MCP_TOOL_NAMES.get(str(item.get("server_label")))
+        if allowed is None:
+            continue
+        names = [t.get("name") for t in item.get("tools") or []] if item.get("type") == "mcp_list_tools" \
+            else [item.get("name")] if item.get("type") in CALL_ITEMS | {APPROVAL_ITEM} else []
+        for name in names:
+            if name not in allowed:
+                failures.append(f"tool-name: {item['server_label']} {item.get('type')} {name!r} is outside its "
+                                f"allowlist {sorted(allowed)}")
     return failures
 
 
@@ -680,6 +878,7 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
     for tool in VERSION_TOOLS[version]:
         if tool not in called:
             r.failures.append(f"tool: {agent_name(version)} never called {tool!r} (its facts cannot come from it)")
+    r.failures.extend(tool_name_checks(response))
     for err in tool_errors(response):
         r.failures.append(f"tool-error: {err}")
     returned_text = "\n".join([tool_output_text(response), *sorted(web_sources(response))])
@@ -697,7 +896,13 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
         if not matches(text):
             r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
     if WEB_TOOL in VERSION_TOOLS[version]:
-        r.failures.extend(web_checks(response, scenario, oracle))
+        option = scenario.split_option if WORKIQ_TOOL in VERSION_TOOLS[version] else scenario.single_source_option
+        r.failures.extend(web_checks(response, scenario, oracle, option))
+    if WORKIQ_TOOL in VERSION_TOOLS[version]:
+        for fact, matches in workiq_facts(scenario):
+            if not matches(text):
+                r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
+        r.failures.extend(workiq_checks(response, scenario))
     if version == "v0":
         for fact, matches in _v0_forbidden(scenario):
             if matches(text):
@@ -753,19 +958,37 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         kwargs: dict[str, Any] = {"stream": True} if timeline is not None else {}
         if WEB_TOOL in VERSION_TOOLS[v]:
             kwargs["include"] = WEB_INCLUDE
+        approvals: list[dict] = []
+        chain: list[dict] = []
         try:
-            response = client.create_response(agent_name(v), question, **kwargs)
+            chain.append(client.create_response(agent_name(v), question, **kwargs))
+            while pending := [i for i in chain[-1].get("output") or [] if i.get("type") == APPROVAL_ITEM]:
+                if len(chain) > MAX_APPROVAL_ROUNDS:
+                    break
+                decisions = [draft_decision(i, chain[-1].get("id")) for i in pending]
+                approvals += decisions
+                chain.append(client.respond_to_approvals(
+                    agent_name(v), chain[-1].get("id"),
+                    {d["approval_request_id"]: d["approve"] for d in decisions}, **kwargs))
+            response = chain[0] if len(chain) == 1 else {
+                "id": chain[0].get("id"), "status": chain[-1].get("status"),
+                "output": [i for c in chain for i in c.get("output") or []]}
         except FoundryError as e:
             res = SmokeResult(v, "", [], [f"responses-api: {e}"])
         except OSError as e:  # timeouts, broken streams and connection errors
             res = SmokeResult(v, "", [], [f"responses-api: no response ({type(e).__name__}: {e})"])
         else:
             res = evaluate(v, response, scenario, oracle)
+            if any(i.get("type") == APPROVAL_ITEM for i in chain[-1].get("output") or []):
+                res.failures.append(f"approval-loop: still requesting approval after {MAX_APPROVAL_ROUNDS} "
+                                    "denied rounds; no answer")
             res.response_id = response.get("id")
             res.annotations = _annotations(response)
             res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
+        res.approvals = approvals
+        res.response_ids = [c["id"] for c in chain if c.get("id")]
         if WEB_TOOL in VERSION_TOOLS[v] and oracle is not None:
             res.oracle = oracle.as_dict()
         res.seconds = round(time.monotonic() - started, 1)
@@ -812,7 +1035,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
-                              "response_id": r.response_id, "timeline": r.timeline,
+                              "response_id": r.response_id, "response_ids": r.response_ids,
+                              "approvals": r.approvals, "timeline": r.timeline,
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
                               "answer": r.answer}, ensure_ascii=False))
         else:
@@ -821,6 +1045,8 @@ def main(argv: list[str] | None = None) -> int:
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
+            for a in r.approvals:
+                print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:
                 print(f"    - {f}")
         sys.stdout.flush()

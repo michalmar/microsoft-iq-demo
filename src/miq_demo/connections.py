@@ -14,6 +14,11 @@ header when karel-v3+ call it (BRK240 ``seed-connections.ps1`` shape). It is cre
 is in the azd env (manual step M1, #16); the key is sent to ARM only and never printed. Until then
 ``WEB_PROVIDER=bing`` gives v3+ Foundry's built-in Web search tool, which needs no connection.
 
+The Work IQ MCP endpoint (#13, proven in spike #5) is a ``UserEntraToken`` RemoteTool connection for the Work IQ
+audience: karel-v4 reads the calling user's (Jana's) mail, chats and calendar on her behalf. Its tool exposes only
+``do_action``/``get_schema``/``fetch``, and every ``do_action`` (which can send mail, invitations or chat messages)
+waits for an explicit approval response, which the smoke test always denies (docs/work-iq.md).
+
 Run (operator profile): ``python -m miq_demo.connections``. Idempotent: an identical connection is left alone.
 """
 from __future__ import annotations
@@ -30,6 +35,7 @@ from miq_demo.fabric_iq import AGENT_NAME, mcp_url
 from miq_demo.fabric_provision import WORKSPACE_NAME
 from miq_demo.foundry import ARM_RESOURCE, ArmConnections, az_cli_token, project_arm_id
 from miq_demo.knowledge import SEARCH_AUDIENCE, mcp_endpoint
+from miq_demo.spike_workiq import WORKIQ_AUDIENCE, WORKIQ_MCP_URL
 
 FABRIC_CONNECTION = "fabric-data-agent"
 FABRIC_SERVER_LABEL = "fabric"
@@ -40,6 +46,10 @@ KB_TOOL = "knowledge_base_retrieve"
 WEBIQ_CONNECTION = "web-iq"
 WEBIQ_MCP = "https://api.microsoft.ai/v3/mcp"
 WEB_SERVER_LABEL = "web"
+WORKIQ_CONNECTION = "work-iq"
+WORKIQ_SERVER_LABEL = "work_iq"
+WORKIQ_TOOLS = ("do_action", "get_schema", "fetch")
+WORKIQ_GATED = ("do_action",)
 COMPARED = ("authType", "audience", "category", "group", "target")
 
 
@@ -93,6 +103,20 @@ def web_search_tool(city: str) -> dict[str, Any]:
             "user_location": {"type": "approximate", "country": "CZ", "city": city, "timezone": "Europe/Prague"}}
 
 
+def workiq_connection_properties() -> dict[str, Any]:
+    """ARM properties: Work IQ MCP with per-user (OBO) passthrough for the Work IQ audience (spike #5)."""
+    return {"authType": "UserEntraToken", "audience": WORKIQ_AUDIENCE, "group": "GenericProtocol",
+            "category": "RemoteTool", "target": WORKIQ_MCP_URL, "metadata": {"type": "custom_MCP"}}
+
+
+def workiq_tool(target: str, connection: str = WORKIQ_CONNECTION) -> dict[str, Any]:
+    """Work IQ MCP limited to ``WORKIQ_TOOLS``; ``do_action`` always stops for an approval response."""
+    return {"type": "mcp", "server_label": WORKIQ_SERVER_LABEL, "server_url": target,
+            "project_connection_id": connection, "allowed_tools": {"tool_names": list(WORKIQ_TOOLS)},
+            "require_approval": {"always": {"tool_names": list(WORKIQ_GATED)},
+                                 "never": {"tool_names": [t for t in WORKIQ_TOOLS if t not in WORKIQ_GATED]}}}
+
+
 def _same(current: dict | None, wanted: dict[str, Any]) -> bool:
     props = (current or {}).get("properties") or {}
     meta = props.get("metadata") or {}
@@ -138,8 +162,9 @@ def arm_connections(settings: Settings) -> ArmConnections:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Create/update the Fabric and Foundry IQ project connections (idempotent).")
-    p.add_argument("--only", choices=("fabric", "foundry_iq", "web"), help="upsert just one connection")
+    p = argparse.ArgumentParser(description="Create/update the Fabric, Foundry IQ, Web IQ and Work IQ project connections "
+                                            "(idempotent).")
+    p.add_argument("--only", choices=("fabric", "foundry_iq", "web", "work_iq"), help="upsert just one connection")
     p.add_argument("--rotate-web-key", action="store_true",
                    help="re-send the Web IQ connection so a changed WEBIQ_API_KEY reaches ARM")
     args = p.parse_args(argv)
@@ -166,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
                 skipped.append({"connection": WEBIQ_CONNECTION, "result": "skipped",
                                 "reason": f"{WEBIQ_KEY_VARIABLE} is not in the azd env (manual step M1, #16); "
                                           "v3+ use WEB_PROVIDER=bing (built-in Web search, no connection)"})
+        if args.only in (None, "work_iq"):
+            wanted.append((WORKIQ_CONNECTION, workiq_connection_properties()))
         results = [(name, props, upsert_connection(arm, name, props, force=args.rotate_web_key and
                                                    name == WEBIQ_CONNECTION)) for name, props in wanted]
     except ConfigError as e:

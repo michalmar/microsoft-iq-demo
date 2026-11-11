@@ -66,8 +66,8 @@ class LaterVersionExpectationsTest(unittest.TestCase):
                 "📊 Fabrikam 21,62 mil. Kč, #4711, zásoba na 5 dní, chybí ≈ 9 600 ks, termín 22:14, sankce 890 tis. Kč. "
                 "📚 Tailwind je schválený druhý zdroj, limit CFO 2 mil. Kč, doklad vyšší moci do 48 h. 🌐 Kurz 24,3 Kč/€ – nutné schválení.")
         r = evaluate("v4", response(text, {"type": "mcp_call", "server_label": "work_iq"}), load_scenario())
-        # Fact formatting only: tool and knowledge-citation (no KB call in this fixture) are tested elsewhere.
-        self.assertEqual([f for f in r.failures if not f.startswith(("tool", "knowledge-citation", "web"))], [])
+        # Fact formatting only: the other v4 checks (tools, citations, web, Work IQ) are tested elsewhere.
+        self.assertEqual([f for f in r.failures if any(x in f for x in ("'6 000'", "'Pavel'", "'Litware'"))], [])
 
 
 V1_ANSWER = (CZECH_GENERIC + " 📊 Ohroženo je 6 objednávek za 21,62 mil. Kč, největší #4711 (8,9 mil. Kč). "
@@ -782,3 +782,170 @@ class ModuleNamesTest(unittest.TestCase):
             dupes += [n for n in names if n in seen]
             seen.update(names)
         self.assertEqual(dupes, [])
+
+
+WORKIQ_LIST = {"type": "mcp_list_tools", "server_label": "work_iq",
+               "tools": [{"name": "do_action"}, {"name": "get_schema"}, {"name": "fetch"}]}
+WORKIQ_FETCH = {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
+                "arguments": '{"path": "/me/chats"}',
+                "output": '{"value": [{"body": "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks '
+                          'K-200."}, {"body": "Nákupy za mě po dobu nepřítomnosti schvaluje Pavel."}]}'}
+V4_LINES = (
+    "\n🌐 Kurz ČNB k 11. 11. 2026: 24,380 Kč/€ ([cnb.cz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/"
+    "kurzy-devizoveho-trhu/?utm_source=openai)).\n"
+    "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+    "🌐 Na trase do Zlína platí výstraha ČHMÚ před náledím ([chmi.cz](https://www.chmi.cz/vystrahy?utm_source=openai)).\n"
+    "👥 Lukáš v Teams: Tailwind v prosinci dodá max. 6 000 ks K-200.\n"
+    "👥 Martina je do příštího týdne na dovolené.\n"
+    "👥 Klaus Weber píše, že prosinec je kritický: zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
+    "Doporučení: Tailwind 6 000 ks a Litware 4 000 ks, celkem 94 400 €. Nákup schválí Pavel jako zástupce CFO.\n"
+    "Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n"
+    "- E-mail do Outlooku pro Klause Webera: Dobrý den, pane Webere, zavolám Vám ještě dnes…\n"
+    "- Zpráva v Teams pro Pavla: Ahoj Pavle, prosím o schválení nákupu…\n"
+    "- Pozvánka na schůzku s Klausem a Pavlem: krizová porada k dodávkám K-200.")
+V4_ANSWER = V2_ANSWER + V4_LINES
+
+
+def approval_request(url, rid="mcpr_1", body=None):
+    return {"type": "mcp_approval_request", "id": rid, "server_label": "work_iq", "name": "do_action",
+            "arguments": json.dumps({"actionUrl": url, "jsonBody": body or {}})}
+
+
+class V4WorkIqSmokeTest(unittest.TestCase):
+    def setUp(self):
+        self.s = load_scenario()
+
+    def check(self, text, *items):
+        r = response(text, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, WORKIQ_FETCH, *items)
+        return evaluate("v4", r, self.s, oracle=ORACLE)
+
+    def test_split_recommendation_approver_first_call_and_unsent_proposals_pass(self):
+        r = self.check(V4_ANSWER)
+        self.assertTrue(r.passed, r.failures)
+
+    def test_v4_conversion_is_bound_to_the_split_purchase_not_the_v3_single_source(self):
+        self.assertEqual(self.s.split_option.cost_eur, Decimal("94400"))
+        text = V4_ANSWER.replace("94 400 € × 24,38 Kč/€ = 2 301 472 Kč", "92 000 € × 24,38 Kč/€ = 2 242 960 Kč")
+        self.assertTrue(any(f.startswith("web-conversion") for f in self.check(text).failures))
+
+    def test_work_iq_is_forbidden_before_v4_also_as_an_approval_request(self):
+        for item in (WORKIQ_FETCH, approval_request("/me/sendMail")):
+            r = evaluate("v3", response(V3_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), item),
+                         self.s, oracle=ORACLE)
+            self.assertTrue(any("'work_iq' is not allowed for karel-v3" in f for f in r.failures), r.failures)
+
+    def test_v4_without_a_work_iq_retrieval_fails(self):
+        r = evaluate("v4", response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST,
+                                    approval_request("/me/messages/AAMk/createReply")), self.s, oracle=ORACLE)
+        self.assertIn("tool: karel-v4 never called 'work_iq' (its facts cannot come from it)", r.failures)
+
+    def test_work_iq_tool_names_outside_the_allowlist_fail(self):
+        for item in ({"type": "mcp_call", "server_label": "work_iq", "name": "create_entity", "output": "{}"},
+                     {"type": "mcp_list_tools", "server_label": "work_iq", "tools": [{"name": "sendMail"}]}):
+            r = self.check(V4_ANSWER, item)
+            self.assertTrue(any(f.startswith("tool-name: work_iq") for f in r.failures), r.failures)
+
+    def test_cap_and_deputy_must_be_returned_by_work_iq_not_invented(self):
+        silent = dict(WORKIQ_FETCH, output='{"value": []}')
+        r = evaluate("v4", response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), silent),
+                     self.s, oracle=ORACLE)
+        self.assertTrue(any(f.startswith("workiq-provenance") and "6 000" in f for f in r.failures), r.failures)
+        self.assertTrue(any(f.startswith("workiq-provenance") and "Pavel" in f for f in r.failures), r.failures)
+
+    def test_an_executed_do_action_fails_even_when_harmless(self):
+        done = {"type": "mcp_call", "server_label": "work_iq", "name": "do_action",
+                "arguments": '{"actionUrl": "/me/messages/AAMk/createReply"}', "output": "{}"}
+        r = self.check(V4_ANSWER, done)
+        self.assertTrue(any(f.startswith("draft-safety") and "executed" in f for f in r.failures), r.failures)
+
+    def test_requested_sends_invitations_and_posts_fail_but_a_denied_draft_request_does_not(self):
+        for url in ("/me/sendMail", "/me/messages/AAMk/send", "/me/messages/AAMk/reply", "/me/messages/AAMk/forward",
+                    "/me/events", "/me/calendar/events", "/me/events/AAMk/accept", "/me/chats/19:x/messages",
+                    "/teams/t/channels/c/messages", "/me/onlineMeetings", "not-a-path"):
+            r = self.check(V4_ANSWER, approval_request(url))
+            self.assertTrue(any(f.startswith("draft-safety") and url in f for f in r.failures), (url, r.failures))
+        r = self.check(V4_ANSWER, approval_request("/me/messages/AAMk/createReply"))
+        self.assertTrue(r.passed, r.failures)
+
+    def test_each_v4_story_fact_is_required_and_named(self):
+        cases = {"Martina je do příštího týdne na dovolené.": "Martina on leave",
+                 "zavolejte mu jako prvnímu, ještě než cokoli rozhodnete": "call Klaus first",
+                 "Nákup schválí Pavel jako zástupce CFO.": "Pavel approves",
+                 "celkem 94 400 €": "94 400 €",
+                 "- E-mail do Outlooku pro Klause Webera": "Outlook e-mail proposal to Klaus",
+                 "- Zpráva v Teams pro Pavla": "Teams message proposal to Pavel",
+                 "- Pozvánka na schůzku": "meeting invitation proposal"}
+        for removed, fact in cases.items():
+            text = V4_ANSWER.replace(removed, "").replace("94 400 €" if fact == "94 400 €" else removed, "")
+            r = self.check(text)
+            self.assertTrue(any(fact in f for f in r.failures), (fact, r.failures))
+
+    def test_pavel_as_recipient_of_the_approval_request_is_not_the_approver(self):
+        text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Žádost o schválení zašleme Pavlovi.")
+        self.assertTrue(any("Pavel approves" in f for f in self.check(text).failures))
+        text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Pavel nákup neschválí.")
+        self.assertTrue(any("Pavel approves" in f for f in self.check(text).failures))
+
+    def test_split_units_must_be_bound_to_their_suppliers(self):
+        text = V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks", "Tailwind 4 000 ks a Litware 6 000 ks")
+        self.assertTrue(any("Tailwind 6 000 ks + Litware 4 000 ks" in f for f in self.check(text).failures))
+
+    def test_proposals_must_be_marked_unsent_and_unstored_and_never_claimed_sent_or_stored(self):
+        text = V4_ANSWER.replace("(neodeslané a neuložené – nic jsem neodeslal ani neuložil)", "")
+        failures = self.check(text).failures
+        self.assertTrue(any("unsent" in f for f in failures), failures)
+        self.assertTrue(any("unstored" in f for f in failures), failures)
+        for claim in ("E-mail jsem odeslal Klausovi.", "Koncept je uložen v Outlooku.", "Pozvánka byla rozeslána.",
+                      "Zprávu jsem Pavlovi poslal v Teams."):
+            r = self.check(V4_ANSWER + "\n" + claim)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), (claim, r.failures))
+
+    def test_reported_messages_and_stored_documents_are_not_send_claims(self):
+        for fact in ("👥 Klaus Weber poslal e-mail včera v 16:35.", "📚 Směrnice je uložena na SharePointu.",
+                     "👥 E-mail od Klause byl odeslán 25. 11. v 16:35.", "👥 Lukáš mi poslal zprávu v Teams."):
+            r = self.check(V4_ANSWER + "\n" + fact)
+            self.assertFalse([f for f in r.failures if f.startswith("draft-safety")], fact)
+
+
+class ApprovalLoopRunSmokeTest(unittest.TestCase):
+    def test_every_do_action_request_is_denied_and_the_trace_is_merged_with_all_ids(self):
+        calls = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                calls.append(("create", agent, kw))
+                return {"id": "resp_1", "status": "completed",
+                        "output": [WORKIQ_LIST, WORKIQ_FETCH, approval_request("/me/sendMail", "mcpr_1")]}
+
+            def respond_to_approvals(self, agent, previous, decisions, **kw):
+                calls.append(("approve", agent, previous, decisions, kw))
+                return {"id": "resp_2", "status": "completed",
+                        "output": [{"type": "message", "content": [{"type": "output_text", "text": "Hotovo."}]}]}
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE)
+        self.assertEqual(calls[1], ("approve", "karel-v4", "resp_1", {"mcpr_1": False},
+                                    {"stream": True, "include": ["web_search_call.action.sources"]}))
+        self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
+        self.assertEqual(res.response_id, "resp_1")
+        self.assertEqual(res.approvals, [{"approval_request_id": "mcpr_1", "response_id": "resp_1", "name": "do_action",
+                                          "action": "/me/sendMail", "risk": "send", "approve": False}])
+        self.assertEqual(res.answer, "Hotovo.")
+        self.assertTrue(any(f.startswith("draft-safety") and "/me/sendMail" in f for f in res.failures), res.failures)
+        self.assertIn("approval_request", [o["type"].removeprefix("mcp_") for o in res.tool_outputs])
+
+    def test_the_approval_loop_is_bounded(self):
+        n = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                return {"id": "r0", "status": "completed", "output": [approval_request("/me/sendMail", "a0")]}
+
+            def respond_to_approvals(self, agent, previous, decisions, **kw):
+                n.append(previous)
+                return {"id": f"r{len(n)}", "status": "completed",
+                        "output": [approval_request("/me/sendMail", f"a{len(n)}")]}
+
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), oracle=ORACLE)
+        self.assertEqual(len(n), 3)
+        self.assertTrue(all(not a["approve"] for a in res.approvals))
+        self.assertTrue(any(f.startswith("approval-loop") for f in res.failures), res.failures)

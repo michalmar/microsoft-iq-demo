@@ -11,8 +11,8 @@ from typing import Any
 from miq_demo.agent_definition import AGENT_VERSIONS, VERSION_TOOLS, agent_name, build_agent_definition
 from miq_demo.config import ConfigError, current_account, load_environment, load_settings, verify_target
 from miq_demo.config import WEB_PROVIDER_DEFAULT, WEBIQ_KEY_VARIABLE
-from miq_demo.connections import (KB_CONNECTION, WEBIQ_CONNECTION, arm_connections, connection_target, fabric_tool,
-                                  kb_tool, web_search_tool, webiq_tool)
+from miq_demo.connections import (KB_CONNECTION, WEBIQ_CONNECTION, WORKIQ_CONNECTION, arm_connections,
+                                  connection_target, fabric_tool, kb_tool, web_search_tool, webiq_tool, workiq_tool)
 from miq_demo.scenario import load_scenario
 from miq_demo.foundry import ArmConnections, FoundryClient, az_cli_token
 
@@ -57,6 +57,8 @@ def tool_specs(versions: list[str], arm_factory: Callable[[], ArmConnections],
                                   "connections stage (manual step M1, #16), or use WEB_PROVIDER=bing") from e
         else:
             specs["web"] = web_search_tool(load_scenario().data["company"]["city"])
+    if "work_iq" in needed:
+        specs["work_iq"] = workiq_tool(connection_target(arm, WORKIQ_CONNECTION))
     return specs
 
 

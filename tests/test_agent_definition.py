@@ -43,6 +43,15 @@ class SharedInstructionsTest(unittest.TestCase):
         self.assertIn("cnb.cz", rule)
         self.assertIn("neuváděj kurz jiného zdroje jako kurz ČNB", rule)
 
+    def test_drafts_are_unsent_unstored_proposals_in_the_answer_and_work_iq_is_read_only(self):
+        rules = instructions().splitlines()
+        drafts = next(line for line in rules if line.startswith("8."))
+        self.assertIn("přímo do odpovědi", drafts)
+        self.assertIn("neodeslaný a neuložený návrh", drafts)
+        workiq = next(line for line in rules if line.startswith("10."))
+        for rule in ("Work IQ", "jen ke čtení", "neodesílej", "neukládej"):
+            self.assertIn(rule, workiq)
+
     def test_fallback_model_flows_into_every_definition(self):
         d = build_agent_definition("v0", load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"}))
         self.assertEqual(d["model"], "gpt-5.4-mini")

@@ -63,6 +63,22 @@ class ReadSseResponseTest(unittest.TestCase):
             "karel-v3", "q", stream=True, include=["web_search_call.action.sources"])
         self.assertEqual(sent["include"], ["web_search_call.action.sources"])
 
+    def test_approval_responses_continue_the_previous_response_on_the_agent_endpoint(self):
+        sent = []
+
+        def transport(method, url, headers, body):
+            sent.append((method, url, json.loads(body)))
+            return 200, FINAL
+        FoundryClient("https://x/api/projects/p", lambda: "t", transport).respond_to_approvals(
+            "karel-v4", "resp_0", {"mcpr_1": False}, stream=True, include=["web_search_call.action.sources"])
+        method, url, body = sent[0]
+        self.assertEqual(method, "POST")
+        self.assertIn("/agents/karel-v4/endpoint/protocols/openai/responses", url)
+        self.assertEqual(body, {"previous_response_id": "resp_0", "stream": True,
+                                "include": ["web_search_call.action.sources"],
+                                "input": [{"type": "mcp_approval_response", "approval_request_id": "mcpr_1",
+                                           "approve": False}]})
+
 
 class TimelineHookTest(unittest.TestCase):
     def test_records_tool_start_end_error_and_the_response_id(self):

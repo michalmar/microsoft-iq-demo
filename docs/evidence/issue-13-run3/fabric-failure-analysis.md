@@ -247,3 +247,14 @@ cases the client had timed out while the server finished:
 
 Nothing was deployed or sent, and no live request was made. A trial needs integration review and then a user
 decision.
+
+**Update after the single authorized trial ([run 4](../issue-13-run4/README.md)):**
+
+1. Background create and GET polling on the agent endpoint both worked live: queued, then in_progress, then
+   completed, and the response was read back afterwards.
+2. The denial continuation was not exercised, because there was no approval.
+3. The Fabric call completed with its output, but no related-task marker is visible, so neither the path nor
+   background causality is proven.
+4. No header was sent or needed.
+
+The run still FAILED acceptance.

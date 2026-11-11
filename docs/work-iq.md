@@ -129,14 +129,16 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   a cutoff on the send date: every year the sentence names must be the scenario year. A sentence that names none
   ("v prosinci", a standing "zavolejte mi jako prvnímu") takes its period from the dated sentences that govern
   it: those about the same subject (a shared code such as `K-200`/`#4711` or a name) or referring back to it
-  ("Tato nabídka platí …"), anywhere in the message; failing those, the dated sentences of its own paragraph
+  ("Tato nabídka platí …"), anywhere in the message, plus any validity statement in its own paragraph that names
+  no other subject ("Nabídka platí jen do …", "Platnost do …"), even when the sentence names its year; failing those, the dated sentences of its own paragraph
   (dates with an explicit year; a bare year stands for that year). They must all still be current on the
   scenario day; with none, the sentence is about the year it was sent in. So "Následující kapacita K-200 se týká
   výhradně prosince 2025" governs a following yearless capacity even with an unrelated "audit faktur 30. 11.
   2026" between them, and an expired order in Klaus's paragraph is not revived by an audit date after the
   signature. A governing validity statement that has expired by the scenario day voids the sentence; an
   unrelated one ("Starý certifikát ISO byl platný do 31. 12. 2025") does not. Limitation: binding is textual;
-  an unrelated past date in the commitment's own paragraph with no subject of its own fails closed. So "Tailwind v prosinci 2026 zvládne max
+  an unrelated past date in the commitment's own paragraph with no subject of its own, or a subject-less
+  validity statement there that is really about something else, fails closed. So "Tailwind v prosinci 2026 zvládne max
   6 000 ks" sent on 2025-12-30 counts; "v prosinci zvládnou …" with no other date, sent on 2025-12-30, is about
   December 2025 and does not; Klaus's generated mail of 2026-12-31 with an order due "17. 1. 2027" counts for a
   2027-01-01 scenario, but not if that order was due "17. 1. 2026". An

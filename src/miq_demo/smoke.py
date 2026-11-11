@@ -1240,8 +1240,9 @@ def _subjects(sentence: str) -> set[str]:
 
 def _governing(part: str, text: str) -> tuple[list[str], list[str]]:
     """The sentences of ``text`` that govern ``part``'s period: (bound, fallback). Bound sentences are about the same
-    subject (a shared code or name) or refer back to it ("Tato nabídka …"); an unrelated sentence elsewhere ("audit
-    faktur …", "certifikát ISO …") is not. Fallback: the dated sentences of its own paragraph."""
+    subject (a shared code or name), refer back to it ("Tato nabídka …"), or are a validity statement in its
+    paragraph that names no other subject ("Nabídka platí jen do …"); an unrelated sentence elsewhere ("audit
+    faktur …") or about another subject ("certifikát ISO …") is not. Fallback: the dated sentences of its own paragraph."""
     paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     for paragraph in paragraphs:
         dated = _dated_sentences(paragraph)
@@ -1254,6 +1255,8 @@ def _governing(part: str, text: str) -> tuple[list[str], list[str]]:
     everywhere = _dated_sentences(text)
     bound = [x for x in everywhere if x is not dated[here] and own & _subjects(x)]
     bound += [dated[here]] + ([dated[here + 1]] if here + 1 < len(dated) and _ANAPHOR.search(dated[here + 1]) else [])
+    # A validity statement in the same paragraph that names nothing else ("Nabídka platí jen do …") is about it.
+    bound += [x for x in dated if x is not dated[here] and _VALIDITY.search(x) and not _subjects(x)]
     return bound, dated
 
 

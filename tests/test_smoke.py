@@ -1231,7 +1231,9 @@ class WorkIqProvenanceTest(unittest.TestCase):
         current = "Tailwind v prosinci 2026 zvládne dodat max 6 000 ks K-200."
         for stale in (scope + capacity, scope + audit + capacity, capacity + "\n" + audit + scope,
                       capacity + "\nTato nabídka platí jen do 31. 12. 2025.\n" + audit,
-                      current + "\nTato nabídka platí jen do 31. 12. 2025."):
+                      current + "\nTato nabídka platí jen do 31. 12. 2025.",
+                      current + "\nNabídka platí jen do 31. 12. 2025.", capacity + "\nPlatí jen do 31. 12. 2025.",
+                      "Platnost do 31. 12. 2025.\n" + current):
             self.assertTrue(self.lukas_says(stale), stale)
         for fresh in (current, current + "\nStarý certifikát ISO byl platný do 31. 12. 2025.",
                       capacity + "\nKapacita K-200 platí do 31. 12. 2026.\nStarý certifikát ISO byl platný do 31. 12. 2025.",

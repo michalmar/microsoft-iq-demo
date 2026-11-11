@@ -1518,7 +1518,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         seen_ids: list[str] = []
 
         def track(r: dict) -> dict:
-            if isinstance(r.get("id"), str) and r["id"] and r["id"] not in seen_ids:
+            if not isinstance(r.get("id"), str) or not r["id"]:
+                return r  # a malformed id is never recorded; check_response then fails the version
+            if r["id"] not in seen_ids:
                 seen_ids.append(r["id"])
             if background and timeline is not None:
                 last = next((st for st in reversed(timeline) if st.get("response_id") == r.get("id")), None)
@@ -1596,11 +1598,12 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         res.seconds = round(time.monotonic() - started, 1)
         if timeline is not None:
             res.timeline = [dict(step) for step in timeline]
-            res.response_id = res.response_id or next(
-                (step.get("response_id") for step in timeline if step.get("response_id")), None)
+            streamed = [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline
+                                                     if isinstance(step.get("response_id"), str))
+                        if rid]
+            res.response_id = res.response_id or next(iter(streamed), None)
             # A failed stream returns no response object, but its id was streamed: keep it for retrieval.
-            res.response_ids += [rid for rid in dict.fromkeys(step.get("response_id") for step in timeline)
-                                 if rid and rid not in res.response_ids]
+            res.response_ids += [rid for rid in streamed if rid not in res.response_ids]
         results.append(res)
         on_result(res)
     return results

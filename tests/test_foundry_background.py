@@ -329,6 +329,33 @@ class BackgroundDeadlineAndIdentityTest(unittest.TestCase):
                 self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"), res.failures)
                 self.assertEqual(res.response_ids, ids)
 
+    def test_malformed_ids_stay_out_of_ids_and_timeline_with_or_without_a_timeline(self):
+        from tests.test_smoke import V4_ANSWER, FABRIC_CALL, KB_CALL, WORKIQ_LIST, GRAPH_WORKIQ, CNB_URL, \
+            CHMI_URL, web_call, response, approval_request
+        full = response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, *GRAPH_WORKIQ)
+        for bad in (["r1"], 7, ""):
+            for where in ("create", "continuation"):
+                for timeline in (None, []):
+                    class Client:
+                        def create_response(self, agent, question, **kw):
+                            if where == "create":
+                                return {**full, "id": bad}
+                            return {"id": "r1", "status": "completed",
+                                    "output": [approval_request("/me/messages")]}
+
+                        def respond_to_approvals(self, *a, **kw):
+                            return {**full, "id": bad}
+                    with self.subTest(bad=bad, where=where, timeline=timeline):
+                        res = self.run_v4(Client(), FakeClock(), timeline)
+                        ids = [] if where == "create" else ["r1"]
+                        self.assertFalse(res.passed)
+                        self.assertTrue(res.failures[0].startswith("responses-api: no response (PollError"),
+                                        res.failures)
+                        self.assertEqual(res.response_ids, ids)
+                        self.assertEqual(res.response_id, ids[0] if ids else None)
+                        self.assertTrue(all(isinstance(st.get("response_id"), str) for st in res.timeline),
+                                        res.timeline)
+
     def test_a_polled_or_continued_error_envelope_fails_with_ids_kept(self):
         from tests.test_smoke import approval_request
         err = {"code": "server_error", "message": "failed"}

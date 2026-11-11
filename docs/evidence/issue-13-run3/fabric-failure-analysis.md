@@ -215,8 +215,8 @@ cases the client had timed out while the server finished:
   - `python3 -m miq_demo.smoke --versions v4 --background …` uses plain requests. Each is bounded by the
     smaller of 120 s and the version's remaining budget.
   - JSON output records `"transport": "background"` or `"stream"`.
-- **Tests:** `tests/test_foundry_background.py` (28 tests, written to fail first). 11 were added after the
-  review of `95b5e3c` and 4 after the review of `374a5e5`. They cover:
+- **Tests:** `tests/test_foundry_background.py` (29 tests, written to fail first). 11 were added after the
+  review of `95b5e3c`, 4 after `374a5e5` and 1 after `86f3d42`. They cover:
   - the endpoint, body and GET path;
   - a 404 with no retry;
   - the polling states and terminal statuses;
@@ -226,6 +226,7 @@ cases the client had timed out while the server finished:
   - request timeouts bounded by the remaining budget;
   - missing or unknown status and an uncorrelated poll id;
   - non-string or empty ids, and error envelopes on a non-`failed` response (on create, poll and continuation);
+  - malformed ids never reaching `response_id`, `response_ids` or the timeline, with and without a timeline;
   - ids kept on a 404 without a timeline, including a continuation id;
   - a failed first response not hidden by its continuation;
   - a v4 background run whose `do_action` is denied and continued with background;

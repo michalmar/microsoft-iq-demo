@@ -108,6 +108,14 @@ How the fallback is built (`sync_index`):
   | 3 | SharePoint | – | – | harness crash: client 300 s timeout, no per-version result |
   | 4 | SharePoint | pass (32 s) | **fail: 900 s client timeout** | **pass** (294 s; tools fabric ×5, foundry_iq ×2) |
   | fallback | index | – | – | **fail: 900 s client timeout** |
+  | 5 (streamed, 39de3d3) | SharePoint | pass (40 s) | pass (414 s; fabric ×8) | pass (285 s; fabric ×3, foundry_iq ×2)† |
+
+  † Run 5 started before tool outputs were saved in smoke JSON. Its v2 citations were re-scored
+  with the final checker (1212cfb) against the tool results that App Insights recorded for
+  `resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780`, which are server telemetry of the
+  returned outputs and not model arguments. The result is pass with no failures: every 📚 identifier
+  (the four #9 documents and SM-NAK-07) occurs in the `foundry_iq` output. A text-only re-score
+  without those outputs fails, as expected.
 
   Run 4's v2 answer states the facts: notify Fabrikam by 26 Nov 22:14, which is derived from the
   Fabric event time plus the 24 h clause; 890 000 Kč on order #4711 at per-order grain; Tailwind as
@@ -180,6 +188,8 @@ App Insights (`AppDependencies`) shows that the server completed every response 
 | v2:3 run 4 (pass) | 287.2 s | Fabric 82 + 50 + 45 + 38 s; KB 10.4 s; final chat 25 s |
 | v2:3 on the index | 263.9 s | 7 Fabric calls ≈ 233 s; KB 9.3 s and 7.3 s |
 | v1:4 run 3 | 274 s | client deadline 300 s |
+| v1:4 run 5 (streamed) | 414 s client | 8 Fabric calls ≈ 290 s; reasoning between calls |
+| v2:3 run 5 (streamed) | 285 s client | Fabric 107 + 49 + 47 s; KB 10.8 s and 7.4 s; final message 32 s |
 
 The 900 s failures were therefore completed responses that never reached the client over one long,
 silent synchronous read. They were not 900 s of agent work. Fabric data-agent calls dominate the
@@ -189,7 +199,8 @@ Background-and-poll is not viable: a GET for the stored response returns 404 on 
 `/openai/v1` routes. Smoke therefore streams (`stream: true`, SSE), and the response arrives in the
 `response.completed` event. A 300 s idle timeout bounds silence between events, and the 900 s total
 deadline is unchanged. An unfinished stream is still reported as that version's failure, with no
-retry. Repeated Fabric calls remain the latency driver; Karel's tool orchestration was not changed.
+retry. In run 5 streaming delivered all three versions within the deadline. Repeated Fabric calls
+remain the latency driver (v1 made 8 calls), and Karel's tool orchestration was not changed.
 
 ## Caveats
 

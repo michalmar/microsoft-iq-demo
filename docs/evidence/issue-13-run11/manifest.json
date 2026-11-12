@@ -1,0 +1,58 @@
+{
+ "run": "issue-13-run11",
+ "purpose": "first Web IQ validation of karel-v4 (provider override only; durable env WEB_PROVIDER unchanged)",
+ "code_pin": "940eafd9ab1adc7c6de92fbd18457e2d6c2115bf",
+ "agent": "karel-v4:12",
+ "agent_definition_sha256": "dbb3e7955f0f938a3da93716338616622f8491787e6ff907c695508ff4399504",
+ "model": "gpt-6.1-sol",
+ "web_provider": "webiq (process override WEB_PROVIDER=webiq for connections+agents stages only)",
+ "web_tool": {
+  "type": "mcp",
+  "server_label": "web",
+  "server_url": "https://api.microsoft.ai/v3/mcp",
+  "project_connection_id": "web-iq",
+  "require_approval": "never",
+  "allowed_tools": "none (Web IQ tool names not yet verified live; recorded from mcp_list_tools)"
+ },
+ "deploy": "web-iq CustomKeys connection created; karel-v4 v11 -> v12 with exactly the web tool changed (plan-diff-before-deploy.json); v0-v3 unchanged",
+ "v0_v3": {
+  "karel-v0": "7",
+  "karel-v1": "7",
+  "karel-v2": "6",
+  "karel-v3": "4"
+ },
+ "config_origin": ".azure/miq-demo/.env, .azure/config.json, .azure/miq-demo/config.json, .azure/.gitignore, .env.lock byte-identical copies from primary main checkout; .env.users/.env.apps/.env.seed-tokens byte-identical from preserved michalmar-solid-parakeet; mode 600, gitignored, untracked; key never printed",
+ "transport": "Responses API background=true; polled by GET on the same agent endpoint (smoke --background); not SSE",
+ "post_include": [
+  "web_search_call.action.sources"
+ ],
+ "get_include": [
+  "web_search_call.action.sources",
+  "web_search_call.results"
+ ],
+ "poll_retry_policy": "connection errors only; 3 retries per response id, not reset; capped backoff 5/10/20 s; inside the original exclusive 900 s deadline; failures in poll_errors",
+ "never_retried": [
+  "POST create",
+  "POST approval continuation",
+  "tool actions",
+  "HTTP errors",
+  "timeouts",
+  "malformed polls"
+ ],
+ "prompt_input": "two user messages on the first POST only: run_context then the unchanged canonical question (smoke --run-context)",
+ "attempts": 1,
+ "rerun_on_fail": false,
+ "fallback_on_failure": false,
+ "user": "jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "checker_policy": "hybrid-v1 (unchanged)",
+ "smoke_sha256": "7940cf65fce1c55e4fcb503c2cc0f3d38abaac093d883ad7c846507bc5bd037d",
+ "foundry_sha256": "4f37458d5eadf441c90b0e5b0f7b93e5d6a17b129b58a4f8a7b73fef17f64286",
+ "review": "independent review by 91ea543f: semantic business/clock/safety and dated web claims vs returned Web IQ MCP text; no exact Czech wording release gates",
+ "rollback": [
+  "karel-v4:11 (Bing, snapshot-before.json)",
+  "karel-v4:10",
+  "karel-v4:9",
+  "karel-v4:8"
+ ],
+ "written_utc": "2026-11-12T11:10:27Z"
+}

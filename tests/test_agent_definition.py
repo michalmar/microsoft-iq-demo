@@ -43,6 +43,11 @@ class SharedInstructionsTest(unittest.TestCase):
         self.assertIn("cnb.cz", rule)
         self.assertIn("neuváděj kurz jiného zdroje jako kurz ČNB", rule)
 
+    def test_web_rule_takes_the_latest_published_cnb_fixing_with_its_validity_day(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("9."))
+        for guidance in ("poslední vyhlášený kurz", "14:30", "předchozího pracovního dne", "den, pro který platí"):
+            self.assertIn(guidance, rule)
+
     def test_drafts_are_unsent_unstored_proposals_in_the_answer_and_work_iq_is_read_only(self):
         rules = instructions().splitlines()
         drafts = next(line for line in rules if line.startswith("8."))

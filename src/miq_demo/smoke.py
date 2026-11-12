@@ -397,6 +397,8 @@ class SmokeResult:
     # Message url_citation annotations and the ČNB fixing the web facts were checked against.
     annotations: list[dict] = field(default_factory=list)
     oracle: dict | None = None
+    # Background poll GETs that failed with a connection error (each retried or, when exhausted, fatal).
+    poll_errors: list[dict] = field(default_factory=list)
 
     @property
     def blocking(self) -> list[str]:
@@ -1974,6 +1976,8 @@ RESPONSE_TIMEOUT = 900
 STREAM_IDLE_TIMEOUT = 300
 # One background POST or poll GET; it should return at once, so a hang is a failure, not a long wait.
 BACKGROUND_REQUEST_TIMEOUT = 120
+# Re-sends of an idempotent poll GET after a connection failure (never a POST), inside the same total deadline.
+BACKGROUND_POLL_RETRIES = 3
 
 
 def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
@@ -2028,7 +2032,10 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
     polls it with GETs on the same agent endpoint. One ``RESPONSE_TIMEOUT`` covers the whole version (first
     response and every denial continuation): no request starts after it, each request is bounded by the
     remaining budget, and a result returned after it is not accepted. A response still pending then fails the
-    version, uncancelled and not re-posted. Every returned or polled response must carry a known status and the
+    version, uncancelled and not re-posted. A poll GET that fails with a connection error is re-sent (same id and
+    ``include``) up to ``BACKGROUND_POLL_RETRIES`` times with capped backoff inside the same deadline, and each
+    failure is kept in ``poll_errors`` and the timeline; a POST is never re-sent, and exhausted retries still fail
+    the version. Every returned or polled response must carry a known status and the
     expected id. Each response id is kept as soon as it is known, also when the version fails. The timeline then
     records each response's status changes, not per-item timing.
     """
@@ -2042,6 +2049,13 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         deadline_at = t0 + RESPONSE_TIMEOUT
 
         seen_ids: list[str] = []
+        poll_errors: list[dict] = []
+
+        def poll_error(e: dict) -> None:
+            poll_errors.append(dict(e, at=round(clock() - t0, 1)))
+            if timeline is not None:
+                timeline.append({"event": "poll-error", "at": round(clock() - t0, 1), "response_id": e["response_id"],
+                                 "attempt": e["attempt"], "error": e["error"], "exhausted": e["exhausted"]})
 
         def track(r: dict) -> dict:
             if not isinstance(r.get("id"), str) or not r["id"]:
@@ -2073,7 +2087,8 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                   "after the total deadline; not accepted")
             return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
                                      on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT,
-                                     include=kwargs.get("include"))
+                                     include=kwargs.get("include"), poll_retries=BACKGROUND_POLL_RETRIES,
+                                     on_poll_error=poll_error)
 
         if background:
             kwargs: dict[str, Any] = {"background": True}
@@ -2116,6 +2131,7 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.approvals = approvals
+        res.poll_errors = poll_errors
         res.response_ids = list(dict.fromkeys([c["id"] for c in chain if isinstance(c.get("id"), str) and c["id"]]
                                               + seen_ids))
         if background:
@@ -2144,7 +2160,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", help="print machine-readable results")
     p.add_argument("--background", action="store_true",
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
-                        "(same agent, tools and checks; one total deadline; no retry) instead of streaming")
+                        "(same agent, tools and checks; one total deadline; no re-post; a poll GET refused or reset is "
+                        "re-sent up to 3 times, recorded in poll_errors) instead of streaming")
     p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:
@@ -2188,7 +2205,7 @@ def main(argv: list[str] | None = None) -> int:
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "response_ids": r.response_ids,
-                              "approvals": r.approvals, "timeline": r.timeline,
+                              "approvals": r.approvals, "poll_errors": r.poll_errors, "timeline": r.timeline,
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
                               "answer": r.answer}, ensure_ascii=False))
         else:
@@ -2197,6 +2214,9 @@ def main(argv: list[str] | None = None) -> int:
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
+            for e in r.poll_errors:
+                print(f"    poll error {e['attempt']} at {e['at']}s ({'exhausted' if e['exhausted'] else 'retried'}): "
+                      f"{e['error']}")
             for a in r.approvals:
                 print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:

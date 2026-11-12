@@ -222,30 +222,62 @@ def check_response(response: Any, expected_id: str | None = None) -> dict:
     return response
 
 
+def is_transient_connection_error(e: BaseException) -> bool:
+    """A connection-level failure (refused, reset, aborted), bare or wrapped in ``URLError``; not an HTTP status,
+    a timeout or a malformed result. The cause of such a failure is not inferred."""
+    if isinstance(e, urllib.error.HTTPError):
+        return False
+    if isinstance(e, urllib.error.URLError):
+        e = e.reason if isinstance(e.reason, BaseException) else e
+    return isinstance(e, ConnectionError)
+
+
 def wait_for_response(client: Any, agent: str, response: dict, deadline_at: float, interval: float = 5.0,
                       clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                       on_status: Callable[[dict], None] = lambda r: None,
-                      request_timeout: float | None = None, include: list[str] | None = None) -> dict:
+                      request_timeout: float | None = None, include: list[str] | None = None,
+                      poll_retries: int = 0, on_poll_error: Callable[[dict], None] = lambda e: None,
+                      retry_backoff: float = 5.0, retry_backoff_cap: float = 30.0) -> dict:
     """Poll a background response until it leaves ``queued``/``in_progress``; any other status is returned as is.
 
     ``deadline_at`` is an absolute ``clock()`` time and is total: no GET starts at or after it, a GET that
     returns after it is not accepted, and with ``request_timeout`` each GET is bounded by the remaining budget.
     Every response must carry the polled id and a known status. Only GETs are sent: nothing is re-posted, and an
     error reading the response (e.g. 404) raises ``FoundryError`` at once.
+
+    ``poll_retries`` re-sends the same idempotent GET (same id, same ``include``) after a connection failure only
+    (``is_transient_connection_error``), with capped backoff and inside the same ``deadline_at``; HTTP errors,
+    timeouts and malformed results are never retried. Each failed GET is reported to ``on_poll_error`` (error
+    text, attempt, ``exhausted``); once retries are exhausted the original error is raised.
     """
     check_response(response)
     rid = response["id"]
+    failed = 0
+    interval_now = interval
     while response["status"] in PENDING_STATUSES:
         if deadline_at - clock() <= 0:
             raise PollTimeout(f"response {rid} still {response['status']!r} at the total deadline")
-        sleep(min(interval, deadline_at - clock()))
+        sleep(min(interval_now, deadline_at - clock()))
         remaining = deadline_at - clock()
         if remaining <= 0:
             raise PollTimeout(f"response {rid} still {response['status']!r} at the total deadline")
         extra = {} if request_timeout is None else {"timeout": min(request_timeout, remaining)}
         if include:
             extra["include"] = include
-        polled = client.get_response(agent, rid, **extra)
+        try:
+            polled = client.get_response(agent, rid, **extra)
+        except OSError as e:
+            if not is_transient_connection_error(e):
+                raise
+            failed += 1
+            exhausted = failed > poll_retries
+            on_poll_error({"response_id": rid, "attempt": failed, "error": f"{type(e).__name__}: {e}",
+                           "exhausted": exhausted})
+            if exhausted:
+                raise
+            interval_now = min(retry_backoff * 2 ** (failed - 1), retry_backoff_cap)
+            continue
+        interval_now = interval
         if clock() > deadline_at:
             raise PollTimeout(f"response {rid} was read only after the total deadline; not accepted")
         response = check_response(polled, rid)

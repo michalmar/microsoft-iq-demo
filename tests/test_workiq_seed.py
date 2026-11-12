@@ -85,6 +85,20 @@ class SeedTest(unittest.TestCase):
                       [{k: r[k] for k in ("item", "status", "superseded") if k in r} for r in report])
         self.assertEqual(failed(verify(scoped(t, c), c)), set())
 
+    def test_seed_only_one_chat_writes_nothing_else(self):
+        t, c = tenant(), content()
+        report = seed(scoped(t, c), c, only="chat:martina")
+        self.assertEqual([r["item"] for r in report], ["chat:martina"])
+        writes = [x[:2] for x in t.calls if x[0] != "GET" and x[1] != "/chats"]
+        self.assertTrue(writes and all(path.startswith("/chats/") and path.endswith("/messages") for _, path in writes),
+                        writes)
+        self.assertEqual(t.inbox(JANA), [])
+        self.assertEqual(t.events, {} if isinstance(t.events, dict) else [])
+        self.assertEqual(t.live_chat_messages(LUKAS, JANA), [])
+        self.assertEqual([m["body"]["content"] for m in t.live_chat_messages(MARTINA, JANA)], [c.chat("martina").text])
+        with self.assertRaises(ValueError):
+            seed(scoped(t, c), c, only="meeting:porada")
+
     def test_reset_also_removes_a_superseded_seeded_chat_text(self):
         t, c = tenant(), content()
         seed(scoped(t, c), c)

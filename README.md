@@ -106,7 +106,7 @@ The smoke test checks the story for the same `DEMO_DATE` as the seed and documen
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:
 
 ```sh
-python3 -m miq_demo.workiq_seed seed   [--date YYYY-MM-DD] [--non-interactive]
+python3 -m miq_demo.workiq_seed seed   [--date YYYY-MM-DD] [--only chat:KEY] [--non-interactive]
 python3 -m miq_demo.workiq_seed verify [--date YYYY-MM-DD]
 python3 -m miq_demo.workiq_seed reset          # marker-scoped; then `seed --date <new>` to reseed
 python3 -m miq_demo.workiq_seed auth lukas martina   # one-time device-code sign-in for Teams senders

@@ -1,0 +1,49 @@
+{
+  "record": "manual-adjudication",
+  "version": 1,
+  "policy": "hybrid-v1",
+  "scope": "diagnostic only: post-failure recovered response; NOT first-attempt acceptance; verdict of record stays FAIL (transport) in smoke.jsonl",
+  "run": "issue-13-run8",
+  "agent": "karel-v4:10",
+  "response_id": "resp_005cbe5023d0bd94006af5893fbf54819585133cbc9850abd0",
+  "raw_input": {
+    "file": "recover-4.json",
+    "sha256": "b1bec57c42b500dc4d2db3362797c3c5d0df14fb215df8164ad468d90d9309a2"
+  },
+  "checker": {
+    "file": "src/miq_demo/smoke.py",
+    "sha256": "9bed33d7ad8f596467503d864e2f6fa8652290f2fab47c9abd4ffe6bda9e31d1",
+    "unchanged": true
+  },
+  "adjudications": [
+    {
+      "flag": "fact: expected 'force-majeure proof 48 h' in the karel-v4 answer",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (equivalent absolute deadline, source-bound)",
+      "answer_line": 80,
+      "answer_text": "Northwind: doložení vyšší moci do 27. 11. 2026 ve 22:14, počítáno od doloženého oznámení. … 📚 RS-NWC-2023/044, čl. III; 👥 Martin Kučera, stejný e-mail.",
+      "sources": [
+        {
+          "output_index": 4,
+          "item_id": "mcp_005cbe5023d0bd94006af589e2ed6481958a16c3e372d91061",
+          "tool": "foundry_iq knowledge_base_retrieve",
+          "returned_text": "musí to doložit do 48 hodin po oznámení zpoždění"
+        },
+        {
+          "output_index": 5,
+          "item_id": "mcp_005cbe5023d0bd94006af589efec408195a2529cbe581fda2e",
+          "tool": "work_iq fetch",
+          "returned_text": "receivedDateTime: 2026-11-25T21:14:00Z (notice; 22:14 CET)"
+        }
+      ],
+      "derivation": "2026-11-25 22:14 CET + 48 h = 2026-11-27 22:14 CET",
+      "reviewer_confirmation": "91ea543f cleared 7858d05, integrated d0800739142d5ccc59bb3c6d10d0aeb7bb5a2ce1 (report .git-review/review-run8-7858d05.txt)",
+      "not_changed": [
+        "checker matcher (no regex expansion)",
+        "raw smoke.jsonl / recover-*.json",
+        "acceptance gates"
+      ],
+      "reuse": "This record covers only this response line; it is not a general waiver of the 48 h fact for other runs."
+    }
+  ]
+}

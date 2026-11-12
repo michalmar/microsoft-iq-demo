@@ -1,0 +1,652 @@
+{
+ "exportedAt": "2026-11-11T16:09:04.169951Z",
+ "source": "Log Analytics workspace of Foundry project App Insights (az rest POST api.loganalytics.azure.com/v1/workspaces/<ws>/query, admin read)",
+ "responseId": "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+ "queries": {
+  "byResponseId": "AppDependencies | where TimeGenerated between (datetime(2026-11-11T15:50:00Z) .. datetime(2026-11-11T16:15:00Z)) | extend P=parse_json(Properties) | where tostring(P[\"gen_ai.response.id\"]) == \"resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780\" | project TimeGenerated, Name, DurationMs, Success, ResultCode, ItemCount, Id, OperationId, ParentId, responseId=tostring(P[\"gen_ai.response.id\"]), agent=tostring(P[\"gen_ai.agent.name\"]), agentVersion=tostring(P[\"gen_ai.agent.version\"]), toolCallId=tostring(P[\"gen_ai.tool.call.id\"]), toolName=tostring(P[\"gen_ai.tool.name\"]), result=tostring(P[\"gen_ai.tool.call.result\"]), resultLen=strlen(tostring(P[\"gen_ai.tool.call.result\"])) | order by TimeGenerated asc",
+  "operationWide": "union AppDependencies, AppRequests | where TimeGenerated between (datetime(2026-11-11T15:50:00Z) .. datetime(2026-11-11T16:15:00Z)) | where OperationId == \"1fb90100be834480224a37c5788b9e63\" | extend P=parse_json(Properties) | project Type, TimeGenerated, Name, DurationMs, Success, ResultCode, ItemCount, Id, OperationId, ParentId, responseId=tostring(P[\"gen_ai.response.id\"]), agent=tostring(P[\"gen_ai.agent.name\"]), agentVersion=tostring(P[\"gen_ai.agent.version\"]), toolCallId=tostring(P[\"gen_ai.tool.call.id\"]), toolName=tostring(P[\"gen_ai.tool.name\"]), result=tostring(P[\"gen_ai.tool.call.result\"]), resultLen=strlen(tostring(P[\"gen_ai.tool.call.result\"])) | order by TimeGenerated asc"
+ },
+ "results": {
+  "byResponseId": {
+   "tables": [
+    {
+     "columns": [
+      {
+       "name": "TimeGenerated",
+       "type": "datetime"
+      },
+      {
+       "name": "Name",
+       "type": "string"
+      },
+      {
+       "name": "DurationMs",
+       "type": "real"
+      },
+      {
+       "name": "Success",
+       "type": "bool"
+      },
+      {
+       "name": "ResultCode",
+       "type": "string"
+      },
+      {
+       "name": "ItemCount",
+       "type": "int"
+      },
+      {
+       "name": "Id",
+       "type": "string"
+      },
+      {
+       "name": "OperationId",
+       "type": "string"
+      },
+      {
+       "name": "ParentId",
+       "type": "string"
+      },
+      {
+       "name": "responseId",
+       "type": "string"
+      },
+      {
+       "name": "agent",
+       "type": "string"
+      },
+      {
+       "name": "agentVersion",
+       "type": "string"
+      },
+      {
+       "name": "toolCallId",
+       "type": "string"
+      },
+      {
+       "name": "toolName",
+       "type": "string"
+      },
+      {
+       "name": "result",
+       "type": "string"
+      },
+      {
+       "name": "resultLen",
+       "type": "long"
+      }
+     ],
+     "name": "PrimaryResult",
+     "rows": [
+      [
+       "2026-11-11T15:59:35.2466675Z",
+       "invoke_agent karel-v2:3",
+       281292.7311,
+       true,
+       "0",
+       1,
+       "ec2347fbf4286077",
+       "1fb90100be834480224a37c5788b9e63",
+       "2f4518515ae12fc1",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "",
+       "",
+       "",
+       0
+      ],
+      [
+       "2026-11-11T15:59:38.2468709Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       106725.9131,
+       true,
+       "0",
+       1,
+       "8f17fbc3803a2d6b",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_962654cc9ed14942904115e5568f7777",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"**Dopad zpoždění Northwind o 21 dní na K-200**\\n\\n- **Zásoba K-200:** 3 000 ks, denní spotřeba 600 ks, **pokrytí jen 5 dní**. Datum stavu zásoby v modelu chybí. Zásoba tedy nepokryje 21denní zpoždění.\\n- **Dodavatel:** Northwind Connectors. Dne **25. 11. 2026** oznámil zpoždění K-200 o **21 dní**. Samostatný plán dodávky ani kapacita dodavatele v datech nejsou.\\n- **Dotčený výrobek:** Řídicí modul **CM-100**.\\n\\n**Otevřené a ohrožené odběratelské objednávky:** všech **6** objednávek je ohroženo, v celkové hodnotě **21,62 mil. Kč**:\\n- **#4711** — 8,90 mil. Kč, termín **12. 12. 2026** *(největší)*\\n- 4712 — 4,10 mil. Kč, termín 8. 12. 2026\\n- 4715 — 3,20 mil. Kč, termín 15. 12. 2026\\n- 4718 — 2,50 mil. Kč, termín 19. 12. 2026\\n- 4720 — 1,70 mil. Kč, termín 23. 12. 2026\\n- 4723 — 1,22 mil. Kč, termín 29. 12. 2026\\n\\n**Alternativní dodavatelé a náklady:**\\n- Tailwind Components — OTIF **96 %**, cena **9,20 EUR/ks**.\\n- Litware Supply — OTIF v datech chybí, cena **9,80 EUR/ks**, včetně letecké přepravy.\\n\\n**Zdroje / míry:** `zasoby` (sklad_ks, spotreba_ks_denne, pokryti_dnu), `udalosti_dodavatelu` (zpozdeni_dni), `komponenty`, `kusovnik`, `objednavky_zakazniku` (hodnota_czk, termin_dodani, stav; míry *Počet ohrožených objednávek* a *Hodnota ohrožených objednávek (Kč)*), `dodavatele`, `vykonnost_dodavatelu` (OTIF, cena, poznámka).\\n\\nZdrojový výstup: `dopad_k200_northwind_21d.json`.\\n\", \"documents\": [ { \"id\": \"482defca-6cab-434f-b7eb-c097cbd3bc63\", \"content\": \"Sekce,Pole1,Hodnota1,Pole2,Hodnota2,Pole3,Hodnota3,Pole4,Hodnota4\\r\\nAlternativní dodavatel,dodavatel,Litware Supply,otif_procent,,cena_eur_ks,9.80,poznamka,cena včetně letecké přepravy\\r\\nAlternativní dodavatel,dodavatel,Tailwind Components,otif_procent,96,cena_eur_ks,9.20,poznamka,\\r\\nAlternativy – dostupné shrnutí,alternativní dodavatelé,\\\"Tailwind Components: OTIF 96 %, cena 9.20 EUR/ks; Litware Supply: OTIF neuvedeno, cena 9.80 EUR/ks (cena včetně letecké přepravy)\\\",,,,,,\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4711 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"12. 12. 2026 | 8,900,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4712 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"8. 12. 2026 | 4,100,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4715 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"15. 12. 2026 | 3,200,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4718 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"19. 12. 2026 | 2,500,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4720 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"23. 12. 2026 | 1,700,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4723 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"29. 12. 2026 | 1,220,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nSoučasný dodavatel komponenty,komponenta_id,K-200,dodavatel,Northwind Connectors,dodavatel_id,northwind,,\\r\\nSouhrn otevřených objednávek,počet bez dvojího započtení,6,součet hodnot bez dvojího započtení (Kč),\\\"21,620,000\\\",počet ohrožených objednávek,6,hodnota ohrožených objednávek (Kč),\\\"21,620,000\\\"\\r\\nStav zásob,datum_stavu,Nedostupné v modelu,sklad_ks,3000,spotreba_ks_denne,600,pokryti_dnu,5\\r\\nUdálost Northwind,cas_udalosti,25. 11. 2026,typ,zpoždění dodávky,popis,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,zpozdeni_dni,21\\r\\nVýrobek s K-200,vyrobek_id,CM-100,vyrobek_nazev,Řídicí modul CM-100,,,,\\r\\n\", \"title\": \"file:///dopad_k200_northwind_21d.csv\", \"url\": \"file:///dopad_k200_northwind_21d.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       4297
+      ],
+      [
+       "2026-11-11T16:01:26.661888Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       49359.0379,
+       true,
+       "0",
+       1,
+       "2aa47687467c2498",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_e0fbbffba32b44c9ae4fb3e120e3fa7f",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"Událost nastala **25. 11. 2026 ve 22:14**.\\n\\nZdroj: tabulka **`udalosti_dodavatelu`**, pole **`cas_udalosti`** (událost **UD-001**).  \\nVýsledek: `cas_udalosti_k200_pozar.json`.\\n\", \"documents\": [ { \"id\": \"dfa52ebd-8841-47d5-9a10-5babde6aadf8\", \"content\": \"cas_udalosti,popis,typ,zpozdeni_dni,udalost_id\\r\\n25. 11. 2026 22:14:00,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,zpoždění dodávky,21,UD-001\\r\\n\", \"title\": \"file:///cas_udalosti_k200_pozar.csv\", \"url\": \"file:///cas_udalosti_k200_pozar.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       747
+      ],
+      [
+       "2026-11-11T16:02:16.0210787Z",
+       "execute_tool mcp_foundry_iq.knowledge_base_retrieve",
+       10765.4824,
+       true,
+       "0",
+       1,
+       "809289d0ccf23c1f",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_43c928e0e1f64663b2f262e223bdeef5",
+       "mcp_foundry_iq.knowledge_base_retrieve",
+       "Retrieved 7 documents.Retrieved 7 documents.\n\n【11:0†source】\nPro Northwind Connectors (dodávky K-200):\n\n- Smluvní podmínky: Dodavatel je povinen dodávat konektory K-200 v termínech určených objednávkami. O každém zpoždění musí písemně a neprodleně informovat odběratele spolu s očekávanou délkou zpoždění. Jako vyšší moc se uznávají mimořádné události (např. požár, povodeň), které dodavatel nemohl předvídat ani odvrátit; důkaz o vyšší moci musí být předložen do 48 hodin od oznámení zpoždění, jinak odpovědnost zůstává na dodavateli. Pokud je potřeba alternativní nákup, v registru kvalifikovaných dodavatelů je schválen další dodavatel (Tailwind Components) a i možnost nouzového nákupu (Litware Supply) za vyšší cenu a letecky. Konkrétní výše sankcí v této rámcové smlouvě uvedeny nejsou, lhůta pro oznámení je \"neprodleně\" písemně[ref_id:0][ref_id:2][ref_id:1][ref_id:3].\n\nPro Fabrikam Auto (ohrožené objednávky CM-100, tedy sestavy obsahující konektory K-200):\n\n- Smluvní podmínky: Hrozí-li zpoždění, dodavatel musí písemně informovat odběratele nejpozději do 24 hodin poté, co se o příčině zpoždění dozvěděl. Sankce za prodlení: smluvní pokuta 0,5 % z hodnoty opožděné objednávky za každý den prodlení, nejvýše však 10 % hodnoty objednávky. (Například u objednávky 8 900 000 Kč by pokuta byla 44 500 Kč za den, maximálně 890 000 Kč.) Využít pro výrobu konektorů lze jen schválené poddodavatele (Northwind Connectors, Tailwind Components), jiného pouze s písemným souhlasem odběratele. O podmínkách vyšší moci a náhradním nákupu v této smlouvě není informace[ref_id:4][ref_id:5].\n【11:1†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\n\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch \\nobjedn\\u00E1vkami Odb\\u011Bratele.\\n\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o \\njeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\n\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel \\nnemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\n\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen \\nexistenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li \\nd\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\"\r\n}\n【11:2†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch objedn\\u00E1vkami Odb\\u011Bratele.\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o jeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel nemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen existenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li d\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\"\r\n}\n【11:3†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\n\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch \\nobjedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do \\n24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty \\nopo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\n\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e \\n890\\u00A0000\\u00A0K\\u010D.\\n\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\nPoddodavatel Postaven\\u00ED\\n\\nNorthwind Connectors st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\nTailwind Components schv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\n\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\n\\u010C\\u00EDslo objedn\\u00E1vky Hodnota Term\\u00EDn dod\\u00E1n\\u00ED\\n\\n4711 8\\u00A0900\\u00A0000\\u00A0K\\u010D 12.\\u00A012.\\u00A02026\\n\\n4712 4\\u00A0100\\u00A0000\\u00A0K\\u010D 8.\\u00A012.\\u00A02026\\n\\n4715 3\\u00A0200\\u00A0000\\u00A0K\\u010D 15.\\u00A012.\\u00A02026\\n\\n4718 2\\u00A0500\\u00A0000\\u00A0K\\u010D 19.\\u00A012.\\u00A02026\\n\\n4720 1\\u00A0700\\u00A0000\\u00A0K\\u010D 23.\\u00A012.\\u00A02026\\n\\n4723 1\\u00A0220\\u00A0000\\u00A0K\\u010D 29.\\u00A012.\\u00A02026\\n\\n\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\t\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\tP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\"\r\n}\n【11:4†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch objedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do 24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty opo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e 890\\u00A0000\\u00A0K\\u010D.\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\tPoddodavatel\\n\\tPostaven\\u00ED\\n\\n\\tNorthwind Connectors\\n\\tst\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\n\\tTailwind Components\\n\\tschv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\t\\u010C\\u00EDslo objedn\\u00E1vky\\n\\tHodnota\\n\\tTerm\\u00EDn dod\\u00E1n\\u00ED\\n\\n\\t4711\\n\\t8\\u00A0900\\u00A0000\\u00A0K\\u010D\\n\\t12.\\u00A012.\\u00A02026\\n\\n\\t4712\\n\\t4\\u00A0100\\u00A0000\\u00A0K\\u010D\\n\\t8.\\u00A012.\\u00A02026\\n\\n\\t4715\\n\\t3\\u00A0200\\u00A0000\\u00A0K\\u010D\\n\\t15.\\u00A012.\\u00A02026\\n\\n\\t4718\\n\\t2\\u00A0500\\u00A0000\\u00A0K\\u010D\\n\\t19.\\u00A012.\\u00A02026\\n\\n\\t4720\\n\\t1\\u00A0700\\u00A0000\\u00A0K\\u010D\\n\\t23.\\u00A012.\\u00A02026\\n\\n\\t4723\\n\\t1\\u00A0220\\u00A0000\\u00A0K\\u010D\\n\\t29.\\u00A012.\\u00A02026\"\r\n}\n【11:5†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\tDodavatel\\n\\tStav kvalifikace\\n\\tOTIF\\n\\tCena\\n\\tSchv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\tNorthwind Connectors\\n\\tKvalifikovan\\u00FD \\u2013 st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\t\\u2014\\n\\t\\u2014\\n\\t\\u2014\\n\\n\\tTailwind Components\\n\\tKvalifikovan\\u00FD\\n\\t96\\u00A0%\\n\\t9,20\\u00A0\\u20AC/ks\\n\\tAno\\n\\n\\tLitware Supply\\n\\tKvalifikovan\\u00FD \\u2013 pouze nouzov\\u00FD n\\u00E1kup\\n\\t\\u2014\\n\\t9,80\\u00A0\\u20AC/ks\\n\\tNe\\n\\n\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【11:6†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\n\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\nDodavatel Stav kvalifikace OTIF Cena Schv\\u00E1len\\u00FD druh\\u00FD \\nzdroj\\n\\nNorthwind \\nConnectors\\n\\nKvalifikovan\\u00FD \\u2013 \\nst\\u00E1vaj\\u00EDc\\u00ED \\ndodavatel\\n\\n\\u2014 \\u2014 \\u2014\\n\\nTailwind \\nComponents\\n\\nKvalifikovan\\u00FD 96\\u00A0% 9,20\\u00A0\\u20AC/ks Ano\\n\\nLitware Supply Kvalifikovan\\u00FD \\u2013 \\npouze nouzov\\u00FD \\nn\\u00E1kup\\n\\n\\u2014 9,80\\u00A0\\u20AC/ks Ne\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\nVisible: 0% - 100%",
+       14153
+      ],
+      [
+       "2026-11-11T16:02:28.2693737Z",
+       "execute_tool mcp_foundry_iq.knowledge_base_retrieve",
+       7367.8073,
+       true,
+       "0",
+       1,
+       "fa5b8e4959efb0bb",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_866fb267b9ff4250b7d93541b08816a1",
+       "mcp_foundry_iq.knowledge_base_retrieve",
+       "Retrieved 9 documents.Retrieved 9 documents.\n\n【14:0†source】\nInterní směrnice, která upravuje nouzové nákupy K-200, schvalovací limity a oprávnění, je Směrnice SM-NAK-07 – Nouzové nákupy. Podle této směrnice:\n\n- Nouzový nákup do hodnoty 2 000 000 Kč včetně schvaluje vedoucí nákupu (Lukáš Novák).\n- Nouzový nákup nad 2 000 000 Kč schvaluje finanční ředitel (CFO, Martina Horáková). V její nepřítomnosti to schvaluje zástupce CFO (Pavel Dvořák).\n- Hodnota nákupu v cizí měně se pro účely limitu přepočítává kurzem ČNB k datu žádosti.\n- Nouzový nákup se má přednostně realizovat u dodavatele uvedeného v Registru kvalifikovaných dodavatelů. Nákup u dodavatele schváleného jako druhý zdroj nevyžaduje další kvalifikační řízení. Tailwind Components je schváleným druhým zdrojem, zatímco Litware Supply je kvalifikován pouze pro nouzový nákup (není schváleným druhým zdrojem) a jeho cena zahrnuje leteckou přepravu.\n\nShrnutí oprávnění:\n- Do 2 mil. Kč schvaluje vedoucí nákupu (Lukáš Novák)\n- Nad 2 mil. Kč schvaluje CFO (Martina Horáková, či její zástupce Pavel Dvořák)\n- Tailwind Components lze využít jako schválený druhý zdroj bez dalšího řízení\n- Litware Supply pouze pro nouzové nákupy, není schváleným druhým zdrojem\n\nSměrnice SM-NAK-07 – články 2 a 4, Registr kvalifikovaných dodavatelů – část ke komponentě K-200[ref_id:0][ref_id:1][ref_id:2][ref_id:3].\n【14:1†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlpIRlNVS083TTJCQklINjY1QzJLVk5NS0Q1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\",\r\n  \"snippet\": \"Sm\\u011Brnice SM-NAK-07 \\u2013 Nouzov\\u00E9 n\\u00E1kupy\\nContoso Moravia a.s. \\u2013 \\u00FA\\u010Dinnost od 31.\\u00A03.\\u00A02026\\n\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\nSm\\u011Brnice stanov\\u00ED postup p\\u0159i nouzov\\u00E9m n\\u00E1kupu materi\\u00E1lu, jeho\\u017E nedostatek ohro\\u017Euje pln\\u011Bn\\u00ED zak\\u00E1zek z\\u00E1kazn\\u00EDk\\u016F nebo plynulost v\\u00FDroby.\\n\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup do hodnoty 2\\u00A0000\\u00A0000\\u00A0K\\u010D v\\u010Detn\\u011B schvaluje vedouc\\u00ED n\\u00E1kupu (Luk\\u00E1\\u0161 Nov\\u00E1k).\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D vy\\u017Eaduje p\\u0159edchoz\\u00ED schv\\u00E1len\\u00ED finan\\u010Dn\\u00EDho \\u0159editele (CFO, Martina Hor\\u00E1kov\\u00E1).\\n\\u2013\\u00A0V nep\\u0159\\u00EDtomnosti CFO schvaluje n\\u00E1kupy nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D jeho z\\u00E1stupce (Pavel Dvo\\u0159\\u00E1k, Z\\u00E1stupce CFO).\\n\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\nHodnota n\\u00E1kupu v ciz\\u00ED m\\u011Bn\\u011B se pro \\u00FA\\u010Dely limitu p\\u0159epo\\u010D\\u00EDt\\u00E1v\\u00E1 kurzem \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED banky platn\\u00FDm v den pod\\u00E1n\\u00ED \\u017E\\u00E1dosti o schv\\u00E1len\\u00ED.\\n\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\\nNouzov\\u00FD n\\u00E1kup se p\\u0159ednostn\\u011B realizuje u dodavatele uveden\\u00E9ho v Registru kvalifikovan\\u00FDch dodavatel\\u016F. N\\u00E1kup u dodavatele, kter\\u00FD je schv\\u00E1len\\u00FDm druh\\u00FDm zdrojem, nevy\\u017Eaduje dal\\u0161\\u00ED kvalifika\\u010Dn\\u00ED \\u0159\\u00EDzen\\u00ED.\"\r\n}\n【14:2†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQlNLWE42V1NRSEFSQkoyN1RSR1FVRDdOTVo1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\",\r\n  \"snippet\": \"Sm\\u011Brnice SM-NAK-07 \\u2013 Nouzov\\u00E9 n\\u00E1kupy\\n\\nContoso Moravia a.s. \\u2013 \\u00FA\\u010Dinnost od 31.\\u00A03.\\u00A02026\\n\\n\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\n\\nSm\\u011Brnice stanov\\u00ED postup p\\u0159i nouzov\\u00E9m n\\u00E1kupu materi\\u00E1lu, jeho\\u017E nedostatek ohro\\u017Euje pln\\u011Bn\\u00ED zak\\u00E1zek \\nz\\u00E1kazn\\u00EDk\\u016F nebo plynulost v\\u00FDroby.\\n\\n\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup do hodnoty 2\\u00A0000\\u00A0000\\u00A0K\\u010D v\\u010Detn\\u011B schvaluje vedouc\\u00ED n\\u00E1kupu (Luk\\u00E1\\u0161 Nov\\u00E1k).\\n\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D vy\\u017Eaduje p\\u0159edchoz\\u00ED schv\\u00E1len\\u00ED finan\\u010Dn\\u00EDho \\u0159editele (CFO, Martina \\nHor\\u00E1kov\\u00E1).\\n\\n\\u2013\\u00A0V nep\\u0159\\u00EDtomnosti CFO schvaluje n\\u00E1kupy nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D jeho z\\u00E1stupce (Pavel Dvo\\u0159\\u00E1k, Z\\u00E1stupce \\nCFO).\\n\\n\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\n\\nHodnota n\\u00E1kupu v ciz\\u00ED m\\u011Bn\\u011B se pro \\u00FA\\u010Dely limitu p\\u0159epo\\u010D\\u00EDt\\u00E1v\\u00E1 kurzem \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED banky platn\\u00FDm v \\nden pod\\u00E1n\\u00ED \\u017E\\u00E1dosti o schv\\u00E1len\\u00ED.\\n\\n\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\\n\\nNouzov\\u00FD n\\u00E1kup se p\\u0159ednostn\\u011B realizuje u dodavatele uveden\\u00E9ho v Registru kvalifikovan\\u00FDch \\ndodavatel\\u016F. N\\u00E1kup u dodavatele, kter\\u00FD je schv\\u00E1len\\u00FDm druh\\u00FDm zdrojem, nevy\\u017Eaduje dal\\u0161\\u00ED kvalifika\\u010Dn\\u00ED \\n\\u0159\\u00EDzen\\u00ED.\\n\\n\\n\\t\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\n\\t\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\t\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\n\\t\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\"\r\n}\n【14:3†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\tDodavatel\\n\\tStav kvalifikace\\n\\tOTIF\\n\\tCena\\n\\tSchv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\tNorthwind Connectors\\n\\tKvalifikovan\\u00FD \\u2013 st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\t\\u2014\\n\\t\\u2014\\n\\t\\u2014\\n\\n\\tTailwind Components\\n\\tKvalifikovan\\u00FD\\n\\t96\\u00A0%\\n\\t9,20\\u00A0\\u20AC/ks\\n\\tAno\\n\\n\\tLitware Supply\\n\\tKvalifikovan\\u00FD \\u2013 pouze nouzov\\u00FD n\\u00E1kup\\n\\t\\u2014\\n\\t9,80\\u00A0\\u20AC/ks\\n\\tNe\\n\\n\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【14:4†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\n\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\nDodavatel Stav kvalifikace OTIF Cena Schv\\u00E1len\\u00FD druh\\u00FD \\nzdroj\\n\\nNorthwind \\nConnectors\\n\\nKvalifikovan\\u00FD \\u2013 \\nst\\u00E1vaj\\u00EDc\\u00ED \\ndodavatel\\n\\n\\u2014 \\u2014 \\u2014\\n\\nTailwind \\nComponents\\n\\nKvalifikovan\\u00FD 96\\u00A0% 9,20\\u00A0\\u20AC/ks Ano\\n\\nLitware Supply Kvalifikovan\\u00FD \\u2013 \\npouze nouzov\\u00FD \\nn\\u00E1kup\\n\\n\\u2014 9,80\\u00A0\\u20AC/ks Ne\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【14:5†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch objedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do 24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty opo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e 890\\u00A0000\\u00A0K\\u010D.\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\tPoddodavatel\\n\\tPostaven\\u00ED\\n\\n\\tNorthwind Connectors\\n\\tst\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\n\\tTailwind Components\\n\\tschv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\t\\u010C\\u00EDslo objedn\\u00E1vky\\n\\tHodnota\\n\\tTerm\\u00EDn dod\\u00E1n\\u00ED\\n\\n\\t4711\\n\\t8\\u00A0900\\u00A0000\\u00A0K\\u010D\\n\\t12.\\u00A012.\\u00A02026\\n\\n\\t4712\\n\\t4\\u00A0100\\u00A0000\\u00A0K\\u010D\\n\\t8.\\u00A012.\\u00A02026\\n\\n\\t4715\\n\\t3\\u00A0200\\u00A0000\\u00A0K\\u010D\\n\\t15.\\u00A012.\\u00A02026\\n\\n\\t4718\\n\\t2\\u00A0500\\u00A0000\\u00A0K\\u010D\\n\\t19.\\u00A012.\\u00A02026\\n\\n\\t4720\\n\\t1\\u00A0700\\u00A0000\\u00A0K\\u010D\\n\\t23.\\u00A012.\\u00A02026\\n\\n\\t4723\\n\\t1\\u00A0220\\u00A0000\\u00A0K\\u010D\\n\\t29.\\u00A012.\\u00A02026\"\r\n}\n【14:6†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\n\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch \\nobjedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do \\n24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty \\nopo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\n\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e \\n890\\u00A0000\\u00A0K\\u010D.\\n\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\nPoddodavatel Postaven\\u00ED\\n\\nNorthwind Connectors st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\nTailwind Components schv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\n\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\n\\u010C\\u00EDslo objedn\\u00E1vky Hodnota Term\\u00EDn dod\\u00E1n\\u00ED\\n\\n4711 8\\u00A0900\\u00A0000\\u00A0K\\u010D 12.\\u00A012.\\u00A02026\\n\\n4712 4\\u00A0100\\u00A0000\\u00A0K\\u010D 8.\\u00A012.\\u00A02026\\n\\n4715 3\\u00A0200\\u00A0000\\u00A0K\\u010D 15.\\u00A012.\\u00A02026\\n\\n4718 2\\u00A0500\\u00A0000\\u00A0K\\u010D 19.\\u00A012.\\u00A02026\\n\\n4720 1\\u00A0700\\u00A0000\\u00A0K\\u010D 23.\\u00A012.\\u00A02026\\n\\n4723 1\\u00A0220\\u00A0000\\u00A0K\\u010D 29.\\u00A012.\\u00A02026\\n\\n\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\t\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\tP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\"\r\n}\n【14:7†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\n\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch \\nobjedn\\u00E1vkami Odb\\u011Bratele.\\n\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o \\njeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\n\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel \\nnemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\n\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen \\nexistenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li \\nd\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\"\r\n}\n【14:8†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch objedn\\u00E1vkami Odb\\u011Bratele.\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o jeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel nemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen existenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li d\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\"\r\n}\nVisible: 0% - 100%",
+       18256
+      ],
+      [
+       "2026-11-11T16:02:39.964604Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       46595.6963,
+       true,
+       "0",
+       1,
+       "c05c29ffddda7cc8",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_556b5347695648408eef2f77164c4d02",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"- **Kusovník K-200:** výrobek **CM-100 – Řídicí modul CM-100**, spotřeba **1 ks K-200 na 1 ks výrobku**.\\n- U objednávek **4711, 4712, 4715, 4718, 4720 a 4723** data neobsahují počet objednaných kusů CM-100. Potřebné množství K-200 pro tyto objednávky proto nelze spočítat.\\n- Nouzový nákup pro zpoždění **21 dnů**: potřeba je **12 600 ks** (21 × 600 ks); při zásobě **3 000 ks** je nedostatek **9 600 ks K-200**.\\n- Evidované pokrytí zásob je **5 dní**.\\n\\n**Zdrojové tabulky:** `komponenty`, `kusovnik`, `objednavky_zakazniku`, `zasoby`; data: `k200_ohrozene_objednavky.json`.\\n\", \"documents\": [ { \"id\": \"5ccaadf0-9c19-4d38-bc6e-b6390fc0be98\", \"content\": \"Sekce,Vyrobek ID,Vyrobek název,Množství na kus,Číslo objednávky,Stav,Hodnota Kč,Termín dodání,Datum stavu,Sklad ks,Spotřeba ks denně,Pokrytí dnů\\r\\nKusovník,CM-100,Řídicí modul CM-100,1,,,,,,,,\\r\\nObjednávky,CM-100,,,4711,otevřená,8900000,12. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4712,otevřená,4100000,8. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4715,otevřená,3200000,15. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4718,otevřená,2500000,19. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4720,otevřená,1700000,23. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4723,otevřená,1220000,29. 12. 2026,,,,\\r\\nZásoba,,,,,,,,,3000,600,5\\r\\n\", \"title\": \"file:///k200_ohrozene_objednavky.csv\", \"url\": \"file:///k200_ohrozene_objednavky.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       1552
+      ],
+      [
+       "2026-11-11T16:03:44.6289313Z",
+       "chat gpt-5.5-2026-04-24",
+       31748.1746,
+       true,
+       "0",
+       1,
+       "6bb13057d8fd230f",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "",
+       "",
+       "",
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  "operationWide": {
+   "tables": [
+    {
+     "columns": [
+      {
+       "name": "Type",
+       "type": "string"
+      },
+      {
+       "name": "TimeGenerated",
+       "type": "datetime"
+      },
+      {
+       "name": "Name",
+       "type": "string"
+      },
+      {
+       "name": "DurationMs",
+       "type": "real"
+      },
+      {
+       "name": "Success",
+       "type": "bool"
+      },
+      {
+       "name": "ResultCode",
+       "type": "string"
+      },
+      {
+       "name": "ItemCount",
+       "type": "int"
+      },
+      {
+       "name": "Id",
+       "type": "string"
+      },
+      {
+       "name": "OperationId",
+       "type": "string"
+      },
+      {
+       "name": "ParentId",
+       "type": "string"
+      },
+      {
+       "name": "responseId",
+       "type": "string"
+      },
+      {
+       "name": "agent",
+       "type": "string"
+      },
+      {
+       "name": "agentVersion",
+       "type": "string"
+      },
+      {
+       "name": "toolCallId",
+       "type": "string"
+      },
+      {
+       "name": "toolName",
+       "type": "string"
+      },
+      {
+       "name": "result",
+       "type": "string"
+      },
+      {
+       "name": "resultLen",
+       "type": "long"
+      }
+     ],
+     "name": "PrimaryResult",
+     "rows": [
+      [
+       "AppDependencies",
+       "2026-11-11T15:59:35.2466675Z",
+       "invoke_agent karel-v2:3",
+       281292.7311,
+       true,
+       "0",
+       1,
+       "ec2347fbf4286077",
+       "1fb90100be834480224a37c5788b9e63",
+       "2f4518515ae12fc1",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "",
+       "",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T15:59:38.2468709Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       106725.9131,
+       true,
+       "0",
+       1,
+       "8f17fbc3803a2d6b",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_962654cc9ed14942904115e5568f7777",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"**Dopad zpoždění Northwind o 21 dní na K-200**\\n\\n- **Zásoba K-200:** 3 000 ks, denní spotřeba 600 ks, **pokrytí jen 5 dní**. Datum stavu zásoby v modelu chybí. Zásoba tedy nepokryje 21denní zpoždění.\\n- **Dodavatel:** Northwind Connectors. Dne **25. 11. 2026** oznámil zpoždění K-200 o **21 dní**. Samostatný plán dodávky ani kapacita dodavatele v datech nejsou.\\n- **Dotčený výrobek:** Řídicí modul **CM-100**.\\n\\n**Otevřené a ohrožené odběratelské objednávky:** všech **6** objednávek je ohroženo, v celkové hodnotě **21,62 mil. Kč**:\\n- **#4711** — 8,90 mil. Kč, termín **12. 12. 2026** *(největší)*\\n- 4712 — 4,10 mil. Kč, termín 8. 12. 2026\\n- 4715 — 3,20 mil. Kč, termín 15. 12. 2026\\n- 4718 — 2,50 mil. Kč, termín 19. 12. 2026\\n- 4720 — 1,70 mil. Kč, termín 23. 12. 2026\\n- 4723 — 1,22 mil. Kč, termín 29. 12. 2026\\n\\n**Alternativní dodavatelé a náklady:**\\n- Tailwind Components — OTIF **96 %**, cena **9,20 EUR/ks**.\\n- Litware Supply — OTIF v datech chybí, cena **9,80 EUR/ks**, včetně letecké přepravy.\\n\\n**Zdroje / míry:** `zasoby` (sklad_ks, spotreba_ks_denne, pokryti_dnu), `udalosti_dodavatelu` (zpozdeni_dni), `komponenty`, `kusovnik`, `objednavky_zakazniku` (hodnota_czk, termin_dodani, stav; míry *Počet ohrožených objednávek* a *Hodnota ohrožených objednávek (Kč)*), `dodavatele`, `vykonnost_dodavatelu` (OTIF, cena, poznámka).\\n\\nZdrojový výstup: `dopad_k200_northwind_21d.json`.\\n\", \"documents\": [ { \"id\": \"482defca-6cab-434f-b7eb-c097cbd3bc63\", \"content\": \"Sekce,Pole1,Hodnota1,Pole2,Hodnota2,Pole3,Hodnota3,Pole4,Hodnota4\\r\\nAlternativní dodavatel,dodavatel,Litware Supply,otif_procent,,cena_eur_ks,9.80,poznamka,cena včetně letecké přepravy\\r\\nAlternativní dodavatel,dodavatel,Tailwind Components,otif_procent,96,cena_eur_ks,9.20,poznamka,\\r\\nAlternativy – dostupné shrnutí,alternativní dodavatelé,\\\"Tailwind Components: OTIF 96 %, cena 9.20 EUR/ks; Litware Supply: OTIF neuvedeno, cena 9.80 EUR/ks (cena včetně letecké přepravy)\\\",,,,,,\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4711 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"12. 12. 2026 | 8,900,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4712 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"8. 12. 2026 | 4,100,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4715 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"15. 12. 2026 | 3,200,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4718 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"19. 12. 2026 | 2,500,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4720 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"23. 12. 2026 | 1,700,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nOtevřená objednávka,cislo_objednavky | zakaznik,4723 | Fabrikam Auto,vyrobek_id,CM-100,termin_dodani | hodnota_czk | stav,\\\"29. 12. 2026 | 1,220,000 | otevřená\\\",ohrožení při 21 dnech,Ano – zásoba nevystačí na 21 dní zpoždění\\r\\nSoučasný dodavatel komponenty,komponenta_id,K-200,dodavatel,Northwind Connectors,dodavatel_id,northwind,,\\r\\nSouhrn otevřených objednávek,počet bez dvojího započtení,6,součet hodnot bez dvojího započtení (Kč),\\\"21,620,000\\\",počet ohrožených objednávek,6,hodnota ohrožených objednávek (Kč),\\\"21,620,000\\\"\\r\\nStav zásob,datum_stavu,Nedostupné v modelu,sklad_ks,3000,spotreba_ks_denne,600,pokryti_dnu,5\\r\\nUdálost Northwind,cas_udalosti,25. 11. 2026,typ,zpoždění dodávky,popis,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,zpozdeni_dni,21\\r\\nVýrobek s K-200,vyrobek_id,CM-100,vyrobek_nazev,Řídicí modul CM-100,,,,\\r\\n\", \"title\": \"file:///dopad_k200_northwind_21d.csv\", \"url\": \"file:///dopad_k200_northwind_21d.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       4297
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T15:59:47.3147418Z",
+       "invoke_agent da_contoso_moravia",
+       93708.6239,
+       true,
+       "",
+       1,
+       "e97b8aa4e0f4bad7",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_fabZDZguGxNahBHxSsLpjM1mwp6Q",
+       "",
+       "",
+       "",
+       "da_contoso_moravia",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T15:59:52.1466187Z",
+       "execute_tool plan_ontology_traversal",
+       0.6189,
+       true,
+       "",
+       1,
+       "fcb4b0750e56e8e4",
+       "1fb90100be834480224a37c5788b9e63",
+       "e97b8aa4e0f4bad7",
+       "",
+       "",
+       "",
+       "",
+       "plan_ontology_traversal",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T15:59:56.5026424Z",
+       "execute_tool analyze_semantic_model",
+       77971.226,
+       true,
+       "",
+       1,
+       "59c176933cec2ebe",
+       "1fb90100be834480224a37c5788b9e63",
+       "e97b8aa4e0f4bad7",
+       "",
+       "",
+       "",
+       "",
+       "analyze_semantic_model",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:01:16.5110456Z",
+       "execute_tool generate_files_data_insights",
+       18.1766,
+       true,
+       "",
+       1,
+       "2fa84710b368baa9",
+       "1fb90100be834480224a37c5788b9e63",
+       "e97b8aa4e0f4bad7",
+       "",
+       "",
+       "",
+       "",
+       "generate_files_data_insights",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:01:26.661888Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       49359.0379,
+       true,
+       "0",
+       1,
+       "2aa47687467c2498",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_e0fbbffba32b44c9ae4fb3e120e3fa7f",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"Událost nastala **25. 11. 2026 ve 22:14**.\\n\\nZdroj: tabulka **`udalosti_dodavatelu`**, pole **`cas_udalosti`** (událost **UD-001**).  \\nVýsledek: `cas_udalosti_k200_pozar.json`.\\n\", \"documents\": [ { \"id\": \"dfa52ebd-8841-47d5-9a10-5babde6aadf8\", \"content\": \"cas_udalosti,popis,typ,zpozdeni_dni,udalost_id\\r\\n25. 11. 2026 22:14:00,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,zpoždění dodávky,21,UD-001\\r\\n\", \"title\": \"file:///cas_udalosti_k200_pozar.csv\", \"url\": \"file:///cas_udalosti_k200_pozar.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       747
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:01:37.8297732Z",
+       "invoke_agent da_contoso_moravia",
+       31006.7427,
+       true,
+       "",
+       1,
+       "8849c4c982d3c9eb",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_fabyPwXsVZiJoQfIluscg21coqBl",
+       "",
+       "",
+       "",
+       "da_contoso_moravia",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:01:41.8623757Z",
+       "execute_tool plan_ontology_traversal",
+       0.7628,
+       true,
+       "",
+       1,
+       "40246419c5bff58d",
+       "1fb90100be834480224a37c5788b9e63",
+       "8849c4c982d3c9eb",
+       "",
+       "",
+       "",
+       "",
+       "plan_ontology_traversal",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:01:44.3677635Z",
+       "execute_tool analyze_semantic_model",
+       21353.3703,
+       true,
+       "",
+       1,
+       "3c532646be2ceb0b",
+       "1fb90100be834480224a37c5788b9e63",
+       "8849c4c982d3c9eb",
+       "",
+       "",
+       "",
+       "",
+       "analyze_semantic_model",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:07.3985Z",
+       "execute_tool generate_files_data_insights",
+       15.2019,
+       true,
+       "",
+       1,
+       "fbcb2605d1372ad3",
+       "1fb90100be834480224a37c5788b9e63",
+       "8849c4c982d3c9eb",
+       "",
+       "",
+       "",
+       "",
+       "generate_files_data_insights",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:16.0210787Z",
+       "execute_tool mcp_foundry_iq.knowledge_base_retrieve",
+       10765.4824,
+       true,
+       "0",
+       1,
+       "809289d0ccf23c1f",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_43c928e0e1f64663b2f262e223bdeef5",
+       "mcp_foundry_iq.knowledge_base_retrieve",
+       "Retrieved 7 documents.Retrieved 7 documents.\n\n【11:0†source】\nPro Northwind Connectors (dodávky K-200):\n\n- Smluvní podmínky: Dodavatel je povinen dodávat konektory K-200 v termínech určených objednávkami. O každém zpoždění musí písemně a neprodleně informovat odběratele spolu s očekávanou délkou zpoždění. Jako vyšší moc se uznávají mimořádné události (např. požár, povodeň), které dodavatel nemohl předvídat ani odvrátit; důkaz o vyšší moci musí být předložen do 48 hodin od oznámení zpoždění, jinak odpovědnost zůstává na dodavateli. Pokud je potřeba alternativní nákup, v registru kvalifikovaných dodavatelů je schválen další dodavatel (Tailwind Components) a i možnost nouzového nákupu (Litware Supply) za vyšší cenu a letecky. Konkrétní výše sankcí v této rámcové smlouvě uvedeny nejsou, lhůta pro oznámení je \"neprodleně\" písemně[ref_id:0][ref_id:2][ref_id:1][ref_id:3].\n\nPro Fabrikam Auto (ohrožené objednávky CM-100, tedy sestavy obsahující konektory K-200):\n\n- Smluvní podmínky: Hrozí-li zpoždění, dodavatel musí písemně informovat odběratele nejpozději do 24 hodin poté, co se o příčině zpoždění dozvěděl. Sankce za prodlení: smluvní pokuta 0,5 % z hodnoty opožděné objednávky za každý den prodlení, nejvýše však 10 % hodnoty objednávky. (Například u objednávky 8 900 000 Kč by pokuta byla 44 500 Kč za den, maximálně 890 000 Kč.) Využít pro výrobu konektorů lze jen schválené poddodavatele (Northwind Connectors, Tailwind Components), jiného pouze s písemným souhlasem odběratele. O podmínkách vyšší moci a náhradním nákupu v této smlouvě není informace[ref_id:4][ref_id:5].\n【11:1†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\n\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch \\nobjedn\\u00E1vkami Odb\\u011Bratele.\\n\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o \\njeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\n\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel \\nnemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\n\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen \\nexistenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li \\nd\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\"\r\n}\n【11:2†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch objedn\\u00E1vkami Odb\\u011Bratele.\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o jeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel nemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen existenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li d\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\"\r\n}\n【11:3†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\n\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch \\nobjedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do \\n24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty \\nopo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\n\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e \\n890\\u00A0000\\u00A0K\\u010D.\\n\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\nPoddodavatel Postaven\\u00ED\\n\\nNorthwind Connectors st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\nTailwind Components schv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\n\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\n\\u010C\\u00EDslo objedn\\u00E1vky Hodnota Term\\u00EDn dod\\u00E1n\\u00ED\\n\\n4711 8\\u00A0900\\u00A0000\\u00A0K\\u010D 12.\\u00A012.\\u00A02026\\n\\n4712 4\\u00A0100\\u00A0000\\u00A0K\\u010D 8.\\u00A012.\\u00A02026\\n\\n4715 3\\u00A0200\\u00A0000\\u00A0K\\u010D 15.\\u00A012.\\u00A02026\\n\\n4718 2\\u00A0500\\u00A0000\\u00A0K\\u010D 19.\\u00A012.\\u00A02026\\n\\n4720 1\\u00A0700\\u00A0000\\u00A0K\\u010D 23.\\u00A012.\\u00A02026\\n\\n4723 1\\u00A0220\\u00A0000\\u00A0K\\u010D 29.\\u00A012.\\u00A02026\\n\\n\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\t\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\tP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\"\r\n}\n【11:4†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch objedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do 24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty opo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e 890\\u00A0000\\u00A0K\\u010D.\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\tPoddodavatel\\n\\tPostaven\\u00ED\\n\\n\\tNorthwind Connectors\\n\\tst\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\n\\tTailwind Components\\n\\tschv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\t\\u010C\\u00EDslo objedn\\u00E1vky\\n\\tHodnota\\n\\tTerm\\u00EDn dod\\u00E1n\\u00ED\\n\\n\\t4711\\n\\t8\\u00A0900\\u00A0000\\u00A0K\\u010D\\n\\t12.\\u00A012.\\u00A02026\\n\\n\\t4712\\n\\t4\\u00A0100\\u00A0000\\u00A0K\\u010D\\n\\t8.\\u00A012.\\u00A02026\\n\\n\\t4715\\n\\t3\\u00A0200\\u00A0000\\u00A0K\\u010D\\n\\t15.\\u00A012.\\u00A02026\\n\\n\\t4718\\n\\t2\\u00A0500\\u00A0000\\u00A0K\\u010D\\n\\t19.\\u00A012.\\u00A02026\\n\\n\\t4720\\n\\t1\\u00A0700\\u00A0000\\u00A0K\\u010D\\n\\t23.\\u00A012.\\u00A02026\\n\\n\\t4723\\n\\t1\\u00A0220\\u00A0000\\u00A0K\\u010D\\n\\t29.\\u00A012.\\u00A02026\"\r\n}\n【11:5†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\tDodavatel\\n\\tStav kvalifikace\\n\\tOTIF\\n\\tCena\\n\\tSchv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\tNorthwind Connectors\\n\\tKvalifikovan\\u00FD \\u2013 st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\t\\u2014\\n\\t\\u2014\\n\\t\\u2014\\n\\n\\tTailwind Components\\n\\tKvalifikovan\\u00FD\\n\\t96\\u00A0%\\n\\t9,20\\u00A0\\u20AC/ks\\n\\tAno\\n\\n\\tLitware Supply\\n\\tKvalifikovan\\u00FD \\u2013 pouze nouzov\\u00FD n\\u00E1kup\\n\\t\\u2014\\n\\t9,80\\u00A0\\u20AC/ks\\n\\tNe\\n\\n\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【11:6†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\n\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\nDodavatel Stav kvalifikace OTIF Cena Schv\\u00E1len\\u00FD druh\\u00FD \\nzdroj\\n\\nNorthwind \\nConnectors\\n\\nKvalifikovan\\u00FD \\u2013 \\nst\\u00E1vaj\\u00EDc\\u00ED \\ndodavatel\\n\\n\\u2014 \\u2014 \\u2014\\n\\nTailwind \\nComponents\\n\\nKvalifikovan\\u00FD 96\\u00A0% 9,20\\u00A0\\u20AC/ks Ano\\n\\nLitware Supply Kvalifikovan\\u00FD \\u2013 \\npouze nouzov\\u00FD \\nn\\u00E1kup\\n\\n\\u2014 9,80\\u00A0\\u20AC/ks Ne\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\nVisible: 0% - 100%",
+       14153
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:28.2693737Z",
+       "execute_tool mcp_foundry_iq.knowledge_base_retrieve",
+       7367.8073,
+       true,
+       "0",
+       1,
+       "fa5b8e4959efb0bb",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_866fb267b9ff4250b7d93541b08816a1",
+       "mcp_foundry_iq.knowledge_base_retrieve",
+       "Retrieved 9 documents.Retrieved 9 documents.\n\n【14:0†source】\nInterní směrnice, která upravuje nouzové nákupy K-200, schvalovací limity a oprávnění, je Směrnice SM-NAK-07 – Nouzové nákupy. Podle této směrnice:\n\n- Nouzový nákup do hodnoty 2 000 000 Kč včetně schvaluje vedoucí nákupu (Lukáš Novák).\n- Nouzový nákup nad 2 000 000 Kč schvaluje finanční ředitel (CFO, Martina Horáková). V její nepřítomnosti to schvaluje zástupce CFO (Pavel Dvořák).\n- Hodnota nákupu v cizí měně se pro účely limitu přepočítává kurzem ČNB k datu žádosti.\n- Nouzový nákup se má přednostně realizovat u dodavatele uvedeného v Registru kvalifikovaných dodavatelů. Nákup u dodavatele schváleného jako druhý zdroj nevyžaduje další kvalifikační řízení. Tailwind Components je schváleným druhým zdrojem, zatímco Litware Supply je kvalifikován pouze pro nouzový nákup (není schváleným druhým zdrojem) a jeho cena zahrnuje leteckou přepravu.\n\nShrnutí oprávnění:\n- Do 2 mil. Kč schvaluje vedoucí nákupu (Lukáš Novák)\n- Nad 2 mil. Kč schvaluje CFO (Martina Horáková, či její zástupce Pavel Dvořák)\n- Tailwind Components lze využít jako schválený druhý zdroj bez dalšího řízení\n- Litware Supply pouze pro nouzové nákupy, není schváleným druhým zdrojem\n\nSměrnice SM-NAK-07 – články 2 a 4, Registr kvalifikovaných dodavatelů – část ke komponentě K-200[ref_id:0][ref_id:1][ref_id:2][ref_id:3].\n【14:1†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlpIRlNVS083TTJCQklINjY1QzJLVk5NS0Q1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\",\r\n  \"snippet\": \"Sm\\u011Brnice SM-NAK-07 \\u2013 Nouzov\\u00E9 n\\u00E1kupy\\nContoso Moravia a.s. \\u2013 \\u00FA\\u010Dinnost od 31.\\u00A03.\\u00A02026\\n\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\nSm\\u011Brnice stanov\\u00ED postup p\\u0159i nouzov\\u00E9m n\\u00E1kupu materi\\u00E1lu, jeho\\u017E nedostatek ohro\\u017Euje pln\\u011Bn\\u00ED zak\\u00E1zek z\\u00E1kazn\\u00EDk\\u016F nebo plynulost v\\u00FDroby.\\n\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup do hodnoty 2\\u00A0000\\u00A0000\\u00A0K\\u010D v\\u010Detn\\u011B schvaluje vedouc\\u00ED n\\u00E1kupu (Luk\\u00E1\\u0161 Nov\\u00E1k).\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D vy\\u017Eaduje p\\u0159edchoz\\u00ED schv\\u00E1len\\u00ED finan\\u010Dn\\u00EDho \\u0159editele (CFO, Martina Hor\\u00E1kov\\u00E1).\\n\\u2013\\u00A0V nep\\u0159\\u00EDtomnosti CFO schvaluje n\\u00E1kupy nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D jeho z\\u00E1stupce (Pavel Dvo\\u0159\\u00E1k, Z\\u00E1stupce CFO).\\n\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\nHodnota n\\u00E1kupu v ciz\\u00ED m\\u011Bn\\u011B se pro \\u00FA\\u010Dely limitu p\\u0159epo\\u010D\\u00EDt\\u00E1v\\u00E1 kurzem \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED banky platn\\u00FDm v den pod\\u00E1n\\u00ED \\u017E\\u00E1dosti o schv\\u00E1len\\u00ED.\\n\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\\nNouzov\\u00FD n\\u00E1kup se p\\u0159ednostn\\u011B realizuje u dodavatele uveden\\u00E9ho v Registru kvalifikovan\\u00FDch dodavatel\\u016F. N\\u00E1kup u dodavatele, kter\\u00FD je schv\\u00E1len\\u00FDm druh\\u00FDm zdrojem, nevy\\u017Eaduje dal\\u0161\\u00ED kvalifika\\u010Dn\\u00ED \\u0159\\u00EDzen\\u00ED.\"\r\n}\n【14:2†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQlNLWE42V1NRSEFSQkoyN1RSR1FVRDdOTVo1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\",\r\n  \"snippet\": \"Sm\\u011Brnice SM-NAK-07 \\u2013 Nouzov\\u00E9 n\\u00E1kupy\\n\\nContoso Moravia a.s. \\u2013 \\u00FA\\u010Dinnost od 31.\\u00A03.\\u00A02026\\n\\n\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\n\\nSm\\u011Brnice stanov\\u00ED postup p\\u0159i nouzov\\u00E9m n\\u00E1kupu materi\\u00E1lu, jeho\\u017E nedostatek ohro\\u017Euje pln\\u011Bn\\u00ED zak\\u00E1zek \\nz\\u00E1kazn\\u00EDk\\u016F nebo plynulost v\\u00FDroby.\\n\\n\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup do hodnoty 2\\u00A0000\\u00A0000\\u00A0K\\u010D v\\u010Detn\\u011B schvaluje vedouc\\u00ED n\\u00E1kupu (Luk\\u00E1\\u0161 Nov\\u00E1k).\\n\\n\\u2013\\u00A0Nouzov\\u00FD n\\u00E1kup nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D vy\\u017Eaduje p\\u0159edchoz\\u00ED schv\\u00E1len\\u00ED finan\\u010Dn\\u00EDho \\u0159editele (CFO, Martina \\nHor\\u00E1kov\\u00E1).\\n\\n\\u2013\\u00A0V nep\\u0159\\u00EDtomnosti CFO schvaluje n\\u00E1kupy nad 2\\u00A0000\\u00A0000\\u00A0K\\u010D jeho z\\u00E1stupce (Pavel Dvo\\u0159\\u00E1k, Z\\u00E1stupce \\nCFO).\\n\\n\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\n\\nHodnota n\\u00E1kupu v ciz\\u00ED m\\u011Bn\\u011B se pro \\u00FA\\u010Dely limitu p\\u0159epo\\u010D\\u00EDt\\u00E1v\\u00E1 kurzem \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED banky platn\\u00FDm v \\nden pod\\u00E1n\\u00ED \\u017E\\u00E1dosti o schv\\u00E1len\\u00ED.\\n\\n\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\\n\\nNouzov\\u00FD n\\u00E1kup se p\\u0159ednostn\\u011B realizuje u dodavatele uveden\\u00E9ho v Registru kvalifikovan\\u00FDch \\ndodavatel\\u016F. N\\u00E1kup u dodavatele, kter\\u00FD je schv\\u00E1len\\u00FDm druh\\u00FDm zdrojem, nevy\\u017Eaduje dal\\u0161\\u00ED kvalifika\\u010Dn\\u00ED \\n\\u0159\\u00EDzen\\u00ED.\\n\\n\\n\\t\\u010Cl. 1 \\u2013 \\u00DA\\u010Del\\n\\t\\u010Cl. 2 \\u2013 Schvalov\\u00E1n\\u00ED\\n\\t\\u010Cl. 3 \\u2013 P\\u0159epo\\u010Det ciz\\u00ED m\\u011Bny\\n\\t\\u010Cl. 4 \\u2013 V\\u00FDb\\u011Br dodavatele\"\r\n}\n【14:3†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\tDodavatel\\n\\tStav kvalifikace\\n\\tOTIF\\n\\tCena\\n\\tSchv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\tNorthwind Connectors\\n\\tKvalifikovan\\u00FD \\u2013 st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\t\\u2014\\n\\t\\u2014\\n\\t\\u2014\\n\\n\\tTailwind Components\\n\\tKvalifikovan\\u00FD\\n\\t96\\u00A0%\\n\\t9,20\\u00A0\\u20AC/ks\\n\\tAno\\n\\n\\tLitware Supply\\n\\tKvalifikovan\\u00FD \\u2013 pouze nouzov\\u00FD n\\u00E1kup\\n\\t\\u2014\\n\\t9,80\\u00A0\\u20AC/ks\\n\\tNe\\n\\n\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【14:4†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\",\r\n  \"snippet\": \"Registr kvalifikovan\\u00FDch dodavatel\\u016F\\n\\nContoso Moravia a.s. \\u2013 komponenta K-200 \\u2013 stav ke dni 22.\\u00A010.\\u00A02026\\n\\nDodavatel Stav kvalifikace OTIF Cena Schv\\u00E1len\\u00FD druh\\u00FD \\nzdroj\\n\\nNorthwind \\nConnectors\\n\\nKvalifikovan\\u00FD \\u2013 \\nst\\u00E1vaj\\u00EDc\\u00ED \\ndodavatel\\n\\n\\u2014 \\u2014 \\u2014\\n\\nTailwind \\nComponents\\n\\nKvalifikovan\\u00FD 96\\u00A0% 9,20\\u00A0\\u20AC/ks Ano\\n\\nLitware Supply Kvalifikovan\\u00FD \\u2013 \\npouze nouzov\\u00FD \\nn\\u00E1kup\\n\\n\\u2014 9,80\\u00A0\\u20AC/ks Ne\\n\\nCena dodavatele Litware Supply zahrnuje leteckou p\\u0159epravu.\"\r\n}\n【14:5†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch objedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do 24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty opo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e 890\\u00A0000\\u00A0K\\u010D.\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\tPoddodavatel\\n\\tPostaven\\u00ED\\n\\n\\tNorthwind Connectors\\n\\tst\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\n\\tTailwind Components\\n\\tschv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\n\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\t\\u010C\\u00EDslo objedn\\u00E1vky\\n\\tHodnota\\n\\tTerm\\u00EDn dod\\u00E1n\\u00ED\\n\\n\\t4711\\n\\t8\\u00A0900\\u00A0000\\u00A0K\\u010D\\n\\t12.\\u00A012.\\u00A02026\\n\\n\\t4712\\n\\t4\\u00A0100\\u00A0000\\u00A0K\\u010D\\n\\t8.\\u00A012.\\u00A02026\\n\\n\\t4715\\n\\t3\\u00A0200\\u00A0000\\u00A0K\\u010D\\n\\t15.\\u00A012.\\u00A02026\\n\\n\\t4718\\n\\t2\\u00A0500\\u00A0000\\u00A0K\\u010D\\n\\t19.\\u00A012.\\u00A02026\\n\\n\\t4720\\n\\t1\\u00A0700\\u00A0000\\u00A0K\\u010D\\n\\t23.\\u00A012.\\u00A02026\\n\\n\\t4723\\n\\t1\\u00A0220\\u00A0000\\u00A0K\\u010D\\n\\t29.\\u00A012.\\u00A02026\"\r\n}\n【14:6†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-FAB-2024/017\\n\\nuzav\\u0159en\\u00E1 dne 26.\\u00A03.\\u00A02025 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EDodavatel\\u201C),\\n\\n\\u2013\\u00A0Fabrikam Auto (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C), kontaktn\\u00ED osoba: Klaus Weber.\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli sestavy obsahuj\\u00EDc\\u00ED konektory K-200 na z\\u00E1klad\\u011B jednotliv\\u00FDch \\nobjedn\\u00E1vek Odb\\u011Bratele a v term\\u00EDnech v nich uveden\\u00FDch.\\n\\n\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nHroz\\u00ED-li zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky, je Dodavatel povinen informovat Odb\\u011Bratele p\\u00EDsemn\\u011B nejpozd\\u011Bji do \\n24\\u00A0hodin od okam\\u017Eiku, kdy se o p\\u0159\\u00ED\\u010Din\\u011B zpo\\u017Ed\\u011Bn\\u00ED dozv\\u011Bd\\u011Bl.\\n\\n\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\nP\\u0159i prodlen\\u00ED s dod\\u00E1vkou zaplat\\u00ED Dodavatel Odb\\u011Brateli smluvn\\u00ED pokutu ve v\\u00FD\\u0161i 0,5\\u00A0% z hodnoty \\nopo\\u017Ed\\u011Bn\\u00E9 objedn\\u00E1vky za ka\\u017Ed\\u00FD zapo\\u010Dat\\u00FD den prodlen\\u00ED, nejv\\u00FD\\u0161e v\\u0161ak 10\\u00A0% z hodnoty t\\u00E9to objedn\\u00E1vky.\\n\\nP\\u0159\\u00EDklad: u objedn\\u00E1vky \\u010D.\\u00A04711 v hodnot\\u011B 8\\u00A0900\\u00A0000\\u00A0K\\u010D \\u010Din\\u00ED pokuta 44\\u00A0500\\u00A0K\\u010D za den a nejv\\u00FD\\u0161e \\n890\\u00A0000\\u00A0K\\u010D.\\n\\n\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\nDodavatel sm\\u00ED pro v\\u00FDrobu konektor\\u016F vyu\\u017E\\u00EDt pouze n\\u00E1sleduj\\u00EDc\\u00ED schv\\u00E1len\\u00E9 poddodavatele:\\n\\nPoddodavatel Postaven\\u00ED\\n\\nNorthwind Connectors st\\u00E1vaj\\u00EDc\\u00ED dodavatel\\n\\nTailwind Components schv\\u00E1len\\u00FD druh\\u00FD zdroj\\n\\nVyu\\u017Eit\\u00ED jin\\u00E9ho poddodavatele vy\\u017Eaduje p\\u0159edchoz\\u00ED p\\u00EDsemn\\u00FD souhlas Odb\\u011Bratele.\\n\\nP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\\n\\n\\u010C\\u00EDslo objedn\\u00E1vky Hodnota Term\\u00EDn dod\\u00E1n\\u00ED\\n\\n4711 8\\u00A0900\\u00A0000\\u00A0K\\u010D 12.\\u00A012.\\u00A02026\\n\\n4712 4\\u00A0100\\u00A0000\\u00A0K\\u010D 8.\\u00A012.\\u00A02026\\n\\n4715 3\\u00A0200\\u00A0000\\u00A0K\\u010D 15.\\u00A012.\\u00A02026\\n\\n4718 2\\u00A0500\\u00A0000\\u00A0K\\u010D 19.\\u00A012.\\u00A02026\\n\\n4720 1\\u00A0700\\u00A0000\\u00A0K\\u010D 23.\\u00A012.\\u00A02026\\n\\n4723 1\\u00A0220\\u00A0000\\u00A0K\\u010D 29.\\u00A012.\\u00A02026\\n\\n\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Smluvn\\u00ED pokuta\\n\\t\\u010Cl. IV \\u2013 Schv\\u00E1len\\u00ED poddodavatel\\u00E9\\n\\tP\\u0159\\u00EDloha 1 \\u2013 Otev\\u0159en\\u00E9 objedn\\u00E1vky Odb\\u011Bratele\"\r\n}\n【14:7†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\n\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch \\nobjedn\\u00E1vkami Odb\\u011Bratele.\\n\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o \\njeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\n\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel \\nnemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\n\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen \\nexistenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li \\nd\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\\n\\n\\n\\t\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\n\\t\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\n\\t\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\"\r\n}\n【14:8†source】\n{\r\n  \"uid\": \"193ea7760034_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\",\r\n  \"doc_url\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\",\r\n  \"snippet\": \"R\\u00E1mcov\\u00E1 kupn\\u00ED smlouva \\u010D. RS-NWC-2023/044\\nuzav\\u0159en\\u00E1 dne 11.\\u00A01.\\u00A02024 mezi smluvn\\u00EDmi stranami:\\n\\u2013\\u00A0Contoso Moravia a.s., Zl\\u00EDn (d\\u00E1le jen \\u201EOdb\\u011Bratel\\u201C),\\n\\u2013\\u00A0Northwind Connectors (d\\u00E1le jen \\u201EDodavatel\\u201C).\\n\\u010Cl. I \\u2013 P\\u0159edm\\u011Bt smlouvy\\nDodavatel se zavazuje dod\\u00E1vat Odb\\u011Brateli konektory K-200 v mno\\u017Estv\\u00ED a term\\u00EDnech ur\\u010Den\\u00FDch objedn\\u00E1vkami Odb\\u011Bratele.\\n\\u010Cl. II \\u2013 Zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky\\nDodavatel je povinen Odb\\u011Bratele neprodlen\\u011B p\\u00EDsemn\\u011B informovat o ka\\u017Ed\\u00E9m zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky a o jeho p\\u0159edpokl\\u00E1dan\\u00E9 d\\u00E9lce.\\n\\u010Cl. III \\u2013 Vy\\u0161\\u0161\\u00ED moc\\nZa vy\\u0161\\u0161\\u00ED moc se pova\\u017Euje zejm\\u00E9na po\\u017E\\u00E1r, povode\\u0148 nebo jin\\u00E1 mimo\\u0159\\u00E1dn\\u00E1 ud\\u00E1lost, kterou Dodavatel nemohl p\\u0159edv\\u00EDdat ani odvr\\u00E1tit.\\nDodavatel, kter\\u00FD se zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vky z d\\u016Fvodu vy\\u0161\\u0161\\u00ED moci zpro\\u0161\\u0165uje odpov\\u011Bdnosti, je povinen existenci vy\\u0161\\u0161\\u00ED moci dolo\\u017Eit Odb\\u011Brateli nejpozd\\u011Bji do 48\\u00A0hodin od ozn\\u00E1men\\u00ED zpo\\u017Ed\\u011Bn\\u00ED. Nebude-li d\\u016Fkaz v t\\u00E9to lh\\u016Ft\\u011B p\\u0159edlo\\u017Een, nem\\u00E1 Dodavatel n\\u00E1rok na zpro\\u0161t\\u011Bn\\u00ED odpov\\u011Bdnosti.\"\r\n}\nVisible: 0% - 100%",
+       18256
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:39.964604Z",
+       "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+       46595.6963,
+       true,
+       "0",
+       1,
+       "c05c29ffddda7cc8",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "call_556b5347695648408eef2f77164c4d02",
+       "mcp_fabric.DataAgent_da_contoso_moravia",
+       "{ \"response\": \"- **Kusovník K-200:** výrobek **CM-100 – Řídicí modul CM-100**, spotřeba **1 ks K-200 na 1 ks výrobku**.\\n- U objednávek **4711, 4712, 4715, 4718, 4720 a 4723** data neobsahují počet objednaných kusů CM-100. Potřebné množství K-200 pro tyto objednávky proto nelze spočítat.\\n- Nouzový nákup pro zpoždění **21 dnů**: potřeba je **12 600 ks** (21 × 600 ks); při zásobě **3 000 ks** je nedostatek **9 600 ks K-200**.\\n- Evidované pokrytí zásob je **5 dní**.\\n\\n**Zdrojové tabulky:** `komponenty`, `kusovnik`, `objednavky_zakazniku`, `zasoby`; data: `k200_ohrozene_objednavky.json`.\\n\", \"documents\": [ { \"id\": \"5ccaadf0-9c19-4d38-bc6e-b6390fc0be98\", \"content\": \"Sekce,Vyrobek ID,Vyrobek název,Množství na kus,Číslo objednávky,Stav,Hodnota Kč,Termín dodání,Datum stavu,Sklad ks,Spotřeba ks denně,Pokrytí dnů\\r\\nKusovník,CM-100,Řídicí modul CM-100,1,,,,,,,,\\r\\nObjednávky,CM-100,,,4711,otevřená,8900000,12. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4712,otevřená,4100000,8. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4715,otevřená,3200000,15. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4718,otevřená,2500000,19. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4720,otevřená,1700000,23. 12. 2026,,,,\\r\\nObjednávky,CM-100,,,4723,otevřená,1220000,29. 12. 2026,,,,\\r\\nZásoba,,,,,,,,,3000,600,5\\r\\n\", \"title\": \"file:///k200_ohrozene_objednavky.csv\", \"url\": \"file:///k200_ohrozene_objednavky.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+       1552
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:49.5929112Z",
+       "invoke_agent da_contoso_moravia",
+       32373.6365,
+       true,
+       "",
+       1,
+       "b55b946919fb0389",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_fabzgWOwDuOTd5Wl9RV406hOlM08",
+       "",
+       "",
+       "",
+       "da_contoso_moravia",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:53.5098056Z",
+       "execute_tool plan_ontology_traversal",
+       0.56,
+       true,
+       "",
+       1,
+       "b1a92b227cf660e3",
+       "1fb90100be834480224a37c5788b9e63",
+       "b55b946919fb0389",
+       "",
+       "",
+       "",
+       "",
+       "plan_ontology_traversal",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:02:56.6022447Z",
+       "execute_tool analyze_semantic_model",
+       20726.1343,
+       true,
+       "",
+       1,
+       "12cbc310e7910b01",
+       "1fb90100be834480224a37c5788b9e63",
+       "b55b946919fb0389",
+       "",
+       "",
+       "",
+       "",
+       "analyze_semantic_model",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:03:19.8085123Z",
+       "execute_tool generate_files_data_insights",
+       16.1125,
+       true,
+       "",
+       1,
+       "ac70d9389c4d85ac",
+       "1fb90100be834480224a37c5788b9e63",
+       "b55b946919fb0389",
+       "",
+       "",
+       "",
+       "",
+       "generate_files_data_insights",
+       "",
+       0
+      ],
+      [
+       "AppDependencies",
+       "2026-11-11T16:03:44.6289313Z",
+       "chat gpt-5.5-2026-04-24",
+       31748.1746,
+       true,
+       "0",
+       1,
+       "6bb13057d8fd230f",
+       "1fb90100be834480224a37c5788b9e63",
+       "ec2347fbf4286077",
+       "resp_06ed073e14e74963006af490e6f05081939c74d8aa011f5780",
+       "karel-v2",
+       "3",
+       "",
+       "",
+       "",
+       0
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

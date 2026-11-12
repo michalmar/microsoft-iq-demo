@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+
+# generated outputs
+/generated/
+/out/
+/.azure/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+
+# ticket worktrees live inside the integration root; never stage them
+.ticket-worktrees/
+
+node_modules/

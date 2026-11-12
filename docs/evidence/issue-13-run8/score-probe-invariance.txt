@@ -1,0 +1,5 @@
+checker smoke.py sha256 c7d59b6dd69d2f1f116347889103f148a3ff4b2ed3cea1581b868cf7e558a8fa; HEAD 926b169535d7563dfd180d89941a1ec9bb01dcbc
+recover-4.json b1bec57c42b500dc4d2db3362797c3c5d0df14fb215df8164ad468d90d9309a2; results-probe-response.json 29fcd0806ae94b30e2432d31be5d1ba233acdbf803bc85ddd13e8e889b7799c6
+failures identical: True | verdict FAIL FAIL
+web_sources identical: True | tool_output_text identical: True
+captured web_search_results (probe): [('search', 22), ('open_page', 0), ('search', 24), ('search', 11), ('search', 0)] | baseline: []

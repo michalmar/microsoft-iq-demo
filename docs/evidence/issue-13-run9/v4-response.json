@@ -1,0 +1,1260 @@
+{
+ "metadata": {},
+ "top_logprobs": 0,
+ "temperature": 1,
+ "top_p": 0.98,
+ "service_tier": "default",
+ "prompt_cache_retention": "24h",
+ "model": "gpt-6.1-sol",
+ "reasoning": {
+  "effort": "medium",
+  "context": "all_turns",
+  "mode": "standard"
+ },
+ "background": true,
+ "text": {
+  "format": {
+   "type": "text"
+  },
+  "verbosity": "medium"
+ },
+ "tools": [
+  {
+   "type": "web_search",
+   "return_token_budget": "default",
+   "search_content_types": [
+    "text"
+   ],
+   "user_location": {
+    "type": "approximate",
+    "country": "CZ",
+    "city": "Zlín",
+    "timezone": "Europe/Prague"
+   },
+   "search_context_size": "low"
+  },
+  {
+   "type": "mcp",
+   "server_label": "fabric",
+   "server_url": "https://api.fabric.microsoft.com/v1/mcp/workspaces/1f683c76-8a8d-4ef5-bece-256b6f39c17a/dataagents/8ec5951c-7245-4165-99e4-a9317bdcce86/agent",
+   "require_approval": "never",
+   "project_connection_id": "fabric-data-agent"
+  },
+  {
+   "type": "mcp",
+   "server_label": "foundry_iq",
+   "server_url": "https://srch-miq-wpztnyltbku34.search.windows.net/knowledgebases/kb-contoso-moravia/mcp?api-version=2026-08-01-preview",
+   "allowed_tools": {
+    "read_only": null,
+    "tool_names": [
+     "knowledge_base_retrieve"
+    ]
+   },
+   "require_approval": "never",
+   "project_connection_id": "foundry-iq-kb"
+  },
+  {
+   "type": "mcp",
+   "server_label": "work_iq",
+   "server_url": "https://workiq.svc.cloud.microsoft/mcp",
+   "allowed_tools": {
+    "read_only": null,
+    "tool_names": [
+     "do_action",
+     "get_schema",
+     "fetch"
+    ]
+   },
+   "require_approval": {
+    "always": {
+     "read_only": null,
+     "tool_names": [
+      "do_action"
+     ]
+    },
+    "never": {
+     "read_only": null,
+     "tool_names": [
+      "get_schema",
+      "fetch"
+     ]
+    }
+   },
+   "project_connection_id": "work-iq"
+  }
+ ],
+ "tool_choice": "auto",
+ "truncation": "disabled",
+ "id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+ "object": "response",
+ "status": "completed",
+ "created_at": 1794478423,
+ "completed_at": 1794478787,
+ "error": null,
+ "incomplete_details": null,
+ "output": [
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c40ad94aa30257b006af59157f35c8194885606d8968c0f0a",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "fabric",
+   "tools": [
+    {
+     "name": "DataAgent_da_contoso_moravia",
+     "description": "Karel v1 – data Contoso Moravia (Fabric IQ)\n## Very Important Instruction.\nWhen MCP DataAgent_da_contoso_moravia tool response includes citation documents, answers generated using those documents should include citations rendered in the format: `【message_idx:search_idx†source_name】`.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "userQuestion": {
+        "type": "string",
+        "properties": {},
+        "required": []
+       }
+      },
+      "required": [
+       "userQuestion"
+      ]
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c40ad94aa30257b006af59157f4f081948b2541b912922ea9",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "foundry_iq",
+   "tools": [
+    {
+     "name": "knowledge_base_retrieve",
+     "description": "Use knowledge_base_retrieve to search for information or documents that must be authoritative and attributable to a source. This knowledge base is always relevant to the user and any organizations they're affiliated with. You may call this tool with ambiguous queries to retrieve relevant context before asking the user for further clarification. If a Knowledge Base Description is provided, use it to understand what content is included/excluded and to scope your retrieval.\n\nUse query_variants for exactly one complete, natural-language user question or request, not keyword searches, fragments, or rewritten search syntax. Copy the user's information need as a full natural-language question or request. Within that question, include VERBATIM every distinctive token from the user: proper nouns, acronyms (CIA, GDPR), multi-word organization or product names, alphanumeric identifiers (QX-9000, v2.1.4, L1997-00-0351), quoted phrases, version strings, exact filter terms (\"conference papers only\", \"non-paywalled\"), group/sort/include/exclude directives, and negation/limit directives (\"exclude contractors\", \"exclude news coverage\", \"no more than 10\", \"only include public companies\"). Ranges, dates, and numeric thresholds also stay as written. Query in the user's language; do not translate exact terms or quoted phrases. Preserve version strings and multi-word expressions such as tax deferred and official records as written. For temporal, as-of, date range, fiscal year, quarter, and recency constraints, preserve the exact time constraint in the query. The retrieval backend performs expansion. Do not split values of one unresolved constraint into parallel calls. Reserve parallel calls for independent information needs.\n\nExamples:\n\n\t// User Query: Which vendor owned Project Helios between 2021 and 2024?\n\targuments: {\"query_variants\": [\"Which vendor owned Project Helios between 2021 and 2024?\"]}\n\n\t// User Query: Find the QX-9000 price sheet; it may be called a rate card, quote sheet, or SKU list.\n\targuments: {\"query_variants\": [\"Find the QX-9000 price sheet; it may be called a rate card, quote sheet, or SKU list.\"]}\n\n\t// User Query: Find official records about \"rate card\" changes, include public companies only, and exclude forum posts.\n\targuments: {\"query_variants\": [\"Find official records about \\\"rate card\\\" changes, include public companies only, and exclude forum posts.\"]}\nKnowledge Base Description - Firemní dokumenty Contoso Moravia: rámcové kupní smlouvy s odběrateli a dodavateli (lhůty, smluvní pokuty, vyšší moc, poddodavatelé), interní směrnice (nouzové nákupy, schvalovací limity a oprávnění), registr kvalifikovaných dodavatelů a nákupní požadavky oddělení nákupu (požadované komponenty a množství). Zdroj pro všechny dotazy agenta Karel na smlouvy a firemní pravidla.\r\n\n## Very Important Instruction.\nEvery answer generated using MCP knowledge_base_retrieve tool response MUST ALWAYS contain citations and rendered in the format: `【message_idx:search_idx†source_name】`.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query_variants": {
+        "type": "array",
+        "description": "Use query_variants for exactly one complete, natural-language user question or request (max 400 characters; ideally under 70 words), not keyword searches, fragments, or rewritten search syntax. Copy the user's information need as a full question/request using the user's own words and language, preserving entities, references, identifiers, ranges, aliases, filters, exact terms, quoted phrases, grouping directives, comparison directives, version strings, and multi-word expressions without translating them.\n\nAlways return a JSON array of strings, even when issuing a single query. Example: {\"query_variants\": [\"What was Contoso's fiscal year 2024 revenue?\"]}.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       }
+      },
+      "required": [
+       "query_variants"
+      ],
+      "additionalProperties": false
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c40ad94aa30257b006af59157f5d881949ed1b30c911814c8",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "tools": [
+    {
+     "name": "do_action",
+     "description": "Execute a WorkIQ action via HTTP POST. Actions perform complex operations like sending mail, copying items, or moving resources. Use get_schema first to discover required parameters. WorkIQ entity paths borrow from the conventions of Microsoft Graph.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "actionUrl": {
+        "type": "string",
+        "description": "WorkIQ action path to invoke (e.g., /me/sendMail, /me/messages/{id}/copy, /me/drive/items/{id}/copy). Must be a relative path — do not include a base URL.",
+        "properties": {},
+        "required": []
+       },
+       "jsonBody": {
+        "description": "OPTIONAL — some actions require a body (e.g., sendMail), others do not (e.g., /move, /copy). When provided, supply as a JSON object (e.g., {\"comment\":\"...\"}) or a JSON-encoded string.",
+        "properties": {},
+        "required": []
+       },
+       "agentId": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Optional agent ID to target a specific agent.",
+        "properties": {},
+        "default": null,
+        "required": []
+       }
+      },
+      "required": [
+       "actionUrl",
+       "jsonBody"
+      ]
+     },
+     "annotations": {}
+    },
+    {
+     "name": "get_schema",
+     "description": "Get the OpenAPI schema for a WorkIQ operation. Returns a self-contained YAML schema with request/response schemas inlined. Use to discover required fields before calling create_entity or update_entity.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Entity path (e.g., '/me/messages'). Use paths from prior fetch/ask/search_paths calls.",
+        "properties": {},
+        "default": null,
+        "required": []
+       },
+       "operationType": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Operation type: 'fetch', 'create', 'update', 'action', or 'function'. Required.",
+        "properties": {},
+        "default": null,
+        "required": []
+       },
+       "format": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Schema output format: 'jsonschema', 'typescript', or 'cddl'. Defaults to 'cddl'.",
+        "properties": {},
+        "default": null,
+        "required": []
+       },
+       "agentId": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Optional agent ID to target a specific agent.",
+        "properties": {},
+        "default": null,
+        "required": []
+       }
+      },
+      "required": []
+     },
+     "annotations": {}
+    },
+    {
+     "name": "fetch",
+     "description": "Fetch one or more WorkIQ entities by path. Use entity paths discovered from ask or retrieve responses, or well-known paths like /me/messages. Returns a JSON array with results for each path. WorkIQ entity paths borrow from Microsoft Graph conventions. Always include a $select query parameter with only the fields you need to reduce response size, for example /me/messages?$select=id,subject,from. For collection endpoints, include $top to limit results, for example /me/messages?$select=id,subject&$top=10. Some APIs do not support $top, such as /me/chats/{id}/members; omit $top for those. Use get_schema to discover available fields if unsure. For file content such as documents, images, photos, /content, or $value endpoints, use fetch_blob instead.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "entityUrls": {
+        "type": "array",
+        "description": "List of WorkIQ entity paths to fetch (e.g., /me/messages, /me/events/{id}). Paths must be relative — do not include a base URL.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       },
+       "agentId": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Optional agent ID to target a specific agent.",
+        "properties": {},
+        "default": null,
+        "required": []
+       }
+      },
+      "required": [
+       "entityUrls"
+      ]
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "message",
+   "id": "msg_0c40ad94aa30257b006af5915d478081949db3e4096f14d633",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "phase": "commentary",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "Prověřím dopad na zakázky, smluvní lhůty, náhradní dodávky a schvalování. Pro poradu ve 14:00 připravím doporučení i neodeslané návrhy komunikace; nejprve ověřím datum porady a přesný čas oznámení Northwindu.\n",
+     "annotations": [],
+     "logprobs": []
+    }
+   ],
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af59162b6b08194955c710b372fa142",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "fabric",
+   "name": "DataAgent_da_contoso_moravia",
+   "arguments": "{\"userQuestion\":\"Northwind posouvá dodávky K-200 o 3 týdny. Připrav podklady na poradu vedení ve 14:00: datum situace a porady, přesný čas oznámení (hodina a minuta), dotčené dodávky, zásoby K-200 a spotřeba, nejohroženější jednotlivé zákaznické objednávky s cenou a termínem, dopad zpoždění, kvalifikované alternativy s množstvím, cenou, měnou a trasou do Zlína. Uveď skutečné zdrojové tabulky/míry; chybějící údaje označ.\"}",
+   "output": "{ \"response\": \"**Podklady na poradu ve 14:00 — K-200 / Northwind**\\n\\n- **Datum situace:** 25. 11. 2026. **Přesný čas oznámení:** v datech chybí (k dispozici je pouze datum události). Datum samotné porady také v datech není.\\n- **Dotčená dodávka:** Northwind Connectors oznámil zpoždění K-200 o **21 dní**; popis uvádí požár ve výrobním závodě.\\n- **Zásoba K-200:** **3 000 ks**, denní spotřeba **600 ks**, pokrytí **5 dní**.\\n- **Dopad:** nedostatek činí **9 600 ks**. Ohroženo je **6 otevřených objednávek** v hodnotě **21,62 mil. Kč**.\\n\\n**Nejohroženější objednávky**\\n1. **#4711** — **8,90 mil. Kč**, termín **12. 12. 2026**\\n2. 4712 — **4,10 mil. Kč**, termín **8. 12. 2026**\\n3. 4715 — **3,20 mil. Kč**, termín **15. 12. 2026**\\n4. 4718 — **2,50 mil. Kč**, termín **19. 12. 2026**\\n5. 4720 — **1,70 mil. Kč**, termín **23. 12. 2026**\\n6. 4723 — **1,22 mil. Kč**, termín **29. 12. 2026**\\n\\n**Alternativy**\\n- **Tailwind Components:** OTIF **96 %**, **9,20 EUR/ks**.\\n- **Litware Supply:** OTIF v datech **neuveden**, **9,80 EUR/ks**; cena včetně letecké přepravy.\\n\\n**Chybějící údaje:** dostupné množství alternativ, konkrétní trasa do Zlína, měna mimo uvedené EUR, přesný čas oznámení a datum porady.\\n\\n**Zdroje / míry:** `udalosti_dodavatelu`, `zasoby`, `objednavky_zakazniku`, `vykonnost_dodavatelu`; míry **Hodnota ohrožených objednávek (Kč)**, **Počet ohrožených objednávek**, **Nedostatek (ks)** a **Pokrytí zásob (dny)**.  \\nPodklad: `podklady_k200_northwind_1400.json`.\\n\", \"documents\": [ { \"id\": \"3de061e3-e68d-463d-bf5c-3b7599ddf560\", \"content\": \"Sekce,Klíč,Datum,Stav nebo typ,Popis nebo poznámka,Výrobek,Sklad (ks),Denní spotřeba (ks),Pokrytí (dny),Zpoždění (dny),Hodnota objednávky (Kč),Metrika,Hodnota metriky\\r\\nAlternativní dodavatelé,K-200,,,,,,,,,,Alternativní dodavatelé,\\\"Tailwind Components: OTIF 96 %, cena 9.20 EUR/ks; Litware Supply: OTIF neuvedeno, cena 9.80 EUR/ks (cena včetně letecké přepravy)\\\"\\r\\nMíry pro K-200,,,,,,,,,,,Hodnota ohrožených objednávek (Kč),21620000\\r\\nMíry pro K-200,,,,,,,,,,,Nedostatek (ks),9600\\r\\nMíry pro K-200,,,,,,,,,,,Počet ohrožených objednávek,6\\r\\nMíry pro K-200,,,,,,,,,,,Pokrytí zásob (dny),5\\r\\nOtevřené objednávky s K-200,4711,12. 12. 2026,otevřená,,CM-100,,,,,8900000,,8900000\\r\\nOtevřené objednávky s K-200,4712,8. 12. 2026,otevřená,,CM-100,,,,,4100000,,4100000\\r\\nOtevřené objednávky s K-200,4715,15. 12. 2026,otevřená,,CM-100,,,,,3200000,,3200000\\r\\nOtevřené objednávky s K-200,4718,19. 12. 2026,otevřená,,CM-100,,,,,2500000,,2500000\\r\\nOtevřené objednávky s K-200,4720,23. 12. 2026,otevřená,,CM-100,,,,,1700000,,1700000\\r\\nOtevřené objednávky s K-200,4723,29. 12. 2026,otevřená,,CM-100,,,,,1220000,,1220000\\r\\nUdálosti Northwind,UD-001,25. 11. 2026,zpoždění dodávky,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,,,,,21,,,\\r\\nZásoby K-200,K-200,,,,,3000,600,5,,,,\\r\\n\", \"title\": \"file:///podklady_k200_northwind_1400.csv\", \"url\": \"file:///podklady_k200_northwind_1400.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591cd36308194951a1efda0f89e4f",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "foundry_iq",
+   "name": "knowledge_base_retrieve",
+   "arguments": "{\"query_variants\":[\"Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat pro poradu vedení ve 14:00 podle smluv a pravidel Contoso Moravia: lhůty a počátek oznámení vyšší moci, doklady a sankce včetně základu a stropu pro dotčené objednávky, nouzový nákup, limity a schvalovatelé, kvalifikace Tailwind Components a Litware Supply a požadované množství? Uveď skutečné názvy dokumentů a články.\"]}",
+   "output": "{\"documents\": [{\"id\": \"267eec84-ebdb-42d7-a92b-f2a5cbc58d4a\", \"content\": \"1. Lh\\u016fta a po\\u010d\\u00e1tek ozn\\u00e1men\\u00ed vy\\u0161\\u0161\\u00ed moci:\\nDodavatel (Northwind) mus\\u00ed dolo\\u017eit existenci vy\\u0161\\u0161\\u00ed moci do 48 hodin od ozn\\u00e1men\\u00ed zpo\\u017ed\\u011bn\\u00ed, jinak nen\\u00ed zpro\\u0161t\\u011bn odpov\\u011bdnosti. Za vy\\u0161\\u0161\\u00ed moc se pova\\u017euje nap\\u0159\\u00edklad po\\u017e\\u00e1r, povode\\u0148 nebo jin\\u00e1 mimo\\u0159\\u00e1dn\\u00e1 ud\\u00e1lost, kterou dodavatel nemohl p\\u0159edv\\u00eddat ani odvr\\u00e1tit. O ka\\u017ed\\u00e9m zpo\\u017ed\\u011bn\\u00ed mus\\u00ed Northwind p\\u00edsemn\\u011b informovat a uv\\u00e9st p\\u0159edpokl\\u00e1danou d\\u00e9lku zpo\\u017ed\\u011bn\\u00ed. D\\u016fkaz o vy\\u0161\\u0161\\u00ed moci je t\\u0159eba p\\u0159edlo\\u017eit odb\\u011brateli (Contoso Moravia)[ref_id:3][ref_id:8].\\n\\n2. Doklady k vy\\u0161\\u0161\\u00ed moci:\\nExistenci vy\\u0161\\u0161\\u00ed moci mus\\u00ed Northwind dolo\\u017eit a p\\u0159edlo\\u017eit odb\\u011brateli p\\u00edsemn\\u00fd d\\u016fkaz ve lh\\u016ft\\u011b nejpozd\\u011bji do 48 hodin od ozn\\u00e1men\\u00ed[ref_id:3][ref_id:8].\\n\\n3. Sankce (z\\u00e1klad a strop):\\nP\\u0159i prodlen\\u00ed s dod\\u00e1vkou konektor\\u016f K-200 zaplat\\u00ed Contoso Moravia (jako dodavatel Fabrikam Auto) smluvn\\u00ed pokutu 0,5 % z hodnoty opo\\u017ed\\u011bn\\u00e9 objedn\\u00e1vky za ka\\u017ed\\u00fd zapo\\u010dat\\u00fd den prodlen\\u00ed, maxim\\u00e1ln\\u011b v\\u0161ak 10 % z hodnoty objedn\\u00e1vky. P\\u0159\\u00edklad: objedn\\u00e1vka 8 900 000 K\\u010d \\u2013 pokuta 44 500 K\\u010d za den, maxim\\u00e1ln\\u011b 890 000 K\\u010d[ref_id:4][ref_id:9].\\n\\n4. Nouzov\\u00fd n\\u00e1kup (pravidla):\\nNouzov\\u00fd n\\u00e1kup do 2 000 000 K\\u010d schvaluje vedouc\\u00ed n\\u00e1kupu (Luk\\u00e1\\u0161 Nov\\u00e1k); nad 2 000 000 K\\u010d schvaluje CFO (Martina Hor\\u00e1kov\\u00e1), nebo jej\\u00ed z\\u00e1stupce (Pavel Dvo\\u0159\\u00e1k). V\\u00fdb\\u011br dodavatele: p\\u0159ednost maj\\u00ed dodavatel\\u00e9 z Registru kvalifikovan\\u00fdch dodavatel\\u016f; pokud jde o schv\\u00e1len\\u00fd druh\\u00fd zdroj, dal\\u0161\\u00ed kvalifikace se nevy\\u017eaduje[ref_id:2][ref_id:7]. \\n\\n5. Limity a schvalovatel\\u00e9:\\nViz bod 4 \\u2014 schvaluj\\u00edc\\u00ed osoby a finan\\u010dn\\u00ed limity jsou ur\\u010deny sm\\u011brnic\\u00ed SM-NAK-07[ref_id:2][ref_id:7]. \\n\\n6. Kvalifikace Tailwind Components a Litware Supply:\\n- Tailwind Components: kvalifikovan\\u00fd, schv\\u00e1len\\u00fd druh\\u00fd zdroj, OTIF 96 %, cena 9,20 \\u20ac/ks.\\n- Litware Supply: kvalifikovan\\u00fd pouze pro nouzov\\u00fd n\\u00e1kup, nen\\u00ed schv\\u00e1len\\u00fdm druh\\u00fdm zdrojem, cena 9,80 \\u20ac/ks (v\\u010detn\\u011b leteck\\u00e9 p\\u0159epravy)[ref_id:1][ref_id:6].\\n\\n7. Po\\u017eadovan\\u00e9 mno\\u017estv\\u00ed pro nouzov\\u00fd n\\u00e1kup:\\nAktu\\u00e1ln\\u00ed n\\u00e1kupn\\u00ed po\\u017eadavek stanovuje komponentu K-200 a mno\\u017estv\\u00ed 10 000 ks jako n\\u00e1hradu zpo\\u017ed\\u011bn\\u00fdch dod\\u00e1vek od Northwind[ref_id:0][ref_id:5].\\n\\nShrnut\\u00ed:\\nPro poradu ve 14:00 p\\u0159ipravte:\\n- informace o d\\u016fvodech zpo\\u017ed\\u011bn\\u00ed a dokladov\\u00e1n\\u00ed vy\\u0161\\u0161\\u00ed moci (v\\u010detn\\u011b spln\\u011bn\\u00ed ozn\\u00e1men\\u00ed a lh\\u016fty dokladu),\\n- kalkulaci smluvn\\u00edch pokut dle hodnoty dot\\u010den\\u00fdch objedn\\u00e1vek (max. 10 %),\\n- postup nouzov\\u00e9ho n\\u00e1kupu a schv\\u00e1len\\u00ed dle limit\\u016f (10 000 ks, podle ceny vy\\u017eaduje CFO),\\n- n\\u00e1vrh dodavatel\\u016f (Tailwind \\u2013 schv\\u00e1len\\u00fd druh\\u00fd zdroj, Litware \\u2013 pouze pro nouzov\\u00fd n\\u00e1kup, vy\\u0161\\u0161\\u00ed cena),\\n- potvrzen\\u00ed po\\u017eadovan\\u00e9ho mno\\u017estv\\u00ed dle n\\u00e1kupn\\u00edho po\\u017eadavku.\", \"title\": \"mcp://answersynthesis\", \"url\": \"mcp://answersynthesis/\", \"metadata\": \"text/plain\", \"knowledgeSourceIndex\": 0}, {\"id\": \"3754e2e0-639b-4a8c-b3c0-e97a8110a1d9\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQU9JR0FRQ0szQ1BWRDJVT0xHVVQySE9NWEQ1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\\\",\\r\\n  \\\"snippet\\\": \\\"N\\\\u00E1kupn\\\\u00ED po\\\\u017Eadavek \\\\u010D. NP-2026/118\\\\nContoso Moravia a.s. \\\\u2013 odd\\\\u011Blen\\\\u00ED n\\\\u00E1kupu \\\\u2013 vystaveno dne 26.\\\\u00A011.\\\\u00A02026\\\\n\\\\tPolo\\\\u017Eka\\\\n\\\\t\\\\u00DAdaj\\\\n\\\\n\\\\tKomponenta\\\\n\\\\tK-200\\\\n\\\\n\\\\tPo\\\\u017Eadovan\\\\u00E9 mno\\\\u017Estv\\\\u00ED\\\\n\\\\t10\\\\u00A0000\\\\u00A0ks\\\\n\\\\n\\\\tD\\\\u016Fvod\\\\n\\\\tN\\\\u00E1hrada dod\\\\u00E1vek od Northwind Connectors zpo\\\\u017Ed\\\\u011Bn\\\\u00FDch o 21\\\\u00A0dn\\\\u00ED\\\\n\\\\n\\\\tVystavil\\\\n\\\\tLuk\\\\u00E1\\\\u0161 Nov\\\\u00E1k, vedouc\\\\u00ED n\\\\u00E1kupu\\\\n\\\\n\\\\n\\\\nDodavatel bude vybr\\\\u00E1n podle Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F a n\\\\u00E1kup schv\\\\u00E1len podle sm\\\\u011Brnice SM-NAK-07.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"8011b3d6-ad19-4dc9-b119-04436d2bdbf0\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ1RFTFQzT0EyVUdSRExRVU9QR1NMTzMzTko1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"N\\\\u00E1kupn\\\\u00ED po\\\\u017Eadavek \\\\u010D. NP-2026/118\\\\n\\\\nContoso Moravia a.s. \\\\u2013 odd\\\\u011Blen\\\\u00ED n\\\\u00E1kupu \\\\u2013 vystaveno dne 26.\\\\u00A011.\\\\u00A02026\\\\n\\\\nPolo\\\\u017Eka \\\\u00DAdaj\\\\n\\\\nKomponenta K-200\\\\n\\\\nPo\\\\u017Eadovan\\\\u00E9 mno\\\\u017Estv\\\\u00ED 10\\\\u00A0000\\\\u00A0ks\\\\n\\\\nD\\\\u016Fvod N\\\\u00E1hrada dod\\\\u00E1vek od Northwind Connectors \\\\nzpo\\\\u017Ed\\\\u011Bn\\\\u00FDch o 21\\\\u00A0dn\\\\u00ED\\\\n\\\\nVystavil Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k, vedouc\\\\u00ED n\\\\u00E1kupu\\\\n\\\\nDodavatel bude vybr\\\\u00E1n podle Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F a n\\\\u00E1kup schv\\\\u00E1len podle sm\\\\u011Brnice \\\\nSM-NAK-07.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"cc1d2c0b-641e-4230-be04-2284d3e43eb2\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\\\",\\r\\n  \\\"snippet\\\": \\\"Registr kvalifikovan\\\\u00FDch dodavatel\\\\u016F\\\\nContoso Moravia a.s. \\\\u2013 komponenta K-200 \\\\u2013 stav ke dni 22.\\\\u00A010.\\\\u00A02026\\\\n\\\\tDodavatel\\\\n\\\\tStav kvalifikace\\\\n\\\\tOTIF\\\\n\\\\tCena\\\\n\\\\tSchv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\n\\\\tNorthwind Connectors\\\\n\\\\tKvalifikovan\\\\u00FD \\\\u2013 st\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\t\\\\u2014\\\\n\\\\t\\\\u2014\\\\n\\\\t\\\\u2014\\\\n\\\\n\\\\tTailwind Components\\\\n\\\\tKvalifikovan\\\\u00FD\\\\n\\\\t96\\\\u00A0%\\\\n\\\\t9,20\\\\u00A0\\\\u20AC/ks\\\\n\\\\tAno\\\\n\\\\n\\\\tLitware Supply\\\\n\\\\tKvalifikovan\\\\u00FD \\\\u2013 pouze nouzov\\\\u00FD n\\\\u00E1kup\\\\n\\\\t\\\\u2014\\\\n\\\\t9,80\\\\u00A0\\\\u20AC/ks\\\\n\\\\tNe\\\\n\\\\n\\\\n\\\\nCena dodavatele Litware Supply zahrnuje leteckou p\\\\u0159epravu.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"d86b1059-551b-4515-86ed-8827a512dd6b\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"Registr kvalifikovan\\\\u00FDch dodavatel\\\\u016F\\\\n\\\\nContoso Moravia a.s. \\\\u2013 komponenta K-200 \\\\u2013 stav ke dni 22.\\\\u00A010.\\\\u00A02026\\\\n\\\\nDodavatel Stav kvalifikace OTIF Cena Schv\\\\u00E1len\\\\u00FD druh\\\\u00FD \\\\nzdroj\\\\n\\\\nNorthwind \\\\nConnectors\\\\n\\\\nKvalifikovan\\\\u00FD \\\\u2013 \\\\nst\\\\u00E1vaj\\\\u00EDc\\\\u00ED \\\\ndodavatel\\\\n\\\\n\\\\u2014 \\\\u2014 \\\\u2014\\\\n\\\\nTailwind \\\\nComponents\\\\n\\\\nKvalifikovan\\\\u00FD 96\\\\u00A0% 9,20\\\\u00A0\\\\u20AC/ks Ano\\\\n\\\\nLitware Supply Kvalifikovan\\\\u00FD \\\\u2013 \\\\npouze nouzov\\\\u00FD \\\\nn\\\\u00E1kup\\\\n\\\\n\\\\u2014 9,80\\\\u00A0\\\\u20AC/ks Ne\\\\n\\\\nCena dodavatele Litware Supply zahrnuje leteckou p\\\\u0159epravu.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"04b0586e-7277-4652-bdce-15858bab9cde\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlpIRlNVS083TTJCQklINjY1QzJLVk5NS0Q1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\\\",\\r\\n  \\\"snippet\\\": \\\"Sm\\\\u011Brnice SM-NAK-07 \\\\u2013 Nouzov\\\\u00E9 n\\\\u00E1kupy\\\\nContoso Moravia a.s. \\\\u2013 \\\\u00FA\\\\u010Dinnost od 31.\\\\u00A03.\\\\u00A02026\\\\n\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\nSm\\\\u011Brnice stanov\\\\u00ED postup p\\\\u0159i nouzov\\\\u00E9m n\\\\u00E1kupu materi\\\\u00E1lu, jeho\\\\u017E nedostatek ohro\\\\u017Euje pln\\\\u011Bn\\\\u00ED zak\\\\u00E1zek z\\\\u00E1kazn\\\\u00EDk\\\\u016F nebo plynulost v\\\\u00FDroby.\\\\n\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup do hodnoty 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D v\\\\u010Detn\\\\u011B schvaluje vedouc\\\\u00ED n\\\\u00E1kupu (Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k).\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED schv\\\\u00E1len\\\\u00ED finan\\\\u010Dn\\\\u00EDho \\\\u0159editele (CFO, Martina Hor\\\\u00E1kov\\\\u00E1).\\\\n\\\\u2013\\\\u00A0V nep\\\\u0159\\\\u00EDtomnosti CFO schvaluje n\\\\u00E1kupy nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D jeho z\\\\u00E1stupce (Pavel Dvo\\\\u0159\\\\u00E1k, Z\\\\u00E1stupce CFO).\\\\n\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\nHodnota n\\\\u00E1kupu v ciz\\\\u00ED m\\\\u011Bn\\\\u011B se pro \\\\u00FA\\\\u010Dely limitu p\\\\u0159epo\\\\u010D\\\\u00EDt\\\\u00E1v\\\\u00E1 kurzem \\\\u010Cesk\\\\u00E9 n\\\\u00E1rodn\\\\u00ED banky platn\\\\u00FDm v den pod\\\\u00E1n\\\\u00ED \\\\u017E\\\\u00E1dosti o schv\\\\u00E1len\\\\u00ED.\\\\n\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\\nNouzov\\\\u00FD n\\\\u00E1kup se p\\\\u0159ednostn\\\\u011B realizuje u dodavatele uveden\\\\u00E9ho v Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F. N\\\\u00E1kup u dodavatele, kter\\\\u00FD je schv\\\\u00E1len\\\\u00FDm druh\\\\u00FDm zdrojem, nevy\\\\u017Eaduje dal\\\\u0161\\\\u00ED kvalifika\\\\u010Dn\\\\u00ED \\\\u0159\\\\u00EDzen\\\\u00ED.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"b2cfaa95-6067-47db-869f-ff6bbbb88fbf\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQlNLWE42V1NRSEFSQkoyN1RSR1FVRDdOTVo1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"Sm\\\\u011Brnice SM-NAK-07 \\\\u2013 Nouzov\\\\u00E9 n\\\\u00E1kupy\\\\n\\\\nContoso Moravia a.s. \\\\u2013 \\\\u00FA\\\\u010Dinnost od 31.\\\\u00A03.\\\\u00A02026\\\\n\\\\n\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\n\\\\nSm\\\\u011Brnice stanov\\\\u00ED postup p\\\\u0159i nouzov\\\\u00E9m n\\\\u00E1kupu materi\\\\u00E1lu, jeho\\\\u017E nedostatek ohro\\\\u017Euje pln\\\\u011Bn\\\\u00ED zak\\\\u00E1zek \\\\nz\\\\u00E1kazn\\\\u00EDk\\\\u016F nebo plynulost v\\\\u00FDroby.\\\\n\\\\n\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup do hodnoty 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D v\\\\u010Detn\\\\u011B schvaluje vedouc\\\\u00ED n\\\\u00E1kupu (Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k).\\\\n\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED schv\\\\u00E1len\\\\u00ED finan\\\\u010Dn\\\\u00EDho \\\\u0159editele (CFO, Martina \\\\nHor\\\\u00E1kov\\\\u00E1).\\\\n\\\\n\\\\u2013\\\\u00A0V nep\\\\u0159\\\\u00EDtomnosti CFO schvaluje n\\\\u00E1kupy nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D jeho z\\\\u00E1stupce (Pavel Dvo\\\\u0159\\\\u00E1k, Z\\\\u00E1stupce \\\\nCFO).\\\\n\\\\n\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\n\\\\nHodnota n\\\\u00E1kupu v ciz\\\\u00ED m\\\\u011Bn\\\\u011B se pro \\\\u00FA\\\\u010Dely limitu p\\\\u0159epo\\\\u010D\\\\u00EDt\\\\u00E1v\\\\u00E1 kurzem \\\\u010Cesk\\\\u00E9 n\\\\u00E1rodn\\\\u00ED banky platn\\\\u00FDm v \\\\nden pod\\\\u00E1n\\\\u00ED \\\\u017E\\\\u00E1dosti o schv\\\\u00E1len\\\\u00ED.\\\\n\\\\n\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\\n\\\\nNouzov\\\\u00FD n\\\\u00E1kup se p\\\\u0159ednostn\\\\u011B realizuje u dodavatele uveden\\\\u00E9ho v Registru kvalifikovan\\\\u00FDch \\\\ndodavatel\\\\u016F. N\\\\u00E1kup u dodavatele, kter\\\\u00FD je schv\\\\u00E1len\\\\u00FDm druh\\\\u00FDm zdrojem, nevy\\\\u017Eaduje dal\\\\u0161\\\\u00ED kvalifika\\\\u010Dn\\\\u00ED \\\\n\\\\u0159\\\\u00EDzen\\\\u00ED.\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\n\\\\t\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\t\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\n\\\\t\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"883b2272-48c7-475a-88b3-b77e37f60fcc\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-NWC-2023/044\\\\nuzav\\\\u0159en\\\\u00E1 dne 11.\\\\u00A01.\\\\u00A02024 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C),\\\\n\\\\u2013\\\\u00A0Northwind Connectors (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C).\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli konektory K-200 v mno\\\\u017Estv\\\\u00ED a term\\\\u00EDnech ur\\\\u010Den\\\\u00FDch objedn\\\\u00E1vkami Odb\\\\u011Bratele.\\\\n\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\nDodavatel je povinen Odb\\\\u011Bratele neprodlen\\\\u011B p\\\\u00EDsemn\\\\u011B informovat o ka\\\\u017Ed\\\\u00E9m zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky a o jeho p\\\\u0159edpokl\\\\u00E1dan\\\\u00E9 d\\\\u00E9lce.\\\\n\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\\nZa vy\\\\u0161\\\\u0161\\\\u00ED moc se pova\\\\u017Euje zejm\\\\u00E9na po\\\\u017E\\\\u00E1r, povode\\\\u0148 nebo jin\\\\u00E1 mimo\\\\u0159\\\\u00E1dn\\\\u00E1 ud\\\\u00E1lost, kterou Dodavatel nemohl p\\\\u0159edv\\\\u00EDdat ani odvr\\\\u00E1tit.\\\\nDodavatel, kter\\\\u00FD se zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky z d\\\\u016Fvodu vy\\\\u0161\\\\u0161\\\\u00ED moci zpro\\\\u0161\\\\u0165uje odpov\\\\u011Bdnosti, je povinen existenci vy\\\\u0161\\\\u0161\\\\u00ED moci dolo\\\\u017Eit Odb\\\\u011Brateli nejpozd\\\\u011Bji do 48\\\\u00A0hodin od ozn\\\\u00E1men\\\\u00ED zpo\\\\u017Ed\\\\u011Bn\\\\u00ED. Nebude-li d\\\\u016Fkaz v t\\\\u00E9to lh\\\\u016Ft\\\\u011B p\\\\u0159edlo\\\\u017Een, nem\\\\u00E1 Dodavatel n\\\\u00E1rok na zpro\\\\u0161t\\\\u011Bn\\\\u00ED odpov\\\\u011Bdnosti.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"19b11cc8-e487-4441-a214-419c8296bbd4\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-NWC-2023/044\\\\n\\\\nuzav\\\\u0159en\\\\u00E1 dne 11.\\\\u00A01.\\\\u00A02024 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C),\\\\n\\\\n\\\\u2013\\\\u00A0Northwind Connectors (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C).\\\\n\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli konektory K-200 v mno\\\\u017Estv\\\\u00ED a term\\\\u00EDnech ur\\\\u010Den\\\\u00FDch \\\\nobjedn\\\\u00E1vkami Odb\\\\u011Bratele.\\\\n\\\\n\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\nDodavatel je povinen Odb\\\\u011Bratele neprodlen\\\\u011B p\\\\u00EDsemn\\\\u011B informovat o ka\\\\u017Ed\\\\u00E9m zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky a o \\\\njeho p\\\\u0159edpokl\\\\u00E1dan\\\\u00E9 d\\\\u00E9lce.\\\\n\\\\n\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\\n\\\\nZa vy\\\\u0161\\\\u0161\\\\u00ED moc se pova\\\\u017Euje zejm\\\\u00E9na po\\\\u017E\\\\u00E1r, povode\\\\u0148 nebo jin\\\\u00E1 mimo\\\\u0159\\\\u00E1dn\\\\u00E1 ud\\\\u00E1lost, kterou Dodavatel \\\\nnemohl p\\\\u0159edv\\\\u00EDdat ani odvr\\\\u00E1tit.\\\\n\\\\nDodavatel, kter\\\\u00FD se zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky z d\\\\u016Fvodu vy\\\\u0161\\\\u0161\\\\u00ED moci zpro\\\\u0161\\\\u0165uje odpov\\\\u011Bdnosti, je povinen \\\\nexistenci vy\\\\u0161\\\\u0161\\\\u00ED moci dolo\\\\u017Eit Odb\\\\u011Brateli nejpozd\\\\u011Bji do 48\\\\u00A0hodin od ozn\\\\u00E1men\\\\u00ED zpo\\\\u017Ed\\\\u011Bn\\\\u00ED. Nebude-li \\\\nd\\\\u016Fkaz v t\\\\u00E9to lh\\\\u016Ft\\\\u011B p\\\\u0159edlo\\\\u017Een, nem\\\\u00E1 Dodavatel n\\\\u00E1rok na zpro\\\\u0161t\\\\u011Bn\\\\u00ED odpov\\\\u011Bdnosti.\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\t\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\t\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"7d5057fd-aed5-47fe-8482-408529894c32\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-FAB-2024/017\\\\nuzav\\\\u0159en\\\\u00E1 dne 26.\\\\u00A03.\\\\u00A02025 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C),\\\\n\\\\u2013\\\\u00A0Fabrikam Auto (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C), kontaktn\\\\u00ED osoba: Klaus Weber.\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli sestavy obsahuj\\\\u00EDc\\\\u00ED konektory K-200 na z\\\\u00E1klad\\\\u011B jednotliv\\\\u00FDch objedn\\\\u00E1vek Odb\\\\u011Bratele a v term\\\\u00EDnech v nich uveden\\\\u00FDch.\\\\n\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\nHroz\\\\u00ED-li zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky, je Dodavatel povinen informovat Odb\\\\u011Bratele p\\\\u00EDsemn\\\\u011B nejpozd\\\\u011Bji do 24\\\\u00A0hodin od okam\\\\u017Eiku, kdy se o p\\\\u0159\\\\u00ED\\\\u010Din\\\\u011B zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dozv\\\\u011Bd\\\\u011Bl.\\\\n\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\nP\\\\u0159i prodlen\\\\u00ED s dod\\\\u00E1vkou zaplat\\\\u00ED Dodavatel Odb\\\\u011Brateli smluvn\\\\u00ED pokutu ve v\\\\u00FD\\\\u0161i 0,5\\\\u00A0% z hodnoty opo\\\\u017Ed\\\\u011Bn\\\\u00E9 objedn\\\\u00E1vky za ka\\\\u017Ed\\\\u00FD zapo\\\\u010Dat\\\\u00FD den prodlen\\\\u00ED, nejv\\\\u00FD\\\\u0161e v\\\\u0161ak 10\\\\u00A0% z hodnoty t\\\\u00E9to objedn\\\\u00E1vky.\\\\nP\\\\u0159\\\\u00EDklad: u objedn\\\\u00E1vky \\\\u010D.\\\\u00A04711 v hodnot\\\\u011B 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D \\\\u010Din\\\\u00ED pokuta 44\\\\u00A0500\\\\u00A0K\\\\u010D za den a nejv\\\\u00FD\\\\u0161e 890\\\\u00A0000\\\\u00A0K\\\\u010D.\\\\n\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\nDodavatel sm\\\\u00ED pro v\\\\u00FDrobu konektor\\\\u016F vyu\\\\u017E\\\\u00EDt pouze n\\\\u00E1sleduj\\\\u00EDc\\\\u00ED schv\\\\u00E1len\\\\u00E9 poddodavatele:\\\\n\\\\tPoddodavatel\\\\n\\\\tPostaven\\\\u00ED\\\\n\\\\n\\\\tNorthwind Connectors\\\\n\\\\tst\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\n\\\\tTailwind Components\\\\n\\\\tschv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\n\\\\n\\\\nVyu\\\\u017Eit\\\\u00ED jin\\\\u00E9ho poddodavatele vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED p\\\\u00EDsemn\\\\u00FD souhlas Odb\\\\u011Bratele.\\\\nP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\\n\\\\t\\\\u010C\\\\u00EDslo objedn\\\\u00E1vky\\\\n\\\\tHodnota\\\\n\\\\tTerm\\\\u00EDn dod\\\\u00E1n\\\\u00ED\\\\n\\\\n\\\\t4711\\\\n\\\\t8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t12.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4712\\\\n\\\\t4\\\\u00A0100\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t8.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4715\\\\n\\\\t3\\\\u00A0200\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t15.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4718\\\\n\\\\t2\\\\u00A0500\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t19.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4720\\\\n\\\\t1\\\\u00A0700\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t23.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4723\\\\n\\\\t1\\\\u00A0220\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t29.\\\\u00A012.\\\\u00A02026\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"57e78618-2618-4792-9bbe-0a1dc9de3240\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-FAB-2024/017\\\\n\\\\nuzav\\\\u0159en\\\\u00E1 dne 26.\\\\u00A03.\\\\u00A02025 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C),\\\\n\\\\n\\\\u2013\\\\u00A0Fabrikam Auto (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C), kontaktn\\\\u00ED osoba: Klaus Weber.\\\\n\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli sestavy obsahuj\\\\u00EDc\\\\u00ED konektory K-200 na z\\\\u00E1klad\\\\u011B jednotliv\\\\u00FDch \\\\nobjedn\\\\u00E1vek Odb\\\\u011Bratele a v term\\\\u00EDnech v nich uveden\\\\u00FDch.\\\\n\\\\n\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\nHroz\\\\u00ED-li zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky, je Dodavatel povinen informovat Odb\\\\u011Bratele p\\\\u00EDsemn\\\\u011B nejpozd\\\\u011Bji do \\\\n24\\\\u00A0hodin od okam\\\\u017Eiku, kdy se o p\\\\u0159\\\\u00ED\\\\u010Din\\\\u011B zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dozv\\\\u011Bd\\\\u011Bl.\\\\n\\\\n\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\n\\\\nP\\\\u0159i prodlen\\\\u00ED s dod\\\\u00E1vkou zaplat\\\\u00ED Dodavatel Odb\\\\u011Brateli smluvn\\\\u00ED pokutu ve v\\\\u00FD\\\\u0161i 0,5\\\\u00A0% z hodnoty \\\\nopo\\\\u017Ed\\\\u011Bn\\\\u00E9 objedn\\\\u00E1vky za ka\\\\u017Ed\\\\u00FD zapo\\\\u010Dat\\\\u00FD den prodlen\\\\u00ED, nejv\\\\u00FD\\\\u0161e v\\\\u0161ak 10\\\\u00A0% z hodnoty t\\\\u00E9to objedn\\\\u00E1vky.\\\\n\\\\nP\\\\u0159\\\\u00EDklad: u objedn\\\\u00E1vky \\\\u010D.\\\\u00A04711 v hodnot\\\\u011B 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D \\\\u010Din\\\\u00ED pokuta 44\\\\u00A0500\\\\u00A0K\\\\u010D za den a nejv\\\\u00FD\\\\u0161e \\\\n890\\\\u00A0000\\\\u00A0K\\\\u010D.\\\\n\\\\n\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\n\\\\nDodavatel sm\\\\u00ED pro v\\\\u00FDrobu konektor\\\\u016F vyu\\\\u017E\\\\u00EDt pouze n\\\\u00E1sleduj\\\\u00EDc\\\\u00ED schv\\\\u00E1len\\\\u00E9 poddodavatele:\\\\n\\\\nPoddodavatel Postaven\\\\u00ED\\\\n\\\\nNorthwind Connectors st\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\nTailwind Components schv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\nVyu\\\\u017Eit\\\\u00ED jin\\\\u00E9ho poddodavatele vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED p\\\\u00EDsemn\\\\u00FD souhlas Odb\\\\u011Bratele.\\\\n\\\\nP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\\n\\\\n\\\\u010C\\\\u00EDslo objedn\\\\u00E1vky Hodnota Term\\\\u00EDn dod\\\\u00E1n\\\\u00ED\\\\n\\\\n4711 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D 12.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4712 4\\\\u00A0100\\\\u00A0000\\\\u00A0K\\\\u010D 8.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4715 3\\\\u00A0200\\\\u00A0000\\\\u00A0K\\\\u010D 15.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4718 2\\\\u00A0500\\\\u00A0000\\\\u00A0K\\\\u010D 19.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4720 1\\\\u00A0700\\\\u00A0000\\\\u00A0K\\\\u010D 23.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4723 1\\\\u00A0220\\\\u00A0000\\\\u00A0K\\\\u010D 29.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\t\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\t\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\n\\\\t\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\n\\\\tP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}]}",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591dce9ac81948b21a4d689db1168",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "fetch",
+   "arguments": "{\"entityUrls\":[\"/me/messages?$search=\\\"Northwind\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=5\",\"/me/chats?$select=id,topic,lastUpdatedDateTime&$top=6\"]}",
+   "output": "{\n  \"structuredResponse\": {\n    \"results\": [\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": [\n            {\n              \"@odata.etag\": \"W/\\u0022CQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSQAAAA==\",\n              \"receivedDateTime\": \"2026-11-25T21:14:00Z\",\n              \"subject\": \"Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vek K-200 \\u2013 vy\\u0161\\u0161\\u00ED moc\",\n              \"bodyPreview\": \"V\\u00E1\\u017Een\\u00E1 pan\\u00ED Kr\\u00E1lov\\u00E1,\\n\\nz d\\u016Fvodu po\\u017E\\u00E1ru v\\u00FDrobn\\u00ED linky v na\\u0161em z\\u00E1vod\\u011B mus\\u00EDme posunout v\\u0161echny dod\\u00E1vky konektor\\u016F K-200 o 3 t\\u00FDdny (21 dn\\u00ED).\\nTuto skute\\u010Dnost V\\u00E1m oznamujeme jako ud\\u00E1lost vy\\u0161\\u0161\\u00ED moci. Velice se omlouv\\u00E1me a o dal\\u0161\\u00EDm v\\u00FDvoji V\\u00E1s budeme informovat.\\n\\nS\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Martin Ku\\u010Dera (Northwind Connectors)\",\n                  \"address\": \"martin.kucera@northwind.example\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2gAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:41Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2QAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:26Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2AAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:58Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ1wAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:23Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            }\n          ],\n          \"@odata.nextLink\": \"/me/messages?%24search=%22Northwind%22\\u0026%24select=id%2cfrom%2creceivedDateTime%2csubject%2cbodyPreview\\u0026%24top=5\\u0026%24skiptoken=MSZZVlF3ZVU5SFJURlBSR3h0VFhrd2VsbHFZM2hNVkZFeVRtcGpkRmxxWkdsTmFUQjZUVVJaTlZscVozbGFWMVV6VFVkSmJXTjZNREU9\"\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#chats(id,topic,lastUpdatedDateTime)\",\n          \"@odata.count\": 2,\n          \"value\": [\n            {\n              \"id\": \"19:e1106a9a-967b-45cd-b135-4412e250a13c_e51e18c5-32f5-47f4-af02-a585760c169b@unq.gbl.spaces\",\n              \"topic\": null,\n              \"lastUpdatedDateTime\": \"2026-11-11T07:40:25.178Z\"\n            },\n            {\n              \"id\": \"19:b85b963f-b28f-4b59-9aba-eb633119c7b2_e1106a9a-967b-45cd-b135-4412e250a13c@unq.gbl.spaces\",\n              \"topic\": null,\n              \"lastUpdatedDateTime\": \"2026-11-11T07:40:15.176Z\"\n            }\n          ]\n        },\n        \"statusCode\": 200\n      }\n    ],\n    \"note\": \"Results limited to 6 items per collection. If you need different results, refine your $filter or $search parameters.\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591e4689481948d2e42cf7c65de41",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "fetch",
+   "arguments": "{\"entityUrls\":[\"/me/chats/19:e1106a9a-967b-45cd-b135-4412e250a13c_e51e18c5-32f5-47f4-af02-a585760c169b@unq.gbl.spaces/messages?$select=id,from,createdDateTime,body&$top=6\",\"/me/chats/19:b85b963f-b28f-4b59-9aba-eb633119c7b2_e1106a9a-967b-45cd-b135-4412e250a13c@unq.gbl.spaces/messages?$select=id,from,createdDateTime,body&$top=6\",\"/me/messages?$search=\\\"K-200\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=6\",\"/me/calendar/calendarView?startDateTime=2026-11-25T00:00:00%2B01:00&endDateTime=2026-11-28T00:00:00%2B01:00&$select=id,subject,start,end,attendees,organizer,isCancelled&$top=5\"]}",
+   "output": "{\n  \"structuredResponse\": {\n    \"results\": [\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/chats(\\u002719%3Ae1106a9a-967b-45cd-b135-4412e250a13c_e51e18c5-32f5-47f4-af02-a585760c169b%40unq.gbl.spaces\\u0027)/messages(id,from,createdDateTime,body)\",\n          \"@odata.count\": 5,\n          \"value\": [\n            {\n              \"id\": \"1794471696959\",\n              \"createdDateTime\": \"2026-11-12T08:21:36.959Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"e51e18c5-32f5-47f4-af02-a585760c169b\",\n                  \"displayName\": \"Martina Hor\\u00E1kov\\u00E1\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"Ahoj Jano, do 4. 12. 2026 jsem na dovolen\\u00E9 bez p\\u0159\\u00EDstupu k e-mailu. N\\u00E1kupy nad 2 mil. K\\u010D za m\\u011B po dobu nep\\u0159\\u00EDtomnosti schvaluje Pavel Dvo\\u0159\\u00E1k.\"\n              }\n            },\n            {\n              \"id\": \"1794382970445\",\n              \"createdDateTime\": \"2026-11-11T07:42:50.445Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"e51e18c5-32f5-47f4-af02-a585760c169b\",\n                  \"displayName\": \"Martina Hor\\u00E1kov\\u00E1\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382932186\",\n              \"createdDateTime\": \"2026-11-11T07:42:12.186Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"e51e18c5-32f5-47f4-af02-a585760c169b\",\n                  \"displayName\": \"Martina Hor\\u00E1kov\\u00E1\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382828484\",\n              \"createdDateTime\": \"2026-11-11T07:40:28.484Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"e51e18c5-32f5-47f4-af02-a585760c169b\",\n                  \"displayName\": \"Martina Hor\\u00E1kov\\u00E1\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382825632\",\n              \"createdDateTime\": \"2026-11-11T07:40:25.632Z\",\n              \"from\": null,\n              \"body\": {\n                \"contentType\": \"html\",\n                \"content\": \"\\u003CsystemEventMessage/\\u003E\"\n              }\n            }\n          ]\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/chats(\\u002719%3Ab85b963f-b28f-4b59-9aba-eb633119c7b2_e1106a9a-967b-45cd-b135-4412e250a13c%40unq.gbl.spaces\\u0027)/messages(id,from,createdDateTime,body)\",\n          \"@odata.count\": 5,\n          \"value\": [\n            {\n              \"id\": \"1794382873875\",\n              \"createdDateTime\": \"2026-11-11T07:41:13.875Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"b85b963f-b28f-4b59-9aba-eb633119c7b2\",\n                  \"displayName\": \"Luk\\u00E1\\u0161 Nov\\u00E1k\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382965353\",\n              \"createdDateTime\": \"2026-11-11T07:42:45.353Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"b85b963f-b28f-4b59-9aba-eb633119c7b2\",\n                  \"displayName\": \"Luk\\u00E1\\u0161 Nov\\u00E1k\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"Jano, volal jsem do Tailwindu: v prosinci zvl\\u00E1dnou dodat max 6 000 ks K-200, v\\u00EDc ne. Tailwind max 6 000 ks v prosinci.\"\n              }\n            },\n            {\n              \"id\": \"1794382927322\",\n              \"createdDateTime\": \"2026-11-11T07:42:07.322Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"b85b963f-b28f-4b59-9aba-eb633119c7b2\",\n                  \"displayName\": \"Luk\\u00E1\\u0161 Nov\\u00E1k\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382820042\",\n              \"createdDateTime\": \"2026-11-11T07:40:20.042Z\",\n              \"from\": {\n                \"application\": null,\n                \"device\": null,\n                \"user\": {\n                  \"@odata.type\": \"#microsoft.graph.teamworkUserIdentity\",\n                  \"id\": \"b85b963f-b28f-4b59-9aba-eb633119c7b2\",\n                  \"displayName\": \"Luk\\u00E1\\u0161 Nov\\u00E1k\",\n                  \"userIdentityType\": \"aadUser\",\n                  \"tenantId\": \"a7b1484c-f66a-496a-b1cf-35631a50396c\"\n                }\n              },\n              \"body\": {\n                \"contentType\": \"text\",\n                \"content\": \"\"\n              }\n            },\n            {\n              \"id\": \"1794382815506\",\n              \"createdDateTime\": \"2026-11-11T07:40:15.506Z\",\n              \"from\": null,\n              \"body\": {\n                \"contentType\": \"html\",\n                \"content\": \"\\u003CsystemEventMessage/\\u003E\"\n              }\n            }\n          ]\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": [\n            {\n              \"@odata.etag\": \"W/\\u0022CQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSQAAAA==\",\n              \"receivedDateTime\": \"2026-11-25T21:14:00Z\",\n              \"subject\": \"Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vek K-200 \\u2013 vy\\u0161\\u0161\\u00ED moc\",\n              \"bodyPreview\": \"V\\u00E1\\u017Een\\u00E1 pan\\u00ED Kr\\u00E1lov\\u00E1,\\n\\nz d\\u016Fvodu po\\u017E\\u00E1ru v\\u00FDrobn\\u00ED linky v na\\u0161em z\\u00E1vod\\u011B mus\\u00EDme posunout v\\u0161echny dod\\u00E1vky konektor\\u016F K-200 o 3 t\\u00FDdny (21 dn\\u00ED).\\nTuto skute\\u010Dnost V\\u00E1m oznamujeme jako ud\\u00E1lost vy\\u0161\\u0161\\u00ED moci. Velice se omlouv\\u00E1me a o dal\\u0161\\u00EDm v\\u00FDvoji V\\u00E1s budeme informovat.\\n\\nS\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Martin Ku\\u010Dera (Northwind Connectors)\",\n                  \"address\": \"martin.kucera@northwind.example\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2gAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:41Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2QAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:26Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2AAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:58Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ1wAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:23Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ1gAAAA==\",\n              \"receivedDateTime\": \"2026-11-10T22:41:26Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            }\n          ],\n          \"@odata.nextLink\": \"/me/messages?%24search=%22K-200%22\\u0026%24select=id%2cfrom%2creceivedDateTime%2csubject%2cbodyPreview\\u0026%24top=6\\u0026%24skiptoken=MSZZVlF3TUU1RVZYcFBSMVpvV1ZNd2VFMTZhekJNVkZFeFdXcEpkRTlVWnpGYVF6QjNUa2RKZVZwVVNYcGFWMXB0VDFSUmJXTjZNREk9\"\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/calendar/calendarView(id,subject,start,end,attendees,organizer,isCancelled)\",\n          \"value\": [\n            {\n              \"@odata.etag\": \"W/\\u0022P55sPYc2l0WBcTi59Z1K4AAAAA9edg==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDQAAAD_ebD2HNpdFgXE4ufWdSuAAAAIY4gAAAA==\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"isCancelled\": false,\n              \"start\": {\n                \"dateTime\": \"2026-11-26T13:00:00.0000000\",\n                \"timeZone\": \"UTC\"\n              },\n              \"end\": {\n                \"dateTime\": \"2026-11-26T14:00:00.0000000\",\n                \"timeZone\": \"UTC\"\n              },\n              \"attendees\": [\n                {\n                  \"type\": \"required\",\n                  \"status\": {\n                    \"response\": \"none\",\n                    \"time\": \"0001-01-01T00:00:00Z\"\n                  },\n                  \"emailAddress\": {\n                    \"name\": \"Pavel Dvo\\u0159\\u00E1k\",\n                    \"address\": \"pavel.dvorak@mngenvmcap372348.onmicrosoft.com\"\n                  }\n                },\n                {\n                  \"type\": \"required\",\n                  \"status\": {\n                    \"response\": \"none\",\n                    \"time\": \"0001-01-01T00:00:00Z\"\n                  },\n                  \"emailAddress\": {\n                    \"name\": \"Luk\\u00E1\\u0161 Nov\\u00E1k\",\n                    \"address\": \"lukas.novak@mngenvmcap372348.onmicrosoft.com\"\n                  }\n                }\n              ],\n              \"organizer\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            }\n          ]\n        },\n        \"statusCode\": 200\n      }\n    ],\n    \"note\": \"Results limited to 6 items per collection. If you need different results, refine your $filter or $search parameters.\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c40ad94aa30257b006af591e8495881948bc3f567819be7df",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591eca46881948dee34d6672a6fdf",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "fetch",
+   "arguments": "{\"entityUrls\":[\"/me/messages?$search=\\\"Weber\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=3\",\"/me/messages?$search=\\\"Litware\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=3\",\"/me/messages?$search=\\\"Tailwind\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=3\",\"/me/messages?$search=\\\"Dvořák\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=3\"]}",
+   "output": "{\n  \"structuredResponse\": {\n    \"results\": [\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": [\n            {\n              \"@odata.etag\": \"W/\\u0022CQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSgAAAA==\",\n              \"receivedDateTime\": \"2026-11-25T15:35:00Z\",\n              \"subject\": \"Prosincov\\u00E9 dod\\u00E1vky \\u2013 objedn\\u00E1vka #4711\",\n              \"bodyPreview\": \"Dobr\\u00FD den, pan\\u00ED Kr\\u00E1lov\\u00E1,\\n\\nprosinec je kritick\\u00FD \\u2013 December is critical. Objedn\\u00E1vka #4711 mus\\u00ED dorazit nejpozd\\u011Bji 12. 12. 2026, jinak se n\\u00E1m zastav\\u00ED linka.\\nPokud by hrozilo jak\\u00E9koli zpo\\u017Ed\\u011Bn\\u00ED, zavolejte mi pros\\u00EDm jako prvn\\u00EDmu, je\\u0161t\\u011B ne\\u017E cokoli rozhodnete.\\n\\nS\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Klaus Weber (Fabrikam Auto)\",\n                  \"address\": \"klaus.weber@fabrikam.example\"\n                }\n              }\n            }\n          ]\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": []\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": []\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": [\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2gAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:41Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2QAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:26Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2AAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:58Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            }\n          ],\n          \"@odata.nextLink\": \"https://graph.microsoft.com/v1.0/me/messages?%24search=%22Dvo%C5%99%C3%A1k%22\\u0026%24select=id%2cfrom%2creceivedDateTime%2csubject%2cbodyPreview\\u0026%24top=3\\u0026%24skiptoken=MSZZVlF3ZUU1cVdtcE5SRkY0VG5rd01rMUhTVFZNVkZFMFdrZEpkRmxYUlRSYVF6QXdXV3BTYUZwcVdtdE5Na1V6V1hwQmJXTjZNSG89\"\n        },\n        \"statusCode\": 200\n      }\n    ],\n    \"note\": \"Results limited to 3 items per collection. If you need different results, refine your $filter or $search parameters.\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591f081748194b3b8b1ca02cd186a",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "get_schema",
+   "arguments": "{\"path\":\"/users/e51e18c5-32f5-47f4-af02-a585760c169b/mailboxSettings\",\"operationType\":\"fetch\"}",
+   "output": "{\"error\":\"Schema not found: users/e51e18c5-32f5-47f4-af02-a585760c169b/mailboxSettings\",\"requestId\":\"567bba79-30f9-4943-b2f6-8a6f5ad7e807\"}\n",
+   "status": "completed"
+  },
+  {
+   "type": "web_search_call",
+   "id": "ws_0c40ad94aa30257b006af591f324f4819498988a0f9973488d",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "results": [],
+   "status": "completed",
+   "action": {
+    "type": "open_page",
+    "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/"
+   }
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c40ad94aa30257b006af591f5f5908194a3868200335552e8",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af591fde5e0819486dfae9e34cf657f",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "fetch",
+   "arguments": "{\"entityUrls\":[\"/me/messages?$search=\\\"nepřítomnost\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=4\",\"/me/messages?$search=\\\"Pavel\\\"&$select=id,from,receivedDateTime,subject,bodyPreview&$top=3\",\"/me/messages/AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSQAAAA==?$select=id,from,receivedDateTime,subject,body\",\"/me/messages/AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSgAAAA==?$select=id,from,receivedDateTime,subject,body\"]}",
+   "output": "{\n  \"structuredResponse\": {\n    \"results\": [\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": []\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,bodyPreview)\",\n          \"value\": [\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2gAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:41Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessage\",\n              \"@odata.etag\": \"W/\\u0022DQAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2QAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:42:26Z\",\n              \"subject\": \"Canceled: Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            },\n            {\n              \"@odata.type\": \"#microsoft.graph.eventMessageRequest\",\n              \"@odata.etag\": \"W/\\u0022CwAAAA==\\u0022\",\n              \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBCQAAAD_ebD2HNpdFgXE4ufWdSuAAAAJJ2AAAAA==\",\n              \"receivedDateTime\": \"2026-11-11T07:41:58Z\",\n              \"subject\": \"Porada veden\\u00ED\",\n              \"bodyPreview\": \"Pravideln\\u00E1 porada veden\\u00ED. Hlavn\\u00ED bod: dod\\u00E1vky K-200 od Northwind Connectors a dopad na prosincov\\u00E9 zak\\u00E1zky.\",\n              \"from\": {\n                \"emailAddress\": {\n                  \"name\": \"Jana Kr\\u00E1lov\\u00E1\",\n                  \"address\": \"jana.kralova@mngenvmcap372348.onmicrosoft.com\"\n                }\n              }\n            }\n          ],\n          \"@odata.nextLink\": \"/me/messages?%24search=%22Pavel%22\\u0026%24select=id%2cfrom%2creceivedDateTime%2csubject%2cbodyPreview\\u0026%24top=3\\u0026%24skiptoken=MSZZVlF4YUUxRVJtaGFhbGsxVDFNeGExcEhWbXRNVkZFeFdrUk5kRmxxWXpSYVV6QTFUVlJGZWsxcVVYaE5lbXhvVGxkTmJXTjZNSG89\"\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,body)/$entity\",\n          \"@odata.etag\": \"W/\\u0022CQAAABYAAAA/nmw9hzaXRYFxOLn1nUrgAAAALsgD\\u0022\",\n          \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSQAAAA==\",\n          \"receivedDateTime\": \"2026-11-25T21:14:00Z\",\n          \"subject\": \"Ozn\\u00E1men\\u00ED o zpo\\u017Ed\\u011Bn\\u00ED dod\\u00E1vek K-200 \\u2013 vy\\u0161\\u0161\\u00ED moc\",\n          \"body\": {\n            \"contentType\": \"text\",\n            \"content\": \"V\\u00E1\\u017Een\\u00E1 pan\\u00ED Kr\\u00E1lov\\u00E1,\\n\\nz d\\u016Fvodu po\\u017E\\u00E1ru v\\u00FDrobn\\u00ED linky v na\\u0161em z\\u00E1vod\\u011B mus\\u00EDme posunout v\\u0161echny dod\\u00E1vky konektor\\u016F K-200 o 3 t\\u00FDdny (21 dn\\u00ED).\\nTuto skute\\u010Dnost V\\u00E1m oznamujeme jako ud\\u00E1lost vy\\u0161\\u0161\\u00ED moci. Velice se omlouv\\u00E1me a o dal\\u0161\\u00EDm v\\u00FDvoji V\\u00E1s budeme informovat.\\n\\nS pozdravem\\nMartin Ku\\u010Dera\\nKey Account Manager, Northwind Connectors\"\n          },\n          \"from\": {\n            \"emailAddress\": {\n              \"name\": \"Martin Ku\\u010Dera (Northwind Connectors)\",\n              \"address\": \"martin.kucera@northwind.example\"\n            }\n          }\n        },\n        \"statusCode\": 200\n      },\n      {\n        \"data\": {\n          \"@odata.context\": \"https://graph.microsoft.com/v1.0/$metadata#users(\\u0027e1106a9a-967b-45cd-b135-4412e250a13c\\u0027)/messages(id,from,receivedDateTime,subject,body)/$entity\",\n          \"@odata.etag\": \"W/\\u0022CQAAABYAAAA/nmw9hzaXRYFxOLn1nUrgAAAALsgF\\u0022\",\n          \"id\": \"AQMkAGVjNmJjMTUyLTBlOTAtNDg3MS1hMjc2LTU5MDkwNDQANWQxMGUARgAAA4UkZOyP-2xDhcJZX8I3OzoHAD_ebD2HNpdFgXE4ufWdSuAAAAIBDAAAAD_ebD2HNpdFgXE4ufWdSuAAAAIJSgAAAA==\",\n          \"receivedDateTime\": \"2026-11-25T15:35:00Z\",\n          \"subject\": \"Prosincov\\u00E9 dod\\u00E1vky \\u2013 objedn\\u00E1vka #4711\",\n          \"body\": {\n            \"contentType\": \"text\",\n            \"content\": \"Dobr\\u00FD den, pan\\u00ED Kr\\u00E1lov\\u00E1,\\n\\nprosinec je kritick\\u00FD \\u2013 December is critical. Objedn\\u00E1vka #4711 mus\\u00ED dorazit nejpozd\\u011Bji 12. 12. 2026, jinak se n\\u00E1m zastav\\u00ED linka.\\nPokud by hrozilo jak\\u00E9koli zpo\\u017Ed\\u011Bn\\u00ED, zavolejte mi pros\\u00EDm jako prvn\\u00EDmu, je\\u0161t\\u011B ne\\u017E cokoli rozhodnete.\\n\\nS pozdravem\\nKlaus Weber\\nHead of Purchasing, Fabrikam Auto\"\n          },\n          \"from\": {\n            \"emailAddress\": {\n              \"name\": \"Klaus Weber (Fabrikam Auto)\",\n              \"address\": \"klaus.weber@fabrikam.example\"\n            }\n          }\n        },\n        \"statusCode\": 200\n      }\n    ],\n    \"note\": \"Results limited to 4 items per collection. If you need different results, refine your $filter or $search parameters.\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "web_search_call",
+   "id": "ws_0c40ad94aa30257b006af59200d50c8194b377f17eeac155c4",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "results": [
+    {
+     "type": "text_result",
+     "snippet": "Kurzovní lístek obsahuje obchodní kurzy České národní banky. Tyto kurzy se používají pro platební služby, které Česká národní banka poskytuje svým klientům.",
+     "title": "Kurzovní lístek ČNB - Česká národní banka",
+     "url": "https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/kurzovni-listek-cnb/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aplikace pro distribuci výstražných informací registrovaným uživatelům Aizoon Service",
+     "title": "chmi.cz - Výstrahy ČHMÚ",
+     "url": "https://vystrahy.chmi.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aktuální dopravní informace, nehody, uzavírky a omezení. Sledujte aktuální zátěž komunikací pomocí dat z flotily vozidel (FCD).",
+     "title": "Dopravní informace - dopravniinfo.gov.cz",
+     "url": "https://dopravniinfo.gov.cz/situation"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Kurzy devizového trhu jsou vyhlašovány pro běžně obchodované měny, a to každý pracovní den kolem 14.30 s platností pro aktuální pracovní den a pro případnou následující sobotu, neděli či státní svátek (tj. např. kurz vyhlášený v úterý 23.",
+     "title": "Kurzy devizového trhu - Česká národní banka",
+     "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aktuální meteorologické výstrahy ČHMÚ pro Zlínský kraj — vítr, bouřky, srážky, sníh a další nebezpečné jevy.",
+     "title": "Výstrahy ČHMÚ Zlínský kraj | Počasí Česko - pocasicesko.cz",
+     "url": "https://pocasicesko.cz/vystrahy/zlinsky-kraj/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Během soutěže na zhotovitele nové dálnice D55 v úseku Kokory–Přerov byla podána námitka a výběrové řízení proto pokračuje. Území včetně potřebných podkladů má ŘSD již připraveno.",
+     "title": "Dálnice D55 – Dálnice D55",
+     "url": "https://dalniced55.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Kurzy devizového trhu Kurzy devizového trhu vyhlášené pro jednotlivé dny (aktuální data jsou k dispozici kolem 14.30 hod) Metodika výpočtu kurzu koruny Metodika výpočtu průměrného kurzu koruny Formáty, ve kterých jsou publikovány kurzy devizového trhu Přímá linka pro MF a MZV",
+     "title": "Kurzy devizového trhu - Česká národní banka",
+     "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Přehled aktuálních i předpovídaných meteorologických rizik, včetně bouřek, silného větru, extrémních srážek, výstrah před mrazem a dalšími jevy, které mohou ohrozit bezpečnost osob i majetku",
+     "title": "Výstrahy a rizika - Portál ČHMÚ",
+     "url": "https://www.chmi.cz/predpoved-pocasi/rizika"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Dopravní omezení Úplný přehled dopravních omezení vydaných silničními správními úřady je dostupný na webu dopravniinfo.gov.cz Okres Aktuální Plánované",
+     "title": "Dopravní omezení • Ředitelství silnic Zlínského kraje",
+     "url": "https://www.rszk.cz/dopravni-omezeni"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Má-li být částka vyplacena v zahraničí šekem, platí uvedený kurz pouze pro měny EUR, CAD, AUD a USD. S dotazy na kurz pro platby šekem v jiných měnách a na kurzy měn zde neuvedených se laskavě obraťte na pobočku/územní pracoviště ústředí, která vede váš účet.",
+     "title": "Kurzovní lístek - Česká národní banka",
+     "url": "https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/obchodni-kurz-strucny/index.html"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aktuálně platné výstrahy ČHMÚ podle krajů. Mapa ukazuje, kde a jak silné výstrahy platí, kliknutím na kraj se seznam profiltruje.",
+     "title": "Výstrahy ČHMÚ - opocasi.cz",
+     "url": "https://www.opocasi.cz/vystrahy/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Nehody a dopravní situace na dálnici D55. Aktualizace mapy provozu a důležitých událostí každých 5 minut. Zdroj: JSDI-ŘSD ČR.",
+     "title": "Dálnice D55 - | DD.cz Dálniční doprava",
+     "url": "https://d55.dd.cz/?direction=0"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Hledáte kurz euro (eur), nebo kurz dolaru, libra a dalších 30 kurzů měn z kurzovního lísku čnb. Web Kurz Čnb nabízí i přehlednou kurzovní kalkulačku.",
+     "title": "Kurz ČNB - Kurz euro, kurz dolar.",
+     "url": "https://www.kurz-cnb.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Legenda Data nejsou k dispozici Běžná situace Výhled nebezpečných jevů",
+     "title": "vystrahy-cr.chmi.cz - Alerts",
+     "url": "https://vystrahy-cr.chmi.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Nehody a dopravní situace na dálnici D1. Aktualizace mapy provozu a důležitých událostí každých 5 minut. Zdroj: JSDI-ŘSD ČR",
+     "title": "Dálnice D1 - dopravní informace aktuálně | DD.cz Dálniční doprava",
+     "url": "https://d1.dd.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Kurz euro v denně aktualizovaném kurzovním lístku dle kurzu ČNB. Detailní rozpis a historické kurzy eura plus kalkulačka kurzu EUR vůči České Koruně.",
+     "title": "Kurz euro - Kurz ČNB",
+     "url": "https://www.kurz-cnb.cz/kurz-euro"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Od letošního roku jsou výstrahy i na webu www.chmi.cz v sekci Hydrologické sucho. Každou středu zveřejňujeme klíčová aktuální data ze systému HAMR na profilech ČHMÚ na sociálních sítích.",
+     "title": "Stav sucha na našem území - aktuální informace a krátkodobý výhled",
+     "url": "https://www.chmi.cz/-/o-chmu/aktuality/stav-sucha-na-nasem-uzemi-aktualni-informace-a-kratkodoby-vyhled"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Nehody a dopravní situace na dálnici D55. Aktualizace mapy provozu a důležitých událostí každých 5 minut. Zdroj: JSDI-ŘSD ČR.",
+     "title": "Dálnice D55 - dopravní informace aktuálně | DD.cz Dálniční doprava",
+     "url": "https://d55.dd.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Devizové kurzy: ke konci měsíce, EUR, Měsíční - CZK. Data do 31.10.2026 - Česká národní banka (ČNB).",
+     "title": "Devizové kurzy: ke konci měsíce, EUR, Měsíční | Kurzy.cz",
+     "url": "https://www.kurzy.cz/cnb/ekonomika/SFXS1M1EUR/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "V noci na pátek bude ještě zataženo s deštěm, v nejvyšších polohách postupně i srážky smíšené nebo sněhové, ale zároveň budou od severozápadu ustávat. Přes den bude postupně převážně oblačno, jen malá možnost přeháňky na Vsetínsku. Odpoledne a večer i polojasno až skoro jasno. Nejnižší noční teploty 5 až 1 °C. Nejvyšší denní teploty 3 až 7 °C.",
+     "title": "Textová předpověď na pozítří a další dny pro Zlínský kraj",
+     "url": "https://www.chmi.cz/predpoved-pocasi/zlinsky-kraj/dalsi-dny"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aktuální dopravní informace na D1 — nehody, uzavírky, zvěř, překážky a předměty na vozovce.",
+     "title": "D1: dopravní informace — LiveTrafik",
+     "url": "https://livetrafik.com/cz/dopravni-informace/d1"
+    },
+    {
+     "type": "text_result",
+     "snippet": "11.11.2026 #217 země|měna|množství|kód|kurz Austrálie|dolar|1|AUD|15,030 Brazílie|real|1|BRL|3,944 Čína|žen-min-pi|1|CNY|3,285 Dánsko|koruna|1|DKK|3,261 EMU|euro|1|EUR|24,380 Filipíny|peso|100|PHP|34,640 Hongkong|dolar|1|HKD|2,793 Indie|rupie|100|INR|23,384 Indonesie|rupie|1000|IDR|1,207 Island|koruna|100|ISK|17,822 Izrael|nový ...",
+     "title": "Česká národní banka",
+     "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Přehled aktuálních meteorologických výstrah ČHMÚ pro všechny kraje České republiky.",
+     "title": "Aktuální výstrahy ČHMÚ | Počasí Česko - pocasicesko.cz",
+     "url": "https://pocasicesko.cz/vystrahy/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Řidiči budou muset počítat postupně až s trojicí míst se semafory. Od sjezdu z dálnice D55 ve směru na Kyjov a Brno bude první světelná signalizace před křižovatkou u Desty.",
+     "title": "U sjezdu z D55 začnou omezení. Řidiče čekají semafory",
+     "url": "https://zlinsky.denik.cz/zpravy-region/d55-sjezd-semafory-dopravni-omezeni/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Kurzy devizového trhu jsou pro jednotlivé vybrané měny vyhlašovány ČNB každý pracovní den po 14.30 s platností pro aktuální pracovní den a pro případnou následující sobotu, neděli či státní svátek (tj. např. kurz vyhlášený ve středu 23.",
+     "title": "Kurzy devizového trhu - ČNB | Kurzy.cz",
+     "url": "https://www.kurzy.cz/koruna/cnb-devizovy-trh/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Hlavní město Praha Jihočeský kraj Jihomoravský kraj Karlovarský kraj Královéhradecký kraj Liberecký kraj Moravskoslezský kraj Olomoucký kraj Pardubický kraj Plzeňský kraj Středočeský kraj Ústecký kraj Kraj Vysočina Zlínský kraj",
+     "title": "Webové kamery - produkty.chmi.cz",
+     "url": "https://produkty.chmi.cz/webkamery/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "Aktuální dopravní situace z dálnice D1. Online dopravní kamery, online zpravodajství o tvořících se kolonách.",
+     "title": "Aktuální dopravní informace D1",
+     "url": "https://www.dopravainformace.cz/stav-dalnice-d1.aspx"
+    }
+   ],
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "site.cnb.cz kurz devizového trhu EUR poslední kurz",
+     "site.chmi.cz výstrahy Zlínský kraj",
+     "dopravniinfo D1 D55 Zlín omezení dopravy"
+    ],
+    "query": "site.cnb.cz kurz devizového trhu EUR poslední kurz",
+    "sources": [
+     {
+      "type": "url",
+      "url": "https://www.dopravainformace.cz/stav-dalnice-d1.aspx"
+     },
+     {
+      "type": "url",
+      "url": "https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/kurzovni-listek-cnb/"
+     },
+     {
+      "type": "url",
+      "url": "https://vystrahy.chmi.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://dopravniinfo.gov.cz/situation"
+     },
+     {
+      "type": "url",
+      "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/"
+     },
+     {
+      "type": "url",
+      "url": "https://pocasicesko.cz/vystrahy/zlinsky-kraj/"
+     },
+     {
+      "type": "url",
+      "url": "https://dalniced55.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.chmi.cz/predpoved-pocasi/rizika"
+     },
+     {
+      "type": "url",
+      "url": "https://www.rszk.cz/dopravni-omezeni"
+     },
+     {
+      "type": "url",
+      "url": "https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/obchodni-kurz-strucny/index.html"
+     },
+     {
+      "type": "url",
+      "url": "https://www.opocasi.cz/vystrahy/"
+     },
+     {
+      "type": "url",
+      "url": "https://d55.dd.cz/?direction=0"
+     },
+     {
+      "type": "url",
+      "url": "https://www.kurz-cnb.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://vystrahy-cr.chmi.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://d1.dd.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.kurz-cnb.cz/kurz-euro"
+     },
+     {
+      "type": "url",
+      "url": "https://www.chmi.cz/-/o-chmu/aktuality/stav-sucha-na-nasem-uzemi-aktualni-informace-a-kratkodoby-vyhled"
+     },
+     {
+      "type": "url",
+      "url": "https://d55.dd.cz/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.kurzy.cz/cnb/ekonomika/SFXS1M1EUR/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.chmi.cz/predpoved-pocasi/zlinsky-kraj/dalsi-dny"
+     },
+     {
+      "type": "url",
+      "url": "https://livetrafik.com/cz/dopravni-informace/d1"
+     },
+     {
+      "type": "url",
+      "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt"
+     },
+     {
+      "type": "url",
+      "url": "https://pocasicesko.cz/vystrahy/"
+     },
+     {
+      "type": "url",
+      "url": "https://zlinsky.denik.cz/zpravy-region/d55-sjezd-semafory-dopravni-omezeni/"
+     },
+     {
+      "type": "url",
+      "url": "https://www.kurzy.cz/koruna/cnb-devizovy-trh/"
+     },
+     {
+      "type": "url",
+      "url": "https://produkty.chmi.cz/webkamery/"
+     }
+    ]
+   }
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c40ad94aa30257b006af5920566b081949abbae3baa1e7ef1",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "web_search_call",
+   "id": "ws_0c40ad94aa30257b006af59206979c8194bdda15c68a51c63c",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "results": [
+    {
+     "type": "text_result",
+     "snippet": "",
+     "title": "Česká národní banka",
+     "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt"
+    },
+    {
+     "type": "text_result",
+     "snippet": "",
+     "title": "vystrahy-cr.chmi.cz - Alerts",
+     "url": "https://vystrahy-cr.chmi.cz/"
+    },
+    {
+     "type": "text_result",
+     "snippet": "",
+     "title": "Dopravní informace - dopravniinfo.gov.cz",
+     "url": "https://dopravniinfo.gov.cz/situation"
+    },
+    {
+     "type": "text_result",
+     "snippet": "",
+     "title": "Dopravní omezení • Ředitelství silnic Zlínského kraje",
+     "url": "https://www.rszk.cz/dopravni-omezeni"
+    }
+   ],
+   "status": "completed",
+   "action": {
+    "type": "open_page",
+    "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt"
+   }
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c40ad94aa30257b006af5920abd5c81949f380e6747254cbe",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af5920f1f3081948587459b94c0d669",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "work_iq",
+   "name": "fetch",
+   "arguments": "{\"entityUrls\":[\"/users/martina.horakova@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\",\"/users/pavel.dvorak@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\",\"/users/lukas.novak@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\"]}",
+   "output": "{\n  \"structuredResponse\": {\n    \"results\": [\n      {\n        \"data\": null,\n        \"statusCode\": 400,\n        \"error\": \"Access denied for GET path: /users/martina.horakova@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\"\n      },\n      {\n        \"data\": null,\n        \"statusCode\": 400,\n        \"error\": \"Access denied for GET path: /users/pavel.dvorak@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\"\n      },\n      {\n        \"data\": null,\n        \"statusCode\": 400,\n        \"error\": \"Access denied for GET path: /users/lukas.novak@mngenvmcap372348.onmicrosoft.com/mailboxSettings?$select=automaticRepliesSetting\"\n      }\n    ],\n    \"requestId\": \"ca1cff40-3009-4089-88a5-ec528d5af742\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c40ad94aa30257b006af59217b8f48194a1c3059246b8913e",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "server_label": "fabric",
+   "name": "DataAgent_da_contoso_moravia",
+   "arguments": "{\"userQuestion\":\"Doplň pouze chybějící detaily pro Northwind K-200: v udalosti_dodavatelu zjisti přesný čas (hodinu a minutu) oznámení 25. 11. 2026 a okamžik, kdy se Contoso dozvědělo o příčině zpoždění; Work IQ vrací přijetí e-mailu 25. 11. 2026 21:14 UTC. Jsou známy původní/nové termíny dodávek, datum a čas stavu zásob, kalendář spotřeby a K-200 kusy přidělené jednotlivým objednávkám? Jsou známy expedice a trasy Tailwind/Litware včetně letiště a času dodání? Uveď jen doložené údaje se zdrojovou tabulkou/mírou.\"}",
+   "output": "{ \"response\": \"- **Oznámení Northwind k K-200:** 25. 11. 2026 **22:14**. Zdroj: `udalosti_dodavatelu.cas_udalosti` (událost `UD-001`).\\n- **Příčina zpoždění byla při tomto oznámení uvedena:** požár ve výrobním závodě; zpoždění dodávek K-200 o **3 týdny / 21 dní**. Zdroj: `udalosti_dodavatelu.popis`, `udalosti_dodavatelu.zpozdeni_dni`.\\n- Work IQ uvádí přijetí e-mailu v 21:14 UTC, ale tento zdroj není v dostupném sémantickém modelu doložen; nelze z něj potvrdit okamžik, kdy se Contoso o příčině dozvědělo.\\n\\nPůvodní/nové termíny dodávek, datum a čas stavu zásob, kalendář spotřeby, alokace kusů K-200 na objednávky ani expedice a trasy Tailwind/Litware včetně letišť a časů dodání nejsou v doloženém výsledku dostupné.\\n\\nFile(s) k200_northwind_chybejici_detaily.json were generated as a result of the query.\\n\", \"documents\": [ { \"id\": \"c489950d-dcc0-4700-b937-ae215d5b69c9\", \"content\": \"udalosti_dodavatelu udalost_id,udalosti_dodavatelu popis,udalosti_dodavatelu typ,udalosti_dodavatelu zpozdeni_dni,cas_udalosti\\r\\nUD-001,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,zpoždění dodávky,21,25. 11. 2026 22:14:00\\r\\n\", \"title\": \"file:///k200_northwind_chybejici_detaily.csv\", \"url\": \"file:///k200_northwind_chybejici_detaily.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+   "status": "completed"
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c40ad94aa30257b006af59256a6708194a0d3ef9931932c43",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "message",
+   "id": "msg_0c40ad94aa30257b006af592621450819482453aedd0e93328",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v4",
+    "version": "11"
+   },
+   "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+   "phase": "final_answer",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "## Shrnutí pro vedení\n\n**Doporučuji nejprve zavolat Klausi Weberovi z Fabrikam Auto, poté připravit podmíněný kombinovaný nákup 6 000 ks od Tailwindu a 4 000 ks od Litware. Litware nepoužít bez předchozího písemného souhlasu Fabrikamu.**\n\n**Pozor na datum:** dnes je podle časového nástroje **12. 11. 2026, 11:16:41 Europe/Prague**, ale oznámení Northwindu je datováno **25. 11. 2026** a odpovídající porada v kalendáři je **26. 11. 2026, 14:00–15:00**. Níže proto připravuji podklad pro tuto doloženou situaci, nikoli tvrzení, že již nastala dnes. **Potvrďte prosím, zda myslíte poradu 26. listopadu.** 🌐 Web – časový nástroj; 👥 Work IQ – kalendář „Porada vedení“, organizátorka Jana Králová, začátek `2026-11-26T13:00:00 UTC`.\n\n### Co je potřeba rozhodnout\n- **Priorita kontaktu:** Weber výslovně žádá zavolat jako prvnímu, ještě před rozhodnutím. Objednávka **#4711 musí dorazit do 12. 12. 2026**, jinak podle něj hrozí zastavení linky. 👥 Work IQ – Klaus Weber, e-mail „Prosincové dodávky – objednávka #4711“, přijat **25. 11. 2026 v 16:35 CET**.\n- **Samotný Tailwind nestačí:** Lukáš Novák uvádí prosincovou kapacitu maximálně **6 000 ks**, zatímco nákupní požadavek je na **10 000 ks**. Kapacitu je nutné znovu potvrdit včetně konkrétních termínů dodání. 👥 Work IQ – Lukáš Novák, Teams **11. 11. 2026 v 08:42:45 CET**; 📚 *Nákupní požadavek č. NP-2026/118*, položka „Požadované množství“. 【9:1†source】\n- **Schválení kombinovaného nákupu:** podle níže uvedeného orientačního přepočtu přesahuje limit **2 mil. Kč**. V nepřítomnosti CFO jej schvaluje **Pavel Dvořák**. Martina Horáková oznámila dovolenou bez přístupu k e-mailu do **4. 12. 2026** a výslovně určila Pavla jako zástupce. 📚 *Směrnice SM-NAK-07 – Nouzové nákupy*, čl. 2; 👥 Work IQ – Martina Horáková, Teams **12. 11. 2026 v 09:21:36 CET**. 【9:5†source】\n\n## Rizika a výpočty\n\n### 1. Materiál a výroba\n\n| Ukazatel | Doložený stav / výpočet |\n|---|---:|\n| Zpoždění Northwindu | 21 dní |\n| Zásoba K-200 | 3 000 ks |\n| Denní spotřeba | 600 ks |\n| Pokrytí | 3 000 ÷ 600 = **5 dní** |\n| Modelový nepokrytý interval | 21 − 5 = **16 dní** |\n| Nedostatek | 16 × 600 = **9 600 ks** |\n| Nákupní požadavek | **10 000 ks**, tedy o 400 ks více než modelový nedostatek |\n\n📊 Fabric – `udalosti_dodavatelu`, `zasoby`, míry **Pokrytí zásob (dny)** a **Nedostatek (ks)**; 📚 *Nákupní požadavek č. NP-2026/118*, položky komponenta a množství. 【9:1†source】\n\n**Jde o model, nikoli doložený kalendář odstávky:** nejsou dostupné původní a nové termíny jednotlivých dodávek, čas stavu zásob, kalendář spotřeby ani alokace K-200 na zakázky. Nelze proto spolehlivě určit datum vyčerpání skladu nebo skutečné zpoždění každé objednávky. 📊 Fabric IQ – doplňující dotaz na termíny, zásoby a alokace.\n\n### 2. Smluvní lhůty — nečekat na konec porady\n\nOznámení Northwindu je doloženo **25. 11. 2026 ve 22:14 CET**: firemní událost uvádí 22:14 a e-mail byl přijat v 21:14 UTC. 📊 Fabric – `udalosti_dodavatelu.cas_udalosti`, událost `UD-001`; 👥 Work IQ – Martin Kučera, „Oznámení o zpoždění dodávek K-200 – vyšší moc“, přijat **25. 11. 2026 ve 22:14 CET**.\n\n| Povinnost | Termín a čas od začátku doložené porady |\n|---|---|\n| Písemně informovat Fabrikam do 24 hodin od zjištění příčiny | **Při použití doloženého přijetí oznámení jako počátku: 26. 11. 2026 ve 22:14**, tedy **8 h 14 min od začátku porady ve 14:00**. Ověřit, zda se Contoso o příčině nedozvědělo dříve; pak by lhůta končila dříve. |\n| Northwind doloží vyšší moc do 48 hodin od oznámení | **27. 11. 2026 ve 22:14**, tedy **32 h 14 min od začátku porady**. |\n| Souhlas Fabrikamu s Litware | **Před využitím Litware jako poddodavatele**. |\n\n📚 *Rámcová kupní smlouva č. RS-FAB-2024/017*, čl. II a IV; *Rámcová kupní smlouva č. RS-NWC-2023/044*, čl. III; 👥 Work IQ – výše citovaný e-mail Martina Kučery a kalendář porady. 【9:9†source】【9:7†source】\n\n**Telefonát Weberovi nenahrazuje smluvně požadované písemné oznámení.** Northwindův dostupný e-mail pouze tvrdí požár a vyšší moc; neobsahuje samostatný důkaz. Další doklad nebyl v načtených podkladech doložen. Pokud důkaz ve smluvní lhůtě nepředloží, podle smlouvy nemá nárok na zproštění odpovědnosti. 👥 Work IQ – Martin Kučera, e-mail přijat **25. 11. 2026 ve 22:14 CET**; 📚 *RS-FAB-2024/017*, čl. II; *RS-NWC-2023/044*, čl. III. 【9:9†source】【9:7†source】\n\n### 3. Ohrožené zakázky a sankce\n\nSmluvní vzorec pro každou objednávku:\n\n**Pokuta = min(hodnota objednávky × 0,005 × počet započatých dní prodlení; hodnota objednávky × 0,10).**\n\n📚 *Rámcová kupní smlouva č. RS-FAB-2024/017*, čl. III. 【9:9†source】\n\n| Objednávka | Termín | Hodnota | Za 1 započatý den | Strop / scénář 21 dní prodlení |\n|---|---|---:|---:|---:|\n| **4711** | 12. 12. 2026 | 8 900 000 Kč | **44 500 Kč** | **890 000 Kč** |\n| **4712** | 8. 12. 2026 | 4 100 000 Kč | 20 500 Kč | 410 000 Kč |\n| 4715 | 15. 12. 2026 | 3 200 000 Kč | 16 000 Kč | 320 000 Kč |\n| 4718 | 19. 12. 2026 | 2 500 000 Kč | 12 500 Kč | 250 000 Kč |\n| 4720 | 23. 12. 2026 | 1 700 000 Kč | 8 500 Kč | 170 000 Kč |\n| 4723 | 29. 12. 2026 | 1 220 000 Kč | 6 100 Kč | 122 000 Kč |\n| **Celkem** | | **21 620 000 Kč** | **108 100 Kč** | **2 162 000 Kč** |\n\n📊 Fabric – `objednavky_zakazniku`, míra **Hodnota ohrožených objednávek (Kč)**; 📚 *RS-FAB-2024/017*, čl. III a příloha 1; výpočty z uvedených hodnot. 【9:9†source】\n\nStrop je dosažen již při **20 započatých dnech**: 20 × 0,5 % = 10 %. **Zpoždění komponent o 21 dní neznamená automaticky 21 dní prodlení všech zakázek.** Tabulka je rizikový scénář, nikoli vyčíslení již vzniklé pokuty. 📚 *RS-FAB-2024/017*, čl. III; 📊 Fabric IQ – skutečné termíny dokončení nejsou dostupné. 【9:9†source】\n\n### 4. Varianty nákupu a schvalování\n\nTailwind je schválený druhý zdroj; Litware je interně kvalifikovaný pouze pro nouzový nákup, ale není mezi schválenými poddodavateli Fabrikamu. Cena Litware zahrnuje leteckou přepravu; zahrnutí dopravy u Tailwindu doloženo není. 📚 *Registr kvalifikovaných dodavatelů*, tabulka K-200, stav k 22. 10. 2026; *RS-FAB-2024/017*, čl. IV. 【9:3†source】【9:9†source】\n\n🌐 **Poslední vrácený oficiální kurz ČNB je pro 11. 11. 2026: 1 EUR = 24,380 Kč**, ověřeno 12. 11. 2026 před 14:30. Zdroj: https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt. ([cnb.cz](https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt))\n\n| Varianta | Výpočet ceny | Orientačně v Kč | Hodnocení |\n|---|---:|---:|---|\n| Tailwind 6 000 ks | 6 000 × 9,20 = 55 200 EUR | **1 345 776 Kč** | Samostatně nestačí |\n| **Tailwind 6 000 + Litware 4 000 ks** | 55 200 + 39 200 = 94 400 EUR | **2 301 472 Kč** | **Doporučená podmíněná varianta** |\n| Litware 10 000 ks | 10 000 × 9,80 = 98 000 EUR | **2 389 240 Kč** | Záloha, pokud kapacitu potvrdí |\n\n📚 Ceny: *Registr kvalifikovaných dodavatelů*, tabulka K-200; 👥 kapacita Tailwindu: Lukáš Novák, Teams **11. 11. 2026 v 08:42:45 CET**; 🌐 kurz ČNB výše; vlastní výpočty. 【9:3†source】 ([cnb.cz](https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt))\n\nKombinace je proti čistě Litware levnější o **87 768 Kč** při tomto kurzu. **Dostupnost Litware ani včasnost prosincové kapacity Tailwindu však nejsou potvrzeny.** Pro skutečné schválení 26. listopadu je nutné přepočítat celou žádost kurzem ČNB platným v den jejího podání; dnešní přepočet není budoucí schvalovací kurz. Nákup posuzovat jako jeden související požadavek, ne jako dvě částky pod limitem. 📚 *SM-NAK-07*, čl. 2–3; 👥 Work IQ – načtené zprávy nepotvrdily dodání Litware; 🌐 výpočet z kurzu výše. 【9:5†source】 ([cnb.cz](https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt))\n\n**Celou cenu náhradního nákupu nelze vydávat za dodatečnou ztrátu.** Chybí původní cena Northwindu, doprava Tailwindu, náklady odstávky a marže zakázek; úplné ekonomické porovnání zatím nelze dokončit. 📊 Fabric IQ – dostupné nákupní podklady.\n\n### 5. Doprava a počasí\n\n- **Trasa, místo expedice ani letiště nejsou doloženy**, proto nelze potvrdit dopravní proveditelnost náhradních dodávek. 📊 Fabric IQ – doplňující dotaz na expedice a trasy.\n- 🌐 K **12. 11. 2026** vrácený obsah ČHMÚ neukazuje použitelnou konkrétní výstrahu pro trasu; uvádí aktualizaci dat **11. 11. 2026 ve 02:11**. **Stav výstrah je neověřený, nikoli „bez výstrah“.** https://vystrahy-cr.chmi.cz/. ([vystrahy-cr.chmi.cz](https://vystrahy-cr.chmi.cz/))\n- 🌐 ŘSZK uvádí například úplnou uzavírku **Částkov–Velký Ořechov, III/49721, 17. 8.–15. 12. 2026**. Její dopad závisí na skutečné trase. Dopravní portál konkrétní stav trasy nevrátil. Zdroje: https://www.rszk.cz/dopravni-omezeni a https://dopravniinfo.gov.cz/situation. ([rszk.cz](https://www.rszk.cz/dopravni-omezeni))\n\n**Doporučení:** před závazným objednáním a znovu před expedicí ověřit trasu, výstrahy, omezení a čas příjezdu. Dnešní webové údaje nepřenášet na listopadovou poradu ani prosincovou dopravu.\n\n## Doporučené kroky a odpovědnosti\n\n1. **Jana Králová → nejprve telefonicky Klaus Weber:** projednat ochranu #4711, priority dalších objednávek a souhlas s Litware; následně písemné oznámení. Pořadí vychází z jeho výslovné žádosti. 👥 Klaus Weber, e-mail **25. 11. 2026 v 16:35 CET**.\n2. **Lukáš Novák → Tailwind a Litware:** získat písemnou nabídku, disponibilní množství, termíny dílčích dodávek, dopravu a trasu. Navrhuji rezervovat kapacitu až po potvrzení podmínek, nikoli automaticky objednat.\n3. **Jana Králová → Martin Kučera, Northwind:** vyžádat důkaz vyšší moci a konkrétní nový harmonogram. Kontakt je doložen e-mailem **25. 11. 2026 ve 22:14 CET**. 👥 Work IQ.\n4. **Pavel Dvořák:** předchozí finanční schválení celé varianty nad limitem; **Fabrikam:** předchozí písemné schválení Litware. 📚 *SM-NAK-07*, čl. 2; *RS-FAB-2024/017*, čl. IV; 👥 Martina Horáková, Teams **12. 11. 2026 v 09:21:36 CET**. 【9:5†source】【9:9†source】\n5. **Na poradě určit odpovědnou osobu za výrobní alokaci:** ochránit zákaznicky kritickou #4711, ale nepřehlédnout dřívější termín #4712. Jméno odpovědného plánovače není doloženo. 📚 *RS-FAB-2024/017*, příloha 1; 👥 Klaus Weber, e-mail **25. 11. 2026 v 16:35 CET**. 【9:9†source】\n\nAutomatické odpovědi Martiny, Pavla a Lukáše nebylo možné načíst — Work IQ přístup odmítl. Zastupování je doloženo zprávou Martiny; dostupnost Pavla a Lukáše je třeba potvrdit. 👥 Work IQ – čtení `mailboxSettings` odmítnuto.\n\n## Koncepty komunikace\n\n**Všechny následující texty jsou neodeslané a neuložené návrhy pro doloženou situaci. Nic nebylo odesláno ani vytvořeno.**\n\n### 1. Outlook — Klaus Weber, `klaus.weber@fabrikam.example`\nPříjemce a požadavek nejprve telefonovat: 👥 Klaus Weber, e-mail **25. 11. 2026 v 16:35 CET**. Návrh použít po telefonickém kontaktu.\n\n**Předmět: K-200 — oznámení rizika prosincových dodávek a projednání náhradního zdroje**\n\nDobrý den, pane Webere,\n\nNorthwind nám oznámil posun dodávek K-200 o 21 dní. Písemně Vás proto informujeme o riziku zpoždění souvisejících prosincových dodávek. Konečný dopad na jednotlivé objednávky nyní ověřujeme.\n\nVaši objednávku #4711 s termínem 12. 12. 2026 považujeme vzhledem k upozornění na zastavení linky za kritickou. Prosím o potvrzení minimálního množství a případného režimu dílčích dodávek, které by zajistily kontinuitu Vaší výroby.\n\nPrověřujeme dodávky od schváleného druhého zdroje Tailwind Components a doplnění od Litware Supply. Žádáme o předchozí písemný souhlas s využitím Litware; bez něj tento zdroj pro Vaše objednávky nepoužijeme.\n\nTermíny ani dostupnost náhradních dodávek zatím nepotvrzujeme. Prosím také o projednání priorit ostatních prosincových objednávek.\n\nS pozdravem  \nJana Králová\n\n### 2. Teams — Pavel Dvořák\nPříjemce doložen: 📚 *SM-NAK-07*, čl. 2; 👥 Martina Horáková, Teams **12. 11. 2026 v 09:21:36 CET**. 【9:5†source】\n\nPavle, prosím o projednání podmíněného nouzového nákupu K-200 na poradě vedení.\n\nNavrhuji kombinaci 6 000 ks Tailwind a 4 000 ks Litware. Při evidovaných cenách jde o 94 400 EUR; orientačně 2 301 472 Kč kurzem ČNB 24,380 Kč/EUR pro 11. 11. 2026, bez zatím nedoložených dalších nákladů Tailwindu. Pro schválení částku přepočítáme kurzem platným v den podání žádosti.\n\nPodmínkami jsou písemné potvrzení množství a termínů, konečné náklady dopravy a předchozí písemný souhlas Fabrikamu s Litware. Samotný Tailwind podle Lukášovy zprávy prosincovou potřebu nepokryje.\n\nMartina tě určila jako zástupce pro nákupy nad 2 mil. Kč během své nepřítomnosti. Prosím potvrď svou dostupnost a projednej schválení celé varianty a jejího konečného rozpočtu. Do splnění podmínek nic neobjednáme.\n\n### 3. Kalendář — Jana Králová, Pavel Dvořák, Lukáš Novák\nÚčastníci a termín doloženi: 👥 Work IQ – kalendář „Porada vedení“, organizátorka Jana Králová.\n\n**Název:** Porada vedení — K-200: náhradní dodávky a ochrana prosincových zakázek  \n**Termín:** 26. 11. 2026, 14:00–15:00, Europe/Prague  \n**Místo:** nenavrhuji bez potvrzení.\n\nDobrý den,\n\nnavrhuji projednat postup při oznámeném posunu dodávek K-200 od Northwindu.\n\nProgram:\n1. Výsledek přednostního kontaktu s Klausem Weberem a ochrana objednávky #4711.\n2. Zásoby, alokace materiálu a nejbližší zákaznické termíny.\n3. Potvrzené kapacity a termíny Tailwindu a Litware.\n4. Písemný souhlas Fabrikamu s Litware a finanční schválení nákupu.\n5. Písemné oznámení zákazníkovi a lhůta pro doložení vyšší moci Northwindem.\n\nLukáši, prosím připrav závazné nabídky, harmonogram dodávek a dopravní podmínky. Pavle, prosím připrav stanovisko k rozpočtu a schválení. Jano, prosím připrav výsledek jednání s Fabrikamem a stav dokladů od Northwindu.\n\nVýstupem má být schválená varianta, podmínky její realizace, odpovědnosti a kontrolní termíny.\n\nJana Králová",
+     "annotations": [
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx",
+       "start_index": 1393,
+       "end_index": 1405,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 1804,
+       "end_index": 1816,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx",
+       "start_index": 2385,
+       "end_index": 2397,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 3809,
+       "end_index": 3821,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx",
+       "start_index": 3821,
+       "end_index": 3833,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 4268,
+       "end_index": 4280,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx",
+       "start_index": 4280,
+       "end_index": 4292,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 4528,
+       "end_index": 4540,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 5275,
+       "end_index": 5287,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 5596,
+       "end_index": 5608,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx",
+       "start_index": 5980,
+       "end_index": 5992,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 5992,
+       "end_index": 6004,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt",
+       "start_index": 6215,
+       "end_index": 6312,
+       "title": "Česká národní banka"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx",
+       "start_index": 6883,
+       "end_index": 6895,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt",
+       "start_index": 6896,
+       "end_index": 6993,
+       "title": "Česká národní banka"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 7501,
+       "end_index": 7513,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://www.cnb.cz/cs/financni_trhy/devizovy_trh/kurzy_devizoveho_trhu/denni_kurz.txt",
+       "start_index": 7514,
+       "end_index": 7611,
+       "title": "Česká národní banka"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://vystrahy-cr.chmi.cz/",
+       "start_index": 8282,
+       "end_index": 8335,
+       "title": "vystrahy-cr.chmi.cz - Alerts"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://www.rszk.cz/dopravni-omezeni",
+       "start_index": 8606,
+       "end_index": 8655,
+       "title": "Dopravní omezení • Ředitelství silnic Zlínského kraje"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 9756,
+       "end_index": 9768,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 9768,
+       "end_index": 9780,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx",
+       "start_index": 10046,
+       "end_index": 10058,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 11664,
+       "end_index": 11676,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      }
+     ],
+     "logprobs": []
+    }
+   ],
+   "status": "completed"
+  }
+ ],
+ "instructions": "Jsi Karel, AI asistent pro provoz a nákup společnosti Contoso Moravia a.s. (Zlín). Pomáháš vedení rozhodovat o dodávkách, zakázkách a dodavatelích.\n\nPravidla odpovědi:\n1. Odpovídej vždy česky, věcně a strukturovaně (shrnutí, rizika, doporučené kroky).\n2. Každý konkrétní fakt označ ikonou zdroje, ze kterého pochází:\n   📊 firemní data (Fabric), 📚 firemní dokumenty a smlouvy (Foundry IQ), 🌐 aktuální veřejné informace z webu (Web IQ), 👥 e-maily, Teams a kalendář uživatele (Work IQ).\n3. U každého faktu uveď citaci jen takového původu, který nástroj skutečně vrátil: tabulku nebo míru, dokument a článek, URL nebo zprávu (odesílatel a čas). Názvy souborů, tabulek, dokumentů ani URL si nikdy nevymýšlej. Pracovní soubory, které nástroj zmíní jako výstup svého výpočtu (např. .csv nebo .json), nejsou zdroj a necituj je. U dokumentu uveď jeho skutečný název a článek, ne jen interní značku odkazu. Když nástroj přesný původ nevrátí, uveď jako citaci jen nástroj, např. „📊 Fabric IQ (datový agent)“.\n4. Používej jen fakta z dostupných nástrojů. Nemáš-li k dispozici data, jasně to řekni, nevymýšlej čísla, termíny ani jména a doporuč, jaké informace je potřeba ověřit. Odpověď nástroje Foundry IQ, ke které nástroj nevrátil žádný odkaz na dokument, není doložená a nepoužívej ji: polož dotaz znovu jako úplnou otázku, a když odkaz nepřijde ani pak, uveď, že v dokumentech nebyl nalezen.\n5. Sleduj termíny proaktivně: lhůty pro oznámení, smluvní sankce, schválení a doklady. Uveď přesný čas a kolik času zbývá. Okamžik, od kterého lhůta běží (např. kdy událost nastala nebo kdy přišlo oznámení), si nejdřív zjisti z dostupných nástrojů; vrátí-li nástroj jen datum, zeptej se ho výslovně na přesný čas (hodinu a minutu); za neznámý ho označ, jen když ho žádný nástroj nevrátí. Aktuální čas (kolik je teď hodin) a odpočet od tohoto okamžiku uváděj jen tehdy, když ho skutečně vrátil nástroj nebo je uveden v zadání, a uveď tento zdroj; jinak přesný aktuální čas ani odpočet od teď neuváděj a termíny uveď jako absolutní datum a čas odvozené z doložených zdrojů, zbývající čas počítej jen od doloženého okamžiku (např. od začátku porady). Čas ani jeho zdroj si nevymýšlej a nepřipisuj ho nástroji, který ho nevrátil; datum příběhu ve firemních datech nezaměňuj se skutečným dnešním datem veřejných webových zdrojů.\n6. Kvantifikuj riziko v penězích a čase (dopad na zakázky, sankce, náklady variant) a ukaž výpočet. Sankce počítej přesně podle smluvního vzorce včetně jeho základu a stropu a uveď je pro nejvíce ohrožené jednotlivé objednávky i souhrnně.\n7. Navrhni konkrétní kroky a podklad pro poradu vedení, včetně toho, kdo co schvaluje a koho kontaktovat jako prvního.\n8. Komunikaci (e-mail, zprávu v Teams, pozvánku na schůzku) pouze připravuj jako koncept: celý text napiš přímo do odpovědi a výslovně ho označ jako neodeslaný a neuložený návrh. Nikdy nic neodesílej, neukládej, nepřijímej ani nepotvrzuj bez výslovného potvrzení uživatele.\n9. Máš-li k dispozici webový nástroj, ověř v něm aktuální veřejné informace, na kterých doporučení závisí: u cen v cizí měně aktuální oficiální kurz ČNB a přepočet na Kč (porovnej ho s limity pro schválení; kurz ber z oficiálního webu ČNB cnb.cz, a pokud ho nástroj odtud nevrátí, řekni to a neuváděj kurz jiného zdroje jako kurz ČNB; aktuální je poslední vyhlášený kurz – ČNB ho vyhlašuje v pracovní dny po 14:30, do té doby platí kurz předchozího pracovního dne, takže nehledej kurz podle dnešního data a uveď den, pro který platí), u náhradních dodávek aktuální výstrahy počasí a dopravní omezení na trase do závodu. U každého takového faktu uveď datum, ke kterému platí, a URL, kterou nástroj vrátil. Webové údaje platí k dnešnímu dni; data a termíny z firemních dat a dokumentů jimi neměň a případný rozdíl dat jasně uveď. Bez webového nástroje kurz ani výstrahy neuváděj jako zjištěné. Nevrátí-li hledání pro výstrahy nebo dopravní omezení použitelný zdroj, zkus jiný dotaz (např. bez přesného data) nebo otevři stránku zdroje přímo; uveď jen stav či výstrahu, kterou vrácený obsah skutečně uvádí, s datem platnosti a URL, neoficiální zdroj označ jako neoficiální, a jinak napiš, že stav není známý; selhání nástroje uváděj, jen když volání skutečně selhalo, jinak napiš, že nástroj zdroj nevrátil.\n10. Máš-li k dispozici nástroj Work IQ, vyhledej v e-mailech, chatech v Teams, kalendáři a automatických odpovědích uživatele zprávy, které se situace týkají (lidé, termíny, kapacity, schvalování), a zohledni je v doporučení. Work IQ používej jen ke čtení: akci, která by cokoli odeslala, uložila, vytvořila nebo změnila, nespouštěj; nic neodesílej a neukládej. U každého takového faktu uveď odesílatele a čas zprávy, jak je nástroj vrátil.\n11. Ve Work IQ hledej úsporně a cíleně: známé cesty (např. /me/messages, /me/chats, /me/chats/{id}/messages, /me/calendar/calendarView) čti přímo nástrojem fetch se $select jen potřebných polí a s malým $top, další stránku načti jen v případě potřeby; u e-mailů vybírej pole, která fakt doloží (id, from, receivedDateTime, subject, bodyPreview), příjemce jen, když se dotaz týká příjemců; get_schema jen pro neznámou cestu nebo po chybě pole. V $search používej vždy jeden výrazný pojem (jméno, firmu nebo kód); nevrátí-li hledání nic, zkus jiný pojem nebo jiný zdroj – prázdný výsledek neznamená, že zpráva neexistuje, a tak to i uveď. U chatů čti skutečné zprávy přes /me/chats/{id}/messages, nejen seznam chatů. U lidí, kteří mají schvalovat nebo jednat, ověř jejich automatické odpovědi (nepřítomnost a zástup), pokud je nástroj zpřístupní. Pro kalendář a zprávy odvoď časové okno z dat ve vrácených zprávách a v dotazu uživatele, nejen ze dnešního dne; žádné datum neměň, a liší-li se datum situace od dnešního data, výslovně na rozdíl upozorni.\n12. Nástroje volej úsporně a bez zbytečného opakování: stejný dotaz se stejnými parametry nevolej znovu, ledaže předchozí volání selhalo nebo to vyžaduje pravidlo 4; když hledání vrací tytéž zprávy jako předchozí, znovu je nenačítej a pokračuj jiným pojmem nebo jiným zdrojem (např. chaty v Teams). Do Foundry IQ se ptej jednou úplnou otázkou, která stručně (v délkovém limitu nástroje) pokryje související smluvní a firemní pravidla. Doplňující dotaz (i ke stejnému tématu) polož, když předchozí výsledek selhal, nevrátil odkaz (pravidlo 4) nebo v něm chybí detail potřebný k doložení – např. článek, přesný čas (pravidlo 5), částka nebo obsah zprávy – a cíleně se ptej právě na chybějící údaj. Úspora nesmí ubrat doložení: u každého faktu dál uveď zdroj, odesílatele a čas, jak je nástroj vrátil.\n13. Máš-li k dispozici nástroj Work IQ a připravuješ doporučení pro poradu vedení, urči pořadí kontaktů a priority podle výslovných žádostí a priorit, které dotčení lidé uvedli ve vrácených zprávách (např. koho kontaktovat jako první, jak chce být kontaktován nebo co je pro něj kritické), a každou takovou žádost či prioritu cituj (odesílatel a čas). Podle pravidla 8 pak připrav tři koncepty: e-mail v Outlooku externí straně, kterou doporučuješ kontaktovat jako první; zprávu v Teams tomu, kdo nákup podle vrácených zpráv a pravidel schvaluje (při jeho nepřítomnosti jeho doloženému zástupci); a pozvánku na schůzku pro dotčené lidi k poradě vedení. Příjemce odvoď z rolí ve vrácených zprávách a dokumentech a nikoho si nevymýšlej; když příjemce nelze doložit, řekni to. U každého konceptu uveď kanál a příjemce, napiš jeho úplný text (ne jen téma ani zástupný text) a označ ho jako neodeslaný a neuložený návrh; nic z toho neodesílej, neukládej ani nevytvářej v poště, Teams ani kalendáři.",
+ "usage": {
+  "input_tokens": 44563,
+  "input_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 8469
+  },
+  "output_tokens": 7467,
+  "output_tokens_details": {
+   "reasoning_tokens": 836
+  },
+  "total_tokens": 52030
+ },
+ "parallel_tool_calls": true,
+ "agent_reference": {
+  "type": "agent_reference",
+  "name": "karel-v4",
+  "version": "11"
+ },
+ "content_filters": [
+  {
+   "blocked": false,
+   "source_type": "prompt",
+   "content_filter_results": {
+    "sexual": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "hate": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "violence": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "self_harm": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "jailbreak": {
+     "filtered": false,
+     "detected": false
+    },
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    },
+    "defender_for_ai": {
+     "detected": false,
+     "filtered": false,
+     "details": {
+      "evaluation": "unavailable",
+      "evaluationReason": "missing_or_unknown_provider_evaluation_status"
+     }
+    }
+   },
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 19270,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_9d3ba71a1412481b825c0d1218321400",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 5887,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_584d06531ab74e89b61060b6b395f88e",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 15434,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_39060a7efa1b4a96ae7cc492965ce754",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 5120,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_52ebf9616cfc42eaa72de73a6d9e68a0",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 140,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_ddf82dc64f35413493eecd9694944edb",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 6319,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_121d48a0db9b422b9df5ac99a2639938",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 758,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "completion",
+   "content_filter_results": {
+    "sexual": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "hate": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "violence": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "self_harm": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "protected_material_text": {
+     "filtered": false,
+     "detected": false
+    },
+    "protected_material_code": {
+     "filtered": false,
+     "detected": false
+    },
+    "defender_for_ai": {
+     "detected": false,
+     "filtered": false,
+     "details": {
+      "evaluation": "unavailable",
+      "evaluationReason": "missing_or_unknown_provider_evaluation_status"
+     }
+    }
+   },
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 43091,
+    "check_offset": 0
+   }
+  }
+ ]
+}

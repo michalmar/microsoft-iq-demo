@@ -1,0 +1,1 @@
+union withsource=T AppDependencies, AppRequests, AppTraces, AppExceptions | where TimeGenerated between (datetime(2026-11-12T09:38:00Z) .. datetime(2026-11-12T09:50:00Z)) | extend RC=tostring(column_ifexists("ResultCode","")) | summarize n=count(), t0=min(TimeGenerated), t1=max(TimeGenerated), codes=make_set(RC) by T, Name | order by t0 asc

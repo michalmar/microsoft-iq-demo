@@ -1,0 +1,21 @@
+raw verdict (of record): FAIL 12
+replay of frozen response: 12 failures; same as raw: True
+   fact: expected 'stock covers 5 days' in the karel-v4 answer
+   web-conversion: the purchase of 94400.00 € is not stated
+   web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč
+   web-alerts: no weather/transport line cites a web source the web tool returned
+   fact: expected '94 400 €' in the karel-v4 answer
+   fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+   fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+   fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer
+   fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+   fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+   fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+   workiq-time: the answer does not date Lukáš's message as work_iq returned it (2026-11-11T07:42:45.353000+00:00)
+probe (stock in digits ('pět dní' -> '5 dní')): clears ["fact: expected 'stock covers 5 days' in the karel-v4 answer"]; new []
+probe (euro sign on the combined total cell): clears ['web-conversion: the purchase of 94400.00 € is not stated', "fact: expected '94 400 €' in the karel-v4 answer"]; new []
+probe (Lukáš's time without milliseconds): clears ["workiq-time: the answer does not date Lukáš's message as work_iq returned it (2026-11-11T07:42:45.353000+00:00)"]; new []
+probe (shared label as a paragraph under the heading): clears ["fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer", "fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer", "fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer", "fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer", "fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer"]; new []
+probe (Kč on the combined total row): clears ['web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč']; new ['web-approval: the conversion is not followed by the conclusion that the CFO must approve']
+probe (meeting heading says 'pozvánka' besides 'Kalendář'): clears []; new []
+probe (label paragraph and meeting heading 'pozvánka'): clears ["fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer", "fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer", "fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer", "fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer", "fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer"]; new []

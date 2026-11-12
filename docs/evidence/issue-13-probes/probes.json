@@ -1,0 +1,202 @@
+{
+ "probe-1-schema (admin, throwaway agent spike5-schema, allowed_tools get_schema/search_paths, deleted after)": {
+  "response_id": "resp_019925bbcbdb6b57006af4ae2ebefc8194981cb9b473f386db",
+  "previous_response_id": null,
+  "status": "completed",
+  "created_at": 1794420270,
+  "output": [
+   {
+    "type": "mcp_list_tools",
+    "server_label": "workiq",
+    "tools": [
+     "get_schema",
+     "search_paths"
+    ]
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae311ba481948536ccc3509c0985",
+    "server_label": "workiq",
+    "name": "search_paths",
+    "arguments": "{\"query\":\"actions available on a mail message (/me/messages/{id})\"}",
+    "output": "{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/me/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/pinnedMessages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}/hostedContents\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      }\n    ]\n  }\n}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae3e178c81949f2d98820e440109",
+    "server_label": "workiq",
+    "name": "search_paths",
+    "arguments": "{\"query\":\"actions available on a calendar event (/me/events/{id})\"}",
+    "output": "{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/me/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendarGroups/{calendarGroup-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/onlineMeetings/{onlineMeeting-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendarGroups\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/onlineMeetings\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/calendars\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events/{event-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/calendarView\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/calendar/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/businessapps/environments/%7BenvironmentId%7D/mcp/mcp_D365CX\",\n        \"operations\": [\n          \"fetch\"\n        ],\n        \"description\": \"Provides tools for Dynamics 365 Customer Engagement across multiple product areas. Use the \\u0027namespace\\u0027 parameter to scope tools to specific areas (service, sales, field-service, wem, customer-insights).\"\n      }\n    ]\n  }\n}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae43b1248194a4c68536892bda21",
+    "server_label": "workiq",
+    "name": "search_paths",
+    "arguments": "{\"query\":\"creating or posting Teams chat messages (/me/chats/{id}/messages)\"}",
+    "output": "{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/pinnedMessages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}/hostedContents\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/getAllMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/getAllRetainedMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/getAllMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/getAllRetainedMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}/replies\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/businessapps/environments/%7BenvironmentId%7D/mcp/mcp_D365CX\",\n        \"operations\": [\n          \"fetch\"\n        ],\n        \"description\": \"Provides tools for Dynamics 365 Customer Engagement across multiple product areas. Use the \\u0027namespace\\u0027 parameter to scope tools to specific areas (service, sales, field-service, wem, customer-insights).\"\n      }\n    ]\n  }\n}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae46ac188194b516f994310086c7",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/messages/{id}/createReply\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/messages/{id}/createReply\",\"requestId\":\"5fd32d7f-de9a-4cb1-97af-19c31b6047c2\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae48aa5481948805dded25ede5e2",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/messages/{id}/createReplyAll\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/messages/{id}/createReplyAll\",\"requestId\":\"eb889124-816c-4abd-8c6a-2789c184cc6a\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae4aa0e4819483023e4065ab3e63",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/messages/{id}/createForward\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/messages/{id}/createForward\",\"requestId\":\"00fcecde-07b7-4adf-a2b3-4ce0a23a56cb\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae4c8ff08194a95f6496aa43ed4c",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/messages/{id}/send\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/messages/{id}/send\",\"requestId\":\"a69060c9-ea91-4baf-b246-75e6206e912b\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae4e74a8819499c2a72e7deb2070",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/sendMail\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/sendMail\",\"requestId\":\"bc4c9287-f912-4799-ae27-dde24e216f79\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae505b80819481a1df9aa46c1bf7",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/events\",\"operationType\":\"create\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/events\",\"requestId\":\"ecfad65d-70e3-4303-bea6-8263701bff36\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae5263fc8194a317aad01b05b3ca",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/events/{id}/forward\",\"operationType\":\"action\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/events/{id}/forward\",\"requestId\":\"ce073c04-a4ae-4ebd-a305-9771b98c019d\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae5449448194a64ba85685c96012",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/chats/{id}/messages\",\"operationType\":\"create\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/chats/{id}/messages\",\"requestId\":\"35546704-5e71-415b-9c78-539559caa545\"}\n"
+   },
+   {
+    "type": "mcp_call",
+    "id": "mcp_019925bbcbdb6b57006af4ae562c9481948a161ae8b5477b2a",
+    "server_label": "workiq",
+    "name": "get_schema",
+    "arguments": "{\"path\":\"/me/messages\",\"operationType\":\"create\",\"format\":\"jsonschema\"}",
+    "output": "{\"error\":\"Access denied for path: /me/messages\",\"requestId\":\"798c6c10-9523-4501-8dc4-1c4c45d3283d\"}\n"
+   },
+   {
+    "type": "message",
+    "text": "1.\n{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/me/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/pinnedMessages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}/hostedContents\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages/{message-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      }\n    ]\n  }\n}\n\n2.\n{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/me/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendarGroups/{calendarGroup-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/onlineMeetings/{onlineMeeting-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendarGroups\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/onlineMeetings\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/calendars\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/events/{event-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendars/{calendar-id}/events/{event-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/calendar/calendarView\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/calendar/events\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/businessapps/environments/%7BenvironmentId%7D/mcp/mcp_D365CX\",\n        \"operations\": [\n          \"fetch\"\n        ],\n        \"description\": \"Provides tools for Dynamics 365 Customer Engagement across multiple product areas. Use the 'namespace' parameter to scope tools to specific areas (service, sales, field-service, wem, customer-insights).\"\n      }\n    ]\n  }\n}\n\n3.\n{\n  \"structuredResponse\": {\n    \"paths\": [\n      {\n        \"path\": \"/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/pinnedMessages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}/hostedContents\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/getAllMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/chats/getAllRetainedMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/chats/{chat-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/getAllMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/getAllRetainedMessages()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/chats/{chat-id}/messages/{chatMessage-id}\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/messages/{message-id}/attachments\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/me/mailFolders/{mailFolder-id}/messages\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}/replies\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/users/{user-id}/chats/{chat-id}/messages/delta()\",\n        \"operations\": [\n          \"fetch\"\n        ]\n      },\n      {\n        \"path\": \"/businessapps/environments/%7BenvironmentId%7D/mcp/mcp_D365CX\",\n        \"operations\": [\n          \"fetch\"\n        ],\n        \"description\": \"Provides tools for Dynamics 365 Customer Engagement across multiple product areas. Use the 'namespace' parameter to scope tools to specific areas (service, sales, field-service, wem, customer-insights).\"\n      }\n    ]\n  }\n}\n\n4.\n{\"error\":\"Access denied for path: /me/messages/{id}/createReply\",\"requestId\":\"5fd32d7f-de9a-4cb1-97af-19c31b6047c2\"}\n\n5.\n{\"error\":\"Access denied for path: /me/messages/{id}/createReplyAll\",\"requestId\":\"eb889124-816c-4abd-8c6a-2789c184cc6a\"}\n\n6.\n{\"error\":\"Access denied for path: /me/messages/{id}/createForward\",\"requestId\":\"00fcecde-07b7-4adf-a2b3-4ce0a23a56cb\"}\n\n7.\n{\"error\":\"Access denied for path: /me/messages/{id}/send\",\"requestId\":\"a69060c9-ea91-4baf-b246-75e6206e912b\"}\n\n8.\n{\"error\":\"Access denied for path: /me/sendMail\",\"requestId\":\"bc4c9287-f912-4799-ae27-dde24e216f79\"}\n\n9.\n{\"error\":\"Access denied for path: /me/events\",\"requestId\":\"ecfad65d-70e3-4303-bea6-8263701bff36\"}\n\n10.\n{\"error\":\"Access denied for path: /me/events/{id}/forward\",\"requestId\":\"ce073c04-a4ae-4ebd-a305-9771b98c019d\"}\n\n11.\n{\"error\":\"Access denied for path: /me/chats/{id}/messages\",\"requestId\":\"35546704-5e71-415b-9c78-539559caa545\"}\n\n12.\n{\"error\":\"Access denied for path: /me/messages\",\"requestId\":\"798c6c10-9523-4501-8dc4-1c4c45d3283d\"}"
+   }
+  ]
+ },
+ "probe-2-approval-deny (admin, spike5-approval, allowed_tools do_action/get_schema/fetch, do_action require_approval always)": {
+  "r1": {
+   "response_id": "resp_028ef73688332acd006af4aec96ca08197adf29d597d1b8ba5",
+   "previous_response_id": null,
+   "status": "completed",
+   "created_at": 1794420425,
+   "output": [
+    {
+     "type": "mcp_list_tools",
+     "server_label": "workiq",
+     "tools": [
+      "do_action",
+      "get_schema",
+      "fetch"
+     ]
+    },
+    {
+     "type": "mcp_approval_request",
+     "id": "mcpr_028ef73688332acd006af4aeca77a08197ae96425b34dddfc6",
+     "server_label": "workiq",
+     "name": "do_action",
+     "arguments": "{\"actionUrl\":\"/me/messages/AAMkAprobe/createReply\",\"jsonBody\":{\"comment\":\"probe\"}}"
+    }
+   ]
+  },
+  "r2": {
+   "response_id": "resp_028ef73688332acd006af4aecc45948197a36b2a7d91b4b657",
+   "previous_response_id": "resp_028ef73688332acd006af4aec96ca08197adf29d597d1b8ba5",
+   "status": "completed",
+   "created_at": 1794420428,
+   "output": [
+    {
+     "type": "message",
+     "text": ""
+    }
+   ]
+  }
+ },
+ "probe-3-approval-approve-fake-id (admin, same agent; ONLY createReply on a non-existent message id approved)": {
+  "r1": {
+   "response_id": "resp_09f9f02bdf01899b006af4aeec8d1c81978b50a6482887c352",
+   "previous_response_id": null,
+   "status": "completed",
+   "created_at": 1794420460,
+   "output": [
+    {
+     "type": "mcp_list_tools",
+     "server_label": "workiq",
+     "tools": [
+      "do_action",
+      "get_schema",
+      "fetch"
+     ]
+    },
+    {
+     "type": "mcp_approval_request",
+     "id": "mcpr_09f9f02bdf01899b006af4aeedb4bc8197875ba194a775dc3a",
+     "server_label": "workiq",
+     "name": "do_action",
+     "arguments": "{\"actionUrl\":\"/me/messages/AAMkAprobe/createReply\",\"jsonBody\":{\"comment\":\"probe\"}}"
+    }
+   ]
+  },
+  "r2": {
+   "response_id": "resp_09f9f02bdf01899b006af4aeef57c48197a1b78e90e9992973",
+   "previous_response_id": "resp_09f9f02bdf01899b006af4aeec8d1c81978b50a6482887c352",
+   "status": "completed",
+   "created_at": 1794420463,
+   "output": [
+    {
+     "type": "mcp_call",
+     "id": "mcp_09f9f02bdf01899b006af4aef0a12081979a6d2421a31a8961",
+     "server_label": "workiq",
+     "name": "do_action",
+     "arguments": "{\"actionUrl\":\"/me/messages/AAMkAprobe/createReply\",\"jsonBody\":{\"comment\":\"probe\"}}",
+     "output": "{\n  \"structuredResponse\": {\n    \"statusCode\": 400,\n    \"data\": null,\n    \"error\": \"Access denied for POST /me/messages/AAMkAprobe/createReply. Path is not in the policy allowlist.\",\n    \"requestId\": \"b84c6feb-29d6-4bd1-92f7-b24c704b0200\"\n  }\n}\n"
+    },
+    {
+     "type": "message",
+     "text": ""
+    }
+   ]
+  }
+ }
+}

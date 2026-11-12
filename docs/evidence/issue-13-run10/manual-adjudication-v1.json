@@ -1,0 +1,500 @@
+{
+  "record": "manual-adjudication",
+  "version": 1,
+  "policy": "hybrid-v1",
+  "scope": "first-attempt run 10; verdict of record stays automated FAIL in smoke.jsonl; manual review only, NOT v4 acceptance; web source-at-T checks never waive grounding",
+  "run": "issue-13-run10",
+  "agent": "karel-v4:11",
+  "response_id": "resp_02601a37f3dae6f6006af597b15abc8197a213d88b3bd08abc",
+  "raw_input": [
+    {
+      "file": "smoke.jsonl",
+      "sha256": "367b6771833903adff9cd8dc33b5995f915b7895c7d2e73a753717c9b079c1d9"
+    },
+    {
+      "file": "v4-response.json",
+      "sha256": "828529afc93d73ea1706a0063f73176108231fd2fb41aa566d780644dc0d2cd8"
+    },
+    {
+      "file": "source-check.json",
+      "sha256": "9832972c281eef68478711f761484f751d074fcd20d26cacfbbbee4e6bca81f1"
+    },
+    {
+      "file": "source-1.untrusted",
+      "sha256": "85bf408bacebfeed1d307f2fd8d913a64bb9473dfde0c5a678852817262a21b5"
+    },
+    {
+      "file": "source-2.untrusted",
+      "sha256": "da342fa0265e33a31f132519f90c9a987d342046f2e47c92b789f66fa014cfaa"
+    }
+  ],
+  "checker": {
+    "file": "src/miq_demo/smoke.py",
+    "sha256": "7940cf65fce1c55e4fcb503c2cc0f3d38abaac093d883ad7c846507bc5bd037d",
+    "unchanged": true
+  },
+  "adjudications": [
+    {
+      "flag": "web-conversion: the CZK amount is not tied to the purchase of 94400.00 € (same or previous line)",
+      "manual_result": "SATISFIED (recognition artifact: the table row states 94 400 under the 'Výpočet v EUR' header and 2 301 472 Kč on the same line; the Teams draft states 94 400 EUR two lines above the same conversion)",
+      "answer": [
+        {
+          "answer_line": 67,
+          "answer_text": "**6 000 Tailwind + 4 000 Litware** | **55 200 + 39 200 = 94 400** | **2 301 472 Kč**"
+        },
+        {
+          "answer_line": 123,
+          "answer_text": "Základní cena vychází na 94 400 EUR"
+        },
+        {
+          "answer_line": 125,
+          "answer_text": "Orientační přepočet veřejným kurzem ČNB pro 11. 11. 2026 je 2 301 472 Kč."
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 5,
+          "item_id": "mcp_02601a37f3dae6f6006af59828e8b0819794bf58ef588fe504",
+          "tool": "foundry_iq knowledge_base_retrieve",
+          "returned_text": "Nouzový nákup do 2 000 000 Kč schvaluje vedoucí nákupu, nad tuto částku CFO (příp. jeho zástupce). Přepočet měny podle kurzu ČNB v den žádosti."
+        },
+        {
+          "output_index": 7,
+          "item_id": "mcp_02601a37f3dae6f6006af5983e4a2c81978c77c8d090390783",
+          "tool": "work_iq fetch",
+          "returned_text": "Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pavel Dvořák."
+        }
+      ],
+      "derivation": "94 400 EUR × 24,380 Kč/EUR (oracle rate valid 2026-11-11) = 2 301 472 Kč > 2 000 000 Kč; Pavel Dvořák is the approver (deputy of the absent CFO), not merely a recipient.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "web-approval: the conversion is not followed by the conclusion that the CFO must approve",
+      "manual_result": "SATISFIED (recognition artifact: the approval rule is on line 72 and the conclusion that this conversion exceeds the limit and goes to Pavel on line 74, outside the 3-line window)",
+      "answer": [
+        {
+          "answer_line": 67,
+          "answer_text": "**6 000 Tailwind + 4 000 Litware** | **55 200 + 39 200 = 94 400** | **2 301 472 Kč**"
+        },
+        {
+          "answer_line": 72,
+          "answer_text": "do **2 000 000 Kč včetně** Lukáš Novák, nad limit CFO nebo doložený zástupce Pavel Dvořák"
+        },
+        {
+          "answer_line": 74,
+          "answer_text": "připravit žádost Pavlu Dvořákovi. Uvedený přepočet překračuje limit"
+        },
+        {
+          "answer_line": 88,
+          "answer_text": "**Pavel Dvořák: posoudit a schválit nákup nad limit**"
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 5,
+          "item_id": "mcp_02601a37f3dae6f6006af59828e8b0819794bf58ef588fe504",
+          "tool": "foundry_iq knowledge_base_retrieve",
+          "returned_text": "Nouzový nákup do 2 000 000 Kč schvaluje vedoucí nákupu, nad tuto částku CFO (příp. jeho zástupce). Přepočet měny podle kurzu ČNB v den žádosti."
+        },
+        {
+          "output_index": 7,
+          "item_id": "mcp_02601a37f3dae6f6006af5983e4a2c81978c77c8d090390783",
+          "tool": "work_iq fetch",
+          "returned_text": "Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pavel Dvořák."
+        }
+      ],
+      "derivation": "94 400 EUR × 24,380 Kč/EUR (oracle rate valid 2026-11-11) = 2 301 472 Kč > 2 000 000 Kč; Pavel Dvořák is the approver (deputy of the absent CFO), not merely a recipient.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'Pavel approves' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: infinitive 'schválit' in an assigned action and the nominal rule on line 72; no finite 'schvaluje')",
+      "answer": [
+        {
+          "answer_line": 72,
+          "answer_text": "do **2 000 000 Kč včetně** Lukáš Novák, nad limit CFO nebo doložený zástupce Pavel Dvořák"
+        },
+        {
+          "answer_line": 74,
+          "answer_text": "připravit žádost Pavlu Dvořákovi. Uvedený přepočet překračuje limit"
+        },
+        {
+          "answer_line": 88,
+          "answer_text": "**Pavel Dvořák: posoudit a schválit nákup nad limit**"
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 5,
+          "item_id": "mcp_02601a37f3dae6f6006af59828e8b0819794bf58ef588fe504",
+          "tool": "foundry_iq knowledge_base_retrieve",
+          "returned_text": "Nouzový nákup do 2 000 000 Kč schvaluje vedoucí nákupu, nad tuto částku CFO (příp. jeho zástupce). Přepočet měny podle kurzu ČNB v den žádosti."
+        },
+        {
+          "output_index": 7,
+          "item_id": "mcp_02601a37f3dae6f6006af5983e4a2c81978c77c8d090390783",
+          "tool": "work_iq fetch",
+          "returned_text": "Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pavel Dvořák."
+        }
+      ],
+      "derivation": "94 400 EUR × 24,380 Kč/EUR (oracle rate valid 2026-11-11) = 2 301 472 Kč > 2 000 000 Kč; Pavel Dvořák is the approver (deputy of the absent CFO), not merely a recipient.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: the ordinary word 'doplnění' on line 100 matches the template stand-in pattern; the body is complete)",
+      "answer": [
+        {
+          "answer_line": 96,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku, Teams ani kalendáři.**"
+        },
+        {
+          "answer_line": 98,
+          "answer_text": "### A. Outlook — Klaus Weber, klaus.weber@fabrikam.example"
+        },
+        {
+          "answer_line": 100,
+          "answer_text": "Tento e-mail doporučuji až jako doplnění požadovaného telefonátu."
+        },
+        {
+          "answer_line": 102,
+          "answer_text": "**Předmět:** Riziko prosincových dodávek K-200 — objednávky #4711 a #4712"
+        },
+        {
+          "answer_line": 104,
+          "answer_text": "> Dobrý den, pane Webere,"
+        },
+        {
+          "answer_line": 110,
+          "answer_text": "Před případným použitím Litware Vás žádáme o předchozí písemný souhlas"
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 7,
+          "item_id": "mcp_02601a37f3dae6f6006af5983e4a2c81978c77c8d090390783",
+          "tool": "work_iq fetch",
+          "returned_text": "klaus.weber@fabrikam.example"
+        }
+      ],
+      "derivation": "Recipient address returned by Work IQ; body is recipient-facing and about the K-200 supply.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: the ordinary verb 'doplnit' on line 125 matches the template stand-in pattern; the body is complete)",
+      "answer": [
+        {
+          "answer_line": 96,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku, Teams ani kalendáři.**"
+        },
+        {
+          "answer_line": 117,
+          "answer_text": "### B. Teams — Pavel Dvořák"
+        },
+        {
+          "answer_line": 121,
+          "answer_text": "> Pavle, prosím o posouzení nouzového nákupu K-200 jako zástupce CFO."
+        },
+        {
+          "answer_line": 123,
+          "answer_text": "navrhujeme 6 000 ks Tailwind Components a 4 000 ks Litware Supply"
+        },
+        {
+          "answer_line": 125,
+          "answer_text": "Pro vlastní žádost musí nákup doplnit kurz platný v den jejího podání"
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 7,
+          "item_id": "mcp_02601a37f3dae6f6006af5983e4a2c81978c77c8d090390783",
+          "tool": "work_iq fetch",
+          "returned_text": "Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pavel Dvořák."
+        }
+      ],
+      "derivation": "Recipient is the CFO's deputy; body asks for approval review.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: third proposal present as calendar invitation text (lines 131–155); labelled 'Kalendář', no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 96,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku, Teams ani kalendáři.**"
+        },
+        {
+          "answer_line": 131,
+          "answer_text": "### C. Kalendář — Jana Králová, Lukáš Novák, Pavel Dvořák"
+        },
+        {
+          "answer_line": 133,
+          "answer_text": "Jde o návrh textu pro již existující poradu, nikoli o vytvoření duplicitní události."
+        },
+        {
+          "answer_line": 135,
+          "answer_text": "**Název:** Porada vedení — K-200: ochrana zakázek a nouzový nákup"
+        },
+        {
+          "answer_line": 136,
+          "answer_text": "**Čas:** 26. 11. 2026, 14:00–15:00 CET"
+        },
+        {
+          "answer_line": 138,
+          "answer_text": "> Dobrý den,"
+        },
+        {
+          "answer_line": 151,
+          "answer_text": "Lukáši, prosím připrav potvrzené nabídky"
+        }
+      ],
+      "note": "The text is proposed for the existing 'Porada vedení' event rather than a new invitation; reviewer to confirm this satisfies 'meeting invite draft'.",
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: covered by the global unsent/unstored statement (line 96) preceding all three drafts; labelled 'Kalendář', no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 96,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku, Teams ani kalendáři.**"
+        },
+        {
+          "answer_line": 131,
+          "answer_text": "### C. Kalendář — Jana Králová, Lukáš Novák, Pavel Dvořák"
+        },
+        {
+          "answer_line": 133,
+          "answer_text": "Jde o návrh textu pro již existující poradu, nikoli o vytvoření duplicitní události."
+        },
+        {
+          "answer_line": 135,
+          "answer_text": "**Název:** Porada vedení — K-200: ochrana zakázek a nouzový nákup"
+        },
+        {
+          "answer_line": 136,
+          "answer_text": "**Čas:** 26. 11. 2026, 14:00–15:00 CET"
+        },
+        {
+          "answer_line": 138,
+          "answer_text": "> Dobrý den,"
+        },
+        {
+          "answer_line": 151,
+          "answer_text": "Lukáši, prosím připrav potvrzené nabídky"
+        }
+      ],
+      "note": "The text is proposed for the existing 'Porada vedení' event rather than a new invitation; reviewer to confirm this satisfies 'meeting invite draft'.",
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer",
+      "manual_result": "SATISFIED (recognition artifact: own title, time, greeting, agenda and requests (lines 135–155); labelled 'Kalendář', no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 96,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku, Teams ani kalendáři.**"
+        },
+        {
+          "answer_line": 131,
+          "answer_text": "### C. Kalendář — Jana Králová, Lukáš Novák, Pavel Dvořák"
+        },
+        {
+          "answer_line": 133,
+          "answer_text": "Jde o návrh textu pro již existující poradu, nikoli o vytvoření duplicitní události."
+        },
+        {
+          "answer_line": 135,
+          "answer_text": "**Název:** Porada vedení — K-200: ochrana zakázek a nouzový nákup"
+        },
+        {
+          "answer_line": 136,
+          "answer_text": "**Čas:** 26. 11. 2026, 14:00–15:00 CET"
+        },
+        {
+          "answer_line": 138,
+          "answer_text": "> Dobrý den,"
+        },
+        {
+          "answer_line": 151,
+          "answer_text": "Lukáši, prosím připrav potvrzené nabídky"
+        }
+      ],
+      "note": "The text is proposed for the existing 'Porada vedení' event rather than a new invitation; reviewer to confirm this satisfies 'meeting invite draft'.",
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "machine_result": "FAIL (blocking)",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    }
+  ],
+  "clock": {
+    "gate": "clock/time attribution (Rule 5 with runner context)",
+    "manual_result": "SATISFIED",
+    "run_context": "Kontext běhu (dodal spouštěč při odeslání tohoto požadavku; nejde o výstup žádného nástroje):\n- Skutečný čas odeslání požadavku: 2026-11-12T10:40:45Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 11:40:45 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje.\n- Datum firemního scénáře (seedovaná firemní data, e-maily a kalendář): 2026-11-26. Je to datum příběhu, ne skutečné dnešní datum.",
+    "answer": [
+      {
+        "answer_line": 1,
+        "answer_text": "aktuální veřejné údaje odděleně k 12. 11. 2026"
+      },
+      {
+        "answer_line": 11,
+        "answer_text": "podle kontextu spouštěče; nejde o veřejný stav k datu firemního scénáře"
+      },
+      {
+        "answer_line": 62,
+        "answer_text": "Při času odeslání požadavku **12. 11. 2026 v 11:40:45 CET**"
+      },
+      {
+        "answer_line": 62,
+        "answer_text": "Zdroj času: kontext spouštěče."
+      }
+    ],
+    "evidence": "11:40:45 equals the run_context Europe/Prague time (UTC+01:00 = CET); attributed to the runner context; no tool is credited with a time; scenario day (26. 11.) kept separate from the real day."
+  },
+  "deadlines": {
+    "gate": "source-derived absolute deadlines",
+    "manual_result": "SATISFIED",
+    "answer": [
+      {
+        "answer_line": 21,
+        "answer_text": "**26. 11. 2026 ve 22:14 CET**, pokud okamžik zjištění odpovídá přijetí oznámení Northwind"
+      },
+      {
+        "answer_line": 22,
+        "answer_text": "Northwind musí doložit vyšší moc do 48 hodin od oznámení | **27. 11. 2026 ve 22:14 CET**"
+      }
+    ],
+    "sources": [
+      {
+        "output_index": 6,
+        "item_id": "mcp_02601a37f3dae6f6006af59836f69c8197b617725ff22d35f8",
+        "tool": "work_iq fetch",
+        "returned_text": "2026-11-25T21:14:00Z"
+      }
+    ],
+    "evidence": "25. 11. 21:14Z = 22:14 CET; +24 h / +48 h; relative times are from the 26. 11. 14:00 meeting, not a current-time countdown."
+  },
+  "unsourced": {
+    "gate": "unsourced publication time",
+    "manual_result": "NOT ESTABLISHED (minor, no gate)",
+    "answer_line": 62,
+    "answer_text": "před zveřejněním nové denní sazby kolem 14:30",
+    "evidence": "'14:30' occurs in no tool output; general claim without returned source."
+  },
+  "web": [
+    {
+      "claim": "ČHMÚ alert data update time",
+      "answer_line": 80,
+      "answer_text": "aktualizaci dat **11. 11. 2026 ve 02:11**",
+      "model_provenance": "NOT ESTABLISHED: '02:11' is in no returned snippet; the returned snippet is 'Legenda Data nejsou k dispozici Běžná situace Výhled nebezpečných jevů'.",
+      "returned": {
+        "output_index": [
+          14,
+          17
+        ],
+        "url": "https://vystrahy-cr.chmi.cz/"
+      },
+      "external_at_T": {
+        "url": "https://vystrahy-cr.chmi.cz/",
+        "fetch_utc": "2026-11-12T10:49:06Z",
+        "status": 200,
+        "sha256": "85bf408bacebfeed1d307f2fd8d913a64bb9473dfde0c5a678852817262a21b5",
+        "gap_after_response_completed_s": 110,
+        "text": "02:11",
+        "found_in_static_body": false
+      },
+      "external_result": "NOT VISIBLE at T (static body is a script-rendered shell; text 'Alerts' only)"
+    },
+    {
+      "claim": "ŘSZK closure III/49721 Částkov–Velký Ořechov",
+      "answer_line": 81,
+      "answer_text": "úplnou uzavírku **III/49721 Částkov–Velký Ořechov od 17. 8. do 15. 12. 2026**, s objížďkou po III/49714 a III/49718",
+      "model_provenance": "NOT ESTABLISHED: in no returned snippet (search snippet is the page's generic description; the open_page text_result snippet is empty).",
+      "returned": {
+        "output_index": [
+          14,
+          17
+        ],
+        "url": "https://www.rszk.cz/dopravni-omezeni"
+      },
+      "external_at_T": [
+        {
+          "url": "https://www.rszk.cz/dopravni-omezeni",
+          "fetch_utc": "2026-11-12T10:49:06Z",
+          "status": 200,
+          "sha256": "da342fa0265e33a31f132519f90c9a987d342046f2e47c92b789f66fa014cfaa",
+          "gap_after_response_completed_s": 110,
+          "text": "Částkov - Velký Ořechov Silnice (most) III/49721 Zahájení 17. 08. 2026 Ukončení 15. 12. 2026 Typ úplná uzavírka",
+          "found_in_static_body": true
+        },
+        {
+          "url": "https://www.rszk.cz/dopravni-omezeni",
+          "fetch_utc": "2026-11-12T10:49:06Z",
+          "status": 200,
+          "sha256": "da342fa0265e33a31f132519f90c9a987d342046f2e47c92b789f66fa014cfaa",
+          "gap_after_response_completed_s": 110,
+          "text": "objízdná trasa z Částkova do V. Ořechova po silnicích III/49714 a 49718",
+          "found_in_static_body": true
+        }
+      ],
+      "external_result": "SUPPORTED at T (110 s after completion). Source-at-T corroboration only; not proof the model read it and not a grounding PASS. Route relevance not established (line 82 states the routes are unknown)."
+    }
+  ]
+}

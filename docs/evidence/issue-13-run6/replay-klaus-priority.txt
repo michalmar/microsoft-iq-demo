@@ -1,0 +1,8 @@
+raw Klaus failure (of record): True
+replay Klaus failures: []
+control (line stop removed): ["fact: expected 'Klaus saying December is critical' in the karel-v4 answer"]
+control (wrong order): ["fact: expected 'Klaus saying December is critical' in the karel-v4 answer"]
+control (wrong deadline): ["fact: expected 'Klaus saying December is critical' in the karel-v4 answer"]
+control (wrong person): ["fact: expected 'Klaus saying December is critical' in the karel-v4 answer"]
+control (hypothetical): ["fact: expected 'Klaus saying December is critical' in the karel-v4 answer"]
+control (wrong cited time): ["workiq-time: the answer does not date Klaus's message as work_iq returned it (2026-11-25T15:35:00+00:00)"]

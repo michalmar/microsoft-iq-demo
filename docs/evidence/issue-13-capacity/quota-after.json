@@ -1,0 +1,28 @@
+{
+ "capturedAt": "2026-11-11T20:59:45Z",
+ "source": "GET /subscriptions/{sub}/providers/Microsoft.CognitiveServices/locations/swedencentral/usages?api-version=2024-10-01 (filtered to gpt-5.5)",
+ "value": [
+  {
+   "currentValue": 500,
+   "id": "/subscriptions/7bc68c68-f434-49ad-ab3e-b883ec39da86/providers/Microsoft.CognitiveServices/locations/swedencentral/usages/OpenAI.GlobalStandard.gpt-5.5",
+   "limit": 1000,
+   "name": {
+    "localizedValue": "One Thousand Tokens Per Minute - gpt-5.5 - GlobalStandard",
+    "value": "OpenAI.GlobalStandard.gpt-5.5"
+   },
+   "type": "Microsoft.CognitiveServices/locations/usages",
+   "unit": "Count"
+  },
+  {
+   "currentValue": 0,
+   "id": "/subscriptions/7bc68c68-f434-49ad-ab3e-b883ec39da86/providers/Microsoft.CognitiveServices/locations/swedencentral/usages/OpenAI.DataZoneStandard.gpt-5.5",
+   "limit": 333,
+   "name": {
+    "localizedValue": "One Thousand Tokens Per Minute - gpt-5.5 - DataZoneStandard",
+    "value": "OpenAI.DataZoneStandard.gpt-5.5"
+   },
+   "type": "Microsoft.CognitiveServices/locations/usages",
+   "unit": "Count"
+  }
+ ]
+}

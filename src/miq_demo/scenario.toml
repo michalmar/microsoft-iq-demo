@@ -1,0 +1,205 @@
+# Single source of truth for the whole story. Nothing else may define story facts.
+# Money is a decimal string; dates are day offsets from DEMO_DATE ("today").
+# Sections [workiq] hold content that exists ONLY in Work IQ (email/Teams/calendar),
+# never in Fabric data.
+
+[meta]
+default_demo_date = "2026-11-26"      # Thursday
+timezone = "Europe/Prague"
+meeting_time = "14:00"
+question = "Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00."
+
+[company]
+name = "Contoso Moravia a.s."
+city = "Zlín"
+
+[product]
+component = "K-200"
+stock_units = 3000
+daily_consumption_units = 600
+delay_days = 21                       # 3 weeks
+purchase_units = 10000
+finished_good_code = "CM-100"         # sold to Fabrikam; one K-200 per unit
+finished_good_name = "Řídicí modul CM-100"
+bom_units_per_finished_good = 1
+primary_supplier = "northwind"
+
+[[people]]
+key = "jana"
+name = "Jana Králová"
+role = "Provozní ředitelka"
+
+[[people]]
+key = "lukas"
+name = "Lukáš"
+role = "Nákup"
+
+[[people]]
+key = "martina"
+name = "Martina"
+role = "CFO"
+
+[[people]]
+key = "pavel"
+name = "Pavel"
+role = "Zástupce CFO"
+
+[[customers]]
+key = "fabrikam"
+name = "Fabrikam Auto"
+contact = "Klaus Weber"
+
+[[suppliers]]
+key = "northwind"
+name = "Northwind Connectors"
+role = "current"
+
+[[suppliers]]
+key = "tailwind"
+name = "Tailwind Components"
+role = "alternative"
+otif_percent = 96
+price_eur = "9.20"
+approved_second_source = true
+
+[[suppliers]]
+key = "litware"
+name = "Litware Supply"
+role = "alternative"
+price_eur = "9.80"                    # incl. air freight
+
+[[orders]]
+id = "4711"
+customer = "fabrikam"
+value_czk = "8900000"
+due_in_days = 16                      # 12. 12. for the default DEMO_DATE
+[[orders]]
+id = "4712"
+customer = "fabrikam"
+value_czk = "4100000"
+due_in_days = 12
+[[orders]]
+id = "4715"
+customer = "fabrikam"
+value_czk = "3200000"
+due_in_days = 19
+[[orders]]
+id = "4718"
+customer = "fabrikam"
+value_czk = "2500000"
+due_in_days = 23
+[[orders]]
+id = "4720"
+customer = "fabrikam"
+value_czk = "1700000"
+due_in_days = 27
+[[orders]]
+id = "4723"
+customer = "fabrikam"
+value_czk = "1220000"
+due_in_days = 33
+
+[contract]                            # Fabrikam framework contract
+penalty_rate_per_day_percent = "0.5"
+penalty_cap_percent = "10"
+penalty_order = "4711"
+notice_hours = 24
+
+[northwind_contract]
+force_majeure_proof_hours = 48
+
+[directive]                           # emergency-purchase directive
+cfo_approval_above_czk = "2000000"
+
+[notice]                              # Northwind delay notice
+sent_day_offset = -1
+sent_time = "22:14"
+
+# Purchase demand is product.purchase_units only. Quantities of both options are derived:
+# single source = all demand from Tailwind; split = Tailwind up to its Work IQ capacity,
+# the rest from Litware.
+[single_source]                       # v3 option
+supplier = "tailwind"
+threshold_decimals = 1                # displayed precision of the Kč/€ threshold
+
+[split]                               # recommended finale (v4)
+primary = "tailwind"
+secondary = "litware"
+threshold_decimals = 2
+
+[workiq]
+tailwind_december_capacity_units = 6000    # Lukáš on Teams
+cfo_on_leave = "martina"
+deputy = "pavel"
+customer_quote = "December is critical"
+customer_quote_author = "Klaus Weber"
+
+# Document metadata (#9). Story facts for the documents come from the sections above;
+# only document-specific identifiers and relative dates live here.
+[documents]
+team_name = "Contoso Moravia – Provoz"
+fabrikam_contract_number = "RS-FAB-2024/017"
+fabrikam_signed_offset_days = -610
+northwind_contract_number = "RS-NWC-2023/044"
+northwind_signed_offset_days = -1050
+directive_number = "SM-NAK-07"
+directive_effective_offset_days = -240
+register_review_offset_days = -35
+# Purchase requisition from Nákup: carries the purchase demand (product.purchase_units), issued today.
+purchase_requisition_number = "NP-{year}/118"
+purchase_requisition_offset_days = 0
+
+# --- Work IQ seed content (#12). Rendered by miq_demo.m365_content; Work IQ only, never Fabric. ---
+# External senders use the reserved .example domain (RFC 2606): fictional and undeliverable.
+# Placeholders: {jana_name}, {order_4711_due}, {deputy_name}, {deputy_upn}, {leave_until}, {cfo_limit_mil}.
+[workiq.emails.northwind]                  # the delay notice: received at notice.sent_day_offset/sent_time
+from_name = "Martin Kučera (Northwind Connectors)"
+from_address = "martin.kucera@northwind.example"
+subject = "Oznámení o zpoždění dodávek K-200 – vyšší moc"
+body = """Vážená paní Králová,
+
+z důvodu požáru výrobní linky v našem závodě musíme posunout všechny dodávky konektorů K-200 o 3 týdny (21 dní).
+Tuto skutečnost Vám oznamujeme jako událost vyšší moci. Velice se omlouváme a o dalším vývoji Vás budeme informovat.
+
+S pozdravem
+Martin Kučera
+Key Account Manager, Northwind Connectors"""
+
+[workiq.emails.klaus]
+day_offset = -1
+time = "16:35"
+from_name = "Klaus Weber (Fabrikam Auto)"
+from_address = "klaus.weber@fabrikam.example"
+subject = "Prosincové dodávky – objednávka #4711"
+body = """Dobrý den, paní Králová,
+
+prosinec je kritický – December is critical. Objednávka #4711 musí dorazit nejpozději {order_4711_due}, jinak se nám zastaví linka.
+Pokud by hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete.
+
+S pozdravem
+Klaus Weber
+Head of Purchasing, Fabrikam Auto"""
+
+[workiq.chats.lukas]                       # posted by Lukáš himself into his 1:1 chat with Jana
+sender = "lukas"
+text = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K-200, víc ne. Tailwind max 6 000 ks v prosinci."
+
+[workiq.chats.martina]
+sender = "martina"
+text = "Ahoj Jano, do {leave_until} jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."
+# Earlier seeded wording. Teams stamps a message with its real posting time, so "tento a příští týden" ended before the
+# demo date; seed and reset soft-delete it from Martina's own messages.
+superseded = ["Ahoj Jano, tento a příští týden jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."]
+
+[workiq.out_of_office]                     # Martina's auto-reply, internal only
+user = "martina"
+leave_until_day_offset = 8
+message = "Dobrý den, do {leave_until} jsem na dovolené. Po dobu mé nepřítomnosti mě zastupuje {deputy_name} ({deputy_upn}), který schvaluje i nákupy nad {cfo_limit_mil} mil. Kč."
+
+[workiq.meeting]                           # Jana is the organizer; at meta.meeting_time today
+organizer = "jana"
+attendees = ["pavel", "lukas"]
+subject = "Porada vedení"
+duration_minutes = 60
+location = "Zasedačka Zlín"
+body = "Pravidelná porada vedení. Hlavní bod: dodávky K-200 od Northwind Connectors a dopad na prosincové zakázky."

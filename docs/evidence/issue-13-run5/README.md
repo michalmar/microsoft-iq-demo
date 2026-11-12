@@ -12,7 +12,7 @@ tools are unchanged from run 4. All times below are UTC on 2026-11-12.
 
 | Stage | Time | Result | Evidence |
 |---|---|---|---|
-| Snapshot | before 06:55 | gpt-5.5 at 500 units (500k TPM, 500 RPM); karel-v0…v4 latest versions 7/7/6/4/4, all on gpt-5.5, v4 sha256 `cbf133fd94f9…` (the same as run 4) | `snapshot-before.json` |
+| Snapshot | before 06:56:35 | gpt-5.5 at 500 units (500k TPM, 500 RPM); karel-v0…v4 latest versions 7/7/6/4/4, all on gpt-5.5, v4 sha256 `cbf133fd94f9…` (the same as run 4) | `snapshot-before.json` |
 | Create deployment | `deployment-create-started.txt` | `gpt-6.1-sol` 2026-09-29, GlobalStandard, capacity **500**, Succeeded. Rate limits **500,000 tokens/min, 500 requests/min**. No other deployment or agent changed. | `deployment-create.json`, `snapshot-after-deployment.json` |
 | Deploy v4 | `deploy-v4-started.txt` | karel-v4:4 → **karel-v4:5**. The only definition change is `model` (gpt-5.5 → gpt-6.1-sol); v0–v3 are unchanged. | `deploy-v4.jsonl`, `snapshot-after-v4-deploy.json` |
 | ONE v4 run (Jana, `--background`) | 06:57:35 → 06:59:02 | **FAIL** (see below) | `started.txt`, `smoke.jsonl`, `stderr.txt` (empty), `exit.txt` |

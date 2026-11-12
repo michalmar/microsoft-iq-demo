@@ -142,8 +142,51 @@ Returned web provenance is limited to these sources:
   `file:` citations never count as web sources.
 
 Before that poll fix, the background runs #13 run 4 and run 6 saved every `web_search_call` with empty
-`action.sources`. That only changes what is captured, not what the agent's tools return to the model. The poll
-form is not yet confirmed live.
+`action.sources`. That only changes what is captured, not what the agent's tools return to the model. #13 run 8's
+recovered GETs returned populated `action.sources` with the poll form.
+
+### What a stored trace cannot show (evidence limit)
+
+This is a limit of the stored trace, not a claim about what the model read. The current include,
+`web_search_call.action.sources`, returns the following and nothing more:
+
+- **`search` actions:** each records its queries and the returned source URLs, but no titles, snippets or page
+  text.
+- **`open_page` and `find_in_page` actions:** each records only the URL (and pattern).
+- **`url_citation` annotations:** each carries a URL, a title and the cited span of the answer.
+- **Reasoning items:** these came back empty. The run 8 items have no `content` and no `summary`.
+
+The client stores everything the API returned under that include, so nothing is lost on our side. But the
+search results the tool passed to the model are not in the response. A dated status in the answer (an alert, a
+closure, an update time) therefore cannot be verified from the trace alone. Unless an `open_page`, a Web IQ
+output or another returned text supports it, it needs manual review against the live source, and a returned
+URL alone never grounds it. In run 8 the agent opened no alert page; the trace does not show which snippets it
+saw.
+
+**A supported alternative, not yet verified here:** the OpenAI SDK's `ResponseIncludable` list
+([response_includable.py](https://github.com/openai/openai-python/blob/main/src/openai/types/responses/response_includable.py))
+also names `web_search_call.results`.
+- The `web_search_call` item schema documents no results field.
+- Whether the Foundry agent endpoint accepts this include, and what it returns, is unknown.
+- It is **not** added to the POST include: an unsupported include could reject the POST and fail a run.
+
+The smallest check is one read-only `GET` of an already stored response (for example run 8's
+`resp_005cbe50…`) with `include[]=web_search_call.results`. It needs no POST and no model call.
+
+**Probe result (authorized, run 8):** the GET was accepted (HTTP 200). Each `search` item gained a `results`
+list of `{type, url, title, snippet}`. `open_page` and the calculator returned `results: []`. These are snippets,
+not page bodies, and not proof of what the model read. Details:
+[results-probe.md](evidence/issue-13-run8/results-probe.md).
+
+**Capture (coordinator-directed, offline):** `--background` poll GETs now request
+`web_search_call.action.sources` and `web_search_call.results`; the POST include is unchanged (POST support is
+untested). A result keeps the returned results as `web_results` (`action` plus the `{type, url, title, snippet}`
+list). This is extra capture, not semantic proof:
+- the snippets are not page bodies and do not show what the model read;
+- they never count as provenance: `tool_outputs`, the returned web sources and every check are unchanged
+  (`score-probe-invariance.txt`: run 8 scores identically with and without them);
+- a dated current-day claim still needs manual review, and is "not established" when the returned content does
+  not support it.
 
 The model's search query is never provenance.
 
@@ -152,6 +195,7 @@ Each result records the following, so a saved result can be re-scored offline:
 - the oracle;
 - the annotations;
 - the returned web sources (in `tool_outputs`);
+- with `--background`, each web search's returned results (`web_results`; snippets, captured only);
 - the response id and the timeline.
 
 A `web_search_call` counts as the `web` tool, so v0–v2 fail if they use one.

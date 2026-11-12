@@ -56,6 +56,15 @@ class SharedInstructionsTest(unittest.TestCase):
         self.assertNotRegex(rule, r"https?://|chmi|dopravniinfo|tudyne|\bI/\d|Zlín|Napajed",
                             "the alert guidance names no source, place or expected alert")
 
+    def test_deadline_rule_claims_current_time_only_from_a_returned_source(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("5."))
+        for guidance in ("Aktuální čas", "skutečně vrátil nástroj", "absolutní datum a čas", "od doloženého okamžiku",
+                         "nepřipisuj ho nástroji", "datum příběhu"):
+            self.assertIn(guidance, rule)
+        for story in ("Northwind", "Fabrikam", "14:00", "22:14", "48", "Web IQ", "listopad", "11."):
+            self.assertNotIn(story, rule)
+        self.assertIsNone(re.search(r"\b20\d\d\b", rule), "no date may be injected")
+
     def test_drafts_are_unsent_unstored_proposals_in_the_answer_and_work_iq_is_read_only(self):
         rules = instructions().splitlines()
         drafts = next(line for line in rules if line.startswith("8."))

@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/agents/karel-v4/endpoint/protocols/openai/responses/resp_005cbe5023d0bd94006af5893fbf54819585133cbc9850abd0",
+  "api_version": "v1",
+  "include": [
+    "web_search_call.action.sources",
+    "web_search_call.results"
+  ],
+  "timeout_s": 60,
+  "retry": false,
+  "started": "2026-11-12T10:01:37+00:00"
+}

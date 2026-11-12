@@ -88,7 +88,9 @@ def invented_data_files(text: str, tool_text: str = "") -> list[str]:
 
 
 def _returned(item: dict[str, Any]) -> str:
-    fields = [item.get(f) for f in RETURNED_FIELDS]
+    # A web search's ``results`` (``web_search_call.results``) are search snippets, kept by ``web_search_results``
+    # as captured evidence only; they are not page content and never count as provenance here.
+    fields = [item.get(f) for f in RETURNED_FIELDS if not (f == "results" and item.get("type") == "web_search_call")]
     # A web search's returned URLs (``include: web_search_call.action.sources``); ``action.query`` is the model's.
     fields.append((item.get("action") or {}).get("sources") or None)
     return "\n".join(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
@@ -397,6 +399,10 @@ class SmokeResult:
     # Message url_citation annotations and the ČNB fixing the web facts were checked against.
     annotations: list[dict] = field(default_factory=list)
     oracle: dict | None = None
+    # Background poll GETs that failed with a connection error (each retried or, when exhausted, fatal).
+    poll_errors: list[dict] = field(default_factory=list)
+    # Background GETs only: each web search's returned results (url, title, snippet); captured, not provenance.
+    web_results: list[dict] = field(default_factory=list)
 
     @property
     def blocking(self) -> list[str]:
@@ -536,6 +542,13 @@ def _host_is(url: str, domain: str) -> bool:
 def _web_items(response: dict[str, Any]) -> list[dict]:
     return [i for i in response.get("output") or []
             if i.get("type") == "web_search_call" or (i.get("type") == "mcp_call" and i.get("server_label") == WEB_TOOL)]
+
+
+def web_search_results(response: dict[str, Any]) -> list[dict]:
+    """The ``results`` (url, title, snippet) each built-in web search returned, when the response was retrieved with
+    ``include: web_search_call.results``: search snippets as captured, not page bodies and not what the model read."""
+    return [{"action": (i.get("action") or {}).get("type"), "results": i["results"]}
+            for i in response.get("output") or [] if i.get("type") == "web_search_call" and "results" in i]
 
 
 def web_sources(response: dict[str, Any]) -> set[str]:
@@ -1974,6 +1987,8 @@ RESPONSE_TIMEOUT = 900
 STREAM_IDLE_TIMEOUT = 300
 # One background POST or poll GET; it should return at once, so a hang is a failure, not a long wait.
 BACKGROUND_REQUEST_TIMEOUT = 120
+# Re-sends of an idempotent poll GET after a connection failure (never a POST), inside the same total deadline.
+BACKGROUND_POLL_RETRIES = 3
 
 
 def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
@@ -1999,6 +2014,8 @@ def timeline_hook(steps: list[dict]) -> Callable[[float, str, dict], None]:
 
 
 WEB_INCLUDE = ["web_search_call.action.sources"]
+# Background GETs also ask for the search snippets (accepted by a run 8 read-only GET probe; POST support untested).
+WEB_GET_INCLUDE = [*WEB_INCLUDE, "web_search_call.results"]
 
 
 def continuation_checks(chain: list[dict[str, Any]]) -> list[str]:
@@ -2025,10 +2042,15 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
     also when the version fails, so an unfinished run still shows where its time went.
 
     ``background=True`` (opt-in, preview) posts each response with ``background: true`` instead of streaming and
-    polls it with GETs on the same agent endpoint. One ``RESPONSE_TIMEOUT`` covers the whole version (first
+    polls it with GETs on the same agent endpoint (the GETs add ``web_search_call.results``, kept as
+    ``web_results``; never provenance). One ``RESPONSE_TIMEOUT`` covers the whole version (first
     response and every denial continuation): no request starts after it, each request is bounded by the
-    remaining budget, and a result returned after it is not accepted. A response still pending then fails the
-    version, uncancelled and not re-posted. Every returned or polled response must carry a known status and the
+    remaining budget, and a result returned at or after it is not accepted. A response still pending then fails the
+    version, uncancelled and not re-posted. A poll GET that fails with a connection error is re-sent (same id and
+    ``include``) with capped backoff inside the same deadline; ``BACKGROUND_POLL_RETRIES`` failed GETs per response
+    id are retried (counted over its whole wait, not reset by a successful poll) and the next one is fatal; each
+    failure is kept in ``poll_errors`` and the timeline; a POST is never re-sent, and exhausted retries still fail
+    the version. Every returned or polled response must carry a known status and the
     expected id. Each response id is kept as soon as it is known, also when the version fails. The timeline then
     records each response's status changes, not per-item timing.
     """
@@ -2042,6 +2064,13 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
         deadline_at = t0 + RESPONSE_TIMEOUT
 
         seen_ids: list[str] = []
+        poll_errors: list[dict] = []
+
+        def poll_error(e: dict) -> None:
+            poll_errors.append(dict(e, at=round(clock() - t0, 1)))
+            if timeline is not None:
+                timeline.append({"event": "poll-error", "at": round(clock() - t0, 1), "response_id": e["response_id"],
+                                 "attempt": e["attempt"], "error": e["error"], "exhausted": e["exhausted"]})
 
         def track(r: dict) -> dict:
             if not isinstance(r.get("id"), str) or not r["id"]:
@@ -2068,12 +2097,13 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                 return r
             if isinstance(r, dict):
                 track(r)
-            if clock() > deadline_at:
+            if clock() >= deadline_at:
                 raise PollTimeout(f"response {r.get('id') if isinstance(r, dict) else None} was returned only "
-                                  "after the total deadline; not accepted")
+                                  "at or after the total deadline; not accepted")
             return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
                                      on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT,
-                                     include=kwargs.get("include"))
+                                     include=WEB_GET_INCLUDE if kwargs.get("include") else None, poll_retries=BACKGROUND_POLL_RETRIES,
+                                     on_poll_error=poll_error)
 
         if background:
             kwargs: dict[str, Any] = {"background": True}
@@ -2112,10 +2142,12 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                     "denied rounds; no answer")
             res.response_id = response.get("id")
             res.annotations = _annotations(response)
+            res.web_results = web_search_results(response)
             res.tool_outputs = [{"type": i.get("type"), "server_label": i.get("server_label"), "name": i.get("name"),
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.approvals = approvals
+        res.poll_errors = poll_errors
         res.response_ids = list(dict.fromkeys([c["id"] for c in chain if isinstance(c.get("id"), str) and c["id"]]
                                               + seen_ids))
         if background:
@@ -2144,7 +2176,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", help="print machine-readable results")
     p.add_argument("--background", action="store_true",
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
-                        "(same agent, tools and checks; one total deadline; no retry) instead of streaming")
+                        "(same agent, tools and checks; one total deadline; no re-post; a poll GET refused or reset is "
+                        "retried, 3 retries per response id, the 4th failure fatal; recorded in poll_errors) instead of streaming")
     p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:
@@ -2188,15 +2221,18 @@ def main(argv: list[str] | None = None) -> int:
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "response_ids": r.response_ids,
-                              "approvals": r.approvals, "timeline": r.timeline,
+                              "approvals": r.approvals, "poll_errors": r.poll_errors, "timeline": r.timeline,
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
-                              "answer": r.answer}, ensure_ascii=False))
+                              "web_results": r.web_results, "answer": r.answer}, ensure_ascii=False))
         else:
             print(f"[{r.verdict}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls} "
                   f"(policy {ACCEPTANCE_POLICY})")
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
+            for e in r.poll_errors:
+                print(f"    poll error {e['attempt']} at {e['at']}s ({'exhausted' if e['exhausted'] else 'retried'}): "
+                      f"{e['error']}")
             for a in r.approvals:
                 print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:

@@ -210,7 +210,8 @@ class BackgroundRunSmokeTest(unittest.TestCase):
         self.assertEqual(calls[3], ("approve", "resp_1", {"mcpr_1": False},
                                     {"background": True, "include": ["web_search_call.action.sources"],
                                      "timeout": 120}))
-        web = ["web_search_call.action.sources"]
+        # Only the background GETs also request the search results (snippets); the POSTs above are unchanged.
+        web = ["web_search_call.action.sources", "web_search_call.results"]
         self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1", web), ("get", "resp_1", web),
                                                                ("get", "resp_2", web)])
         self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
@@ -492,3 +493,182 @@ class BackgroundCliTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def refused():
+    import urllib.error
+    return urllib.error.URLError(ConnectionRefusedError(61, "Connection refused"))
+
+
+class TransientPollRetryTest(unittest.TestCase):
+    """Only idempotent poll GETs are retried, only on connection failures, inside the original total deadline."""
+
+    def test_one_refused_poll_is_retried_on_the_same_id_and_recorded(self):
+        gets, errors = [], []
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                gets.append((rid, kw.get("include")))
+                if len(gets) == 1:
+                    raise refused()
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        fc = FakeClock()
+        final = wait_for_response(Client(), "karel-v4", {"id": "resp_1", "status": "in_progress"}, deadline_at=900,
+                                  interval=5, clock=fc.clock, sleep=fc.sleep, include=["w"], poll_retries=3,
+                                  on_poll_error=errors.append)
+        self.assertEqual(final["status"], "completed")
+        self.assertEqual(gets, [("resp_1", ["w"]), ("resp_1", ["w"])])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual((errors[0]["response_id"], errors[0]["attempt"]), ("resp_1", 1))
+        self.assertIn("Connection refused", errors[0]["error"])
+        self.assertIn("URLError", errors[0]["error"])
+
+    def test_retries_are_exhausted_and_the_original_error_is_raised(self):
+        gets = []
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                gets.append(rid)
+                raise refused()
+        fc = FakeClock()
+        errors = []
+        with self.assertRaises(OSError) as e:
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900, interval=5,
+                              clock=fc.clock, sleep=fc.sleep, poll_retries=2, on_poll_error=errors.append)
+        self.assertIn("Connection refused", str(e.exception))
+        self.assertEqual(len(gets), 3)
+        self.assertEqual([x["attempt"] for x in errors], [1, 2, 3])
+        self.assertTrue(errors[-1]["exhausted"])
+
+    def test_retries_never_extend_the_original_deadline(self):
+        gets = []
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                gets.append(fc.now)
+                raise refused()
+        fc = FakeClock()
+        with self.assertRaises(PollTimeout):
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=20, interval=5,
+                              clock=fc.clock, sleep=fc.sleep, poll_retries=10)
+        self.assertTrue(all(t < 20 for t in gets), gets)
+        self.assertLessEqual(fc.now, 20)
+
+    def test_http_errors_and_timeouts_are_not_retried(self):
+        for err in (FoundryError(503, {}, "get"), TimeoutError("read timed out"), PollError("bad")):
+            gets = []
+
+            class Client:
+                def get_response(self, agent, rid, **kw):
+                    gets.append(rid)
+                    raise err
+            fc = FakeClock()
+            with self.subTest(err=type(err).__name__), self.assertRaises(type(err)):
+                wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900,
+                                  clock=fc.clock, sleep=fc.sleep, poll_retries=3)
+            self.assertEqual(len(gets), 1)
+
+    def test_smoke_recovers_a_refused_poll_without_reposting_and_records_it(self):
+        from tests.test_smoke import ORACLE
+        posts, gets, timeline = [], [], []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                posts.append(agent)
+                return {"id": "resp_1", "status": "queued"}
+
+            def get_response(self, agent, rid, **kw):
+                gets.append(rid)
+                if len(gets) == 1:
+                    raise refused()
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        fc = FakeClock()
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        self.assertEqual(posts, ["karel-v4"])
+        self.assertEqual(gets, ["resp_1", "resp_1"])
+        self.assertEqual(res.answer, "Hotovo.")
+        self.assertFalse(any(f.startswith("responses-api") for f in res.failures), res.failures)
+        self.assertEqual(len(res.poll_errors), 1)
+        self.assertIn("Connection refused", res.poll_errors[0]["error"])
+        self.assertIn("poll-error", [s.get("event") for s in res.timeline])
+
+    def test_smoke_never_retries_a_refused_post(self):
+        from tests.test_smoke import ORACLE
+        posts = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                posts.append(agent)
+                raise refused()
+        fc = FakeClock()
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        self.assertEqual(posts, ["karel-v4"])
+        self.assertTrue(res.failures[0].startswith("responses-api: no response (URLError"), res.failures)
+
+    def test_smoke_exhausted_poll_retries_still_fail_the_version(self):
+        from tests.test_smoke import ORACLE
+        posts = []
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                posts.append(agent)
+                return {"id": "resp_1", "status": "queued"}
+
+            def get_response(self, agent, rid, **kw):
+                raise refused()
+        fc = FakeClock()
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        self.assertEqual(posts, ["karel-v4"])
+        self.assertFalse(res.passed)
+        self.assertTrue(res.failures[0].startswith("responses-api: no response (URLError"), res.failures)
+        self.assertTrue(res.poll_errors and res.poll_errors[-1]["exhausted"])
+        self.assertEqual(res.response_ids, ["resp_1"])
+
+
+class DeadlineAndRetryBoundaryTest(unittest.TestCase):
+    """Reviewer controls on 0d782be: the total deadline is exclusive (a response read or returned exactly at
+    ``deadline_at`` is not accepted) and the retry budget counts every failed GET of one response id."""
+
+    def test_a_poll_read_exactly_at_the_deadline_is_not_accepted(self):
+        fc = FakeClock()
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                fc.now = 900
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        with self.assertRaises(PollTimeout):
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900,
+                              clock=fc.clock, sleep=fc.sleep)
+
+    def test_a_create_returned_exactly_at_the_deadline_fails_the_version(self):
+        from tests.test_smoke import ORACLE
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                fc.now = 900
+                return {"id": "resp_edge", "status": "completed", "output": [ANSWER]}
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        self.assertFalse(res.passed)
+        self.assertTrue(res.failures[0].startswith("responses-api: no response (PollTimeout"), res.failures)
+        self.assertEqual(res.response_ids, ["resp_edge"])
+
+    def test_the_retry_budget_is_per_response_and_not_reset_by_a_successful_poll(self):
+        replies = ["refused", {"id": "r", "status": "in_progress"}, "refused", "refused"]
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                r = replies.pop(0)
+                if r == "refused":
+                    raise refused()
+                return r
+        fc, errors = FakeClock(), []
+        with self.assertRaises(OSError):
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900, interval=5,
+                              clock=fc.clock, sleep=fc.sleep, poll_retries=2, on_poll_error=errors.append)
+        self.assertEqual(replies, [])
+        self.assertEqual([(x["attempt"], x["exhausted"]) for x in errors], [(1, False), (2, False), (3, True)])

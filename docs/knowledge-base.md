@@ -241,6 +241,16 @@ library check ran, against the recorded `MIQ_TEAM_DRIVE_ID`. The group, team and
 - **The `22:14` time depends on Fabric returning the event time.** Rule 5 asks the tool for the
   exact time when only a date comes back. The scenario date (26 Nov 2026) is never replaced with
   the wall-clock date.
+- **Current time.** No trusted clock is given to the agent: neither the instructions nor the question carry the
+  current time. In #13 run 8 the answer stated a precise current time and attributed it to Web IQ, but no tool
+  had returned it. Rule 5 now ends with a generic sentence covering this:
+  - the current time and a countdown from now are stated only when a tool or the question actually returned
+    them, together with that source;
+  - otherwise deadlines are absolute, source-derived dates and times, and any remaining time is counted from a
+    documented moment (e.g. the meeting start);
+  - the story date is kept separate from today's date on public web sources.
+
+  The sentence names no fact, time or source. It is applied offline only and not yet deployed.
 - **Latency.** v1/v2 responses take about 4.5–5 minutes on the server, mostly in repeated Fabric
   calls. Smoke streams with a 900 s total deadline and records an unfinished response as that
   version's failure, with no retry.

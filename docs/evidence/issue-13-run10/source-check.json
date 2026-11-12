@@ -1,0 +1,40 @@
+{
+ "response_completed_utc": "2026-11-12T10:47:16Z",
+ "note": "source state at fetch time T only; not proof the model read it; bodies untrusted",
+ "records": [
+  {
+   "url": "https://vystrahy-cr.chmi.cz/",
+   "resolved": [
+    "90.183.101.70"
+   ],
+   "fetch_utc": "2026-11-12T10:49:06Z",
+   "status": 200,
+   "final_url": "https://vystrahy-cr.chmi.cz/",
+   "location": null,
+   "content_type": "text/html",
+   "last_modified": "Fri, 19 Jun 2026 07:02:25 GMT",
+   "date_header": "Thu, 12 Nov 2026 10:49:06 GMT",
+   "bytes": 1385,
+   "sha256": "85bf408bacebfeed1d307f2fd8d913a64bb9473dfde0c5a678852817262a21b5",
+   "body_file": "source-1.untrusted",
+   "gap_after_response_completed_s": 110
+  },
+  {
+   "url": "https://www.rszk.cz/dopravni-omezeni",
+   "resolved": [
+    "159.223.251.203"
+   ],
+   "fetch_utc": "2026-11-12T10:49:06Z",
+   "status": 200,
+   "final_url": "https://www.rszk.cz/dopravni-omezeni",
+   "location": null,
+   "content_type": "text/html; charset=utf-8",
+   "last_modified": null,
+   "date_header": "Thu, 12 Nov 2026 10:49:06 GMT",
+   "bytes": 70214,
+   "sha256": "da342fa0265e33a31f132519f90c9a987d342046f2e47c92b789f66fa014cfaa",
+   "body_file": "source-2.untrusted",
+   "gap_after_response_completed_s": 110
+  }
+ ]
+}

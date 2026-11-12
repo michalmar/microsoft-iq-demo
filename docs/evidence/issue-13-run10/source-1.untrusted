@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<html>
+  <head>
+    <title>Alerts</title>
+    <meta http-equiv="content-type" content="application/html; charset=utf-8"/>
+  <link href="css/vendor.ec6eec2b.min.css" rel="stylesheet"><link href="css/main.ec6eec2b.min.css" rel="stylesheet"></head>
+  <body>
+    <div class="container" id="ibl-alerts"></div>
+
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            var alertsViewer = new iblsoft.alerts.AlertsViewer(
+                {
+                    "layers": "config/layers.json",
+                    "texts": "config/texts.json",
+                    "download-cap": "config/download-cap.json",
+                    "download-audio": "config/download-audio.json",
+                    "global": "config/global.json",
+                    "popup": "config/popup.json",
+                    "summary": "config/summary.json"
+                });
+            alertsViewer.init("ibl-alerts");
+
+            iblsoft.core.Events.bindEvent(iblsoft.viewer.Model.Events.VIEW_CHANGED, function(o_view)
+            {
+                console.log("View changed: " + o_view.getDateFrom() + " - " + o_view.getDateTo());
+            });
+        });
+
+    </script>
+  <script type="text/javascript" src="js/vendor.ec6eec2b.min.js"></script><script type="text/javascript" src="js/main.ec6eec2b.min.js"></script></body>
+</html>

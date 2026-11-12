@@ -1,0 +1,49 @@
+{
+ "run": "issue-13-run10",
+ "code_pin": "c6adcd9996505db32610868e55bc71250207fcad",
+ "agent": "karel-v4:11",
+ "agent_definition_sha256": "75db83bc64e158e1715bc4f8ba455ecfe9da9fff0d04dd5a38008046d9057a88",
+ "model": "gpt-6.1-sol",
+ "deploy": "none (v4:11 unchanged; snapshot-before.json equals issue-13-run9/snapshot-after-v4-deploy.json for v0-v4 versions/definition hashes and deployments)",
+ "v0_v3": {
+  "karel-v0": "7",
+  "karel-v1": "7",
+  "karel-v2": "6",
+  "karel-v3": "4"
+ },
+ "transport": "Responses API background=true; polled by GET on the same agent endpoint (smoke --background); not SSE",
+ "post_include": [
+  "web_search_call.action.sources"
+ ],
+ "get_include": [
+  "web_search_call.action.sources",
+  "web_search_call.results"
+ ],
+ "poll_retry_policy": "connection errors only; 3 retries per response id, not reset; at most 4 GET attempts on consecutive failures; capped backoff 5/10/20 s; inside the original exclusive 900 s deadline; failures in poll_errors and the timeline",
+ "never_retried": [
+  "POST create",
+  "POST approval continuation",
+  "tool actions",
+  "HTTP errors (incl. rejection of the two-message input)",
+  "timeouts",
+  "malformed polls"
+ ],
+ "prompt_input": "two user messages on the first POST only: [0] run_context (runner UTC time, Europe/Prague local time, scenario date DEMO_DATE; generated once from the runner clock immediately before the POST and recorded verbatim in smoke.jsonl 'run_context'), [1] the unchanged canonical question; continuations carry no context",
+ "run_context_flag": "--run-context",
+ "attempts": 1,
+ "rerun_on_fail": false,
+ "fallback_on_rejection": false,
+ "user": "jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "checker_policy": "hybrid-v1 (unchanged)",
+ "smoke_sha256": "7940cf65fce1c55e4fcb503c2cc0f3d38abaac093d883ad7c846507bc5bd037d",
+ "foundry_sha256": "4f37458d5eadf441c90b0e5b0f7b93e5d6a17b129b58a4f8a7b73fef17f64286",
+ "instructions_sha256": "dd5e5122dee80e796e5223a11b63938921d5fe3a92c9a6043647f719ef2d9b12",
+ "manual_adjudication": "required: clock attribution (acceptable only if matching run_context and attributed to it), source-grounded absolute deadlines, dated current-day web content vs returned content, non-official labels, tool-failure claims; URL alone never PASS; unverifiable stays not established",
+ "post_freeze_source_check": "authorized: at most 3 read-only public HTTPS GETs of URLs both returned by the web tool and cited for current-day alert/status; one per URL, no retry; source-at-T corroboration only, not model provenance",
+ "rollback": [
+  "karel-v4:10 (issue-13-run9/snapshot-before.json)",
+  "karel-v4:9",
+  "karel-v4:8"
+ ],
+ "written_utc": "2026-11-12T10:40:36Z"
+}

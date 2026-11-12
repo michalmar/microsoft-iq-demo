@@ -171,8 +171,13 @@ also names `web_search_call.results`.
 - It is **not** added to the smoke include: an unsupported include could reject the POST and fail a run.
 
 The smallest check is one read-only `GET` of an already stored response (for example run 8's
-`resp_005cbe50…`) with `include[]=web_search_call.results`. It needs no POST and no model call. It needs
-coordinator authorization before it is run.
+`resp_005cbe50…`) with `include[]=web_search_call.results`. It needs no POST and no model call.
+
+**Probe result (authorized, run 8):** the GET was accepted (HTTP 200). Each `search` item gained a `results`
+list of `{type, url, title, snippet}`. `open_page` and the calculator returned `results: []`. These are snippets,
+not page bodies, and not proof of what the model read. Details:
+[results-probe.md](evidence/issue-13-run8/results-probe.md). The smoke POST include is unchanged; adding the
+include there needs a separate reviewed slice.
 
 The model's search query is never provenance.
 

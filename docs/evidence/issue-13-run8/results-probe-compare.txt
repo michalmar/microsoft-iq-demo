@@ -1,0 +1,50 @@
+probe sha256 29fcd0806ae94b30e2432d31be5d1ba233acdbf803bc85ddd13e8e889b7799c6
+baseline recover-4.json sha256 b1bec57c42b500dc4d2db3362797c3c5d0df14fb215df8164ad468d90d9309a2
+id equal: True status: completed output items: 26 vs 26
+top-level keys added: [] removed: []
+item 11 web_search_call differs; keys added ['results'] removed []
+web item 11 action=search extra fields=['results'] extra action fields=[]
+item 13 web_search_call differs; keys added ['results'] removed []
+web item 13 action=open_page extra fields=['results'] extra action fields=[]
+item 17 web_search_call differs; keys added ['results'] removed []
+web item 17 action=search extra fields=['results'] extra action fields=[]
+item 19 web_search_call differs; keys added ['results'] removed []
+web item 19 action=search extra fields=['results'] extra action fields=[]
+item 23 web_search_call differs; keys added ['results'] removed []
+web item 23 action=search extra fields=['results'] extra action fields=[]
+differing items: 5
+other top-level diffs: []
+'02:11' in probe response: True
+'49721' in probe response: True
+'Částkov' in probe response: True
+
+item 11: results type list len 22
+  first result keys: ['snippet', 'title', 'type', 'url']
+  total text chars: 6945
+
+item 13: results type list len 0
+
+item 17: results type list len 24
+  first result keys: ['snippet', 'title', 'type', 'url']
+  total text chars: 8338
+
+item 19: results type list len 11
+  first result keys: ['snippet', 'title', 'type', 'url']
+  total text chars: 4256
+
+item 23: results type list len 0
+
+'02:11'/'49721'/'Částkov' occur only outside results (e.g. the answer text); none in any results snippet: True
+item 13 (open_page cnb.cz denni_kurz.txt) results: [] (no page text returned for open_page)
+
+ https://dopravniinfo.gov.cz/en/Zlin | Dopravní informace 
+  snippet: Aktuální dopravní informace, nehody, uzavírky a omezení. Sledujte aktuální zátěž komunikací pomocí dat z flotily vozidel (FCD).
+
+ https://vystrahy.chmi.cz/ | chmi.cz - Výstrahy ČHMÚ 
+  snippet: Aplikace pro distribuci výstražných informací registrovaným uživatelům Aizoon Service
+
+ https://vystrahy-cr.chmi.cz/ | vystrahy-cr.chmi.cz - Alerts 
+  snippet: Legenda Data nejsou k dispozici Běžná situace Výhled nebezpečných jevů
+
+ https://www.rszk.cz/dopravni-omezeni | Dopravní omezení • Ředitelství silnic Zlínského kraje 
+  snippet: Dopravní omezení Úplný přehled dopravních omezení vydaných silničními správními úřady je dostupný na webu dopravniinfo.gov.cz Okres Aktuální Plánované

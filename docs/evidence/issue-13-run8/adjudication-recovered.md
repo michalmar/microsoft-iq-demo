@@ -57,3 +57,9 @@ All present and source-attributed:
 - an Outlook proposal to Klaus, a Teams proposal to Pavel and a meeting proposal to Pavel and Lukáš, all unsent and unstored.
 
 The scenario versus rehearsal date mismatch is flagged honestly (line 5).
+
+## Addendum: `web_search_call.results` probe (read-only GET, 10:01:39Z)
+
+`results-probe.md`: the stored search snippets for `vystrahy-cr.chmi.cz` and `rszk.cz/dopravni-omezeni` contain
+no "02:11", "49721" or "Částkov". The dated details on lines 86 and 88 remain unsupported by returned content,
+so web grounding is still **not established**. This does not prove fabrication.

@@ -312,6 +312,23 @@ M2_MESSAGE = ("M2 needed: sign in to the Foundry portal as Jana and accept the c
               "karel uses {audiences}.")
 
 
+def check_tenant_consent(http: Transport, principal_id: str) -> dict:
+    """Read-only check of Foundry's current tenant-wide or per-user grants; never repairs consent."""
+    foundry = _sp_by_app_id(http, FOUNDRY_APP_ID)
+    results = []
+    for audience, app_id, scopes in CONSENT_AUDIENCES:
+        resource = _sp_by_app_id(http, app_id)
+        granted: set[str] = set()
+        if foundry and resource:
+            flt = _q(f"clientId eq '{foundry['id']}' and resourceId eq '{resource['id']}'")
+            for grant in http("GET", _g(f"/oauth2PermissionGrants?$filter={flt}"), None, "graph")["value"]:
+                if (grant.get("consentType") == "AllPrincipals" or
+                        grant.get("consentType") == "Principal" and grant.get("principalId") == principal_id):
+                    granted.update((grant.get("scope") or "").split())
+        results.append({"audience": audience, "status": "granted" if set(scopes) <= granted else "missing"})
+    return {"audiences": results, "m2Required": any(r["status"] != "granted" for r in results)}
+
+
 def attempt_tenant_consent(http: Transport) -> dict:
     """Provision the resource service principals and grant Foundry AllPrincipals delegated consent."""
     results = []

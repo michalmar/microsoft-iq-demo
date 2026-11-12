@@ -1,6 +1,6 @@
 import unittest
 
-from miq_demo.identities import attempt_tenant_consent
+from miq_demo.identities import attempt_tenant_consent, check_tenant_consent
 from tests.fake_tenant import FOUNDRY_APP, POWERBI_APP, WORKIQ_APP, FakeTenant
 
 
@@ -12,6 +12,16 @@ def foundry_grants(tenant):
 
 
 class TenantConsentTest(unittest.TestCase):
+    def test_read_only_consent_check_accepts_janas_grants_but_not_another_users(self):
+        tenant = FakeTenant()
+        attempt_tenant_consent(tenant)
+        for grant in tenant.grants.values():
+            grant.update(consentType="Principal", principalId="jana")
+        before = len(tenant.writes)
+        self.assertFalse(check_tenant_consent(tenant, "jana")["m2Required"])
+        self.assertTrue(check_tenant_consent(tenant, "someone-else")["m2Required"])
+        self.assertEqual(len(tenant.writes), before)
+
     def test_provisions_work_iq_and_grants_foundry_tenant_wide_consent(self):
         tenant = FakeTenant()
         result = attempt_tenant_consent(tenant)

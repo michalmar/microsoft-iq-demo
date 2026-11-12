@@ -133,6 +133,53 @@ It seeds the Northwind and Klaus emails as received mail with backdated MAPI tim
 Teams messages posted by the senders themselves, Martina's out-of-office naming Pavel, and Jana's 14:00 meeting.
 Details, reset scope and auth gates: [docs/workiq-seed.md](docs/workiq-seed.md).
 
+## One-command demo-day preparation (ticket #14)
+
+From the configured checkout, after the manual sign-ins and deployed v0-v4 are ready:
+
+```sh
+PYTHONPATH=src python3 -m miq_demo.demo_day --date 2026-11-26 --execute --scale F8 --background
+# Optional afterwards, also on failure: --scale-down F2 --suspend
+```
+
+`--execute` explicitly authorizes real capacity writes, destructive reset and reseeding (including the demo
+meeting's invitations/cancellations to Pavel and Lukáš), warm-up calls and one smoke attempt per version.
+Without it, the command refuses before reading cloud configuration. This is not a deployment command: it never
+changes agents, models, connections or the selected provider. `WEB_PROVIDER` must be explicitly configured;
+Web IQ requires `WEBIQ_API_KEY` (M1), with no automatic Bing fallback. Keep the existing ignored azd environment
+and `.env.apps`/sender credentials or token cache in this checkout; local secret files must be ignored and mode 600.
+The command does not copy configuration from another checkout or print keys.
+
+Preflight verifies the operator and Jana against the fixed demo tenant/subscription, checks the scenario, and
+reads current Foundry consent grants for both Fabric and Work IQ (M2). Tenant-wide grants or grants specifically
+for Jana qualify; stale saved consent flags are not proof. A failed/forbidden lookup names consent as unverified
+and stops. This cannot prove a subsequent Foundry OBO exchange will succeed: Jana still needs her first portal
+sign-in, and live authentication errors remain blocking with M2 guidance. Sender authentication is checked
+noninteractively before capacity/reset; an MFA/expired-token failure names the interactive `workiq_seed auth`
+action rather than waiting for a device code.
+
+The sequence is resume, optional scale, marker-scoped Work IQ reset, seed for the supplied `DEMO_DATE`, both
+Fabric and KB warm-ups, then v0-v4 smoke **as Jana**. `--azure-config-dir DIR` selects Jana's profile; the operator
+profile stays in the existing configuration. The trusted real-clock run context is passed separately from the
+company date. Existing fixture facts (including the absolute leave end) are not rewritten to force another date
+to pass; the scenario validator and smoke remain authoritative. Fabric tables and KB documents are not rebuilt.
+
+Every stage prints its result and elapsed seconds. A new private directory under `out/demo-day/` contains raw
+stdout/stderr plus `summary.json` with exit codes, hashes, per-version verdicts and timings. `--output-dir DIR`
+must name a **new** directory; an existing attempt is never overwritten. Preparation stops on the first failure;
+subsequent stages are listed as skipped. Only explicitly requested capacity cleanup runs afterwards, scale-down
+before suspend, once each, including after a failed/interrupted resume attempt. Nothing is rolled back or reseeded
+on failure; partial state/evidence stays available. Cleanup failure also prevents GO. No cleanup runs if preflight
+or sender authentication fails, and without cleanup flags the capacity is left as-is.
+
+Exit codes: **0 GO**, **1 NO-GO**, **2 invocation/evidence-directory refusal**, **3 NEEDS-REVIEW**, **130 interrupted**.
+Under the current [hybrid-v1 policy](docs/acceptance.md), even all machine PASS results still require source-linked
+manual confirmation of v3/v4 `web-alerts`, so this command holds at **NEEDS-REVIEW**, not automatic GO. Record the
+review separately against this attempt's raw hashes; historical adjudications never approve a new run. Formatting
+diagnostics do not become business failures, and raw FAIL/NEEDS-REVIEW records are never rewritten. Stages are never
+retried or model requests re-posted by this wrapper. `--background` opts into the smoke's existing bounded same-id
+GET polling retries described above; it does not add another smoke attempt.
+
 ## Combined offline validation
 
 With `PYTHONPATH=src`, run `python3 -m unittest discover -s tests` and

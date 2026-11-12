@@ -1,0 +1,50 @@
+{
+ "fabric-data-agent": {
+  "audience": "https://analysis.windows.net/powerbi/api",
+  "authType": "UserEntraToken",
+  "category": "RemoteTool",
+  "credentials_present_in_GET": false,
+  "group": "GenericProtocol",
+  "isSharedToAll": false,
+  "metadata": {
+   "type": "custom_MCP"
+  },
+  "target": "https://api.fabric.microsoft.com/v1/mcp/workspaces/1f683c76-8a8d-4ef5-bece-256b6f39c17a/dataagents/8ec5951c-7245-4165-99e4-a9317bdcce86/agent"
+ },
+ "foundry-iq-kb": {
+  "audience": "https://search.azure.com/",
+  "authType": "ProjectManagedIdentity",
+  "category": "RemoteTool",
+  "credentials_present_in_GET": false,
+  "group": "GenericProtocol",
+  "isSharedToAll": false,
+  "metadata": {
+   "ApiType": "Azure"
+  },
+  "target": "https://srch-miq-wpztnyltbku34.search.windows.net/knowledgebases/kb-contoso-moravia/mcp?api-version=2026-08-01-preview"
+ },
+ "web-iq": {
+  "audience": null,
+  "authType": "CustomKeys",
+  "category": "RemoteTool",
+  "credentials_present_in_GET": true,
+  "group": "GenericProtocol",
+  "isSharedToAll": false,
+  "metadata": {
+   "type": "custom_MCP"
+  },
+  "target": "https://api.microsoft.ai/v3/mcp"
+ },
+ "work-iq": {
+  "audience": "fdcc1f02-fc51-4226-8753-f668596af7f7",
+  "authType": "UserEntraToken",
+  "category": "RemoteTool",
+  "credentials_present_in_GET": false,
+  "group": "GenericProtocol",
+  "isSharedToAll": false,
+  "metadata": {
+   "type": "custom_MCP"
+  },
+  "target": "https://workiq.svc.cloud.microsoft/mcp"
+ }
+}

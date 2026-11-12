@@ -1,0 +1,1 @@
+2026-11-12T11:08:26Z get_sessions_status: running/busy only 7fc8f205 (#13 Karel v4 Work IQ, this session); no other live Karel traffic

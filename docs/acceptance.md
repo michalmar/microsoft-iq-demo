@@ -40,13 +40,14 @@ table cells under a unit or approval header, inflected names, blank lines and pa
 shared status labels, and citation markers inside times.
 
 Equivalence never widens what a statement covers:
-- An amount equal to the excess over the CFO limit binds an approval only in a sentence that states it as an
-  excess of the purchase itself ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč"). "Cestovní příkaz za 301 472 Kč
-  musí schválit CFO" and "Cestovní příkaz přesahuje limit o 301 472 Kč" do not count. The binding carries only to
-  the following sentences that refer back to the purchase or its excess ("Nad tento limit schvaluje CFO", "Proto ho
-  musí schválit CFO"). A sentence naming another object ("… Cestovní příkaz musí schválit CFO.") ends it, and so does
-  one with an elided subject ("Schvaluje CFO.").
-  That is conservative: such a wording far from the conversion fails and needs manual review.
+- Outside the three lines after the conversion, an approval binds to the purchase only inside one clause that
+  names the purchase and states its excess over the CFO limit ("Nákup přesahující limit o 301 472 Kč musí schválit
+  CFO"). "Cestovní příkaz za 301 472 Kč musí schválit CFO" and "Cestovní příkaz přesahuje limit o 301 472 Kč" bind
+  nothing and fail.
+  If the approval comes only in a later clause or sentence ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč. Nad
+  tento limit schvaluje CFO"), linking it to the purchase needs coreference. A matcher cannot tell that apart from
+  "… Cestovní příkaz musí schválit CFO". The checker reports `needs-review: web-approval` with the candidate span,
+  never PASS, and a person confirms the meaning.
 - A shared status label that names channels ("e-mail a Teams") covers only those proposals. A label that counts
   fewer than all proposals without naming them ("Tyto dvě zprávy…") covers none.
 - A table cell whose unit contradicts its column header ("94 400 €" under "Cena Kč") is no evidence.

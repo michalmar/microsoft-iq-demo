@@ -993,11 +993,15 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         conv = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
         def check(after):
             return self.check(V4_ANSWER.replace(conv, "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč.\n" + after)).failures
-        for after in ("\n\nNákup musí schválit CFO.\n",
-                      "\n\n\n\nTabulka výše.\n\nJiný řádek.\n\nDalší řádek.\n\nKombinace přesahuje limit 2 mil. Kč o 301 472 Kč. "
-                      "Nad tento limit schvaluje CFO, v nepřítomnosti zástupce CFO.\n",
+        far = "\n\n\n\nTabulka výše.\n\nJiný řádek.\n\nDalší řádek.\n\n"
+        for after in ("\n\nNákup musí schválit CFO.\n", far + "Kombinace přesahující limit 2 mil. Kč o 301 472 Kč musí schválit CFO.\n",
                       "Nákup nesmí proběhnout bez předchozího schválení CFO.\n"):
             self.assertEqual(check(after), [], after)
+        # run 7's form: the approval is a sentence after the excess, so binding it to the purchase is held for review
+        held = check(far + "Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč. Nad tento limit schvaluje CFO, "
+                           "v nepřítomnosti zástupce CFO.\n")
+        self.assertEqual(len(held), 1, held)
+        self.assertTrue(held[0].startswith("needs-review: web-approval"), held)
         for after in ("\n\nA.\n\nB.\n\nC.\n\nNákup musí schválit CFO.\n",
                       "\nA.\nB.\nC.\nKombinace přesahuje limit 2 mil. Kč o 301 000 Kč. Schvaluje CFO.\n",
                       "Nákup může proběhnout bez schválení CFO.\n",
@@ -1947,24 +1951,25 @@ class HybridReviewCounterexampleTest(unittest.TestCase):
             calls += [WORKIQ_LIST, WORKIQ_FETCH]
         return evaluate(version, response(text, *calls), load_scenario(), ORACLE).failures
 
-    def test_an_excess_binds_only_a_line_that_states_it_as_the_excess_over_the_limit(self):
+    def test_a_far_approval_is_bound_by_excess_only_inside_one_purchase_clause_else_held_for_review(self):
         conv = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč.\n\nDalší informace.\nDalší informace.\nDalší informace.\n"
-        unrelated = self.score("v3", V3_ANSWER.replace(self.OLD, conv + "Cestovní příkaz za 242 960 Kč musí schválit CFO.\n"))
-        self.assertTrue(any("web-approval" in f for f in unrelated), unrelated)
-        for other in ("Cestovní příkaz přesahuje limit o 242 960 Kč, proto jej musí schválit CFO.\n",
-                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n",
-                      "Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz musí schválit CFO.\n",
-                      "Nákup přesahuje limit o 242 960 Kč. Další informace. Nad tento limit schvaluje CFO.\n",
-                      "Nákup přesahuje limit o 242 960 Kč. Tento cestovní příkaz musí schválit CFO.\n"):
-            failures = self.score("v3", V3_ANSWER.replace(self.OLD, conv + other))
-            self.assertTrue(any("web-approval" in f for f in failures), (other, failures))
-        for bound in ("Objednávka K-200 přesahuje limit o 242 960 Kč, proto ji musí schválit CFO.\n",
-                      "Kombinace přesahuje limit 2 mil. Kč o 242 960 Kč. Nad tento limit schvaluje CFO.\n",
-                      "Nákup přesahuje limit o 242 960 Kč. Proto ho musí schválit CFO.\n",
-                      "Nákup přesahuje limit o 242 960 Kč. Tento nákup musí schválit CFO.\n"):
-            self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, conv + bound)), [], bound)
-        bound = conv + "Nákup přesahuje limit 2 mil. Kč o 242 960 Kč, proto ho musí schválit CFO.\n"
-        self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, bound)), [])
+        def score(after):
+            return self.score("v3", V3_ANSWER.replace(self.OLD, conv + after))
+        # no purchase clause stating the excess: nothing binds the approval to this purchase
+        for other in ("Cestovní příkaz za 242 960 Kč musí schválit CFO.\n",
+                      "Cestovní příkaz přesahuje limit o 242 960 Kč, proto jej musí schválit CFO.\n",
+                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+            self.assertTrue(any(f.startswith("web-approval") for f in score(other)), other)
+        # the purchase's excess, with the approval in a later clause or sentence: linking them needs coreference,
+        # so the candidate is held for review, never passed
+        for candidate in ("Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz musí schválit CFO.\n",
+                          "Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz je nad limitem, proto jej musí schválit CFO.\n",
+                          "Nákup přesahuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+            failures = score(candidate)
+            self.assertEqual([f for f in failures if not f.startswith("needs-review")], [], candidate)
+            self.assertTrue(any(f.startswith("needs-review: web-approval") and "242 960" in f for f in failures),
+                            (candidate, failures))
+        self.assertEqual(score("Nákup přesahující limit o 242 960 Kč musí schválit CFO.\n"), [])
 
     def test_a_shared_label_naming_some_channels_or_fewer_proposals_covers_only_those(self):
         headed, label = V4WorkIqSmokeTest.HEADED, V4WorkIqSmokeTest.GLOBAL

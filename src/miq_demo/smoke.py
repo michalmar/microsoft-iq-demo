@@ -874,39 +874,34 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         if purchase and not any(i in purchase or i - 1 in purchase for i in conv):
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
-        # The conclusion follows within three non-blank lines of the conversion, or in the span that binds itself to
-        # this purchase by its excess over the CFO limit (stated CZK amount − limit): the sentence stating the excess of
-        # the purchase itself ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč") and the sentences right after it
-        # that refer back to it ("Nad tento limit schvaluje CFO"). Another object ("Cestovní příkaz přesahuje…",
-        # "… Cestovní příkaz musí schválit CFO.") is not bound.
+        # The conclusion follows within three non-blank lines of the conversion, or in a far clause bound to this
+        # purchase by its excess over the CFO limit (stated CZK amount − limit) and naming the purchase itself
+        # ("Nákup přesahující limit o 301 472 Kč musí schválit CFO"). An approval only after that clause ("Kombinace
+        # přesahuje limit … o 301 472 Kč. Nad tento limit schvaluje CFO") needs coreference to bind, so it is held
+        # for review with its span, never passed: "… Cestovní příkaz musí schválit CFO" reads the same to a matcher.
         nonblank = [j for j, t in enumerate(texts) if t.strip()]
         window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
         limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
         stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
         names = "|".join(re.escape(scenario.supplier(k).name.split()[0]) for k in option.units_by_supplier)
-        this = (rf"(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|order\w*|"
-                rf"{re.escape(scenario.data['product']['component'])}|{names})")
-        bound = re.compile(rf"(?<!\w){this}", re.IGNORECASE)
-        # Refers back: a demonstrative of the purchase or its excess ("tento limit", "tuto částku"), or a pronoun.
-        back = re.compile(rf"(?<!\w)(?:(?:t(?:ento|uto|ato|oto|ohoto|omto|éto|ěchto)|this|that)\s+(?:{this}|"
-                          rf"{_EXCESS_WORDS}|částk\w*|sum\w*|amount\w*)|(?:ho|ji|jej|něj|it)(?!\w))",
-                          re.IGNORECASE)
+        bound = re.compile(rf"(?<!\w)(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|"
+                           rf"order\w*|{re.escape(scenario.data['product']['component'])}|{names})", re.IGNORECASE)
 
-        def excess_spans(t: str) -> list[str]:
-            sentences = re.split(r"(?<!mil\.)(?<!tis\.)(?<=[.!?;])\s+", t)
-            for k, sentence in enumerate(sentences):
-                if (_EXCESS.search(sentence) and bound.search(sentence)
+        clause_end = re.compile(rf"{_APPROVAL_CLAUSE_END.pattern}|(?<!mil\.)(?<!tis\.)(?<=[.!?])\s+", re.IGNORECASE)
+
+        def excess_clause(t: str) -> tuple[str, str] | None:
+            """(the purchase clause stating the excess, the rest of its line after it), if any."""
+            start = 0
+            for end, nxt in [m.span() for m in clause_end.finditer(t)] + [(len(t), len(t))]:
+                clause = t[start:end]
+                if (_EXCESS.search(clause) and bound.search(clause)
                         and any(abs(_czk(m) - (amount - limit)) <= 1
-                                for m in _CZK_AMOUNT.finditer(sentence) for amount in stated)):
-                    span = [sentence]
-                    for nxt in sentences[k + 1:]:
-                        if not (bound.search(nxt) or back.search(nxt)):
-                            break
-                        span.append(nxt)
-                    return [" ".join(span)]
-            return []
-        window = [texts[j] for j in sorted(window)] + [x for j, t in enumerate(texts) if j not in window
-                                                       for x in excess_spans(t)]
+                                for m in _CZK_AMOUNT.finditer(clause) for amount in stated)):
+                    return clause, t[end:]
+                start = nxt
+            return None
+        bound_far = [c for j, t in enumerate(texts) if j not in window and (c := excess_clause(t))]
+        window = [texts[j] for j in sorted(window)] + [clause for clause, _ in bound_far]
         units = sum(option.units_by_supplier.values())
         own = re.compile(rf"(?<![\d,.]){units // 1000}[ .\u00a0]?{units % 1000:03d}(?![\d,])(?:\s*(?:ks|kus\w*))?|"
                          rf"(?<!\w){re.escape(scenario.data['product']['component'])}(?!\w)", re.IGNORECASE)
@@ -918,7 +913,18 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         if not affirmed and not denied and delegation and _delegation_stated(texts, *delegation):
             affirmed = _deputy_approves(window, delegation[1], scenario, package_spans)
         need = option.exceeds_cfo_limit(oracle.rate)
-        if need and (denied or not affirmed):
+        held = []
+        if need and not affirmed and not denied:
+            for clause, rest in bound_far:
+                a, d = _approval_sentences([rest])
+                if not a and not d and delegation and _delegation_stated(texts, *delegation):
+                    a = _deputy_approves([rest], delegation[1], scenario, package_spans)
+                if a and not d:
+                    held.append(f"{clause.strip()}{rest}".strip())
+        if held:
+            failures.append(f"{NEEDS_REVIEW}: web-approval: the approval follows the purchase's excess only in a later "
+                            f"clause; confirm it is this purchase's: {held[0]!r}")
+        elif need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
         if not need and (affirmed or not denied):
             failures.append("web-approval: at today's rate CFO approval is not needed, but the answer does not say so")

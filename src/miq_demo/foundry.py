@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from miq_demo.config import az_env
 
@@ -116,12 +116,12 @@ class FoundryClient:
         self._transport = transport
 
     def _call(self, method: str, path: str, body: dict | None, what: str, ok_404: bool = False,
-              timeout: float | None = None) -> Any:
+              timeout: float | None = None, query: str = "") -> Any:
         """``timeout`` (seconds) is passed to the transport only when given, e.g. a remaining-budget bound."""
         headers = {"Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"}
         data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
         extra = {} if timeout is None else {"timeout": timeout}
-        status, payload = self._transport(method, f"{self.endpoint}{path}?api-version={API_VERSION}", headers, data,
+        status, payload = self._transport(method, f"{self.endpoint}{path}?api-version={API_VERSION}{query}", headers, data,
                                           **extra)
         if ok_404 and status == 404:
             return None
@@ -179,10 +179,16 @@ class FoundryClient:
         return self._call("POST", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses", body,
                           f"approval response to {agent}", timeout=timeout)
 
-    def get_response(self, agent: str, response_id: str, timeout: float | None = None) -> dict:
-        """The stored response, read on the agent endpoint the documented background samples poll."""
+    def get_response(self, agent: str, response_id: str, timeout: float | None = None,
+                     include: list[str] | None = None) -> dict:
+        """The stored response, read on the agent endpoint the documented background samples poll.
+
+        ``include`` is the retrieve query array (``include[]=…``, as the OpenAI SDK sends it); without it a stored
+        response comes back without the extra fields the create asked for (e.g. web search sources).
+        """
+        query = "".join(f"&{urlencode({'include[]': i})}" for i in include or ())
         return self._call("GET", f"/agents/{quote(agent)}/endpoint/protocols/openai/responses/{quote(response_id)}",
-                          None, f"get response {response_id} of {agent}", timeout=timeout)
+                          None, f"get response {response_id} of {agent}", timeout=timeout, query=query)
 
 
 PENDING_STATUSES = ("queued", "in_progress")
@@ -219,7 +225,7 @@ def check_response(response: Any, expected_id: str | None = None) -> dict:
 def wait_for_response(client: Any, agent: str, response: dict, deadline_at: float, interval: float = 5.0,
                       clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                       on_status: Callable[[dict], None] = lambda r: None,
-                      request_timeout: float | None = None) -> dict:
+                      request_timeout: float | None = None, include: list[str] | None = None) -> dict:
     """Poll a background response until it leaves ``queued``/``in_progress``; any other status is returned as is.
 
     ``deadline_at`` is an absolute ``clock()`` time and is total: no GET starts at or after it, a GET that
@@ -237,6 +243,8 @@ def wait_for_response(client: Any, agent: str, response: dict, deadline_at: floa
         if remaining <= 0:
             raise PollTimeout(f"response {rid} still {response['status']!r} at the total deadline")
         extra = {} if request_timeout is None else {"timeout": min(request_timeout, remaining)}
+        if include:
+            extra["include"] = include
         polled = client.get_response(agent, rid, **extra)
         if clock() > deadline_at:
             raise PollTimeout(f"response {rid} was read only after the total deadline; not accepted")

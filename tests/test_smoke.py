@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from miq_demo.smoke import (CnbRate, _approved_source, canonical_question, evaluate, invented_data_files,
-                             parse_cnb_eur, run_smoke, tool_output_text, version_facts)
+                             parse_cnb_eur, run_smoke, tool_output_text, version_facts, web_sources)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -730,6 +730,16 @@ class V3WebSmokeTest(unittest.TestCase):
         for item in (web_call(CNB_URL), web_call(CNB_URL, "https://www.chmi.cz/jine")):
             r = self.check(V3_ANSWER, item)
             self.assertTrue(any(f.startswith("web-alerts") for f in r.failures), r.failures)
+
+    def test_a_knowledge_file_citation_is_not_a_returned_web_source(self):
+        kb = "file:///drives/b!demo/items/01-ramcova-smlouva.pdf"
+        text = V2_ANSWER + "\n🌐 Na trase do Zlína platí výstraha před náledím【1†source】."
+        r = response(text, FABRIC_CALL, KB_CALL, web_call())
+        start = text.index("【1")
+        r["output"][-1]["content"][0]["annotations"] = [
+            {"type": "url_citation", "url": kb, "title": "smlouva", "start_index": start, "end_index": start + 10}]
+        self.assertNotIn(kb, web_sources(r))
+        self.assertTrue(any(f.startswith("web-alerts") for f in evaluate("v3", r, self.s, oracle=ORACLE).failures))
 
     def test_missing_alerts_fail(self):
         text = V2_ANSWER + WEB_LINES.rsplit("\n", 1)[0]

@@ -57,6 +57,22 @@ class BackgroundClientTest(unittest.TestCase):
                                               "?api-version=v1"))
         self.assertIsNone(sent[0][2])
 
+    def test_get_response_asks_for_the_same_extra_fields_as_the_create(self):
+        sent, t = recording_transport([(200, {"id": "resp_1", "status": "completed"})])
+        FoundryClient(EP, lambda: "t", t).get_response("karel-v4", "resp_1",
+                                                       include=["web_search_call.action.sources"])
+        self.assertEqual(sent[0][:2], ("GET", f"{EP}/agents/karel-v4/endpoint/protocols/openai/responses/resp_1"
+                                              "?api-version=v1&include%5B%5D=web_search_call.action.sources"))
+
+    def test_every_poll_asks_for_the_requested_extra_fields(self):
+        sent, t = recording_transport([(200, {"id": "resp_1", "status": "in_progress"}),
+                                       (200, {"id": "resp_1", "status": "completed"})])
+        fc = FakeClock()
+        wait_for_response(FoundryClient(EP, lambda: "t", t), "karel-v4", {"id": "resp_1", "status": "queued"},
+                          deadline_at=900, clock=fc.clock, sleep=fc.sleep, include=["web_search_call.action.sources"])
+        self.assertEqual(len(sent), 2)
+        self.assertTrue(all(url.endswith("&include%5B%5D=web_search_call.action.sources") for _, url, _ in sent))
+
     def test_a_missing_stored_response_fails_closed_without_retry(self):
         sent, t = recording_transport([(404, {"error": {"message": "Response with id 'resp_1' not found."}})])
         client = FoundryClient(EP, lambda: "t", t)
@@ -182,7 +198,7 @@ class BackgroundRunSmokeTest(unittest.TestCase):
                 return {"id": "resp_2", "status": "queued"}
 
             def get_response(self, agent, rid, **kw):
-                calls.append(("get", rid))
+                calls.append(("get", rid, kw.get("include")))
                 return stored[rid].pop(0)
         fc = FakeClock()
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE, background=True,
@@ -192,8 +208,9 @@ class BackgroundRunSmokeTest(unittest.TestCase):
         self.assertEqual(calls[3], ("approve", "resp_1", {"mcpr_1": False},
                                     {"background": True, "include": ["web_search_call.action.sources"],
                                      "timeout": 120}))
-        self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1"), ("get", "resp_1"),
-                                                               ("get", "resp_2")])
+        web = ["web_search_call.action.sources"]
+        self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1", web), ("get", "resp_1", web),
+                                                               ("get", "resp_2", web)])
         self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
         self.assertEqual(res.answer, "Hotovo.")
         self.assertEqual([a["approve"] for a in res.approvals], [False])

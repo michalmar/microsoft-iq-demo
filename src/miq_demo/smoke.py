@@ -422,10 +422,12 @@ def _web_items(response: dict[str, Any]) -> list[dict]:
 
 def web_sources(response: dict[str, Any]) -> set[str]:
     """Normalised URLs the web tool returned: search sources/results, Web IQ MCP output and, when the built-in web
-    search ran, the message's url_citation annotations. Never the model's search query or call arguments."""
+    search ran, the message's http(s) url_citation annotations (knowledge-base ``file:`` citations are not web
+    sources). Never the model's search query or call arguments."""
     urls = {u for i in _web_items(response) for u in _URL.findall(_returned(i))}
     if any(i.get("type") == "web_search_call" for i in response.get("output") or []):
-        urls.update(str(a["url"]) for a in _annotations(response) if a.get("type") == "url_citation" and a.get("url"))
+        urls.update(str(a["url"]) for a in _annotations(response)
+                    if a.get("type") == "url_citation" and _URL.fullmatch(str(a.get("url") or "")))
     return {_norm_url(u) for u in urls}
 
 
@@ -1712,7 +1714,8 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                 raise PollTimeout(f"response {r.get('id') if isinstance(r, dict) else None} was returned only "
                                   "after the total deadline; not accepted")
             return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
-                                     on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT)
+                                     on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT,
+                                     include=kwargs.get("include"))
 
         if background:
             kwargs: dict[str, Any] = {"background": True}

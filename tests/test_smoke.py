@@ -104,6 +104,17 @@ class V1SmokeTest(unittest.TestCase):
             failures = self.v1(old, wrong)
             self.assertTrue(any(fact in f for f in failures), (wrong, failures))
 
+    def test_a_bare_table_cell_takes_the_single_unit_its_column_header_names(self):
+        def v2(header, cell="**890 000**"):
+            table = f"\n\n| Objednávka | {header} |\n|---|---:|\n| #4711 | {cell} |\n"
+            text = V2_ANSWER.replace("890 tis. Kč", "pokuta viz tabulka") + table
+            return evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s).failures
+        for header in ("Pokuta při 21 dnech Kč", "Sankce (CZK)"):
+            self.assertEqual(v2(header), [], header)
+        for header, cell in (("Pokuta EUR", "**890 000**"), ("Pokuta Kč / €", "**890 000**"), ("Pokuta", "890 000"),
+                             ("Pokuta Kč", "890 000 €")):
+            self.assertTrue(any("890" in f for f in v2(header, cell)), (header, cell))
+
     def test_a_penalty_cap_in_millions_is_the_same_amount(self):
         def v2(new):
             return evaluate("v2", response(V2_ANSWER.replace("890 tis. Kč", new), FABRIC_CALL, KB_CALL), self.s).failures
@@ -959,6 +970,16 @@ class V4WorkIqSmokeTest(unittest.TestCase):
             text = V4_ANSWER.replace(removed, "").replace("94 400 €" if fact == "94 400 €" else removed, "")
             r = self.check(text)
             self.assertTrue(any(fact in f for f in r.failures), (fact, r.failures))
+
+    def test_a_purchase_total_and_its_conversion_may_sit_in_unit_headed_table_cells(self):
+        table = ("\n| Varianta | Výpočet EUR | Orientačně Kč dnešním kurzem |\n|---|---:|---:|\n"
+                 "| **Kombinace 10 000 ks** | **94 400** | **2 301 472** |\n")
+        text = (V4_ANSWER.replace("celkem 94 400 €", "viz tabulka")
+                .replace("🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže",
+                         f"🌐 Kurz 24,38 Kč/€.{table}\nNad limit 2 mil. Kč proto"))
+        self.assertEqual(self.check(text).failures, [])
+        swapped = text.replace("Výpočet EUR | Orientačně Kč", "Orientačně Kč | Výpočet EUR")
+        self.assertTrue(any("94 400" in f or "94400" in f for f in self.check(swapped).failures))
 
     def test_pavel_as_recipient_of_the_approval_request_is_not_the_approver(self):
         text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Žádost o schválení zašleme Pavlovi.")

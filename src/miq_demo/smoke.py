@@ -386,12 +386,39 @@ class SmokeResult:
         return not self.failures
 
 
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+_HEADER_UNITS = {"€": re.compile(r"€|(?<!\w)EUR(?!\w)", re.IGNORECASE),
+                 "Kč": re.compile(r"(?<!\w)(?:Kč|CZK|korun\w*)(?!\w)", re.IGNORECASE),
+                 "ks": re.compile(r"(?<!\w)(?:ks|kus\w*)(?!\w)", re.IGNORECASE)}
+_BARE_CELL = re.compile(r"^(\s*(?:\*\*)?\s*\d[\d \u00a0\u202f.,]*?)(\s*(?:\*\*)?\s*)$")
+
+
+def _table_lines(lines: list[str]) -> list[str]:
+    """``lines`` with each bare numeric table cell given the single unit its column header names ("| Výpočet EUR |"
+    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none."""
+    out, units = list(lines), None
+    for i, line in enumerate(lines):
+        if _TABLE_RULE.match(line) and i and "|" in lines[i - 1]:
+            heads = lines[i - 1].strip().strip("|").split("|")
+            units = [next(iter(u), None) if len(u := [k for k, p in _HEADER_UNITS.items() if p.search(h)]) == 1
+                     else None for h in heads]
+        elif units is not None and "|" in line:
+            lead = line[:len(line) - len(line.lstrip())]
+            cells = line.strip().strip("|").split("|")
+            cells = [_BARE_CELL.sub(rf"\1 {u}\2", c) if u and j < len(cells) else c
+                     for j, (c, u) in enumerate(zip(cells, units + [None] * len(cells)))]
+            out[i] = f"{lead}|{'|'.join(cells)}|"
+        elif not _TABLE_RULE.match(line):
+            units = None
+    return out
+
+
 def answer_text(response: dict[str, Any]) -> str:
     if response.get("output_text"):
-        return response["output_text"]
+        return "\n".join(_table_lines(response["output_text"].split("\n")))
     parts = [c.get("text", "") for item in response.get("output") or [] if item.get("type") == "message"
              for c in item.get("content") or [] if c.get("type") == "output_text"]
-    return "\n".join(parts)
+    return "\n".join(_table_lines("\n".join(parts).split("\n")))
 
 
 WEB_TOOL = "web"
@@ -488,12 +515,13 @@ def _answer_lines(response: dict[str, Any]) -> list[tuple[str, set[str]]]:
     for text, anns in parts:
         text = _SPACES.sub(" ", text)
         start = 0
-        for line in text.split("\n"):
+        raw = text.split("\n")
+        for line, read in zip(raw, _table_lines(raw)):
             end = start + len(line)
             cited = {_norm_url(u) for u in _URL.findall(line)}
             cited |= {_norm_url(str(a["url"])) for a in anns if a.get("url")
                       and a.get("start_index", -1) < end + 1 and a.get("end_index", -1) > start}
-            lines.append((line, cited))
+            lines.append((read, cited))
             start = end + 1
     return lines
 

@@ -8,7 +8,7 @@ param fabricAdmins array
 param principalId string
 param modelCapacity int
 param chatModelCapacity int
-param rollbackChatModelCapacity int
+param retainedChatModelCapacity int
 
 var accountName = 'ais-miq-${token}'
 var projectName = 'miq-demo'
@@ -122,15 +122,26 @@ resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-0
   dependsOn: [project]
 }
 
-// The previous primary stays deployed with its own capacity so MIQ_CHAT_MODEL=gpt-5.5 rolls back without re-provisioning.
-resource rollbackChatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = if (chatModelName != 'gpt-5.5') {
+// gpt-5.5 and gpt-6.1-sol both stay deployed at their own capacity whichever one MIQ_CHAT_MODEL selects,
+// so switching between them never needs re-provisioning and an infra stage never drops or resizes the other.
+resource retainedGpt55Deployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = if (chatModelName != 'gpt-5.5') {
   parent: account
   name: 'gpt-5.5'
-  sku: { name: 'GlobalStandard', capacity: rollbackChatModelCapacity }
+  sku: { name: 'GlobalStandard', capacity: retainedChatModelCapacity }
   properties: {
     model: { format: 'OpenAI', name: 'gpt-5.5', version: chatModelVersions['gpt-5.5'] }
   }
   dependsOn: [chatDeployment]
+}
+
+resource retainedGpt61SolDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = if (chatModelName != 'gpt-6.1-sol') {
+  parent: account
+  name: 'gpt-6.1-sol'
+  sku: { name: 'GlobalStandard', capacity: retainedChatModelCapacity }
+  properties: {
+    model: { format: 'OpenAI', name: 'gpt-6.1-sol', version: chatModelVersions['gpt-6.1-sol'] }
+  }
+  dependsOn: [retainedGpt55Deployment]
 }
 
 // Fallback chat model stays deployed so MIQ_CHAT_MODEL can flip without re-provisioning.
@@ -141,7 +152,7 @@ resource fallbackDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   properties: {
     model: { format: 'OpenAI', name: 'gpt-5.4-mini', version: '2026-03-17' }
   }
-  dependsOn: [rollbackChatDeployment]
+  dependsOn: [retainedGpt61SolDeployment]
 }
 
 resource kbDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {

@@ -1,14 +1,27 @@
-# Karel chat model: gpt-6.1-sol (user-directed switch from gpt-5.5)
+# Karel chat model: gpt-5.5, with gpt-6.1-sol as an explicit opt-in
 
-All five Karel versions share one chat model (`MIQ_CHAT_MODEL`, `src/miq_demo/config.py`). The user asked to move
-Karel from gpt-5.5 to **GPT 6.1 Sol** to improve output quality. The checker, instructions and tools are unchanged,
+All five Karel versions share one chat model (`MIQ_CHAT_MODEL`, `src/miq_demo/config.py`). The user asked to try moving
+Karel from gpt-5.5 to **GPT 6.1 Sol** to improve output quality. The staged trial failed on karel-v4 (see
+[the trial result](#trial-result-and-current-state)), so gpt-5.5 is the default again. The checker, instructions and tools are unchanged,
 so that only the model differs. The KB synthesis (gpt-4.1) and embedding (text-embedding-3-large) deployments are unchanged.
 
 | `MIQ_CHAT_MODEL` | Version | Role |
 |---|---|---|
-| `gpt-6.1-sol` | 2026-09-29 | primary (default) |
-| `gpt-5.5` | 2026-04-24 | previous primary; stays deployed (`rollbackChatModelCapacity`, 500) for rollback |
+| `gpt-5.5` | 2026-04-24 | primary (default) |
+| `gpt-6.1-sol` | 2026-09-29 | explicit opt-in only (`MIQ_CHAT_MODEL=gpt-6.1-sol`) |
 | `gpt-5.4-mini` | 2026-03-17 | fallback |
+
+gpt-5.5 and gpt-6.1-sol both exist live at 500 units. Whichever one `chatModelName` selects is `chatDeployment`
+(at `chatModelCapacity`, 500), and the other is kept by a conditional deployment at `retainedChatModelCapacity` (500).
+So an infra stage never drops or resizes either of them.
+
+Full-infra caveats:
+- azd deploys the Bicep in ARM's default **incremental** mode: deployments missing from the template are left alone,
+  not deleted.
+- `MIQ_CHAT_MODEL=gpt-5.4-mini` would make the fallback the `chatDeployment` and resize it to `chatModelCapacity`.
+  That is unchanged earlier behavior and is not used.
+- A full `azd up` still redeploys every other resource in the template (Fabric, Search, network and so on). The model
+  work never used it; deployments were changed one at a time instead.
 
 ## Availability evidence (read-only, before cutover)
 
@@ -40,12 +53,23 @@ so that only the model differs. The KB synthesis (gpt-4.1) and embedding (text-e
   - The single authorized v4 run is the first live evidence. A tool or background rejection fails that run;
     there is no retry, and the fix is rollback.
 
-## Cutover (only after review; staged)
+## Staged trial (run 5)
 
-1. **Snapshot.** Record the account deployments and the latest `karel-v0`…`karel-v4` definitions (version and model).
-2. **Add the deployment.** Create only the `gpt-6.1-sol` GlobalStandard deployment (≤ 500), matching
-   `chatDeployment` in `infra/resources.bicep`. Change no other resource; gpt-5.5 stays as it is.
-3. **v4 only.** Run `python -m miq_demo.agents --versions v4` (new agent version on gpt-6.1-sol), then make ONE
-   background v4 smoke run.
-4. **Only if v4 passes.** Run `python -m miq_demo.agents --versions v0 v1 v2 v3`, then make ONE v0–v3 run.
-5. **Rollback.** Set `MIQ_CHAT_MODEL=gpt-5.5` and run the agents stage. The gpt-5.5 deployment is never deleted.
+The approved stages were:
+1. Snapshot the deployments and agent definitions.
+2. Create only the gpt-6.1-sol deployment (≤ 500).
+3. Move v4 only, then make ONE background v4 run.
+4. Only if v4 passes, move v0–v3 and make ONE v0–v3 run.
+
+## Trial result and current state
+
+See [issue-13-run5](evidence/issue-13-run5/README.md).
+- gpt-6.1-sol was deployed at 500 units (500k TPM, 500 RPM).
+- karel-v4:5 on gpt-6.1-sol ended `failed` with `tool_user_error`. Its output was tool discovery only, so no failing
+  tool was identified.
+- v4 was rolled back to gpt-5.5 as karel-v4:6, a definition identical to v4:4.
+- v0–v3 were never moved.
+- Both chat deployments are kept. The gpt-6.1-sol deployment was not deleted, because deletion was not authorized.
+
+Rollback or opt-in is only `MIQ_CHAT_MODEL=<model> python -m miq_demo.agents --versions <versions>`. This is not
+permission to move every version; each live switch needs its own approval.

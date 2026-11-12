@@ -267,15 +267,16 @@ def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
     """The supplier is affirmatively named with its approved/qualified second-source status, in the same clause.
 
     For each clause containing both the name and a status word:
-    - name before status ("Tailwind je schválený druhý zdroj"): no negation or negated status from the clause start
-      through the status ("Tailwind není schválený", "Tailwind je neschválený …");
+    - name before status ("Tailwind je schválený druhý zdroj", inflected "kvalifikaci Tailwindu jako druhého
+      zdroje"): no negation, negated word or negated status from the clause start through the status ("Tailwind není
+      schválený", "Tailwind je neschválený …", "Registr nepotvrzuje kvalifikaci Tailwindu jako druhého zdroje");
     - status before name ("Schválený druhý zdroj Tailwind dodá"): no negation anywhere in the clause, which also
       covers the name's own predicate ("Schválený je Litware a Tailwind ne");
     - another supplier between them is accepted only as a coordinated list ("Tailwind a Litware jsou schválené");
       status-first, the list must end the clause ("Schválený je Litware a Tailwind dodá" is about Litware).
     Statements in other clauses, about any supplier, are never attributed to this one.
     """
-    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?:u|a|em|ovi|e)?(?!\w)", re.IGNORECASE)
     other_re = re.compile("|".join(rf"(?<!\w){re.escape(o)}(?!\w)" for o in others), re.IGNORECASE) \
         if others else None
 
@@ -294,7 +295,9 @@ def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
                 for n in name_re.finditer(clause):
                     for st in _APPROVAL_STATUS.finditer(clause):
                         if st.start() >= n.end():
-                            if not negated(clause[:st.end()]) and coordinated(clause[n.end():st.start()]):
+                            scope = clause[:st.end()]
+                            if (not negated(scope) and not _NEGATED_APPROVAL.search(scope)
+                                    and coordinated(clause[n.end():st.start()])):
                                 return True
                         elif st.end() <= n.start():
                             between = clause[st.end():n.start()]
@@ -979,8 +982,17 @@ def _split_units(units: dict[str, int]) -> Matcher:
 
     A sentence either names suppliers first ("Tailwind dodá 6 000 ks a Litware 4 000 ks": the first quantity
     after the name, before the next supplier) or quantities first ("6 000 ks od Tailwindu a 4 000 ks od Litware":
-    the last quantity before the name, after the previous supplier)."""
+    the last quantity before the name, after the previous supplier). A table row belongs to the supplier its first
+    cell starts with ("| Litware – zbytek po Tailwindu | 4 000 ks |"); a first cell that does not start with one
+    ("| Zbytek po Tailwindu |") names none."""
     names = re.compile("|".join(rf"(?<!\w){re.escape(n)}\w*" for n in units), re.IGNORECASE)
+
+    def row(sentence: str) -> str:
+        if not sentence.lstrip().startswith("|"):
+            return sentence
+        first, _, rest = sentence.strip().strip("|").partition("|")
+        owner = names.match(first.strip(" *_"))
+        return f"{owner.group() if owner else ''} | {rest}"
 
     def bound(name: str, n: int, sentence: str) -> bool:
         tokens = [(m.start(), _number(m.group(1))) for m in _UNITS_TOKEN.finditer(sentence)]
@@ -1000,7 +1012,7 @@ def _split_units(units: dict[str, int]) -> Matcher:
             if own == [n]:
                 return True
         return False
-    return lambda text: all(any(bound(name, n, x) for x in _sentences(text)) for name, n in units.items())
+    return lambda text: all(any(bound(name, n, row(x)) for x in _sentences(text)) for name, n in units.items())
 
 
 _UNSENT = (r"(?<!\w)(?:neodesl\w*|neposl\w*|nerozesl\w*)|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)"
@@ -1344,7 +1356,8 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
         (f"{on_leave} on leave", _in_dated(_name_forms(on_leave), r"dovolen\w*|nepřítomn\w*|absenc\w*|volno",
                                               unless=r"ne(?:ní|bude|byl\w*)\s+(?:\w+\s+){0,2}(?:na\s+)?dovolen")),
         (f"{deputy} approves", _approver(deputy)),
-        (f"call {customer} first", _in_dated(_name_forms(customer), r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
+        (f"call {customer} first", _in_dated(CustomerPriority.of(scenario).who,
+                                                r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
                                                 r"(?<!\w)(?:prvn\w*|nejdřív\w*|nejprve|předem|ještě\s+před)")),
         (split, _split_units({names[k]: n for k, n in option.units_by_supplier.items()})),
         (f"{cost:,} €".replace(",", " "), lambda t, p=re.compile(in_eur, re.IGNORECASE): bool(p.search(t))),

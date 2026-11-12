@@ -257,6 +257,14 @@ class CheckerFalsePassRegressionTest(unittest.TestCase):
                      "Tailwind Components je v registru kvalifikovaný dodavatel."):
             self.assertTrue(_approved_source("Tailwind")(text), text)
 
+    def test_an_inflected_supplier_name_carries_its_second_source_status(self):
+        for text in ("Registr potvrzuje kvalifikaci Tailwindu jako druhého zdroje.",
+                     "S Tailwindem jako schváleným druhým zdrojem nákup nevyžaduje kvalifikaci."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+        for text in ("Registr nepotvrzuje kvalifikaci Tailwindu jako druhého zdroje.",
+                     "Tailwindy nejsou schválené.", "Tailwinder je schválený druhý zdroj."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
+
     def test_v2_answer_without_a_supported_knowledge_citation_fails(self):
         text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "")
         r = evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s)
@@ -1093,6 +1101,28 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         r = self.check(V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks",
                                          "4 000 ks od Tailwindu a 6 000 ks od Litware"))
         self.assertTrue(any("Tailwind 6 000 ks + Litware 4 000 ks" in f for f in r.failures), r.failures)
+
+    def test_calling_the_customer_first_may_name_him_by_his_sourced_surname(self):
+        def calls(new):
+            text = V4_ANSWER.replace(": zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.", ".").replace(
+                "Doporučení:", f"Doporučení: {new}. Dále")
+            return [f for f in self.check(text).failures if "call Klaus first" in f]
+        self.assertEqual(calls("Nejprve zavolejte panu Weberovi"), [])
+        self.assertEqual(calls("Nejprve zavolejte Klausovi"), [])
+        for wrong in ("Nejprve zavolejte panu Weinerovi", "Nejprve zavolejte Lukášovi"):
+            self.assertTrue(calls(wrong), wrong)
+
+    def test_a_table_row_belongs_to_the_supplier_its_first_cell_names(self):
+        def check(tailwind, litware):
+            table = (f"\n| Varianta | Množství |\n|---|---:|\n| {tailwind[0]} | {tailwind[1]} |\n"
+                     f"| {litware[0]} | {litware[1]} |\n")
+            text = V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks", "rozdělení podle tabulky") + table
+            return [f for f in self.check(text).failures if "Tailwind 6 000 ks + Litware 4 000 ks" in f]
+        self.assertEqual(check(("Tailwind – pouze dostupná kapacita", "6 000 ks"),
+                               ("Litware – zbytek po Tailwindu", "4 000 ks")), [])
+        self.assertTrue(check(("Tailwind – pouze dostupná kapacita", "4 000 ks"),
+                              ("Litware – zbytek po Tailwindu", "6 000 ks")))
+        self.assertTrue(check(("Zbytek po Tailwindu", "6 000 ks"), ("Litware", "4 000 ks")))
 
     def test_each_proposal_must_be_marked_unsent_and_unstored_itself_or_by_its_list_header(self):
         text = V4_ANSWER.replace("Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n",

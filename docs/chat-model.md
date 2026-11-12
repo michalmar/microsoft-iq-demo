@@ -67,7 +67,13 @@ See [issue-13-run5](evidence/issue-13-run5/README.md).
 - gpt-6.1-sol was deployed at 500 units (500k TPM, 500 RPM).
 - karel-v4:5 on gpt-6.1-sol ended `failed` with `tool_user_error`. Its output was tool discovery only, so no failing
   tool was identified.
+- Read-only [diagnosis](evidence/issue-13-run5/diagnosis.md): F8 Fabric was paused and its MCP listing was empty
+  (strong correlation, not a proven exclusive cause), and a gpt-5.5 call failed the same way. The trial is inconclusive about gpt-6.1-sol, not a proof that it is
+  unsupported.
 - v4 was rolled back to gpt-5.5 as karel-v4:6, a definition identical to v4:4.
+- [Run 6](evidence/issue-13-run6/README.md), with Fabric Active: karel-v4:7 on gpt-6.1-sol completed and executed
+  all tools, but failed the checks. v4 is back on gpt-5.5 as karel-v4:8 (identical definition). Per the user, there
+  are no further model A/B trials; gpt-5.5 stays.
 - v0–v3 were never moved.
 - Both chat deployments are kept. The gpt-6.1-sol deployment was not deleted, because deletion was not authorized.
 

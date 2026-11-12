@@ -38,6 +38,11 @@ a tool nor a cause, and `web_search` (Bing) does not appear in the output at all
 whether v0–v3 (which have fewer tools) would work. Per the approved plan, no diagnosis probes, retries, prompt changes
 or tool-architecture changes were made.
 
+**Later read-only diagnosis.** See [diagnosis.md](diagnosis.md). In this run the Fabric MCP listing returned zero
+tools; in run 4 it returned one. The F8 capacity had been suspended at 2026-11-11 23:37:05, between run 4 and run 5. A
+later gpt-5.5 call at 07:12, not made by this session, failed with the same `tool_user_error`. The evidence
+points strongly to the Fabric precondition (a correlation, not a proven exclusive cause); the model is not shown at fault.
+
 ## State left behind
 
 - All five Karel agents serve gpt-5.5 with exactly the definitions they had before this run (v4 as version 6).

@@ -1,0 +1,1 @@
+operator get_sessions_status 2026-11-12T10:40:36Z: only this session (7fc8f205) busy; f443720b 'Czech acceptance test audit' idle; 289 sessions total (operator observation, not durable proof)

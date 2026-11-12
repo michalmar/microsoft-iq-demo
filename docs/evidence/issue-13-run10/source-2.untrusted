@@ -1,0 +1,1347 @@
+
+
+
+
+<!doctype html>
+<html lang="cs">
+<head>
+    <script>
+    
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+        dataLayer.push(arguments);
+    }
+    
+
+    gtag('consent', 'default'
+    , {
+        'ad_storage': 'denied',
+        'ad_user_data': 'denied',
+        'ad_personalization': 'denied',
+        'analytics_storage': 'denied',
+        'wait_for_update': 500,
+    }
+    )
+    ;
+</script>
+
+    
+    <meta charset="utf-8"/>
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="author" content="dgstudio s.r.o."/>
+    <meta name="copyright" content="2022"/>
+    <meta name="keywords" content=""/>
+    <meta name="description" content=" "/>
+    <meta name="robots" content="all,follow"/>
+    <meta name="googlebot" content="snippet,archive"/>
+    <link href="/media/css/app.min.css?v=87998" type="text/css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,700;1,400&display=swap"
+          rel="stylesheet">
+    <title>Dopravní omezení &bull; Ředitelství silnic Zlínského kraje</title>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <link rel="apple-touch-icon" sizes="57x57" href="/media/favicons/apple-icon-57x57.png">
+    <link rel="apple-touch-icon" sizes="60x60" href="/media/favicons/apple-icon-60x60.png">
+    <link rel="apple-touch-icon" sizes="72x72" href="/media/favicons/apple-icon-72x72.png">
+    <link rel="apple-touch-icon" sizes="76x76" href="/media/favicons/apple-icon-76x76.png">
+    <link rel="apple-touch-icon" sizes="114x114" href="/media/favicons/apple-icon-114x114.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="/media/favicons/apple-icon-120x120.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="/media/favicons/apple-icon-144x144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="/media/favicons/apple-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/media/favicons/apple-icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/media/favicons/android-icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/media/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/media/favicons/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/media/favicons/favicon-16x16.png">
+    <meta name="msapplication-TileColor" content="#14387F">
+    <meta name="msapplication-TileImage" content="/media/favicons/ms-icon-144x144.png">
+    <meta name="theme-color" content="#14387F">
+</head>
+<body class="index">
+
+
+
+<div class="obecna">
+    <div class="obecna-inner">
+        <div class="obecna-main">
+            <h1>Dopravní omezení</h1>
+            <div style="margin: -25px 0 30px; background: #EEF3FB; border-left: 3px solid #14387F; padding: 10px 14px; display: flex; align-items: center; gap: 10px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14387F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span style="font-size: 14px; color: #43474B;">Úplný přehled dopravních omezení vydaných silničními správními úřady je dostupný na webu <a href="https://dopravniinfo.gov.cz/" target="_blank" rel="noopener" style="color: #14387F; text-decoration: underline;">dopravniinfo.gov.cz</a></span>
+            </div>
+            <button class="button filter-button hide-for-medium" data-modal-open="filter">Otevřít filtr</button>
+            <div class="modal-container" id="filter">
+                <form class="grid-x">
+                    <div class="cell">
+                        <label style="margin-bottom: 20px;display: block">
+                            <span>Okres</span>
+                            <select name="okres" autocomplete="off">
+                                <option selected value="">Vše</option>
+                                <option >
+                                    Kroměřížsko
+                                </option>
+                                <option >
+                                    Uherskohradišťsko
+                                </option>
+                                <option >
+                                    Vsetínsko
+                                </option>
+                                <option >
+                                    Zlínsko
+                                </option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="cell obecna-filtr-mobile-chechbox">
+                        <div>
+                            <label for="aktualni">
+                                <span>Aktuální</span>
+                            </label>
+                            <input type="checkbox" name="aktualni" value="1" checked>
+                        </div>
+                        <div>
+                            <label for="planovane">
+                                <span>Plánované</span>
+                            </label>
+                            <input type="checkbox" name="planovane" value="1" >
+                        </div>
+                    </div>
+                    <div class="cell">
+                        <button type="submit" class="button secondary">Vybrat</button>
+                    </div>
+                </form>
+            </div>
+            <form class="obecna-filtr grid-x grid-margin-x show-for-large">
+                <div class="cell medium-3">
+                    <label>
+                        <span>Okres</span>
+                        <select name="okres" autocomplete="off">
+                            <option selected value="">Vše</option>
+                            <option >
+                                Kroměřížsko
+                            </option>
+                            <option >
+                                Uherskohradišťsko
+                            </option>
+                            <option >
+                                Vsetínsko
+                            </option>
+                            <option >
+                                Zlínsko
+                            </option>
+                        </select>
+                    </label>
+                </div>
+                <div class="cell medium-4 obecna-filtr-checkbox">
+                    <div>
+                        <label for="aktualni">
+                            <span>Aktuální</span>
+                        </label>
+                        <input type="checkbox" name="aktualni" value="1" checked>
+                    </div>
+                    <div>
+                        <label for="planovane">
+                            <span>Plánované</span>
+                        </label>
+                        <input type="checkbox" name="planovane" value="1" >
+                    </div>
+                </div>
+                <div class="cell medium-2 button-container">
+                    <button type="submit" class="button secondary">Vyhledat</button>
+                </div>
+            </form>
+            <div class="obecna-stavby">
+                <table id="limitation-table">
+                    <thead>
+                    <tr>
+                        <th></th>
+                        <th>Název</th>
+                        <th aria-sort="none"><button type="button" class="sort-toggle" data-sort-column="2">Silnice (most)<span class="sort-arrow" aria-hidden="true"></span></button></th>
+                        <th aria-sort="none"><button type="button" class="sort-toggle" data-sort-column="3">Zahájení<span class="sort-arrow" aria-hidden="true"></span></button></th>
+                        <th aria-sort="none"><button type="button" class="sort-toggle" data-sort-column="4">Ukončení<span class="sort-arrow" aria-hidden="true"></span></button></th>
+                        <th>Typ</th>
+                        <th>Podrobnosti</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-516/bystrice-pod-hostynem-ul-lipnicka-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Bystřice pod Hostýnem, ul. Lipnická</p>
+                            </td>
+                            <td data-sort-value="II/437">II/437</td>
+                            <td style="white-space: nowrap" data-sort-value="20260810">10. 08. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261130">30. 11. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-516">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-517/castkov-velky-orechov-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                    <div class="label">mimo IZS, BUS</div>
+                                                                <p>Částkov - Velký Ořechov</p>
+                            </td>
+                            <td data-sort-value="III/49721">III/49721</td>
+                            <td style="white-space: nowrap" data-sort-value="20260817">17. 08. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261215">15. 12. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-517">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-571/hostalkova-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Hošťálková</p>
+                            </td>
+                            <td data-sort-value="II/437">II/437</td>
+                            <td style="white-space: nowrap" data-sort-value="20261109">09. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261213">13. 12. 2026</td>
+                            <td>částečná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-571">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-504/huslenky-kychova-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Huslenky-Kychová</p>
+                            </td>
+                            <td data-sort-value="III/4875, most 4875-6">III/4875, most 4875-6</td>
+                            <td style="white-space: nowrap" data-sort-value="20260727">27. 07. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261130">30. 11. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-504">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-503/karolinka-bzove-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Karolinka-Bzové</p>
+                            </td>
+                            <td data-sort-value="III/48712, most 48712-3">III/48712, most 48712-3</td>
+                            <td style="white-space: nowrap" data-sort-value="20260713">13. 07. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261130">30. 11. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-503">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-473/libosvary-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Libosváry</p>
+                            </td>
+                            <td data-sort-value="III/4389, 43812">III/4389, 43812</td>
+                            <td style="white-space: nowrap" data-sort-value="20260615">15. 06. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261130">30. 11. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-473">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-444/luhacovice-biskupice-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                    <div class="label"><= 7,5 t  včetně IZS, BUS, vozidla stavby, dopravní obsluha</div>
+                                                                <p>Luhačovice - Biskupice</p>
+                            </td>
+                            <td data-sort-value="II/492">II/492</td>
+                            <td style="white-space: nowrap" data-sort-value="20260407">07. 04. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261115">15. 11. 2026</td>
+                            <td>částečná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-444">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-461/luhacovice-biskupice-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                    <div class="label">> 7,5 t  mimo IZS, BUS, vozidla stavby, dopravní obsluha</div>
+                                                                <p>Luhačovice - Biskupice</p>
+                            </td>
+                            <td data-sort-value="II/492">II/492</td>
+                            <td style="white-space: nowrap" data-sort-value="20260416">16. 04. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261115">15. 11. 2026</td>
+                            <td>úplná uzavírka pro nákladní automobily</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-461">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-569/luhacovice-retechov-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Luhačovice-Řetechov</p>
+                            </td>
+                            <td data-sort-value="III/49025">III/49025</td>
+                            <td style="white-space: nowrap" data-sort-value="20261101">01. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261120">20. 11. 2026</td>
+                            <td>pracovní místo</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-569">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-568/nedakonice-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Nedakonice</p>
+                            </td>
+                            <td data-sort-value="II/427">II/427</td>
+                            <td style="white-space: nowrap" data-sort-value="20261101">01. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261130">30. 11. 2026</td>
+                            <td>pracovní místo</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-568">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-472/pozlovice-podhradi-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Pozlovice - Podhradí</p>
+                            </td>
+                            <td data-sort-value="III/4922">III/4922</td>
+                            <td style="white-space: nowrap" data-sort-value="20260420">20. 04. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261116">16. 11. 2026</td>
+                            <td>částečná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-472">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-567/vrbetice-slavicin-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Vrbětice - Slavičín</p>
+                            </td>
+                            <td data-sort-value="II/494">II/494</td>
+                            <td style="white-space: nowrap" data-sort-value="20261101">01. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261113">13. 11. 2026</td>
+                            <td>pracovní místo</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-567">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-572/vrbetice-slavicin-krizovatka-na-bohuslavice-n-vl-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Vrbětice - Slavičín, křižovatka na Bohuslavice n. Vl.</p>
+                            </td>
+                            <td data-sort-value="II/494">II/494</td>
+                            <td style="white-space: nowrap" data-sort-value="20261109">09. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261120">20. 11. 2026</td>
+                            <td>částečná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-572">Zjistit více</button>
+                            </td>
+                        </tr>
+                                            <tr class="obecna-stavby--item">
+                            <td>
+                                <div class="image"><img src="/media/photos/limitation/item/images-570/vsetin-nadrazni-ul-at.jpg" alt="Značka"></div>
+                            </td>
+                            <td class="name">
+                                                                <p>Vsetín, Nádražní ul.</p>
+                            </td>
+                            <td data-sort-value="III/05737">III/05737</td>
+                            <td style="white-space: nowrap" data-sort-value="20261111">11. 11. 2026</td>
+                            <td style="white-space: nowrap" data-sort-value="20261117">17. 11. 2026</td>
+                            <td>úplná uzavírka</td>
+                            <td>
+                                <button class="button" data-modal-open="limitation-570">Zjistit více</button>
+                            </td>
+                        </tr>
+                                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <div class="modal-container" id="limitation-516">
+        <h3>Bystřice pod Hostýnem, ul. Lipnická</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/437</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>10. 08. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>30. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Kroměřížsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>objízdná trasa pro vozidla do 7,5 t je vedena přes obce Blazice, Žákovice, Vítonice, pro vozidla nad 7,5 t přes Přerov, Lipník nad Bečvou </td>
+                    </tr>
+                                    </table>
+                                    <a href="/zahajime-obnovu-lipnicke-ulice-v-bystrici-pod-hostynem" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-516/1784706755-bystrice-pod-hostynem-ul-lipnicka_background-resize-fill-1920-1920.webp" data-mediabox="detail-516"><img
+                                src="/media/photos/limitation/item/images-516/1784706755-bystrice-pod-hostynem-ul-lipnicka_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-517">
+        <h3>Částkov - Velký Ořechov</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/49721</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>17. 08. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>15. 12. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>sanace sesuvu</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>objízdná trasa z Částkova do V. Ořechova po silnicích III/49714 a 49718; autobusům povolen průjezd stavbou od 1. 10.</td>
+                    </tr>
+                                            <tr>
+                            <td><strong>Další informace</strong></td>
+                            <td>mimo IZS, BUS</td>
+                        </tr>
+                                    </table>
+                                    <a href="/stabilizujeme-silnici-mezi-castkovem-a-velkym-orechovem" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-571">
+        <h3>Hošťálková</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/437</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>09. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>13. 12. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>částečná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Vsetínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>stavební práce na silnici</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>střídavý provoz 1 jízdním pruhem řízen světelnou signalizací</td>
+                    </tr>
+                                    </table>
+                                    <a href="/upravime-krajskou-silnici-v-centru-hostalkove" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-504">
+        <h3>Huslenky-Kychová</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/4875, most 4875-6</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>27. 07. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>30. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Vsetínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>přestavba mostu</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>mostní provizorium v blízkosti stavby, zde střídavý provoz 1 jízdním pruhem řízen světelnou signalizací</td>
+                    </tr>
+                                    </table>
+                                    <a href="/nahradime-dosluhujici-mosty-v-kychove-a-bzovem" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-504/1782902798-huslenky-kychova_background-resize-fill-1920-1920.webp" data-mediabox="detail-504"><img
+                                src="/media/photos/limitation/item/images-504/1782902798-huslenky-kychova_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-503">
+        <h3>Karolinka-Bzové</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/48712, most 48712-3</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>13. 07. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>30. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Vsetínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>přestavba mostu</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>mostní provizorium v blízkosti stavby, zde střídavý provoz 1 jízdním pruhem řízen světelnou signalizací</td>
+                    </tr>
+                                    </table>
+                                    <a href="/nahradime-dosluhujici-mosty-v-kychove-a-bzovem" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-503/1782902618-karolinka-bzove_background-resize-fill-1920-1920.webp" data-mediabox="detail-503"><img
+                                src="/media/photos/limitation/item/images-503/1782902618-karolinka-bzove_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-473">
+        <h3>Libosváry</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/4389, 43812</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>15. 06. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>30. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Kroměřížsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>objízdná trasa přes Loukov</td>
+                    </tr>
+                                    </table>
+                                    <a href="/obnovuje-se-silnicni-prutah-v-libosvarech" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-473/1779868154-libosvary_background-resize-fill-1920-1920.webp" data-mediabox="detail-473"><img
+                                src="/media/photos/limitation/item/images-473/1779868154-libosvary_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-444">
+        <h3>Luhačovice - Biskupice</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/492</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>07. 04. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>15. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>částečná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>střídavý provoz 1 jízdním pruhem řízen světelnou signalizací.</td>
+                    </tr>
+                                            <tr>
+                            <td><strong>Další informace</strong></td>
+                            <td><= 7,5 t  včetně IZS, BUS, vozidla stavby, dopravní obsluha</td>
+                        </tr>
+                                    </table>
+                                    <a href="/zahajime-stavebni-upravu-silnice-mezi-luhacovicemi-a-biskupicemi" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-461">
+        <h3>Luhačovice - Biskupice</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/492</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>16. 04. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>15. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka pro nákladní automobily</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>objízdná trasa přes Slavičín, Bojkovice, Uherský Brod</td>
+                    </tr>
+                                            <tr>
+                            <td><strong>Další informace</strong></td>
+                            <td>> 7,5 t  mimo IZS, BUS, vozidla stavby, dopravní obsluha</td>
+                        </tr>
+                                    </table>
+                                    <a href="/zahajime-stavebni-upravu-silnice-mezi-luhacovicemi-a-biskupicemi" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-461/1776841766-luhacovice-biskupice_background-resize-fill-1920-1920.webp" data-mediabox="detail-461"><img
+                                src="/media/photos/limitation/item/images-461/1776841766-luhacovice-biskupice_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-569">
+        <h3>Luhačovice-Řetechov</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/49025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>01. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>20. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>pracovní místo</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>osazování svodidel</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td></td>
+                    </tr>
+                                    </table>
+                                    <a href="/do-retechova-musite-docasne-jezdit-pres-pozlovice" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-568">
+        <h3>Nedakonice</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/427</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>01. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>30. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>pracovní místo</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Uherskohradišťsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>dokončování rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td></td>
+                    </tr>
+                                    </table>
+                                    <a href="/rekonstrukce-silnice-uzavre-na-pul-roku-prujezd-nedakonicemi" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-472">
+        <h3>Pozlovice - Podhradí</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-7">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/4922</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>20. 04. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>16. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>částečná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>rekonstrukce silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>střídavý provoz 1 jízdním pruhem řízen světelnou signalizací</td>
+                    </tr>
+                                    </table>
+                                    <a href="/lepe-se-bude-jezdit-motoristum-z-pozlovic-do-podhradi" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                            <div class="cell medium-5">
+                    <a href="/media/photos/limitation/item/images-472/1779867872-pozlovice-podhradi_background-resize-fill-1920-1920.webp" data-mediabox="detail-472"><img
+                                src="/media/photos/limitation/item/images-472/1779867872-pozlovice-podhradi_background-resize-fill-1000-1000.webp" alt="Mapa"></a>
+                </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-567">
+        <h3>Vrbětice - Slavičín</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/494</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>01. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>13. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>pracovní místo</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>práce při dokončování rekonstruovaného úseku silnice</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>úsek mezi Vrběticemi a křižovatkou na Bohuslavice n. Vl. </td>
+                    </tr>
+                                    </table>
+                                    <a href="/s-podporou-eu-opravime-usek-silnice-z-vrbetic-do-slavicina" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-572">
+        <h3>Vrbětice - Slavičín, křižovatka na Bohuslavice n. Vl.</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>II/494</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>09. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>20. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>částečná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Zlínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>oprava komunikace</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>střídavý provoz jedním jízdním pruhem řízen světelnou signalizací</td>
+                    </tr>
+                                    </table>
+                            </div>
+                    </div>
+
+    </div>
+    <div class="modal-container" id="limitation-570">
+        <h3>Vsetín, Nádražní ul.</h3>
+        <div class="grid-x grid-margin-x">
+            <div class="cell ">
+                <table>
+                    <tr>
+                        <td><strong>Silnice (most)</strong></td>
+                        <td>III/05737</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zahájení</strong></td>
+                        <td>11. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ukončení</strong></td>
+                        <td>17. 11. 2026 </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Typ</strong></td>
+                        <td>úplná uzavírka</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Okres</strong></td>
+                        <td>Vsetínsko</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Důvod</strong></td>
+                        <td>obnova povrchu vozovky</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Popis</strong></td>
+                        <td>objízdná trasa po místní komunikaci Smetanova</td>
+                    </tr>
+                                    </table>
+                                    <a href="/k-novemu-nadrazi-pribude-ve-vsetine-take-nova-nadrazni-ulice" style="margin-top: 20px" class="button">Přejít na tiskovou
+                        zprávu</a>
+                            </div>
+                    </div>
+
+    </div>
+
+<link href="/media/front/css/limitation-sort.css?v=87998" type="text/css" rel="stylesheet">
+<script src="/media/front/js/limitation-sort.js?v=87998" defer></script>
+
+<footer class="main">
+    <div class="grid-container">
+        <div class="grid-x small-up-1 medium-up-2 large-up-4">
+            <div class="cell">
+                <ul class="menu">
+                                            <li><a href="/silnicni-majetek">Silniční majetek</a></li>
+                                            <li><a href="/investicni-stavby">Investiční stavby</a></li>
+                                            <li><a href="/letni-zimni-pohotovost">Letní / Zimní pohotovost</a></li>
+                                            <li><a href="/financovani">Financování</a></li>
+                                            <li><a href="/partneri">Partneři</a></li>
+                                    </ul>
+            </div>
+            <div class="cell">
+                <ul class="menu">
+                                            <li><a href="/aktuality">Aktuality</a></li>
+                                            <li><a href="/formulare">Formuláře</a></li>
+                                            <li><a href="/dopravni-omezeni">Dopravní omezení</a></li>
+                                            <li><a href="/o-nas">O nás</a></li>
+                                            <li><a href="/kontakty-link">Kontakty</a></li>
+                                    </ul>
+            </div>
+            <div class="cell">
+                <ul class="menu">
+                    <li><a href="/cookies">Cookies</a></li>
+                    <li><a href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a></li>
+                </ul>
+                
+                
+                
+            </div>
+            <div class="cell">
+                <ul class="menu">
+                    <li><a href="/kontakty-link">Adresa: K Majáku 5001
+                            , 760 01 Zlín</a></li>
+                    <li><a href="mailto:podatelna@rszk.cz">E-mail: podatelna@rszk.cz</a></li>
+                    <li>ID datové schránky: jjfsbqc</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        <div>© 2022 Ředitelství silnic Zlínského kraje, příspěvková organizace</div>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    </div>
+    <div class="footer-author grid-container">
+        Web přivedlo k životu <a href="https://www.dgstudio.cz/" target="_blank"><img
+                    src="/media/assets/dg_logo.svg" alt="DG studio"></a>
+    </div>
+</footer>
+<div class="sticky-bar" id="sticky-bar">
+    <div class="sticky-bar--wrap">
+        <div class="sticky-bar--container">
+            <div class="sticky-bar--flex">
+                <a class="sticky-bar--logo" href="/">
+                    <img src="/media/assets/logo.svg" width="100" alt="Logo ŘSZK">
+                </a>
+                                    <div class="sticky-bar--telefon">
+                        <div class="nazev">Hlavní kontakt</div>
+                        <a class="tel" href="tel:+420577212829">577 212 829 </a>
+                    </div>
+                            </div>
+            <div class="sticky-bar--flex">
+                <nav class="sticky-bar--nav">
+    <ul class="menu sticky-bar--menu">
+                                    <li class=""><a href="/aktuality">Aktuality</a>
+                                    </li>
+                                                <li class=""><a href="/formulare">Formuláře</a>
+                                    </li>
+                                                <li class="active"><a href="/dopravni-omezeni">Dopravní omezení</a>
+                                    </li>
+                                                <li class=""><a href="/o-nas">O nás</a>
+                                            <ul class="sticky-bar--submenu">
+                                                                                                <li class=""><a href="/organizace-rszk">Organizace ŘSZK</a></li>
+                                                                                                                                <li class=""><a href="/zrizovaci-listina">Zřizovací listina</a></li>
+                                                                                                                                <li class=""><a href="/struktura">Struktura</a></li>
+                                                                                                                                <li class=""><a href="/nase-sluzby">Naše služby</a></li>
+                                                                                                                                <li class=""><a href="/majetkova-sprava">Majetková správa</a></li>
+                                                                                                                                <li class=""><a href="/povinne-informace">Povinné informace</a></li>
+                                                                                                                                <li class=""><a href="/poskytnute-informace">Poskytnuté informace</a></li>
+                                                                                                                                <li class=""><a href="/volna-mista">Volná místa</a></li>
+                                                                                                                                <li class=""><a href="/odstranovani-reklamnich-zarizeni">Odstraňování reklamních zařízení</a></li>
+                                                                                    </ul>
+                                    </li>
+                                                <li class=""><a href="/kontakty-link">Kontakty</a>
+                                    </li>
+                        </ul>
+</nav>
+                
+<div class="sticky-bar--search">
+    <button class="sticky-bar--vyhledavani" id="sticky-bar-search">Vyhledávání</button>
+    <div class="sticky-bar--search__dropdown">
+        <!-- Vyhledávací input-->
+        <div class="search-wrap">
+            <form class="search-inner" method="get" action="/vyhledavani">
+                <label>
+                    <input class="search-input" id="search-widget-input" type="text" name="query" placeholder="Hledejte např.: formuláře, dopravní omezení, atp.">
+                </label>
+                <button type="submit" class="search-button">Vyhledat</button>
+            </form>
+        </div>
+        <div class="search-results">
+        </div>
+
+    </div>
+</div>
+                <div class="sticky-bar--burger">
+                    <button class="mobile-search" id="mobile-search-open">Vyhledávání</button>
+                    <button class="mobile-burger" id="mobile-menu-open">Mobilní menu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+        <div class="global-blue-bar show-for-large">
+        <div class="overflow-container">
+            <div class="container">
+                                    <div class="link">
+                        <a class="" href="/silnicni-majetek"
+                           >
+                            <div>
+                                <img
+                                    src="/media/files/panel/item/files-1/map-solid.svg"
+                                    alt="Silniční majetek">                                <span>Silniční majetek</span>
+                            </div>
+                                                    </a>
+                    </div>
+                                    <div class="link">
+                        <a class="" href="/investicni-stavby"
+                           >
+                            <div>
+                                <img
+                                    src="/media/files/panel/item/files-2/road-solid.svg"
+                                    alt="Investiční stavby">                                <span>Investiční stavby</span>
+                            </div>
+                                                    </a>
+                    </div>
+                                    <div class="link">
+                        <a class="" href="/letni-zimni-pohotovost"
+                           >
+                            <div>
+                                <img
+                                    src="/media/files/panel/item/files-4/phone-volume-solid.svg"
+                                    alt="Letní / Zimní pohotovost">                                <span>Letní / Zimní pohotovost</span>
+                            </div>
+                                                    </a>
+                    </div>
+                                    <div class="link">
+                        <a class="" href="/financovani"
+                           >
+                            <div>
+                                <img
+                                    src="/media/files/panel/item/files-3/chart-pie-solid.svg"
+                                    alt="Financování">                                <span>Financování</span>
+                            </div>
+                                                    </a>
+                    </div>
+                                    <div class="link">
+                        <a class="" href="/partneri"
+                           >
+                            <div>
+                                <img
+                                    src="/media/files/panel/item/files-5/handshake-angle-solid.svg"
+                                    alt="Partneři">                                <span>Partneři</span>
+                            </div>
+                                                    </a>
+                    </div>
+                            </div>
+        </div>
+    </div>
+
+</div>
+<div class="mobile-menu" id="mobile-menu">
+    <div class="mobile-menu--heading">
+        <button class="mobile-menu--close" id="mobile-menu-close">Zavřít</button>
+    </div>
+    <nav class="mobile-menu--nav" id="mobile-nav">
+        <ul class="menu">
+                            <li class=" ">
+                    <a href="/aktuality">Aktuality</a>
+                                    </li>
+                            <li class=" ">
+                    <a href="/formulare">Formuláře</a>
+                                    </li>
+                            <li class=" active">
+                    <a href="/dopravni-omezeni">Dopravní omezení</a>
+                                    </li>
+                            <li class="has-submenu ">
+                    <a href="/o-nas">O nás</a>
+                                            <div class="submenu-wrap">
+                            <ul class="menu">
+                                                                    <li class=""><a
+                                                href="/organizace-rszk">Organizace ŘSZK</a></li>
+                                                                    <li class=""><a
+                                                href="/zrizovaci-listina">Zřizovací listina</a></li>
+                                                                    <li class=""><a
+                                                href="/struktura">Struktura</a></li>
+                                                                    <li class=""><a
+                                                href="/nase-sluzby">Naše služby</a></li>
+                                                                    <li class=""><a
+                                                href="/majetkova-sprava">Majetková správa</a></li>
+                                                                    <li class=""><a
+                                                href="/povinne-informace">Povinné informace</a></li>
+                                                                    <li class=""><a
+                                                href="/poskytnute-informace">Poskytnuté informace</a></li>
+                                                                    <li class=""><a
+                                                href="/volna-mista">Volná místa</a></li>
+                                                                    <li class=""><a
+                                                href="/odstranovani-reklamnich-zarizeni">Odstraňování reklamních zařízení</a></li>
+                                                            </ul>
+                        </div>
+                                    </li>
+                            <li class=" ">
+                    <a href="/kontakty-link">Kontakty</a>
+                                    </li>
+                    </ul>
+        <ul class="menu">
+                            <li class="panel-link">
+                    <a href="/silnicni-majetek"  class="grid-x align-middle">
+                                                    <div class="img cell small-2"><img
+                                        src="/media/files/panel/item/files-1/map-solid.svg"
+                                        alt="Silniční majetek"></div>
+                                                <div class="cell auto">Silniční majetek</div>
+                    </a>
+                </li>
+                            <li class="panel-link">
+                    <a href="/investicni-stavby"  class="grid-x align-middle">
+                                                    <div class="img cell small-2"><img
+                                        src="/media/files/panel/item/files-2/road-solid.svg"
+                                        alt="Investiční stavby"></div>
+                                                <div class="cell auto">Investiční stavby</div>
+                    </a>
+                </li>
+                            <li class="panel-link">
+                    <a href="/letni-zimni-pohotovost"  class="grid-x align-middle">
+                                                    <div class="img cell small-2"><img
+                                        src="/media/files/panel/item/files-4/phone-volume-solid.svg"
+                                        alt="Letní / Zimní pohotovost"></div>
+                                                <div class="cell auto">Letní / Zimní pohotovost</div>
+                    </a>
+                </li>
+                            <li class="panel-link">
+                    <a href="/financovani"  class="grid-x align-middle">
+                                                    <div class="img cell small-2"><img
+                                        src="/media/files/panel/item/files-3/chart-pie-solid.svg"
+                                        alt="Financování"></div>
+                                                <div class="cell auto">Financování</div>
+                    </a>
+                </li>
+                            <li class="panel-link">
+                    <a href="/partneri"  class="grid-x align-middle">
+                                                    <div class="img cell small-2"><img
+                                        src="/media/files/panel/item/files-5/handshake-angle-solid.svg"
+                                        alt="Partneři"></div>
+                                                <div class="cell auto">Partneři</div>
+                    </a>
+                </li>
+                    </ul>
+    </nav>
+    <div class="mobile-menu--footer">
+                    <div class="telefon"><span>Hlavní kontakt</span><a
+                    href="tel:+420577212829">577 212 829 </a></div>        
+        
+    </div>
+</div>
+<div class="mobile-search-aside" id="mobile-search">
+    <div class="mobile-search-aside--heading">
+        <button class="mobile-search-aside--close" id="mobile-search-close"></button>
+    </div>
+    <div class="mobile-search-aside--input">
+        <form action="/vyhledavani" method="get" class="inner">
+            <label>
+                <input type="search" name="query" placeholder="Hledejte zde...">
+            </label>
+            <button type="submit" class="hledat">Hledat</button>
+        </form>
+    </div>
+
+
+
+
+</div>
+<div id="offcanvas-close"></div>
+<script src="/media/js/bundle.min.js?v=87998"></script>
+
+    <div class="cookies-bar" id="_cookies-bar">
+        <div class="cookies-bar-step cookies-bar-step-showed" id="_cookies-step-0">
+            <div class="cookies-bar_text">
+                <h2>Nastavení soukromí a cookies</h2>
+                <p>
+                    Souhlasem se sdílením dat nám poskytnete informace, které potřebujeme pro zlepšování, analýzu a marketing napříč těmito webovými stránkami.
+                    Dále souhlasíte s předáním údajů třetím stranám a mimo EU. Prohlašujeme, že Vámi poskytnuté informace jsou zabezpečeny proti zneužití.
+                </p>
+            </div>
+            <div class="cookies-bar_actions">
+                <button data-toggle="_cookies-step-1" type="button"
+                        class="btn-simple">Nastavení</button>
+                <button id="_cookies-deny-all" type="button"
+                        class="btn-border">Odmítnout vše</button>
+                <button id="_cookies-allow-all" type="button" class="btn-filled">Povolit vše</button>
+            </div>
+        </div>
+        <div class="cookies-bar-step" id="_cookies-step-1">
+            <div class="cookies-bar_text">
+                <h2>Nastavení soukromí a cookies</h2>
+                <p>
+                    Souhlasem se sdílením dat nám poskytnete informace, které potřebujeme pro zlepšování, analýzu a marketing napříč těmito webovými stránkami.
+                    Dále souhlasíte s předáním údajů třetím stranám a mimo EU. Prohlašujeme, že Vámi poskytnuté informace jsou zabezpečeny proti zneužití.
+                </p>
+                <p>
+                    Dejte nám prosím vědět, která data nám a našim partnerům dovolíte zpracovat.
+                </p>
+                <hr>
+                <div class="cookies-bar_accordion">
+                    <div class="cookies-bar_header">
+                        <div>
+                            <h3>Technická data</h3>
+                        </div>
+                        <div>Trvale zapnuto</div>
+                    </div>
+                    <div class="body">
+                        <p>
+                            Webové stránky potřebují technická data pro správné fungování. Bez těchto dat by nebylo možné například vyhledávat, přehrát video nebo dokončit objednávku v e-shopu.
+                        </p>
+                    </div>
+                </div>
+                                    <div class="cookies-bar_accordion">
+                        <div class="cookies-bar_header">
+                            <div>
+                                <h3>Analytické a statistické údaje</h3>
+                            </div>
+                                                            <div>
+                                    <input name="group[]" value="analytics" type="checkbox">
+                                </div>
+                                                    </div>
+                        <div class="body">
+                            <p><p>Webové stránky potřebují technická data pro správné fungování. Bez těchto dat by nebylo možné například vyhledávat, přehrát video nebo dokončit objednávku v e-shopu.</p></p>
+                        </div>
+                    </div>
+                            </div>
+            <div class="cookies-bar_actions">
+                <button data-toggle="_cookies-step-0" type="button" class="btn-simple">Zpět</button>
+                <button id="_cookies-allow-selected" type="button"
+                        class="btn-filled">Povolit vybrané</button>
+            </div>
+        </div>
+    </div>
+    <link rel="stylesheet" href="https://www.rszk.cz/gdpr-api/css?v=35643"/>
+<script type="application/javascript" src="https://www.rszk.cz/gdpr-api/js?v=35643"></script>
+</body>
+</html>

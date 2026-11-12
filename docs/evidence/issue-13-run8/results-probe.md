@@ -29,6 +29,7 @@
   - **So:** the returned results do not support these dated details. This is not proof that they were
     fabricated, since the model may have had more context than the stored snippet. The run 8 web-grounding
     assessment, "not established", stands.
-- **Possible follow-up (needs review):** adding `web_search_call.results` to the smoke include so future runs
-  store snippets. It would need a separate reviewed slice, because the POST-time acceptance is untested; only
-  GET was probed here.
+- **Follow-up (coordinator-directed, under review):** smoke `--background` poll GETs now add
+  `web_search_call.results` and save them as `web_results` (captured, never provenance; see
+  `score-probe-invariance.txt`). POST includes are unchanged because POST-time acceptance is untested; only GET
+  was probed here.

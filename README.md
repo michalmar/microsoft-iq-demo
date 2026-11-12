@@ -94,7 +94,9 @@ unstored proposals in the answer. Nothing is sent or stored. Details, observed t
 `--background` is an opt-in alternative to streaming. It posts with `background: true` (preview long-running
 mode) and polls the same agent endpoint. The agent, tools and checks are the same, one 900 s deadline covers each
 version (no request starts or is accepted after it), every poll must return the same id with a known status,
-every poll repeats the create's `include` (web sources), and no POST is ever re-sent. Only a poll GET that fails
+every poll repeats the create's `include` (web sources) and also asks for `web_search_call.results`, and no POST
+is ever re-sent. The POST include is unchanged. The returned search results (url, title, snippet) are saved as
+`web_results`; they are captured snippets, not page bodies, and never count as checker provenance. Only a poll GET that fails
 with a connection error (refused, reset or aborted) is re-sent for the same id, at most 3 times with capped
 backoff and inside the same deadline. Each such failure is recorded in `poll_errors` and the timeline, and
 exhausted retries still fail the version. HTTP errors, timeouts and malformed polls are never retried. Run 8 first

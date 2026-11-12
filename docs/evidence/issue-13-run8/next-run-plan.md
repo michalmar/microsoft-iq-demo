@@ -15,15 +15,15 @@ This plan is for review only. It authorizes no live call.
   kept separate from today's web date. It contains no expected fact.
 - **Web evidence limit documented** in `docs/web-grounding.md`. The stored trace has source URLs but no search
   snippets or page text. Current-day alert content therefore still needs manual review against the live source.
-  `web_search_call.results` is a supported alternative, but it is unverified on Foundry.
+  `web_search_call.results` was then probed (below).
+- **Search-snippet capture.** One authorized read-only GET of run 8 (`results-probe.md`) showed the endpoint
+  accepts `web_search_call.results` on a GET and returns url/title/snippet per search (none for `open_page`).
+  Background poll GETs now request it; POST includes are unchanged. Results are saved as `web_results`, are never
+  checker provenance (run 8 scores identically, `score-probe-invariance.txt`), and are not page bodies.
 
 ## Plan
 
-1. **Optional, separately authorized:** one read-only `GET` of the stored run 8 response with
-   `include[]=web_search_call.results`. It needs no POST or model call, and it tells whether the include is
-   accepted and returns search results.
-   - If it is accepted and returns content, it would be added to `WEB_INCLUDE` in a separate reviewed slice.
-   - Otherwise the evidence limit stands.
+1. **Done:** the read-only results GET probe (accepted; snippets only). Applied to GETs only, not POSTs.
 2. **Readiness, read-only:**
    - F8 Active;
    - seed verify 6/6;
@@ -34,14 +34,17 @@ This plan is for review only. It authorizes no live call.
    - v0–v3 must stay byte-identical.
    - v4:10, v4:9 and v4:8 stay as rollback.
 4. **One first-attempt Jana run:** `--versions v4 --background --json`, with the manifest written before the start.
+   The manifest records the transport (Responses `background: true` with GET polling), the POST include
+   (`web_search_call.action.sources`), the GET include (plus `web_search_call.results`) and the poll-retry policy.
    - Only poll GETs are retried, and every retry is recorded.
    - There is no re-post and no rerun on FAIL.
    - Evidence is immutable: raw output, response ids and the timeline.
 5. **Review, under unchanged hybrid-v1:**
    - automated score;
    - essential semantics;
-   - manual check of dated current-day alert content against the returned URL and its relevance (a URL alone is
-     not grounding, and an honest unknown is not a PASS);
+   - manual check of dated current-day alert content against the returned URL, `web_results` snippets and
+     relevance (a URL or snippet alone is not page content; unsupported dated detail stays "not established",
+     and an honest unknown is not a PASS);
    - actual tool-failure claims;
    - current-time provenance.
 6. **v0–v3 stay unchanged** until v4 acceptance is cleared.

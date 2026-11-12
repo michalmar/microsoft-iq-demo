@@ -210,7 +210,8 @@ class BackgroundRunSmokeTest(unittest.TestCase):
         self.assertEqual(calls[3], ("approve", "resp_1", {"mcpr_1": False},
                                     {"background": True, "include": ["web_search_call.action.sources"],
                                      "timeout": 120}))
-        web = ["web_search_call.action.sources"]
+        # Only the background GETs also request the search results (snippets); the POSTs above are unchanged.
+        web = ["web_search_call.action.sources", "web_search_call.results"]
         self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1", web), ("get", "resp_1", web),
                                                                ("get", "resp_2", web)])
         self.assertEqual(res.response_ids, ["resp_1", "resp_2"])

@@ -8,7 +8,8 @@ from datetime import date
 from decimal import Decimal
 
 from miq_demo.smoke import (ACCEPTANCE_POLICY, CnbRate, SmokeResult, _approved_source, canonical_question, evaluate, invented_data_files,
-                             parse_cnb_eur, run_smoke, tool_output_text, version_facts, web_sources)
+                             parse_cnb_eur, run_smoke, tool_output_text, version_facts, web_search_results,
+                             web_sources)
 
 CZECH_GENERIC = (
     "Doporučuji okamžitě kontaktovat dodavatele Northwind a ověřit nový termín dodávky. "
@@ -2004,3 +2005,22 @@ class HybridReviewCounterexampleTest(unittest.TestCase):
             self.assertEqual(self.score("v2", V2_ANSWER.replace("890 tis. Kč", amount)), [], amount)
         for wrong in ("0.890 mil. EUR", "0.980 mil. Kč"):
             self.assertTrue(any("890" in f for f in self.score("v2", V2_ANSWER.replace("890 tis. Kč", wrong))), wrong)
+
+
+class WebSearchResultsCaptureTest(unittest.TestCase):
+    """``web_search_call.results`` (requested on background GETs only) is kept as captured search snippets; it is
+    not page content and never becomes provenance for the checker."""
+
+    RESULTS = [{"type": "url", "url": "https://example.org/alerts", "title": "Alerts",
+                "snippet": "Výstraha 02:11 před náledím, 2 242 960 Kč"}]
+
+    def test_results_are_persisted_but_do_not_change_the_evaluation(self):
+        plain = response(V4_ANSWER, FABRIC_CALL, KB_CALL, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, *GRAPH_WORKIQ)
+        rich = json.loads(json.dumps(plain))
+        next(i for i in rich["output"] if i["type"] == "web_search_call")["results"] = self.RESULTS
+        self.assertEqual(web_sources(rich), web_sources(plain))
+        self.assertEqual(tool_output_text(rich), tool_output_text(plain))
+        self.assertEqual(evaluate("v4", rich, load_scenario(), ORACLE).failures,
+                         evaluate("v4", plain, load_scenario(), ORACLE).failures)
+        self.assertEqual(web_search_results(rich), [{"action": "search", "results": self.RESULTS}])
+        self.assertEqual(web_search_results(plain), [])

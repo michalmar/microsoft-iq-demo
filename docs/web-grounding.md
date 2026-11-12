@@ -168,7 +168,7 @@ saw.
 also names `web_search_call.results`.
 - The `web_search_call` item schema documents no results field.
 - Whether the Foundry agent endpoint accepts this include, and what it returns, is unknown.
-- It is **not** added to the smoke include: an unsupported include could reject the POST and fail a run.
+- It is **not** added to the POST include: an unsupported include could reject the POST and fail a run.
 
 The smallest check is one read-only `GET` of an already stored response (for example run 8's
 `resp_005cbe50…`) with `include[]=web_search_call.results`. It needs no POST and no model call.
@@ -176,8 +176,17 @@ The smallest check is one read-only `GET` of an already stored response (for exa
 **Probe result (authorized, run 8):** the GET was accepted (HTTP 200). Each `search` item gained a `results`
 list of `{type, url, title, snippet}`. `open_page` and the calculator returned `results: []`. These are snippets,
 not page bodies, and not proof of what the model read. Details:
-[results-probe.md](evidence/issue-13-run8/results-probe.md). The smoke POST include is unchanged; adding the
-include there needs a separate reviewed slice.
+[results-probe.md](evidence/issue-13-run8/results-probe.md).
+
+**Capture (coordinator-directed, offline):** `--background` poll GETs now request
+`web_search_call.action.sources` and `web_search_call.results`; the POST include is unchanged (POST support is
+untested). A result keeps the returned results as `web_results` (`action` plus the `{type, url, title, snippet}`
+list). This is extra capture, not semantic proof:
+- the snippets are not page bodies and do not show what the model read;
+- they never count as provenance: `tool_outputs`, the returned web sources and every check are unchanged
+  (`score-probe-invariance.txt`: run 8 scores identically with and without them);
+- a dated current-day claim still needs manual review, and is "not established" when the returned content does
+  not support it.
 
 The model's search query is never provenance.
 
@@ -186,6 +195,7 @@ Each result records the following, so a saved result can be re-scored offline:
 - the oracle;
 - the annotations;
 - the returned web sources (in `tool_outputs`);
+- with `--background`, each web search's returned results (`web_results`; snippets, captured only);
 - the response id and the timeline.
 
 A `web_search_call` counts as the `web` tool, so v0–v2 fail if they use one.

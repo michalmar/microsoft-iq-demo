@@ -5,7 +5,7 @@ Staged validation requested by the coordinator after audit integration 438b9de. 
 
 | Stage | Result | Files |
 |---|---|---|
-| Readiness | F8 **Active** (`capacity status`, 08:20:03Z). Read-only seed `verify`: every item OK except Martina's chat (count 0); exactly one marked meeting at 2026-11-26T13:00Z, attendees Lukáš and Pavel only. No exploratory model prompt or warm-up. | `capacity-status-before.txt` |
+| Readiness | F8 **Active** (`capacity status`, 08:20:03Z). Read-only seed `verify`: every item OK except Martina's chat (count 0); exactly one marked meeting at 2026-11-26T13:00Z, attendees Lukáš and Pavel only. **That pre-seed verify output was not saved; this cell is the operator's record only.** The post-seed verify (6/6) is in `seed-martina.json`. No exploratory model prompt or warm-up. | `capacity-status-before.txt` |
 | Martina chat only | `seed --only chat:martina`: 1 exact superseded seeded text soft-deleted by Martina, current text posted ("do 4. 12. 2026 … schvaluje Pavel Dvořák"). No mail, automatic-reply or calendar write, so no invitation or cancellation. Verify afterwards: all 6 items OK. | `seed-martina*` |
 | Deploy v4 only | karel-v4:8 → **karel-v4:9**: `model` gpt-5.5 → gpt-6.1-sol (2026-09-29, existing 500), `instructions` differ only in reviewed Rule 9. v0–v3 definitions unchanged (7/7/6/4). | `deploy-v4*`, `snapshot-before.json`, `snapshot-after-v4-deploy.json` |
 | ONE v4 run (Jana, `--background`) | `completed` after 421.5 s, response `resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a`, no approval requests. **FAIL: 12 checks.** | `started.txt`, `smoke.jsonl`, `stderr.txt`, `exit.txt` |
@@ -47,10 +47,14 @@ no 26 Nov alert and no official host. It passes if any weather or transport line
 returned, other than cnb.cz. This run's returned sources included traffic and weather pages: `tudyne.cz`
 (Zlín traffic), `nehody-uzavirky.cz`, `meteogram.cz` and `meteoskop.cz`. The answer cites none of them.
 
-The model searched `site.chmi.cz "12.11.2026" výstraha` and `site.dopravniinfo.gov.cz Zlín "12.11.2026"`, and
-neither returned an official page. The answer's line says "přímé načtení ČHMÚ a Dopravniinfo selhalo" and lists
-chmi.cz/dopravniinfo.gov.cz URLs as "pokusy". The tool never returned those URLs and made no `open_page` call on
-them; its only calls there were searches. So the honest limitation is real, but it is phrased as a failed direct load
-and attaches URLs the tool did not return. The line also correctly warns that today's state must not be used for a
-future shipment. Classification: genuine omission of a reachable alert check. Nothing here is a lexical or layout
+The raw trace has 2 `open_page` calls, both on cnb.cz, and 3 searches. Two queries targeted the official sites
+(`site.chmi.cz "12.11.2026" výstraha`, `site.dopravniinfo.gov.cz Zlín "12.11.2026"`). No search returned a chmi.cz or
+dopravniinfo.gov.cz source. There was no `open_page` on either site and no error record. So the answer's claim
+"přímé načtení ČHMÚ a Dopravniinfo selhalo" is **unsupported**: no direct load was attempted, and no service failure
+is shown. The two URLs it lists as "pokusy" were never returned by the tool, which goes against Rule 9 ("URL, kterou
+nástroj vrátil"). The line does correctly warn that today's state must not be used for a future shipment.
+
+"Reachable" here means only that the checker's URL condition could be met on 12 Nov. The returned third-party URLs
+do not prove that fresh, dated alert content was available. A 26 Nov alert is not required, and no alert may be
+invented to force a PASS. Classification: genuine omission of a reachable alert check. Nothing here is a lexical or layout
 issue, and the requirement stays as it is.

@@ -42,7 +42,8 @@ filter. `reset` touches nothing else except:
 To reseed for a new date: `reset`, then `seed --date YYYY-MM-DD`. Re-running `seed` on the same date is a no-op. `seed --only chat:<key>`
 (e.g. `chat:martina`) corrects one Teams message alone: it soft-deletes that sender's exact superseded seeded texts
 and posts the current text. No mail, automatic reply or calendar write happens, so no meeting invitation or
-cancellation is sent; `verify` then reads back every item.
+cancellation is sent; `verify` then reads back every item. `--only` with any command other than `seed`, or with a
+key that is not a seeded chat, is refused before any configuration, sign-in or Graph call.
 
 ### Write guard
 

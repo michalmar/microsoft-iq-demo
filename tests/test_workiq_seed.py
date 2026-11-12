@@ -192,5 +192,29 @@ class ScopeGuardTest(unittest.TestCase):
             scoped(t, self.c)("GET", "https://graph.microsoft.com/v1.0/me", None, f"user:{LUKAS}")
 
 
+class OnlyCliTest(unittest.TestCase):
+    """``--only`` is refused before any config, auth or transport unless it names a seeded chat for ``seed``."""
+
+    def refused(self, argv):
+        from unittest import mock
+
+        from miq_demo import workiq_seed
+        with mock.patch("miq_demo.config.load_environment", side_effect=AssertionError("config was read")), \
+                self.assertRaises(SystemExit) as e:
+            workiq_seed.main(argv)
+        self.assertEqual(e.exception.code, 2)
+
+    def test_only_with_reset_is_refused_before_any_io(self):
+        self.refused(["reset", "--only", "chat:martina"])
+
+    def test_only_with_verify_or_auth_is_refused(self):
+        self.refused(["verify", "--only", "chat:martina"])
+        self.refused(["auth", "--only", "chat:martina"])
+
+    def test_unknown_only_key_is_refused_before_any_io(self):
+        self.refused(["seed", "--only", "chat:nobody"])
+        self.refused(["seed", "--only", "meeting:porada"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -509,6 +509,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--non-interactive", action="store_true",
                    help="never wait for device-code sign-in; report what the operator must do instead")
     args = p.parse_args(argv)
+    if args.only is not None:
+        if args.command != "seed":
+            p.error(f"--only applies to seed only, not {args.command}")
+        keys = {f"chat:{m.key}" for m in generate_m365(load_scenario(), TENANT_DOMAIN).chats}
+        if args.only not in keys:
+            p.error(f"--only must name a seeded chat ({', '.join(sorted(keys))}), not {args.only!r}")
     root = args.root.resolve()
     try:
         env = load_environment(root)

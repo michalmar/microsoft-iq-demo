@@ -1418,8 +1418,25 @@ class WorkIqProvenanceTest(unittest.TestCase):
                       "Podle Webera prosinec není kritický.",
                       "Kdyby Klaus Weber označil objednávku #4711 s termínem 12. 12. 2026 za kritickou, volali bychom.",
                       "Klaus Weber psal o objednávce #4711 s termínem 12. 12. 2026. Kritická je kapacita Tailwindu.",
-                      "Klaus Weber (e-mail 12. 12. 2026) označil objednávku #4711 za kritickou."):
+                      "Klaus Weber (e-mail 12. 12. 2026) označil objednávku #4711 za kritickou.",
+                      "Weber u objednávky #4711 požaduje dodání do 12. 12. 2026, ale nehrozí zastavení linky "
+                      "(e-mail 25. 11. 2026 v 16:35).",
+                      "Weber u objednávky #4711 požaduje dodání do 12. 12. 2026, jinak se jim linka nezastaví.",
+                      "Weber u objednávky #4711 požaduje dodání do 12. 12. 2026; linka přitom není ohrožena zastavením.",
+                      "Weber needs order #4711 by 12. 12. 2026, but the delay does not stop the line."):
             self.assertTrue(any("December is critical" in f for f in self.klaus_priority(wrong)), wrong)
+
+    def test_a_negated_line_stop_in_his_mail_certifies_nothing(self):
+        mail = (dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"].replace(
+            "Prosinec je kritický. ", "Objednávka #4711 musí dorazit nejpozději 12. 12. 2026, ale nehrozí "
+            "zastavení linky. ")),)
+        failures = self.klaus_priority("Weber u objednávky #4711 požaduje dodání do 12. 12. 2026, jinak hrozí "
+                                       "zastavení linky (e-mail 25. 11. 2026 v 16:35).", mail)
+        self.assertTrue(any(f.startswith("workiq-provenance") and "#4711" in f for f in failures), failures)
+
+    def test_an_unrelated_negation_does_not_void_his_line_stop(self):
+        self.assertEqual(self.klaus_priority("Weber u objednávky #4711 požaduje dodání do 12. 12. 2026, jinak hrozí "
+                                             "zastavení linky; nehrozí však penále (e-mail 25. 11. 2026 v 16:35)."), [])
 
     def test_klaus_order_deadline_must_be_in_his_returned_mail_and_dated_as_returned(self):
         sentence = "Klaus Weber označil objednávku #4711 s termínem 12. 12. 2026 za kritickou."

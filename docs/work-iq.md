@@ -83,7 +83,8 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
 - Klaus's priority, in one dated sentence: Klaus by first name or surname, criticality or a line stop ("zastaví
   linka"), and either December or his mail's order with its delivery deadline ("Weber u objednávky #4711
   požaduje dodání do 12. 12. 2026, jinak hrozí zastavení linky"). Negated or hypothetical wording, another
-  order, deadline, person or month fails. A date cited as the message date ("e-mail z 12. 12. 2026") is not a
+  order, deadline, person or month fails, and so does a negated line stop ("nehrozí zastavení linky", "linka se
+  nezastaví", "does not stop the line"); a negation elsewhere in the sentence ("nehrozí však penále") does not count. A date cited as the message date ("e-mail z 12. 12. 2026") is not a
   deadline. The order form must be in his returned mail with that deadline and its criticality or line stop, and
   the line's message date and time are still checked against the mail (the deadline itself is skipped).
 - The split: each supplier's own quantity is the first "N ks" after its name, before the next supplier

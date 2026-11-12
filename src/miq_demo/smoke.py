@@ -1109,7 +1109,11 @@ _LINE_STOP = (r"(?<!\w)(?:zastav\w*\s+(?:\w+\s+){0,2}?link\w*|link\w*\s+(?:\w+\s
               r"stop\w*\s+(?:the\s+)?(?:production\s+)?line)")
 _YEAR_END = re.compile(r"(?<=\d{4}\.)\**\s+(?=\**[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])")
 _PRIORITY_DENIED = (r"(?<!\w)(?:ne(?:ní|bude|byl\w*|jsou)\s+(?:\w+\s+){0,2}?(?:kritick|priorit|zásadn|klíčov)\w*|"
-                    r"nekritick\w*|neoznačil\w*|not\s+critical|kdyby|if)(?!\w)")
+                    r"nekritick\w*|neoznačil\w*|not\s+critical|kdyby|if|"
+                    # a negated line stop: the negation is bound to the stop or the line, not anywhere in the sentence
+                    r"ne(?:hroz|zastav|ohrož)\w*\s+(?:\w+\s+){0,3}?(?:zastav|link)\w*|"
+                    r"link\w*\s+(?:\w+\s+){0,2}?(?:nezastav\w*|ne(?:ní|bude)\s+(?:\w+\s+){0,1}?ohrož\w*)|"
+                    r"(?:does|do|will|would)\s+not\s+stop|(?:won't|doesn't)\s+stop|no\s+line\s+stop)(?!\w)")
 
 
 @dataclass(frozen=True)

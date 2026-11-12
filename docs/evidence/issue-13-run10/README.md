@@ -48,7 +48,7 @@ files and fetched bodies; sha `feb166aa…`). All 8 automated flags are **recogn
 | web-approval | Rule on line 72, conclusion "Uvedený přepočet překračuje limit" + request to Pavel on line 74 (outside the 3-line window). |
 | Pavel approves | Line 72 rule and line 88 "Pavel Dvořák: posoudit a schválit nákup nad limit" (infinitive; no finite "schvaluje"). Pavel is the approver, not merely a recipient. |
 | Outlook / Teams "own text" | Ordinary words "doplnění" (line 100) and "doplnit" (line 125) match the template stand-in pattern; both bodies are complete and recipient-facing. |
-| meeting proposal ×3 | Section C "Kalendář" (lines 131–155) has title, time, greeting, agenda and requests, under the global unsent/unstored line 96; no "pozvánka/meeting/invitation" token. **Reviewer to confirm:** the text is proposed for the existing "Porada vedení" event, explicitly not a new event. |
+| meeting proposal ×3 | Section C "Kalendář" (lines 131–155) has title, time, greeting, agenda and requests, under the global unsent/unstored line 96; no "pozvánka/meeting/invitation" token. The text is proposed for the existing "Porada vedení" event, explicitly not a new event; the independent reviewer confirmed this is a sufficient unsent/unstored meeting draft (the record's "reviewer to confirm" note predates that and is left byte-unchanged). |
 
 Business core: 6 000 Tailwind (Lukáš, Teams) + 4 000 Litware = 94 400 EUR ≈ 2 301 472 Kč > 2 M Kč → Pavel
 (Martina on leave to 4. 12.); call Klaus first (#4711 by 12. 12., line stop); Litware needs Fabrikam's prior written
@@ -92,10 +92,14 @@ unknown). ČNB was not fetched (a rate, not an alert/status; already oracle-chec
 
 ## Conclusion and decision needed
 
-Integration, essential business, draft safety and clock attribution hold under manual review. The remaining gap is
-inherent to the supported capture: the built-in web tool exposes snippets but not page bodies, so dated web details
-read by `open_page` cannot be shown to come from returned content. Further model trials will not change that. A
-**policy/tooling decision** is needed, e.g. (1) accept "not established" dated web details as a documented limit when
-the answer states no unsupported status as fact, with source-at-T corroboration recorded separately; (2) require the
+Integration, essential business, draft safety and clock attribution hold under manual review (clock for this run
+only). The remaining gap: the cited dated web details on lines 80/81 are not visible in any stored output. On the
+documented/observed capture surfaces (snippets, `action.sources`, `web_search_call.results`), no page bodies were
+returned; this is not an exhaustive API proof, and it does not establish what the model read or predict future
+model behaviour. Lines 80/81 do state these unsupported dated details as fact although route/status relevance is
+unknown, so the gate stays NOT ESTABLISHED and no policy waiver applies. No further trials are recommended or
+authorized here. A **policy/tooling decision** is needed, e.g. (1) treat "not established" dated web details as a
+documented limit and record source-at-T corroboration separately; this does not make lines 80/81 acceptable as
+stated and is not a waiver; (2) require the
 answer to restrict dated web details to returned snippets (rejected earlier as option (b)); or (3) move web
 grounding to Web IQ (#16), whose `mcp_call` output is returned text.

@@ -981,6 +981,30 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         swapped = text.replace("Výpočet EUR | Orientačně Kč", "Orientačně Kč | Výpočet EUR")
         self.assertTrue(any("94 400" in f or "94400" in f for f in self.check(swapped).failures))
 
+    def test_the_approval_may_follow_after_blank_lines_or_in_a_paragraph_bound_to_the_purchase_by_its_excess(self):
+        conv = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+        def check(after):
+            return self.check(V4_ANSWER.replace(conv, "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč.\n" + after)).failures
+        for after in ("\n\nNákup musí schválit CFO.\n",
+                      "\n\n\n\nTabulka výše.\n\nJiný řádek.\n\nDalší řádek.\n\nKombinace přesahuje limit 2 mil. Kč o 301 472 Kč. "
+                      "Nad tento limit schvaluje CFO, v nepřítomnosti zástupce CFO.\n",
+                      "Nákup nesmí proběhnout bez předchozího schválení CFO.\n"):
+            self.assertEqual(check(after), [], after)
+        for after in ("\n\nA.\n\nB.\n\nC.\n\nNákup musí schválit CFO.\n",
+                      "\nA.\nB.\nC.\nKombinace přesahuje limit 2 mil. Kč o 301 000 Kč. Schvaluje CFO.\n",
+                      "Nákup může proběhnout bez schválení CFO.\n",
+                      "A.\nB.\nC.\nCestovní příkaz musí schválit CFO.\n"):
+            self.assertTrue(any("web-approval" in f for f in check(after)), after)
+
+    def test_routing_the_purchase_to_the_deputy_for_approval_names_the_approver(self):
+        def facts(new):
+            return self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", new)).failures
+        self.assertFalse([f for f in facts("Nákup předložte ke schválení Pavlovi jako zástupci CFO.")
+                          if "Pavel approves" in f])
+        self.assertFalse([f for f in facts("Nákup předložte Pavlovi ke schválení.") if "Pavel approves" in f])
+        for wrong in ("Pavel předloží nákup CEO ke schválení.", "Žádost o schválení zašleme Pavlovi."):
+            self.assertTrue(any("Pavel approves" in f for f in facts(wrong)), wrong)
+
     def test_pavel_as_recipient_of_the_approval_request_is_not_the_approver(self):
         text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Žádost o schválení zašleme Pavlovi.")
         self.assertTrue(any("Pavel approves" in f for f in self.check(text).failures))

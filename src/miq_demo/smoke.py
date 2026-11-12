@@ -581,6 +581,9 @@ _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodlé
 # exceptions are Czech words that merely start with "ne": nebo, než, nejen, nezbytný and "nej-" superlatives.
 _NEGATED_APPROVAL = re.compile(r"(?<!\w)(?:ne(?!bo(?!\w)|ž(?!\w)|jen(?!\w)|zbytn|j(?!sou(?!\w)|de(?!\w)))\w+|"
                                r"bez\s+schválení|žádn\w+|ani)(?!\w)", re.IGNORECASE)
+# "Nákup nesmí proběhnout bez (předchozího) schválení CFO" is a double negation: the approval is required.
+_APPROVAL_OBLIGED = re.compile(r"(?<!\w)ne(?:smí|smějí|může|mohou|lze|má|mají)(?!\w)[^,;]*?(?<!\w)bez\s+(?:\w+\s+)?"
+                               r"(?:schválení|souhlasu|odsouhlasení)(?!\w)", re.IGNORECASE)
 _APPROVAL_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:a|i|nebo|ani|ale|avšak|ne|nikoli|nikoliv|místo)\s)",
                                   re.IGNORECASE)
 _ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
@@ -627,7 +630,7 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
                 roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
                 if not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause):
                     continue
-                if _NEGATED_APPROVAL.search(clause):
+                if _NEGATED_APPROVAL.search(_APPROVAL_OBLIGED.sub(" ", clause)):
                     denied = True
                 else:
                     affirmed = True
@@ -796,9 +799,12 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     expected = cost * oracle.rate
     slack = cost * Decimal("0.005") + 1
 
+    def _czk(m: re.Match) -> Decimal:
+        return Decimal(re.sub(r"[ .]", "", m.group(1)) + "." + (m.group(2) or "0"))
+
     def converted(t: str) -> bool:
         for m in _CZK_AMOUNT.finditer(t):
-            if abs(Decimal(re.sub(r"[ .]", "", m.group(1)) + "." + (m.group(2) or "0")) - expected) <= slack:
+            if abs(_czk(m) - expected) <= slack:
                 return True
         for m in _CZK_MILLIONS.finditer(t):
             value = Decimal(f"{m.group(1)}.{m.group(2)}") * 1_000_000
@@ -820,7 +826,15 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         if purchase and not any(i in purchase or i - 1 in purchase for i in conv):
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
-        window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
+        # The conclusion follows within three non-blank lines of the conversion, or in a line that binds itself to
+        # this purchase by its excess over the CFO limit (stated CZK amount − limit, "přesahuje limit o 301 472 Kč").
+        nonblank = [j for j, t in enumerate(texts) if t.strip()]
+        window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
+        limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
+        stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
+        window |= {j for j, t in enumerate(texts) for m in _CZK_AMOUNT.finditer(t)
+                   if any(abs(_czk(m) - (amount - limit)) <= 1 for amount in stated)}
+        window = sorted(window)
         units = sum(option.units_by_supplier.values())
         own = re.compile(rf"(?<![\d,.]){units // 1000}[ .\u00a0]?{units % 1000:03d}(?![\d,])(?:\s*(?:ks|kus\w*))?|"
                          rf"(?<!\w){re.escape(scenario.data['product']['component'])}(?!\w)", re.IGNORECASE)
@@ -921,13 +935,20 @@ _NOMINAL_APPROVAL = re.compile(r"(?<!\w)(?:schválení|odsouhlasení)(?!\w)", re
 _APPROVAL_REQUESTED = re.compile(r"(?<!\w)(?:ke?|o)\s+(?:schválení|odsouhlasení)(?!\w)", re.IGNORECASE)
 
 
+# Presenting the purchase to someone "ke schválení" ("předložte Pavlovi ke schválení") names them the approver.
+_PRESENTED = re.compile(r"(?<!\w)předlo(?:ž|ži|žit|žte|žíme|žím|ží)(?!\w)", re.IGNORECASE)
+
+
 def _approver(name: str) -> Matcher:
-    """``name`` approves (nominative/instrumental, not "Pavlovi ke schválení"), in an affirmed factual clause.
+    """``name`` approves (nominative/instrumental, or the purchase is presented to them: "předložte Pavlovi ke
+    schválení"; not a mere request "žádost o schválení zašleme Pavlovi"), in an affirmed factual clause.
 
     Nominal wording counts ("Schválení nákupu zajistí Pavel"), but not a request for approval ("ke schválení",
     "žádost o schválení"), which names a recipient or requester rather than the approver."""
     who = re.compile(_name_forms(name, r"(?:|em|a)") if re.search(r"e[lkc]$", name) else _name_forms(name, ""),
                      re.IGNORECASE)
+
+    routed_to = re.compile(_name_forms(name, r"(?:ovi|ě)"), re.IGNORECASE)
 
     def matches(text: str) -> bool:
         for sentence in _sentences(text):
@@ -937,7 +958,9 @@ def _approver(name: str) -> Matcher:
                 for clause in _APPROVAL_CLAUSE_END.split(part):
                     approves = _APPROVE.search(clause) or (_NOMINAL_APPROVAL.search(clause)
                                                           and not _APPROVAL_REQUESTED.search(clause))
-                    if (who.search(clause) and approves and not _APPROVAL_FORWARDED.search(clause)
+                    routed = (_PRESENTED.search(clause) and _APPROVAL_REQUESTED.search(clause)
+                              and routed_to.search(clause))
+                    if ((who.search(clause) and approves or routed) and not _APPROVAL_FORWARDED.search(clause)
                             and not _NEGATED_APPROVAL.search(clause)):
                         return True
         return False

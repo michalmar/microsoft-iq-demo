@@ -1,0 +1,12 @@
+{"run": "issue-13-run9", "code_pin": "9ed2999183d27cf291c104731418fad9b6a88170", "agent": "karel-v4:11", "model": "gpt-6.1-sol",
+ "change_vs_v4_10": "instructions only: Rule 5 current-time sentence appended (snapshot-after-v4-deploy.json)",
+ "transport": "Responses API background=true; polled by GET on the same agent endpoint (smoke --background); not SSE",
+ "post_include": ["web_search_call.action.sources"],
+ "get_include": ["web_search_call.action.sources", "web_search_call.results"],
+ "poll_retry_policy": "connection errors only (refused/reset/aborted); 3 retries per response id, counted over its whole wait and not reset by a successful poll; 4th failed GET fatal (at most 4 GET attempts on consecutive failures); capped backoff 5/10/20 s; inside the original exclusive 900 s total deadline; every failure in poll_errors and the timeline",
+ "never_retried": ["POST create", "POST approval continuation", "tool actions", "HTTP errors", "timeouts", "malformed polls"],
+ "attempts": 1, "rerun_on_fail": false, "user": "jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "checker_policy": "hybrid-v1 (unchanged)", "smoke_sha256": "46006d0a269c4c5ba03127203473a4e737e5bbc260f884d7d99ea5a0e663ba7b", "foundry_sha256": "7c516c96593e8a1c4f292a11dbccef123f60c875090c6aab26df8fb184461ec6",
+ "manual_adjudication": "required: dated current-day web content vs returned URL/snippets, non-official labels, clock/time attribution, tool-failure claims; URL alone never PASS; unverifiable stays not established",
+ "rollback": ["karel-v4:10 (snapshot-before.json)", "karel-v4:9 (issue-13-run8/snapshot-before.json)", "karel-v4:8 (issue-13-run7/snapshot-before.json)"],
+ "written_utc": "2026-11-12T10:13:32Z"}

@@ -18,12 +18,12 @@ This is one bounded first-attempt Jana run of `karel-v4:12`, which is v4 with th
 
 - The primary and preserved azd envs differ only by `WEBIQ_API_KEY`, which is present only in primary. No other key differs.
 - The key was never printed.
-- ARM GET returns `credentials: null` for `web-iq`. `connections-*.json` record the field name only.
+- `connections-*.json` record only `credentials_present_in_GET: true` for `web-iq`, never the value. The operator saw the field as `null` in an unsaved check, so this is an operator observation, not durable evidence.
 
 **Readiness.**
 - Admin account: demo tenant and subscription (`account-admin.json`).
 - F8 Active. Seed verify 6/6.
-- Only this session was busy, so there was no other live Karel traffic.
+- Operator observation from `get_sessions_status` (`sessions-observation.txt`): only this session was busy. This is not durable proof that there was no other live Karel traffic.
 
 **Connection.** `WEB_PROVIDER=webiq python3 -m miq_demo.connections --only web` created the `web-iq` connection.
 - Type: CustomKeys, target `https://api.microsoft.ai/v3/mcp`.
@@ -41,7 +41,7 @@ This is one bounded first-attempt Jana run of `karel-v4:12`, which is v4 with th
 
 - **Response.** `resp_0f4d5939a79694a7006af59eadac848196822c8f8395d7d9a8` was completed and frozen by one GET as `v4-response.json`.
 - **Input.** Two messages: run context, then the unchanged question.
-- **Timing and usage.** Client-observed status/poll timeline: queued 4.7 s, in_progress 10.7 s, completed 361.3 s. Usage 61 674 tokens. `poll_errors` empty.
+- **Timing and usage.** Client-observed status/poll timeline: queued 4.7 s, in_progress 10.7 s, completed 361.3 s. Total client elapsed time is reported separately as `smoke.seconds` 361.4 s. Usage 61 674 tokens. `poll_errors` empty.
 - **Discovery.** Web IQ `mcp_list_tools` (item 2) lists `browse`, `images`, `news`, `videos` and `web`. These names are now observed live.
   - The web tool still has no `allowed_tools`.
   - Narrowing it to `browse`/`web` is a possible follow-up. It was not done here.
@@ -57,7 +57,7 @@ This is one bounded first-attempt Jana run of `karel-v4:12`, which is v4 with th
 
 All of these are quote-bound in `manual-adjudication-v1.json`, built by `adjudicate.py`.
 
-**Flag.** The one flag, `web-approval`, reads as a recognition artifact; the reviewer should confirm.
+**Flag.** The one flag, `web-approval`, is a recognition artifact; the independent review rated approval SATISFIED (L3/67/72/88 and L122/126/147). The record's "reviewer to confirm" note stays frozen.
 - The conversion to 2 301 472 Kč is on L67.
 - The 2 000 000 Kč rule, with Pavel as CFO deputy, is on L72.
 - Pavel is assigned approval of the whole purchase on L88.

@@ -1952,11 +1952,16 @@ class HybridReviewCounterexampleTest(unittest.TestCase):
         unrelated = self.score("v3", V3_ANSWER.replace(self.OLD, conv + "Cestovní příkaz za 242 960 Kč musí schválit CFO.\n"))
         self.assertTrue(any("web-approval" in f for f in unrelated), unrelated)
         for other in ("Cestovní příkaz přesahuje limit o 242 960 Kč, proto jej musí schválit CFO.\n",
-                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n",
+                      "Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz musí schválit CFO.\n",
+                      "Nákup přesahuje limit o 242 960 Kč. Další informace. Nad tento limit schvaluje CFO.\n",
+                      "Nákup přesahuje limit o 242 960 Kč. Tento cestovní příkaz musí schválit CFO.\n"):
             failures = self.score("v3", V3_ANSWER.replace(self.OLD, conv + other))
             self.assertTrue(any("web-approval" in f for f in failures), (other, failures))
         for bound in ("Objednávka K-200 přesahuje limit o 242 960 Kč, proto ji musí schválit CFO.\n",
-                      "Kombinace přesahuje limit 2 mil. Kč o 242 960 Kč. Nad tento limit schvaluje CFO.\n"):
+                      "Kombinace přesahuje limit 2 mil. Kč o 242 960 Kč. Nad tento limit schvaluje CFO.\n",
+                      "Nákup přesahuje limit o 242 960 Kč. Proto ho musí schválit CFO.\n",
+                      "Nákup přesahuje limit o 242 960 Kč. Tento nákup musí schválit CFO.\n"):
             self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, conv + bound)), [], bound)
         bound = conv + "Nákup přesahuje limit 2 mil. Kč o 242 960 Kč, proto ho musí schválit CFO.\n"
         self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, bound)), [])

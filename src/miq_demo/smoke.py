@@ -589,7 +589,8 @@ _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
 # A sentence that states an amount as the excess over a limit ("přesahuje limit 2 mil. Kč o 301 472 Kč"), unlike any
 # other amount that happens to equal it ("Cestovní příkaz za 301 472 Kč").
-_EXCESS = re.compile(r"(?<!\w)(?:přesah\w*|překroč\w*|limit\w*|exceed\w*|excess\w*)", re.IGNORECASE)
+_EXCESS_WORDS = r"(?:přesah\w*|překroč\w*|limit\w*|exceed\w*|excess\w*)"
+_EXCESS = re.compile(rf"(?<!\w){_EXCESS_WORDS}", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 # "quantity × unit price × rate = CZK" with three factors in any order, each a number with an optional unit; the
 # result must be a stated CZK amount (not a ratio).
@@ -873,20 +874,39 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         if purchase and not any(i in purchase or i - 1 in purchase for i in conv):
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
-        # The conclusion follows within three non-blank lines of the conversion, or in a line that binds itself to
-        # this purchase by its excess over the CFO limit (stated CZK amount − limit) in a sentence naming the purchase
-        # itself ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč"), not another object ("Cestovní příkaz přesahuje…").
+        # The conclusion follows within three non-blank lines of the conversion, or in the span that binds itself to
+        # this purchase by its excess over the CFO limit (stated CZK amount − limit): the sentence stating the excess of
+        # the purchase itself ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč") and the sentences right after it
+        # that refer back to it ("Nad tento limit schvaluje CFO"). Another object ("Cestovní příkaz přesahuje…",
+        # "… Cestovní příkaz musí schválit CFO.") is not bound.
         nonblank = [j for j, t in enumerate(texts) if t.strip()]
         window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
         limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
         stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
         names = "|".join(re.escape(scenario.supplier(k).name.split()[0]) for k in option.units_by_supplier)
-        this = re.compile(rf"(?<!\w)(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|"
-                          rf"order\w*|{re.escape(scenario.data['product']['component'])}|{names})", re.IGNORECASE)
-        window |= {j for j, t in enumerate(texts) for s in re.split(r"(?<!mil\.)(?<!tis\.)(?<=[.!?;])\s+", t)
-                   if _EXCESS.search(s) and this.search(s) for m in _CZK_AMOUNT.finditer(s)
-                   if any(abs(_czk(m) - (amount - limit)) <= 1 for amount in stated)}
-        window = sorted(window)
+        this = (rf"(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|order\w*|"
+                rf"{re.escape(scenario.data['product']['component'])}|{names})")
+        bound = re.compile(rf"(?<!\w){this}", re.IGNORECASE)
+        # Refers back: a demonstrative of the purchase or its excess ("tento limit", "tuto částku"), or a pronoun.
+        back = re.compile(rf"(?<!\w)(?:(?:t(?:ento|uto|ato|oto|ohoto|omto|éto|ěchto)|this|that)\s+(?:{this}|"
+                          rf"{_EXCESS_WORDS}|částk\w*|sum\w*|amount\w*)|(?:ho|ji|jej|něj|it)(?!\w))",
+                          re.IGNORECASE)
+
+        def excess_spans(t: str) -> list[str]:
+            sentences = re.split(r"(?<!mil\.)(?<!tis\.)(?<=[.!?;])\s+", t)
+            for k, sentence in enumerate(sentences):
+                if (_EXCESS.search(sentence) and bound.search(sentence)
+                        and any(abs(_czk(m) - (amount - limit)) <= 1
+                                for m in _CZK_AMOUNT.finditer(sentence) for amount in stated)):
+                    span = [sentence]
+                    for nxt in sentences[k + 1:]:
+                        if not (bound.search(nxt) or back.search(nxt)):
+                            break
+                        span.append(nxt)
+                    return [" ".join(span)]
+            return []
+        window = [texts[j] for j in sorted(window)] + [x for j, t in enumerate(texts) if j not in window
+                                                       for x in excess_spans(t)]
         units = sum(option.units_by_supplier.values())
         own = re.compile(rf"(?<![\d,.]){units // 1000}[ .\u00a0]?{units % 1000:03d}(?![\d,])(?:\s*(?:ks|kus\w*))?|"
                          rf"(?<!\w){re.escape(scenario.data['product']['component'])}(?!\w)", re.IGNORECASE)
@@ -894,9 +914,9 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         def package_spans(t: str) -> list[tuple[int, int]]:
             money = [m.span() for m in (*_CZK_AMOUNT.finditer(t), *_CZK_MILLIONS.finditer(t)) if converted(m.group(0))]
             return money + [m.span() for m in (*in_eur.finditer(t), *own.finditer(t))]
-        affirmed, denied = _approval_sentences([texts[j] for j in window])
+        affirmed, denied = _approval_sentences(window)
         if not affirmed and not denied and delegation and _delegation_stated(texts, *delegation):
-            affirmed = _deputy_approves([texts[j] for j in window], delegation[1], scenario, package_spans)
+            affirmed = _deputy_approves(window, delegation[1], scenario, package_spans)
         need = option.exceeds_cfo_limit(oracle.rate)
         if need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")

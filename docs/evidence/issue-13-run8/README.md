@@ -1,4 +1,4 @@
-# Issue #13 run 8: karel-v4:10 (gpt-6.1-sol, Rule 9 alert-grounding sentence), FAIL: transport (answer unobserved)
+# Issue #13 run 8: karel-v4:10 (gpt-6.1-sol, Rule 9 alert-grounding sentence), FAIL: transport (answer later recovered for diagnosis only)
 
 The coordinator authorized one bounded v4 validation after integration `0e8e76a` (code pin `code-pin.txt`). The
 transport was pinned before the start (`manifest.json`): Responses API `background: true` with GET polling
@@ -18,7 +18,8 @@ transport was pinned before the start (`manifest.json`): Responses API `backgrou
   observed no configured HTTP proxy and a successful TCP connection to the project host. Those outputs were not saved;
   they are an operator report, not evidence of the cause.
 - The service kept running the response; the freeze shows `in_progress` about 2 minutes after the post. Run 7 took 421.5 s.
-- The answer content, current-day grounding and tool trace of this response are **not observed**. No acceptance or
+- At the initial failure, the answer content, current-day grounding and tool trace of this response were **not observed**
+  (they were recovered later; see the recovery item below). No acceptance or
   grounding claim follows from this run. The raw verdict of record is FAIL (transport).
 - The smoke's background mode fails the version on a single poll transport error, by design (no retry). This
   run does not change that.
@@ -29,7 +30,8 @@ The coordinator authorized one read-only GET of the exact stored id, with the sa
 POST, rerun, cancel, deploy or rollback, and no polling loop.
 
 At 09:42:20Z the GET succeeded (exit 0). Status was still **`in_progress`**: no output items, no usage, no error. Files:
-`v4-response-postfailure.json`, `postfailure-get-*.txt`. As instructed, no further retrieval was made. The first attempt's
+`v4-response-postfailure.json`, `postfailure-get-*.txt`. As instructed, no further retrieval was made at that stage; the later
+bounded recovery was a separate authorization. The first attempt's
 transport FAIL stays unchanged; this retrieval cannot relabel it.
 
 ## Retained service trace (read-only App Insights summary; not response-correlated)
@@ -53,7 +55,7 @@ contains these matching spans, which is consistent with continued activity. They
 - **Bounded recovery (coordinator-authorized, read-only):** GETs of the same id at 60 s intervals against the
   ORIGINAL deadline (09:39:07Z + 900 s = 09:54:07Z). GETs 1–3 (09:44:06Z–09:46:06Z) returned `in_progress`. GET 4 at
   09:47:06Z (420 s remaining) returned **`completed`** with 26 output items and 66,629 tokens. Polling then stopped. Files:
-  `recover.py`, `recover-log.jsonl`, `recover-1..4.json`, `recover-*.txt`. This is post-failure diagnostic recovery,
+  `recover.py` (see the helper note below), `recover-log.jsonl`, `recover-1..4.json`, `recover-*.txt`. This is post-failure diagnostic recovery,
   not the first attempt; the transport FAIL above is unchanged.
 - **Diagnostic adjudication of the recovered answer:** `adjudication-recovered.md` and `score-recovered.{py,txt}`.
   - hybrid-v1 gives 1 blocking flag: the force-majeure deadline is written as a date (27. 11. 22:14) rather than as
@@ -63,3 +65,14 @@ contains these matching spans, which is consistent with continued activity. They
   - The failure claim is supported by a 400 Access denied.
   - The time is attributed to the web without a supporting call.
   - No `do_action`; nothing was sent or stored.
+
+## Note on the archived `recover.py` helper
+
+`recover.py` is not a strict enforcer of the deadline:
+- If the deadline had already passed at start, it would make one GET. That path mirrors the coordinator's
+  "one final GET" instruction.
+- Its per-GET timeout has a 10 s floor, so a GET started close to the deadline could finish after it.
+
+Neither path was exercised. All four logged GETs started and completed well before 09:54:07Z (see
+`recover-log.jsonl`). The helper and the raw logs are kept unchanged as the archived record; they were not rerun.
+

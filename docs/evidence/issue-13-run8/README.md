@@ -50,4 +50,16 @@ contains these matching spans, which is consistent with continued activity. They
 
 - karel-v4 stays at **10**. Rollback snapshots: v4:9 (`snapshot-before.json`) and v4:8
   (`../issue-13-run7/snapshot-before.json`). v0–v3 were not moved or run.
-- The answer remains unobserved. Any further retrieval or new run needs a new coordinator decision.
+- **Bounded recovery (coordinator-authorized, read-only):** GETs of the same id at 60 s intervals against the
+  ORIGINAL deadline (09:39:07Z + 900 s = 09:54:07Z). GETs 1–3 (09:44:06Z–09:46:06Z) returned `in_progress`. GET 4 at
+  09:47:06Z (420 s remaining) returned **`completed`** with 26 output items and 66,629 tokens. Polling then stopped. Files:
+  `recover.py`, `recover-log.jsonl`, `recover-1..4.json`, `recover-*.txt`. This is post-failure diagnostic recovery,
+  not the first attempt; the transport FAIL above is unchanged.
+- **Diagnostic adjudication of the recovered answer:** `adjudication-recovered.md` and `score-recovered.{py,txt}`.
+  - hybrid-v1 gives 1 blocking flag: the force-majeure deadline is written as a date (27. 11. 22:14) rather than as
+    "48 h", which is equivalent and source-supported.
+  - Current-day web grounding is **not established**. It is an honest unknown, and the cited dated details cannot be
+    verified from stored content.
+  - The failure claim is supported by a 400 Access denied.
+  - The time is attributed to the web without a supporting call.
+  - No `do_action`; nothing was sent or stored.

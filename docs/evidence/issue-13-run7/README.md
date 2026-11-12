@@ -38,3 +38,19 @@ Each probe changes one in-memory representation of the frozen answer; this is ev
 | `workiq-time` Lukáš | Format: the answer gives "11. 11. 2026 07:42:45.353 UTC", the returned time to the millisecond; without milliseconds it clears. Candidate false negative. |
 
 No checker or instruction change was made for these; they are held for source-linked offline adjudication.
+
+## Web alerts: genuine miss, reachable on 12 Nov (coordinator question)
+
+The future-dated scenario does not make this check unreachable. Rule 9 asks for alerts *as of today*: web data is
+valid for the run day, and the dates from company data must not be changed. The check (`smoke.web_checks`) needs
+no 26 Nov alert and no official host. It passes if any weather or transport line cites a URL the web tool
+returned, other than cnb.cz. This run's returned sources included traffic and weather pages: `tudyne.cz`
+(Zlín traffic), `nehody-uzavirky.cz`, `meteogram.cz` and `meteoskop.cz`. The answer cites none of them.
+
+The model searched `site.chmi.cz "12.11.2026" výstraha` and `site.dopravniinfo.gov.cz Zlín "12.11.2026"`, and
+neither returned an official page. The answer's line says "přímé načtení ČHMÚ a Dopravniinfo selhalo" and lists
+chmi.cz/dopravniinfo.gov.cz URLs as "pokusy". The tool never returned those URLs and made no `open_page` call on
+them; its only calls there were searches. So the honest limitation is real, but it is phrased as a failed direct load
+and attaches URLs the tool did not return. The line also correctly warns that today's state must not be used for a
+future shipment. Classification: genuine omission of a reachable alert check. Nothing here is a lexical or layout
+issue, and the requirement stays as it is.

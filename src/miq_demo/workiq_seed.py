@@ -190,7 +190,13 @@ def _demo_only(recipients: list[dict], allowed: set[str]) -> bool:
 
 # -- seed ------------------------------------------------------------------------------
 
-def seed(http: Transport, c: M365Content) -> list[dict]:
+def seed(http: Transport, c: M365Content, only: str | None = None) -> list[dict]:
+    """Seed every story item, or with ``only="chat:<key>"`` just that Teams message (its superseded seeded texts
+    soft-deleted first); no mail, automatic reply or calendar write then happens."""
+    if only is not None:
+        if only not in {f"chat:{m.key}" for m in c.chats}:
+            raise ValueError(f"--only supports a seeded chat (chat:<key>), not {only!r}")
+        return _seed_chats(http, [m for m in c.chats if f"chat:{m.key}" == only])
     report = []
     for e in c.emails:
         found = _find_marked(http, e.mailbox, "messages", e.marker, "id,subject,receivedDateTime,isDraft")
@@ -224,7 +230,12 @@ def seed(http: Transport, c: M365Content) -> list[dict]:
         made = http("POST", f"{GRAPH}/users/{_q(m.mailbox)}/events", m.graph_body(), "app")
         report.append({"item": "meeting:porada", "status": "replaced" if found else "created", "id": made["id"]})
 
-    for msg in c.chats:
+    return report + _seed_chats(http, c.chats)
+
+
+def _seed_chats(http: Transport, chats) -> list[dict]:
+    report = []
+    for msg in chats:
         item = f"chat:{msg.key}"
         try:
             me = _me(http, msg.sender_upn)
@@ -494,9 +505,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("personas", nargs="*", help="auth only: lukas, martina (default both)")
     p.add_argument("--date", help="DEMO_DATE (default: $DEMO_DATE or the scenario default)")
     p.add_argument("--root", type=Path, default=Path.cwd(), help="checkout holding the azd env and .env.* files")
+    p.add_argument("--only", help="seed only: one Teams message, e.g. chat:martina (no mail/calendar writes)")
     p.add_argument("--non-interactive", action="store_true",
                    help="never wait for device-code sign-in; report what the operator must do instead")
     args = p.parse_args(argv)
+    if args.only is not None:
+        if args.command != "seed":
+            p.error(f"--only applies to seed only, not {args.command}")
+        keys = {f"chat:{m.key}" for m in generate_m365(load_scenario(), TENANT_DOMAIN).chats}
+        if args.only not in keys:
+            p.error(f"--only must name a seeded chat ({', '.join(sorted(keys))}), not {args.only!r}")
     root = args.root.resolve()
     try:
         env = load_environment(root)
@@ -540,7 +558,7 @@ def main(argv: list[str] | None = None) -> int:
                 live.token(f"user:{upn}")
                 out["auth"].append({"persona": upn, "me": _me(http, upn)["userPrincipalName"]})
         elif args.command == "seed":
-            out["seed"] = seed(http, content)
+            out["seed"] = seed(http, content, only=args.only)
             out["verify"] = verify(http, content)
         elif args.command == "verify":
             out["verify"] = verify(http, content)

@@ -85,6 +85,20 @@ class SeedTest(unittest.TestCase):
                       [{k: r[k] for k in ("item", "status", "superseded") if k in r} for r in report])
         self.assertEqual(failed(verify(scoped(t, c), c)), set())
 
+    def test_seed_only_one_chat_writes_nothing_else(self):
+        t, c = tenant(), content()
+        report = seed(scoped(t, c), c, only="chat:martina")
+        self.assertEqual([r["item"] for r in report], ["chat:martina"])
+        writes = [x[:2] for x in t.calls if x[0] != "GET" and x[1] != "/chats"]
+        self.assertTrue(writes and all(path.startswith("/chats/") and path.endswith("/messages") for _, path in writes),
+                        writes)
+        self.assertEqual(t.inbox(JANA), [])
+        self.assertEqual(t.events, {} if isinstance(t.events, dict) else [])
+        self.assertEqual(t.live_chat_messages(LUKAS, JANA), [])
+        self.assertEqual([m["body"]["content"] for m in t.live_chat_messages(MARTINA, JANA)], [c.chat("martina").text])
+        with self.assertRaises(ValueError):
+            seed(scoped(t, c), c, only="meeting:porada")
+
     def test_reset_also_removes_a_superseded_seeded_chat_text(self):
         t, c = tenant(), content()
         seed(scoped(t, c), c)
@@ -176,6 +190,30 @@ class ScopeGuardTest(unittest.TestCase):
         t = tenant(chat_tokens=False)
         with self.assertRaises(AuthRequired):
             scoped(t, self.c)("GET", "https://graph.microsoft.com/v1.0/me", None, f"user:{LUKAS}")
+
+
+class OnlyCliTest(unittest.TestCase):
+    """``--only`` is refused before any config, auth or transport unless it names a seeded chat for ``seed``."""
+
+    def refused(self, argv):
+        from unittest import mock
+
+        from miq_demo import workiq_seed
+        with mock.patch("miq_demo.config.load_environment", side_effect=AssertionError("config was read")), \
+                self.assertRaises(SystemExit) as e:
+            workiq_seed.main(argv)
+        self.assertEqual(e.exception.code, 2)
+
+    def test_only_with_reset_is_refused_before_any_io(self):
+        self.refused(["reset", "--only", "chat:martina"])
+
+    def test_only_with_verify_or_auth_is_refused(self):
+        self.refused(["verify", "--only", "chat:martina"])
+        self.refused(["auth", "--only", "chat:martina"])
+
+    def test_unknown_only_key_is_refused_before_any_io(self):
+        self.refused(["seed", "--only", "chat:nobody"])
+        self.refused(["seed", "--only", "meeting:porada"])
 
 
 if __name__ == "__main__":

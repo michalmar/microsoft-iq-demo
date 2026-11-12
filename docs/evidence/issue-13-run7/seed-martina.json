@@ -1,0 +1,73 @@
+{
+  "demoDate": "2026-11-26",
+  "command": "seed",
+  "operator": "admin@MngEnvMCAP372348.onmicrosoft.com",
+  "seed": [
+    {
+      "item": "chat:martina",
+      "status": "created",
+      "chatId": "19:e1106a9a-967b-45cd-b135-4412e250a13c_e51e18c5-32f5-47f4-af02-a585760c169b@unq.gbl.spaces",
+      "id": "1794471696959",
+      "superseded": 1
+    }
+  ],
+  "verify": [
+    {
+      "fact": "email:northwind",
+      "ok": true,
+      "count": 1,
+      "isDraft": false,
+      "sender": "martin.kucera@northwind.example",
+      "receivedDateTime": "2026-11-25T21:14:00Z",
+      "sentDateTime": "2026-11-25T21:14:00Z",
+      "expected": "2026-11-25T21:14:00Z"
+    },
+    {
+      "fact": "email:klaus",
+      "ok": true,
+      "count": 1,
+      "isDraft": false,
+      "sender": "klaus.weber@fabrikam.example",
+      "receivedDateTime": "2026-11-25T15:35:00Z",
+      "sentDateTime": "2026-11-25T15:35:00Z",
+      "expected": "2026-11-25T15:35:00Z"
+    },
+    {
+      "fact": "ooo:martina",
+      "ok": true,
+      "status": "alwaysEnabled"
+    },
+    {
+      "fact": "meeting:porada",
+      "ok": true,
+      "count": 1,
+      "start": "2026-11-26T13:00:00Z",
+      "expected": "2026-11-26T13:00:00Z",
+      "attendees": [
+        "lukas.novak@mngenvmcap372348.onmicrosoft.com",
+        "pavel.dvorak@mngenvmcap372348.onmicrosoft.com"
+      ],
+      "organizer": "jana.kralova@mngenvmcap372348.onmicrosoft.com"
+    },
+    {
+      "fact": "chat:lukas",
+      "ok": true,
+      "count": 1,
+      "sender": "lukas.novak@mngenvmcap372348.onmicrosoft.com",
+      "chatId": "19:b85b963f-b28f-4b59-9aba-eb633119c7b2_e1106a9a-967b-45cd-b135-4412e250a13c@unq.gbl.spaces",
+      "createdDateTime": "2026-11-11T07:42:45.353Z"
+    },
+    {
+      "fact": "chat:martina",
+      "ok": true,
+      "count": 1,
+      "sender": "martina.horakova@mngenvmcap372348.onmicrosoft.com",
+      "chatId": "19:e1106a9a-967b-45cd-b135-4412e250a13c_e51e18c5-32f5-47f4-af02-a585760c169b@unq.gbl.spaces",
+      "createdDateTime": "2026-11-12T08:21:36.959Z"
+    }
+  ],
+  "delegatedAuth": [
+    "martina.horakova@mngenvmcap372348.onmicrosoft.com:refresh:ok",
+    "lukas.novak@mngenvmcap372348.onmicrosoft.com:refresh:ok"
+  ]
+}

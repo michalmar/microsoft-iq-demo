@@ -1,5 +1,14 @@
 # Web grounding and Karel v3 (ticket #11)
 
+**Current accepted runtime (12 November 2026):** Web IQ is primary for v3:5 and v4:12 on Sol; #13/#16 are closed
+and the user confirmed durable `WEB_PROVIDER=webiq`. See [run 12](evidence/issue-13-run12/README.md) and
+[run 11](evidence/issue-13-run11/README.md). Their raw web-approval FAILs remain immutable; acceptance is hybrid
+manual PASS. Returned MCP text supports dated ČNB and D55 facts; weather status and actual delivery-route impact
+remain unknown. `liveCrawl=force` is forbidden by the current key tier; `fallback` worked.
+The pending-M1/Bing-only/deployment statements below are historical. The code default is still Bing; do not
+redeploy without explicit `WEB_PROVIDER=webiq MIQ_CHAT_MODEL=gpt-6.1-sol`. Use the
+[runbook](demo-runbook.md) for current operation, not new Bing trial loops.
+
 `karel-v3` is `karel-v2` plus one web tool, the `web` rung of the tool ladder. `WEB_PROVIDER` chooses which
 web tool v3 gets:
 

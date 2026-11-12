@@ -1,5 +1,11 @@
 # Karel chat model: gpt-5.5, with gpt-6.1-sol as an explicit opt-in
 
+**Current accepted runtime (12 November 2026):** all five agents run `gpt-6.1-sol`:
+v0:8, v1:8, v2:7, v3:5, v4:12. See [run 12](evidence/issue-13-run12/README.md) and
+[run 11](evidence/issue-13-run11/README.md) for qualified hybrid acceptance. The trial/rollback narrative below
+is historical, not the current runtime. The code default remains `gpt-5.5`; preserve explicit
+`MIQ_CHAT_MODEL=gpt-6.1-sol` on deployment. No new model trials are implied.
+
 All five Karel versions share one chat model (`MIQ_CHAT_MODEL`, `src/miq_demo/config.py`). The user asked to try moving
 Karel from gpt-5.5 to **GPT 6.1 Sol** to improve output quality. The staged trial failed on karel-v4 (see
 [the trial result](#trial-result-and-current-state)), so gpt-5.5 is the default again. The checker, instructions and tools are unchanged,

@@ -1,192 +1,242 @@
-# microsoft-iq-demo
+# Microsoft IQ: Karel a dodávka, která nedorazí
 
-## Infrastructure, Karel v0 and smoke test (ticket #3)
+A Czech, 35-minute demonstration for **26 November 2026**: fictional manufacturer Contoso Moravia loses
+three weeks of Northwind K-200 connector deliveries. Operations director Jana Králová asks Karel the same question
+five times; only the available context changes.
 
-All Azure commands use the demo tenant only:
+> Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.
+
+**Presenting an existing environment? Start with the [presenter runbook](docs/demo-runbook.md).**
+The commands below are an operator rebuild recipe, not instructions to redeploy before every presentation.
+The [original specification #1](https://github.com/michalmar/microsoft-iq-demo/issues/1) records the intended design;
+the implementation and qualified evidence below record what actually works.
+
+## Story and architecture
+
+| Agent | Cumulative context | Business improvement |
+|---|---|---|
+| v0 | None | Generic advice, no invented company facts |
+| v1 | Fabric IQ | Six at-risk orders, 21.62 million CZK; #4711 worth 8.9 million, due 12 December; five days of stock, 9,600-unit shortage; supplier alternatives |
+| v2 | + Foundry IQ | Contracts and purchase policy: notice by 26 November 22:14, 48-hour force-majeure proof, approved second source, CFO limit 2 million CZK |
+| v3 | + Web IQ | Dated official ČNB fixing, 92,000 EUR purchase conversion and approval; supported traffic information or honest unknowns |
+| v4 | + Work IQ | Tailwind's December cap 6,000; Martina's leave and deputy Pavel; Klaus's priority; 6,000 Tailwind + 4,000 Litware = 94,400 EUR |
+
+The **10,000-unit requisition is not the 9,600-unit net shortage**. The fifth knowledge document supplies that
+purchase demand. The 890,000 CZK penalty cap applies to #4711, not the entire order portfolio.
+The finale contains three substantive **unsent, unstored communication proposals in the answer**: email to Klaus,
+Teams message to Pavel, and text for the dated leadership meeting. It does not create Outlook/Teams/calendar
+drafts or a duplicate meeting. Seeding the fixture meeting is a separate operator write that can send invitations.
+
+[`scenario.toml`](src/miq_demo/scenario.toml) is the single source for Fabric tables, five Czech DOCX/PDF document
+pairs, and M365 seed content. [`scenario.py`](src/miq_demo/scenario.py) resolves `DEMO_DATE`;
+[`validate.py`](src/miq_demo/validate.py) checks facts and cross-artifact consistency.
+Tailwind's December cap and Martina's leave belong only in Work IQ, not Fabric or the KB.
+
+Five Foundry prompt agents share [Czech instructions](src/miq_demo/karel_instructions.cs.md) and the
+[tool ladder](src/miq_demo/agent_definition.py). Fabric uses seven Delta tables, a Direct Lake semantic model,
+an ontology and a published Preview-runtime data agent. Foundry IQ retrieves indexed SharePoint documents through
+`kb-contoso-moravia`; the authorized fallback is a pushed Search index of the same documents, **not blob storage**.
+Web IQ uses a keyed MCP connection. Fabric and Work IQ use `UserEntraToken` on behalf of Jana; the KB connection
+uses project managed identity. App Insights/Log Analytics provide tracing.
+
+## Accepted baseline and remaining gates
+
+The reviewed integration baseline is `8ebc3d2f2239e8623f76a3a5bc13e0bffa95e123`.
+Its accepted core came through main `227075ca`. Runtime: **GPT 6.1 Sol (`gpt-6.1-sol`)**,
+agents **v0:8, v1:8, v2:7, v3:5, v4:12**, with **Web IQ for v3/v4**.
+The user confirmed `WEB_PROVIDER=webiq` in the durable operational `miq-demo` azd environment.
+Code defaults still differ: chat defaults to `gpt-5.5` and web to `bing`. Preserve explicit overrides on rebuild.
+
+[Run 12](docs/evidence/issue-13-run12/README.md) records v0–v2 raw PASS and v3 hybrid manual PASS;
+[run 11](docs/evidence/issue-13-run11/README.md) records v4 hybrid manual PASS. Both web rungs retain immutable
+raw `web-approval` FAILs, independently reviewed as source-bound recognition artifacts. These are **not automated
+passes**, and neither record approves a future attempt. #13/#16 are closed; contemporaneous evidence READMEs
+retain their then-pending handoffs.
+
+Playground/Traces as Jana is still a separate [#17 manual gate](https://github.com/michalmar/microsoft-iq-demo/issues/17);
+API success is not browser sign-in/consent evidence. Backup recordings and the 23–24 November dress rehearsal remain
+[#19](https://github.com/michalmar/microsoft-iq-demo/issues/19). The #14 demo-day command is integrated and offline-tested,
+**not live accepted from stopped capacity to GO**. See [acceptance policy](docs/acceptance.md).
+
+## Prerequisites
+
+Use a configured checkout of this repository, Python **3.11+** (`tomllib`), Git, Azure CLI, Azure Developer CLI
+(`azd`), Node/npm for the Fabric SQL helper, LibreOffice (`soffice`) for PDF generation, and Poppler
+(`pdftotext`) for document checks/index fallback. Python runtime dependencies are stdlib-only; `uv` is optional.
+The Fabric SQL stage installs its existing `tools/sql_query` npm dependencies on demand.
+
+The operator needs Global Administrator and deployment/role-assignment permissions in the dedicated demo scope:
+
+| Setting | Fixed value |
+|---|---|
+| Tenant | `MngEnvMCAP372348.onmicrosoft.com` / `a7b1484c-f66a-496a-b1cf-35631a50396c` |
+| Subscription | `7bc68c68-f434-49ad-ab3e-b883ec39da86` |
+| Resource group / location | `rg-microsoft-iq-demo` / `swedencentral` |
+| Operator CLI profile | `$HOME/.azure-365` |
+| Jana CLI profile | `$HOME/.azure-365-jana` (separate MFA-backed session) |
+| azd profile / environment | `$HOME/.azd-365` / `miq-demo` |
+
+Confirm model quota/availability, Fabric capacity entitlement and preview-feature access, and licenses before a new
+build: Jana needs E5 (no Teams), Teams Enterprise and M365 Copilot; Lukáš, Martina and Pavel need E5 + Teams.
+Work IQ also depends on the tenant's billing/access coverage. See [identities](docs/identities.md) and
+[the authentication spike](docs/spike-workiq-passthrough.md).
+
+Configuration comes from azd, then local ignored env files, then supported process overrides. `.azure/`, `.env`,
+`.env.users`, `.env.apps` and `.env.seed-tokens` must stay untracked; keep secret files mode **600** and token
+profiles private. Never print `azd env get-values`, keys, passwords or token caches into a recording or issue.
+Use the approved operational checkout/configuration; do not copy credentials from someone else's checkout.
+
+## Full-pipeline quickstart (new build or deliberate rebuild)
+
+**These steps create resources, grant access, upload data and seed M365.** Run only in the demo tenant with operator
+authorization. Stop on any nonzero result and resolve its named gate; do not paste the whole recipe past failures.
+No single `azd up` builds the complete demo.
+
+### 1. Authenticate and deploy infrastructure
+
+From the repository root, authenticate the operator interactively in the isolated profile:
 
 ```sh
-export AZURE_CONFIG_DIR=$HOME/.azure-365 AZD_CONFIG_DIR=$HOME/.azd-365 PYTHONPATH=src
+export AZURE_CONFIG_DIR="$HOME/.azure-365" AZD_CONFIG_DIR="$HOME/.azd-365" PYTHONPATH=src
+az login --tenant a7b1484c-f66a-496a-b1cf-35631a50396c
+az account set --subscription 7bc68c68-f434-49ad-ab3e-b883ec39da86
+az account show --query '{tenant:tenantId,subscription:id,user:user.name}'
 azd config set auth.useAzCliAuth true
+# New environment only; for an existing build use: azd env select miq-demo
 azd env new miq-demo --subscription 7bc68c68-f434-49ad-ab3e-b883ec39da86 --location swedencentral
-azd up                                   # preflight guard, then idempotent Bicep deployment to rg-microsoft-iq-demo
+azd env set MIQ_CHAT_MODEL gpt-6.1-sol
+export MIQ_CHAT_MODEL=gpt-6.1-sol WEB_PROVIDER=webiq
+azd up
 ```
 
-Config lives in the azd env (`.azure/`, gitignored) or a gitignored `.env`. `MIQ_CHAT_MODEL` (`gpt-5.5` default, `gpt-6.1-sol` explicit opt-in, `gpt-5.4-mini` fallback) selects the chat model; see [docs/chat-model.md](docs/chat-model.md).
+The preprovision guard rejects other tenants/subscriptions. Bicep deploys Foundry/project/models, Search, storage,
+monitoring and Fabric capacity; outputs populate azd. Full infra deployment touches all those resources:
+it is not a casual model-switch command. See [model configuration and historical trials](docs/chat-model.md).
+
+### 2. Generate and check the company data, then provision identities
 
 ```sh
-python3 -m miq_demo.capacity status|suspend|resume|scale F2|F4|F8   # Fabric capacity
-python3 -m miq_demo.agents                                          # create/update karel-v0 (idempotent)
-python3 -m miq_demo.smoke --versions v0 [--azure-config-dir DIR --as-user UPN]
-python3 -m unittest discover -s tests
+python3 -m miq_demo.fabric_data --date 2026-11-26
+python3 -m miq_demo.documents --date 2026-11-26
+python3 -m miq_demo.validate --date 2026-11-26 --documents generated/documents
+python3 -m miq_demo.identities
 ```
 
-## Demo identities and consent (ticket #4)
+`identities` creates/repairs users, licenses, apps, consent and Jana's roles; it polls mailbox/Teams readiness
+(M4, default timeout 3,600 seconds). Missing local passwords/secrets can cause reset/rotation, so idempotent does
+not mean read-only. Complete the manual gates below when a dependent stage asks.
 
-Run as Global Admin from the repo root holding the azd env (idempotent; safe to re-run):
+### 3. Seed M365 and upload SharePoint documents
 
 ```sh
-python3 -m miq_demo.identities [--skip-wait] [--timeout 3600]
+python3 -m miq_demo.workiq_seed auth lukas martina
+python3 -m miq_demo.workiq_seed seed --date 2026-11-26 --non-interactive
+python3 -m miq_demo.workiq_seed verify --date 2026-11-26
+python3 -m miq_demo.sharepoint --date 2026-11-26
 ```
 
-It creates/repairs the four personas and their licenses, the `miq-demo-seeder` and `miq-demo-kb-reader`
-app registrations with admin consent, attempts tenant-wide consent for Work IQ and Fabric, assigns Jana's
-roles, then polls until every mailbox and Teams account is provisioned. Details: [docs/identities.md](docs/identities.md).
+The sender-auth command requires human MFA/device-code sign-in as each named sender. Seed writes received mail,
+real sender-owned Teams messages, Martina's automatic reply and the 14:00 meeting with Pavel/Lukáš invited.
+Jana's SharePoint ROPC check can fail with MFA even when interactive delegated access works: resolve/verify through
+M2, not by disabling MFA or silently skipping the gate. See [seed/reset scope](docs/workiq-seed.md) and
+[documents/SharePoint](docs/documents-sharepoint.md).
 
-## UserEntraToken passthrough spike (ticket #5)
+### 4. Build Fabric and the knowledge base
 
 ```sh
-python3 -m miq_demo.spike_workiq [--azure-config-dir DIR --as-user UPN] [--save FILE]
+python3 -m miq_demo.capacity resume
+python3 -m miq_demo.fabric_settings apply --checklist docs/manual/M3-fabric-settings.md
+python3 -m miq_demo.fabric_provision --date 2026-11-26
+python3 -m miq_demo.fabric_iq --date 2026-11-26
+python3 -m miq_demo.knowledge --source sharepoint
 ```
 
-Creates throwaway `spike5-*` resources, calls Work IQ as the given user, diagnoses the outcome, and always cleans up.
-Findings and human gates: [docs/spike-workiq-passthrough.md](docs/spike-workiq-passthrough.md).
+Resolve any generated M3 leftovers before proceeding. Fabric provision overwrites generated tables; Fabric IQ
+upserts/frames model, ontology and published data agent. Existing portal Prep for AI configuration has its own
+[M7 preservation/check recipe](docs/manual/M7-prep-for-ai.md); do not assume agent-side fewshots replace it.
+KB ingestion must finish with current documents and source-cited retrieval. Details: [Fabric](docs/fabric.md),
+[KB and index fallback](docs/knowledge-base.md).
 
-## Karel v1 with Fabric IQ (ticket #8)
+### 5. Connect, deploy the ladder, sign in as Jana and validate
+
+Complete M1 first for Web IQ. Preserve Sol explicitly:
 
 ```sh
-python3 -m miq_demo.connections                 # Fabric data-agent MCP connection (UserEntraToken, Power BI audience)
-python3 -m miq_demo.agents --versions v0 v1
-python3 -m miq_demo.warmup [--azure-config-dir DIR --as-user UPN]   # calls the data agent once
-python3 -m miq_demo.smoke --versions v0 v1 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
+WEB_PROVIDER=webiq MIQ_CHAT_MODEL=gpt-6.1-sol python3 -m miq_demo.connections
+WEB_PROVIDER=webiq MIQ_CHAT_MODEL=gpt-6.1-sol python3 -m miq_demo.agents --versions v0 v1 v2 v3 v4
+AZURE_CONFIG_DIR="$HOME/.azure-365-jana" az login --tenant a7b1484c-f66a-496a-b1cf-35631a50396c
+AZURE_CONFIG_DIR="$HOME/.azure-365-jana" az account set --subscription 7bc68c68-f434-49ad-ab3e-b883ec39da86
+python3 -m miq_demo.warmup --azure-config-dir "$HOME/.azure-365-jana" \
+  --as-user jana.kralova@MngEnvMCAP372348.onmicrosoft.com
+python3 -m miq_demo.smoke --versions v0 v1 v2 v3 v4 --date 2026-11-26 --background --run-context --json \
+  --azure-config-dir "$HOME/.azure-365-jana" --as-user jana.kralova@MngEnvMCAP372348.onmicrosoft.com
 ```
 
-Details, live evidence and caveats: [docs/fabric.md](docs/fabric.md#karel-v1-fabric-data-agent-as-a-foundry-tool-issue-8).
+Complete M2 in the actual browser as well. Capture the smoke output privately with response IDs and returned
+sources; JSON can contain mailbox/chat content. Apply hybrid review to **this attempt**, never a historical
+PASS. Warm-up checks endpoint response, not story correctness. Smoke uses a 900-second per-version budget;
+background mode retries only bounded, same-response connection-failed GET polls, never a model POST.
+`--run-context` sends the real runner clock separately from the story date. Do not fabricate a current time in
+Playground or treat the 26 November story as the real day of an earlier rehearsal.
 
-## Foundry IQ knowledge base and Karel v2 (ticket #10)
+## Manual gates M1–M5: when and how
 
-```sh
-python3 -m miq_demo.knowledge [--source sharepoint|index] [--check]   # KB kb-contoso-moravia, gpt-4.1 synthesis
-python3 -m miq_demo.connections                 # + foundry-iq-kb (KB MCP, knowledge_base_retrieve)
-python3 -m miq_demo.agents --versions v0 v1 v2
-python3 -m miq_demo.smoke --versions v0 v1 v2 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
-```
+These are the human handoffs after automation; if one blocks a stage, complete it before resuming that stage.
 
-The primary source is indexed SharePoint. The fallback is a pushed Search index of the same documents,
-under the same KB name. This replaces the spec's blob fallback; the change was authorized by the user.
-Details, evidence and caveats: [docs/knowledge-base.md](docs/knowledge-base.md).
+| Gate | When | Human action and completion evidence |
+|---|---|---|
+| **M1 — Web IQ key** | Before web connection/agent deployment | Obtain approved Web IQ access; enter `WEBIQ_API_KEY` privately into the operational ignored azd env and set `WEB_PROVIDER=webiq`; deploy the web connection and v3/v4 with explicit Sol, then review returned-source evidence. **Done for the accepted baseline (#16)**; no new key/trial needed. Current key disallows `liveCrawl=force`, permits `fallback`/`none`. |
+| **M2 — Jana first sign-in/consent** | Before relying on delegated access; never on stage | Dedicated browser profile → `ai.azure.com` → demo tenant/project → sign in as Jana, complete password/MFA prompts personally, inspect/accept any required Fabric/Work IQ consent. Open v1 and v4 in Playground and confirm prompt-free successful access. CLI MFA-backed Jana sign-in and API smoke are separate checks. **Browser proof still pending #17** despite accepted API runs/admin grants. |
+| **M3 — Fabric toggles** | After `fabric_settings apply`, before Fabric-dependent stages | Read [generated checklist](docs/manual/M3-fabric-settings.md). If leftovers exist: Fabric admin portal → Settings → Admin portal → Tenant settings, enable only the named demo requirements as authorized, rerun status/apply and retain results. **No leftovers in accepted environment**; unreadable data-agent setting is functionally proven, not reported enabled. |
+| **M4 — provisioning delay** | During identities, before seeding | **Automated polling, not a separate manual ticket.** Wait for Exchange/Teams Success and mailbox readiness; if timeout, resolve license/service provisioning and rerun identities deliberately. Never treat missing mailboxes as seeded. |
+| **M5 — presenter preparation** | Setup, 23–24 Nov dress rehearsal, 26 Nov T-60/T-10 | Prepare Jana browser profile, rehearse the exact portal flow, record backups per [runbook](docs/demo-runbook.md), run bounded preparation with fresh review, and complete both checklists. **Pending #19**; no recordings or future rehearsal claimed here. |
 
-## Web grounding and Karel v3 (ticket #11)
+## Demo-day operation, reset and cleanup
 
-```sh
-python3 -m miq_demo.connections --only web      # web-iq (Web IQ MCP, x-apikey) only when WEBIQ_API_KEY is set
-python3 -m miq_demo.agents --versions v0 v1 v2 v3   # WEB_PROVIDER=bing (default) | webiq
-python3 -m miq_demo.smoke --versions v0 v1 v2 v3 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
-```
-
-`karel-v3` is v2 plus one web tool. Set `WEB_PROVIDER` to choose which one; the switch changes only that
-tool. The smoke test checks v3's rate, conversion, CFO conclusion and route alerts against the live ČNB fixing
-and the URLs the web tool returned. Switching to Web IQ (#16), key handling, quota and evidence:
-[docs/web-grounding.md](docs/web-grounding.md).
-
-## Work IQ and Karel v4 (ticket #13)
-
-```sh
-python3 -m miq_demo.connections --only work_iq      # work-iq: UserEntraToken, Work IQ audience
-python3 -m miq_demo.agents --versions v0 v1 v2 v3 v4   # or --versions v4: only karel-v4, v0–v3 stay as stored
-python3 -m miq_demo.smoke --versions v0 v1 v2 v3 v4 --azure-config-dir ~/.azure-365-jana --as-user jana.kralova@…
-```
-
-`karel-v4` is v3 plus Work IQ, limited to `do_action`, `get_schema` and `fetch`. Every `do_action` waits for
-approval, and the smoke test denies it. The e-mail, the Teams message and the meeting invitation are unsent,
-unstored proposals in the answer. Nothing is sent or stored. Details, observed tenant limits and evidence:
-[docs/work-iq.md](docs/work-iq.md).
-
-`--run-context` (opt-in) sends the runner's real UTC send time, its company-zone time and the scenario date as a
-separate labelled message before the unchanged question and records it as `run_context`; see
-[docs/knowledge-base.md](docs/knowledge-base.md) (Current time).
-
-`--background` is an opt-in alternative to streaming. It posts with `background: true` (preview long-running
-mode) and polls the same agent endpoint. The agent, tools and checks are the same, one 900 s deadline covers each
-version (no request starts or is accepted after it), every poll must return the same id with a known status,
-every poll repeats the create's `include` (web sources) and also asks for `web_search_call.results`, and no POST
-is ever re-sent. The POST include is unchanged. The returned search results (url, title, snippet) are saved as
-`web_results`; they are captured snippets, not page bodies, and never count as checker provenance. Only a poll GET that fails
-with a connection error (refused, reset or aborted) is re-sent for the same id with capped backoff
-and inside the same deadline. The budget is 3 retries per response id: failed GETs are counted over the whole wait
-(a successful poll does not reset the count), and the 4th failed GET of that id is fatal. So consecutive failures
-mean at most 4 GET attempts (1 initial + 3 retries). Each such failure is recorded in `poll_errors` and the timeline, and
-exhausted retries still fail the version. HTTP errors, timeouts and malformed polls are never retried. Run 8 first
-saw this failure mode (one refused poll; cause unknown, see
-[run 8](docs/evidence/issue-13-run8/README.md)). Earlier analysis:
-[fabric-failure-analysis.md](docs/evidence/issue-13-run3/fabric-failure-analysis.md).
-
-The smoke test checks the story for the same `DEMO_DATE` as the seed and documents: `--date YYYY-MM-DD`, else
-`DEMO_DATE` from the azd env, else the scenario default. It prints the date, and `--json` records it as
-`demo_date`. Use the date Jana's content was seeded for.
-
-Each version gets a verdict under the acceptance policy `hybrid-v1`: `PASS`, `NEEDS-REVIEW` or `FAIL`. Integration
-health and the essential fact, source, math, recipient/channel and draft-safety gates block. Equivalent Czech
-wording and formatting never block. See [docs/acceptance.md](docs/acceptance.md).
-
-## Work IQ content seeding and reset (ticket #12)
-
-Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:
-
-```sh
-python3 -m miq_demo.workiq_seed seed   [--date YYYY-MM-DD] [--only chat:KEY] [--non-interactive]
-python3 -m miq_demo.workiq_seed verify [--date YYYY-MM-DD]
-python3 -m miq_demo.workiq_seed reset          # marker-scoped; then `seed --date <new>` to reseed
-python3 -m miq_demo.workiq_seed auth lukas martina   # one-time device-code sign-in for Teams senders
-```
-
-It seeds the Northwind and Klaus emails as received mail with backdated MAPI timestamps, Lukáš's and Martina's
-Teams messages posted by the senders themselves, Martina's out-of-office naming Pavel, and Jana's 14:00 meeting.
-Details, reset scope and auth gates: [docs/workiq-seed.md](docs/workiq-seed.md).
-
-## One-command demo-day preparation (ticket #14)
-
-From the configured checkout, after the manual sign-ins and deployed v0-v4 are ready:
+From the configured operational checkout, with deployed agents and all auth gates ready:
 
 ```sh
 PYTHONPATH=src python3 -m miq_demo.demo_day --date 2026-11-26 --execute --scale F8 --background
-# Optional afterwards, also on failure: --scale-down F2 --suspend
+# Optional alternate Jana profile: --azure-config-dir DIR
+# Optional evidence destination: --output-dir DIR   (must be a NEW directory)
+# Rehearsal cleanup on that attempt, including failure: --scale-down F2 --suspend
 ```
 
-`--execute` explicitly authorizes real capacity writes, destructive reset and reseeding (including the demo
-meeting's invitations/cancellations to Pavel and Lukáš), warm-up calls and one smoke attempt per version.
-Without it, the command refuses before reading cloud configuration. This is not a deployment command: it never
-changes agents, models, connections or the selected provider. `WEB_PROVIDER` must be explicitly configured;
-Web IQ requires `WEBIQ_API_KEY` (M1), with no automatic Bing fallback. Keep the existing ignored azd environment
-and `.env.apps`/sender credentials or token cache in this checkout; local secret files must be ignored and mode 600.
-The command does not copy configuration from another checkout or print keys.
+`--execute` authorizes real writes: preflight → sender-auth → resume → optional scale → reset → seed → Fabric+KB
+warm-up → one smoke attempt per v0–v4. Reset deletes marker-scoped fixtures and selected demo-recipient drafts,
+removes exact seeded chat texts, and may cancel the demo meeting; seed can invite Pavel/Lukáš again.
+**Do not casually rerun this at T-10.** It does not redeploy agents, change provider/model, rebuild Fabric/KB, or
+rewrite fixed leave dates. Supply the same date across generated data/documents/seeding.
 
-Preflight verifies the operator and Jana against the fixed demo tenant/subscription, checks the scenario, and
-reads current Foundry consent grants for both Fabric and Work IQ (M2). Tenant-wide grants or grants specifically
-for Jana qualify; stale saved consent flags are not proof. A failed/forbidden lookup names consent as unverified
-and stops. This cannot prove a subsequent Foundry OBO exchange will succeed: Jana still needs her first portal
-sign-in, and live authentication errors remain blocking with M2 guidance. Sender authentication is checked
-noninteractively before capacity/reset; an MFA/expired-token failure names the interactive `workiq_seed auth`
-action rather than waiting for a device code.
+Preflight checks operator/Jana scope, actual consent grants, private credentials and scenario validity. Failed
+consent inspection stops rather than assuming consent. MFA/expired sender credentials require interactive
+`workiq_seed auth lukas martina` before a new attempt. The wrapper never launches device-code auth.
 
-The sequence is resume, optional scale, marker-scoped Work IQ reset, seed for the supplied `DEMO_DATE`, both
-Fabric and KB warm-ups, then v0-v4 smoke **as Jana**. `--azure-config-dir DIR` selects Jana's profile; the operator
-profile stays in the existing configuration. The trusted real-clock run context is passed separately from the
-company date. Existing fixture facts (including the absolute leave end) are not rewritten to force another date
-to pass; the scenario validator and smoke remain authoritative. Fabric tables and KB documents are not rebuilt.
+Each attempt has private stage stdout/stderr and `summary.json` (hashes, timings and verdicts) under
+`out/demo-day/`, or the new `--output-dir`. It stops on failure, preserves partial state, skips dependent stages
+and never retries a stage. Explicit cleanup runs scale-down then suspend after a resume attempt, even on failure;
+no cleanup runs after preflight/sender-auth failure. Cleanup failure prevents GO. Without cleanup flags capacity
+is left as-is; do **not** suspend the capacity needed for the imminent talk.
 
-Every stage prints its result and elapsed seconds. A new private directory under `out/demo-day/` contains raw
-stdout/stderr plus `summary.json` with exit codes, hashes, per-version verdicts and timings. `--output-dir DIR`
-must name a **new** directory; an existing attempt is never overwritten. Preparation stops on the first failure;
-subsequent stages are listed as skipped. Only explicitly requested capacity cleanup runs afterwards, scale-down
-before suspend, once each, including after a failed/interrupted resume attempt. Nothing is rolled back or reseeded
-on failure; partial state/evidence stays available. Cleanup failure also prevents GO. No cleanup runs if preflight
-or sender authentication fails, and without cleanup flags the capacity is left as-is.
+Exit codes: **0 GO / 1 NO-GO / 2 invocation or evidence refusal / 3 NEEDS-REVIEW / 130 interrupted**.
+Current hybrid policy holds at **NEEDS-REVIEW even with all machine PASS**, until fresh source-linked v3/v4 web
+review. Save adjudication separately against this attempt's raw hashes; the command does not ingest it to rewrite
+its summary. An offline command implementation is not proof of stopped-to-GO live acceptance.
 
-Exit codes: **0 GO**, **1 NO-GO**, **2 invocation/evidence-directory refusal**, **3 NEEDS-REVIEW**, **130 interrupted**.
-Under the current [hybrid-v1 policy](docs/acceptance.md), even all machine PASS results still require source-linked
-manual confirmation of v3/v4 `web-alerts`, so this command holds at **NEEDS-REVIEW**, not automatic GO. Record the
-review separately against this attempt's raw hashes; historical adjudications never approve a new run. Formatting
-diagnostics do not become business failures, and raw FAIL/NEEDS-REVIEW records are never rewritten. Stages are never
-retried or model requests re-posted by this wrapper. `--background` opts into the smoke's existing bounded same-id
-GET polling retries described above; it does not add another smoke attempt.
+Between sessions, authorized operators can run `python3 -m miq_demo.capacity scale F2` and
+`python3 -m miq_demo.capacity suspend`. For deliberate reseeding use `workiq_seed reset` then
+`workiq_seed seed --date YYYY-MM-DD`, understanding the same write scope. Do not delete the RG or secret config
+as routine cleanup.
 
-## Combined offline validation
+## Offline development and deeper references
 
-With `PYTHONPATH=src`, run `python3 -m unittest discover -s tests` and
-`python3 -m miq_demo.validate [--date YYYY-MM-DD] [--documents DIR]`.
-The validator retains scenario, generated Fabric CSV, Work IQ content and document checks together.
-See [Fabric generation](docs/fabric.md) and [DOCX/PDF generation](docs/documents-sharepoint.md).
-Offline success does not satisfy the remaining live acceptance gates: Jana's MFA/passthrough and
-SharePoint visibility, delegated Teams sender MFA, Work IQ portal billing configuration, or Fabric
-data-agent creation diagnosis in #7. The [corrected spike findings](docs/spike-workiq-passthrough.md)
-retain #13's draft-only path, pending real safe-draft testing.
+```sh
+PYTHONPATH=src python3 -m unittest discover -s tests
+PYTHONPATH=src python3 -m miq_demo.validate --date 2026-11-26
+```
+
+Offline checks do not prove cloud readiness, browser consent, model/provider support or fresh live acceptance.
+The [runbook](docs/demo-runbook.md) is the presenter path; [scenario facts](docs/scenario/README.md),
+[web provenance/capture limits](docs/web-grounding.md), [Work IQ safety](docs/work-iq.md) and
+[hybrid acceptance](docs/acceptance.md) explain the underlying contracts. Historical diagnostics are evidence,
+not instructions to repeat trials.

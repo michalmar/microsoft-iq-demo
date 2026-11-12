@@ -1,5 +1,10 @@
 # Foundry IQ knowledge base and Karel v2 (issue #10)
 
+**Current evidence note:** the later [run 12](evidence/issue-13-run12/README.md) and
+[run 11](evidence/issue-13-run11/README.md) used trusted `--run-context` live on Sol.
+The "not yet used live" clock/deployment notes below describe their earlier stages, not current acceptance.
+Playground does not automatically inherit the API runner context. See the [presenter runbook](demo-runbook.md).
+
 `python3 -m miq_demo.knowledge` builds one Foundry IQ knowledge base (KB). It has two
 interchangeable knowledge sources (KS) over the same #9 documents, each in DOCX and PDF. The four
 contract/policy documents were later joined by a purchase requisition for #11 (see

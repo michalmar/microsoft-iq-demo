@@ -250,7 +250,16 @@ library check ran, against the recorded `MIQ_TEAM_DRIVE_ID`. The group, team and
     documented moment (e.g. the meeting start);
   - the story date is kept separate from today's date on public web sources.
 
-  The sentence names no fact, time or source. It is applied offline only and not yet deployed.
+  The sentence names no fact, time or source. It is deployed as karel-v4:11 (#13 run 9). In run 9 the answer
+  still stated a precise current time and credited a "time tool" that does not exist (manual FAIL; the value was
+  plausible for the execution window, its source is not provable from the trace).
+- **Runner context (opt-in, offline, not yet used live).** `smoke --run-context` sends one extra input message
+  before the unchanged question. It carries only the runner's real UTC send time, the same instant in the
+  scenario time zone (`meta.timezone`) and `DEMO_DATE`, labelled as runner context rather than tool output, with
+  the story date marked as not today's real date. It names no story fact. It is read from the runner clock just
+  before each version's first POST, is not re-sent on approval continuations, and is recorded as `run_context`.
+  Rule 5 already allows a current time "uvedený v zadání" with that source; the instructions are unchanged and no
+  clock tool is added. Without the flag, requests are byte-identical to before.
 - **Latency.** v1/v2 responses take about 4.5–5 minutes on the server, mostly in repeated Fabric
   calls. Smoke streams with a 900 s total deadline and records an unfinished response as that
   version's failure, with no retry.

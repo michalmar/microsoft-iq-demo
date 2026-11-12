@@ -143,14 +143,16 @@ class FoundryClient:
         self._call("DELETE", f"/agents/{quote(name)}", None, f"delete agent {name}", ok_404=True)
 
     def create_response(self, agent: str, text: str, stream: bool = False, include: list[str] | None = None,
-                        background: bool = False, timeout: float | None = None) -> dict:
+                        background: bool = False, timeout: float | None = None, context: str | None = None) -> dict:
         """``stream=True`` needs an SSE transport (``urllib_sse_transport``); it returns the final response.
 
         ``include`` asks for extra returned fields, e.g. ``web_search_call.action.sources`` (the URLs a web
         search returned, kept as provenance evidence). ``background=True`` (preview long-running mode) returns
-        at once, usually ``queued``; ``wait_for_response`` polls it on the same agent endpoint.
+        at once, usually ``queued``; ``wait_for_response`` polls it on the same agent endpoint. ``context`` (opt-in
+        runner context) is sent as its own input message before the unchanged question ``text``.
         """
-        body: dict[str, Any] = {"input": [{"role": "user", "content": text}]}
+        body: dict[str, Any] = {"input": ([{"role": "user", "content": context}] if context else [])
+                                + [{"role": "user", "content": text}]}
         if stream:
             body["stream"] = True
         if background:

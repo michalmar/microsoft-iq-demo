@@ -91,6 +91,10 @@ approval, and the smoke test denies it. The e-mail, the Teams message and the me
 unstored proposals in the answer. Nothing is sent or stored. Details, observed tenant limits and evidence:
 [docs/work-iq.md](docs/work-iq.md).
 
+`--run-context` (opt-in) sends the runner's real UTC send time, its company-zone time and the scenario date as a
+separate labelled message before the unchanged question and records it as `run_context`; see
+[docs/knowledge-base.md](docs/knowledge-base.md) (Current time).
+
 `--background` is an opt-in alternative to streaming. It posts with `background: true` (preview long-running
 mode) and polls the same agent endpoint. The agent, tools and checks are the same, one 900 s deadline covers each
 version (no request starts or is accepted after it), every poll must return the same id with a known status,

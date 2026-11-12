@@ -163,6 +163,25 @@ def canonical_question(scenario: Scenario) -> str:
     return scenario.data["meta"]["question"]
 
 
+def run_context(scenario: Scenario, now: datetime) -> str:
+    """Opt-in trusted runner context: the real send time and the seeded story date, labelled apart.
+
+    It carries only the runner clock (UTC and the scenario's company time zone) and ``DEMO_DATE``; no story fact.
+    """
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("run context needs an aware time")
+    utc = now.astimezone(timezone.utc)
+    zone = scenario.data["meta"]["timezone"]
+    local = utc.astimezone(ZoneInfo(zone))
+    offset = local.strftime("%z")
+    return ("Kontext běhu (dodal spouštěč při odeslání tohoto požadavku; nejde o výstup žádného nástroje):\n"
+            f"- Skutečný čas odeslání požadavku: {utc.strftime('%Y-%m-%dT%H:%M:%SZ')} (UTC); v časovém pásmu "
+            f"{zone} {local.strftime('%Y-%m-%d %H:%M:%S')} (UTC{offset[:3]}:{offset[3:]}). Ke skutečnému dni se "
+            "vztahují aktuální veřejné webové údaje.\n"
+            f"- Datum firemního scénáře (seedovaná firemní data, e-maily a kalendář): "
+            f"{scenario.demo_date.isoformat()}. Je to datum příběhu, ne skutečné dnešní datum.")
+
+
 def _czk_decimal(value: Decimal, places: int) -> str:
     return f"{value:.{places}f}".replace(".", ",")
 
@@ -403,6 +422,8 @@ class SmokeResult:
     poll_errors: list[dict] = field(default_factory=list)
     # Background GETs only: each web search's returned results (url, title, snippet); captured, not provenance.
     web_results: list[dict] = field(default_factory=list)
+    # Opt-in runner context sent before the question (real send time and scenario date); None when not sent.
+    run_context: str | None = None
 
     @property
     def blocking(self) -> list[str]:
@@ -2035,7 +2056,8 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
               on_result: Callable[[SmokeResult], None] = lambda r: None,
               timeline: list[dict] | None = None, oracle: CnbRate | None = None, background: bool = False,
               clock: Callable[[], float] = time.monotonic,
-              sleep: Callable[[float], None] = time.sleep) -> list[SmokeResult]:
+              sleep: Callable[[float], None] = time.sleep,
+              now: Callable[[], datetime] | None = None) -> list[SmokeResult]:
     """One first attempt per version; a transport failure fails that version only (no retry).
 
     ``timeline`` is the list a streaming transport's ``timeline_hook`` appends to; it is captured per version,
@@ -2053,6 +2075,10 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
     the version. Every returned or polled response must carry a known status and the
     expected id. Each response id is kept as soon as it is known, also when the version fails. The timeline then
     records each response's status changes, not per-item timing.
+
+    ``now`` (opt-in) is the runner's wall clock: read once just before each version's first POST, it becomes the
+    ``run_context`` message sent before the unchanged question and kept in the result. Approval continuations
+    carry no new context.
     """
     results = []
     question = canonical_question(scenario)
@@ -2113,8 +2139,12 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
             kwargs["include"] = WEB_INCLUDE
         approvals: list[dict] = []
         chain: list[dict] = []
+        context = None
         try:
-            chain.append(settle(client.create_response(agent_name(v), question, **kwargs, **budget("request"))))
+            first = dict(kwargs)
+            if now is not None:
+                first["context"] = context = run_context(scenario, now())
+            chain.append(settle(client.create_response(agent_name(v), question, **first, **budget("request"))))
             while pending := [i for i in chain[-1].get("output") or [] if i.get("type") == APPROVAL_ITEM]:
                 if len(chain) > MAX_APPROVAL_ROUNDS:
                     break
@@ -2147,6 +2177,7 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                                  "output": _returned(i)}
                                 for i in response.get("output") or [] if i.get("type") not in NON_TOOL_ITEMS]
         res.approvals = approvals
+        res.run_context = context
         res.poll_errors = poll_errors
         res.response_ids = list(dict.fromkeys([c["id"] for c in chain if isinstance(c.get("id"), str) and c["id"]]
                                               + seen_ids))
@@ -2178,6 +2209,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
                         "(same agent, tools and checks; one total deadline; no re-post; a poll GET refused or reset is "
                         "retried, 3 retries per response id, the 4th failure fatal; recorded in poll_errors) instead of streaming")
+    p.add_argument("--run-context", action="store_true",
+                   help="opt-in: send the runner's real UTC send time, its company-zone time and the scenario date as "
+                        "a separate labelled message before the unchanged question (recorded as run_context)")
     p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:
@@ -2223,7 +2257,7 @@ def main(argv: list[str] | None = None) -> int:
                               "response_id": r.response_id, "response_ids": r.response_ids,
                               "approvals": r.approvals, "poll_errors": r.poll_errors, "timeline": r.timeline,
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
-                              "web_results": r.web_results, "answer": r.answer}, ensure_ascii=False))
+                              "web_results": r.web_results, "run_context": r.run_context, "answer": r.answer}, ensure_ascii=False))
         else:
             print(f"[{r.verdict}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls} "
                   f"(policy {ACCEPTANCE_POLICY})")
@@ -2239,8 +2273,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    - {f}" + (" (diagnostic, not blocking)" if f in r.diagnostics else ""))
         sys.stdout.flush()
 
+    extra: dict[str, Any] = {"now": lambda: datetime.now(timezone.utc)} if args.run_context else {}
     results = run_smoke(client, args.versions, scenario, report, timeline, oracle,
-                        background=args.background)
+                        background=args.background, **extra)
     return 0 if all(r.passed for r in results) else 1
 
 

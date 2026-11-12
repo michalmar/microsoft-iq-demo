@@ -1,0 +1,6 @@
+{"run": "issue-13-run8", "code_pin": "0e8e76a15a1da6aad4383bc67a0bf1f952b2e8ce", "agent": "karel-v4:10", "model": "gpt-6.1-sol",
+ "transport": "Responses API background=true, polled by GET on the same agent endpoint (smoke --background); not SSE",
+ "attempts": 1, "retry": false, "user": "jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "checker_policy": "hybrid-v1 (unchanged)", "smoke_sha256": "9bed33d7ad8f596467503d864e2f6fa8652290f2fab47c9abd4ffe6bda9e31d1",
+ "rollback": ["karel-v4:9 (snapshot-before.json)", "karel-v4:8 (issue-13-run7/snapshot-before.json)"],
+ "written_utc": "2026-11-12T09:39:07Z"}

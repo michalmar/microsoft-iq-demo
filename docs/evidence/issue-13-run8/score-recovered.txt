@@ -1,0 +1,6 @@
+policy hybrid-v1; checker smoke.py sha256 9bed33d7ad8f596467503d864e2f6fa8652290f2fab47c9abd4ffe6bda9e31d1; HEAD 28cd6e786df032298c17f6047d0e2f780689c5a1
+raw smoke.jsonl sha256 a52fbdaa8eee1c299a9e07e86206864df76e9cb9af5f5052058e3903a5b2f202 (verdict of record: FAIL transport)
+recover-4.json sha256 b1bec57c42b500dc4d2db3362797c3c5d0df14fb215df8164ad468d90d9309a2; id resp_005cbe5023d0bd94006af5893fbf54819585133cbc9850abd0; model gpt-6.1-sol; usage total 66629; demo_date 2026-11-26; oracle 24.38 valid_for 2026-11-11
+calls: [('mcp_call', 'fabric', 'DataAgent_da_contoso_moravia'), ('mcp_call', 'foundry_iq', 'knowledge_base_retrieve'), ('mcp_call', 'work_iq', 'fetch'), ('mcp_call', 'work_iq', 'fetch'), ('mcp_call', 'work_iq', 'fetch'), ('mcp_call', 'work_iq', 'get_schema'), ('mcp_call', 'fabric', 'DataAgent_da_contoso_moravia'), ('web_search_call', 'search', None), ('web_search_call', 'open_page', None), ('mcp_call', 'work_iq', 'get_schema'), ('mcp_call', 'work_iq', 'fetch'), ('web_search_call', 'search', None), ('web_search_call', 'search', None), ('mcp_call', 'work_iq', 'fetch'), ('web_search_call', 'search', None)]
+returned web sources: 54
+diagnostic verdict FAIL; blocking ["fact: expected 'force-majeure proof 48 h' in the karel-v4 answer"]; needs-review []; diagnostics []

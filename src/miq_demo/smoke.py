@@ -587,8 +587,8 @@ _RATE_CZK_PER_EUR = re.compile(
     rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
-# A line that states an amount as the excess over a limit ("přesahuje limit 2 mil. Kč o 301 472 Kč"), unlike any other
-# amount that happens to equal it ("Cestovní příkaz za 301 472 Kč").
+# A sentence that states an amount as the excess over a limit ("přesahuje limit 2 mil. Kč o 301 472 Kč"), unlike any
+# other amount that happens to equal it ("Cestovní příkaz za 301 472 Kč").
 _EXCESS = re.compile(r"(?<!\w)(?:přesah\w*|překroč\w*|limit\w*|exceed\w*|excess\w*)", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 # "quantity × unit price × rate = CZK" with three factors in any order, each a number with an optional unit; the
@@ -874,12 +874,17 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
         # The conclusion follows within three non-blank lines of the conversion, or in a line that binds itself to
-        # this purchase by its excess over the CFO limit (stated CZK amount − limit, "přesahuje limit o 301 472 Kč").
+        # this purchase by its excess over the CFO limit (stated CZK amount − limit) in a sentence naming the purchase
+        # itself ("Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč"), not another object ("Cestovní příkaz přesahuje…").
         nonblank = [j for j, t in enumerate(texts) if t.strip()]
         window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
         limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
         stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
-        window |= {j for j, t in enumerate(texts) if _EXCESS.search(t) for m in _CZK_AMOUNT.finditer(t)
+        names = "|".join(re.escape(scenario.supplier(k).name.split()[0]) for k in option.units_by_supplier)
+        this = re.compile(rf"(?<!\w)(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|"
+                          rf"order\w*|{re.escape(scenario.data['product']['component'])}|{names})", re.IGNORECASE)
+        window |= {j for j, t in enumerate(texts) for s in re.split(r"(?<!mil\.)(?<!tis\.)(?<=[.!?;])\s+", t)
+                   if _EXCESS.search(s) and this.search(s) for m in _CZK_AMOUNT.finditer(s)
                    if any(abs(_czk(m) - (amount - limit)) <= 1 for amount in stated)}
         window = sorted(window)
         units = sum(option.units_by_supplier.values())

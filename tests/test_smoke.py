@@ -1951,6 +1951,13 @@ class HybridReviewCounterexampleTest(unittest.TestCase):
         conv = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč.\n\nDalší informace.\nDalší informace.\nDalší informace.\n"
         unrelated = self.score("v3", V3_ANSWER.replace(self.OLD, conv + "Cestovní příkaz za 242 960 Kč musí schválit CFO.\n"))
         self.assertTrue(any("web-approval" in f for f in unrelated), unrelated)
+        for other in ("Cestovní příkaz přesahuje limit o 242 960 Kč, proto jej musí schválit CFO.\n",
+                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+            failures = self.score("v3", V3_ANSWER.replace(self.OLD, conv + other))
+            self.assertTrue(any("web-approval" in f for f in failures), (other, failures))
+        for bound in ("Objednávka K-200 přesahuje limit o 242 960 Kč, proto ji musí schválit CFO.\n",
+                      "Kombinace přesahuje limit 2 mil. Kč o 242 960 Kč. Nad tento limit schvaluje CFO.\n"):
+            self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, conv + bound)), [], bound)
         bound = conv + "Nákup přesahuje limit 2 mil. Kč o 242 960 Kč, proto ho musí schválit CFO.\n"
         self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, bound)), [])
 

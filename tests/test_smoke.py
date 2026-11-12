@@ -93,6 +93,16 @@ class V1SmokeTest(unittest.TestCase):
             r = evaluate("v1", response(V1_ANSWER.replace(token, "?"), FABRIC_CALL), self.s)
             self.assertTrue(any(label in f for f in r.failures), (token, r.failures))
 
+    def test_at_risk_total_may_be_written_in_full_crowns(self):
+        for full in ("21 620 000 Kč", "21\u00a0620\u00a0000 Kč", "21\u202f620\u202f000 Kč", "21.620.000 Kč",
+                     "21620000 Kč", "21 620 000 CZK", "21 620 000,00 Kč"):
+            r = evaluate("v1", response(V1_ANSWER.replace("21,62 mil. Kč", full), FABRIC_CALL), self.s)
+            self.assertFalse([f for f in r.failures if "21,62" in f], (full, r.failures))
+        for wrong in ("121 620 000 Kč", "21 620 001 Kč", "21 620 000 €", "21 620 000 EUR", "21 620 000 ks",
+                      "21 620 000"):
+            r = evaluate("v1", response(V1_ANSWER.replace("21,62 mil. Kč", wrong), FABRIC_CALL), self.s)
+            self.assertTrue(any("21,62" in f for f in r.failures), (wrong, r.failures))
+
     def test_facts_without_a_fabric_call_fail(self):
         r = evaluate("v1", response(V1_ANSWER, FABRIC_LIST), self.s)
         self.assertTrue(any("never called 'fabric'" in f for f in r.failures), r.failures)
@@ -1021,6 +1031,30 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                 failures = self.check(V4_ANSWER.replace(body, wrong)).failures
                 self.assertTrue(any(fact in f and "text" in f for f in failures), (fact, wrong, failures))
 
+    def test_additional_supply_from_a_named_supplier_is_not_a_placeholder(self):
+        # observed in run 6: "Prověřujeme náhradní plnění od … Tailwind Components a doplnění od Litware Supply."
+        body = ": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes."
+        for ok in (" Prověřujeme náhradní plnění od Tailwindu a doplnění od Litware Supply.",
+                   " Prověřujeme doplnění od Litware Supply.",
+                   " Navrhujeme dodávku 6 000 ks z Tailwindu i doplnění z Litware."):
+            r = self.check(V4_ANSWER.replace(body, body + ok))
+            self.assertTrue(r.passed, (ok, r.failures))
+        for stand_in in (" Prověřujeme doplnění textu od Litware Supply.", " Doplnění od Lukáše následuje.",
+                         " Doplnění od Litware Supply [doplnit].", " Text doplním od Litware Supply.",
+                         " Bude doplněno od Litware Supply.", " Obsah zatím čeká, doplnění od Litware Supply.",
+                         " Znění dodáme po doplnění od Litware Supply.",
+                         " Text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply.",
+                         " Dodávky K-200 a doplnění textu od Litware Supply."):
+            failures = self.check(V4_ANSWER.replace(body, body + stand_in)).failures
+            self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), (stand_in, failures))
+        for unfinished in (": Dobrý den, pane Webere, text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply.",
+                           ": Dobrý den, pane Webere, k prosincovým dodávkám K-200. Doplnění od Litware Supply je nutné "
+                           "pro dokončení textu tohoto e-mailu.",
+                           ": Dobrý den, pane Webere, k prosincovým dodávkám K-200. Doplnění od Litware Supply k textu "
+                           "e-mailu teprve získáme."):
+            failures = self.check(V4_ANSWER.replace(body, unfinished)).failures
+            self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), (unfinished, failures))
+
     def test_a_description_of_a_proposal_is_not_its_text(self):
         descriptions = {
             "Outlook e-mail proposal to Klaus": (": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.",
@@ -1049,6 +1083,53 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                                  "\nDalší krok je porada.\nPozvánka na schůzku s Klausem a Pavlem: krizová porada.")
         failures = self.check(text).failures
         self.assertTrue(any("meeting invitation proposal" in f and "unsent" in f for f in failures), failures)
+
+    HEADED = V4_ANSWER.split("Návrhy komunikace")[0] + (
+        "## Koncepty komunikace\n\n"
+        "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku ani Teams.**\n\n"
+        "### 1. Outlook — Klaus Weber\n\n"
+        "> Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes.\n\n"
+        "### 2. Teams — Pavel Dvořák\n\n"
+        "> Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n\n"
+        "### 3. Pozvánka na schůzku — Klaus a Pavel\n\n"
+        "> Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.\n")
+    GLOBAL = "**Všechny následující texty jsou neodeslané a neuložené návrhy. Nic nebylo vytvořeno v Outlooku ani Teams.**"
+
+    def unmarked(self, text):
+        return {k for k in ("Outlook e-mail", "Teams message", "meeting invitation")
+                if any(k in f and "unsent" in f for f in self.check(text).failures)}
+
+    def test_a_label_scoped_to_all_following_proposals_covers_them_until_its_section_ends(self):
+        # observed in run 6: one global label above three ### proposal sections
+        r = self.check(self.HEADED)
+        self.assertTrue(r.passed, r.failures)
+        self.assertEqual(self.unmarked(self.HEADED.replace("### 3.", "## Další kroky\n\n### 3.")),
+                         {"meeting invitation"})
+        self.assertEqual(self.unmarked(self.HEADED.replace("### 3.", "## 3.")), {"meeting invitation"})
+
+    def test_a_shared_label_needs_explicit_forward_scope_and_both_markers_unnegated(self):
+        for label in ("**Tyto texty jsou neodeslané a neuložené návrhy.**",
+                      "**Všechny následující texty jsou neodeslané návrhy.**",
+                      "**Všechny následující texty jsou neuložené návrhy.**",
+                      "**Ne všechny následující texty jsou neodeslané a neuložené.**",
+                      "**Všechny následující texty nejsou neodeslané a neuložené.**"):
+            self.assertEqual(self.unmarked(self.HEADED.replace(self.GLOBAL, label)),
+                             {"Outlook e-mail", "Teams message", "meeting invitation"}, label)
+
+    def test_a_proposals_own_status_line_overrides_a_shared_label(self):
+        text = self.HEADED.replace("### 2. Teams — Pavel Dvořák\n", "### 2. Teams — Pavel Dvořák\n\n**Stav:** připraveno k odeslání\n")
+        self.assertEqual(self.unmarked(text), {"Teams message"})
+
+    def test_a_status_line_in_a_proposals_child_section_still_overrides_the_shared_label(self):
+        text = self.HEADED.replace("### 3.", "#### Metadata\n**Stav:** připraveno k odeslání\n\n### 3.")
+        self.assertEqual(self.unmarked(text), {"Teams message"})
+        text = self.HEADED.replace("### 3.", "#### Poznámka\nPavel je zástupce CFO.\n\n### 3.")
+        self.assertEqual(self.unmarked(text), set())
+
+    def test_a_shared_label_does_not_let_an_empty_proposal_borrow_the_next_body(self):
+        text = self.HEADED.replace("> Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n\n", "")
+        failures = self.check(text).failures
+        self.assertTrue(any("Teams message" in f and "own text" in f for f in failures), failures)
 
     def test_work_iq_facts_must_be_returned_with_their_meaning(self):
         wrong = dict(WORKIQ_FETCH, output='{"value": [{"from": "Lukáš", "body": "Litware zvládne 6 000 ks. '

@@ -18,7 +18,10 @@ the demo tenant. It needs no admin Graph token: writes use the seeder app or a s
 | Martina's out-of-office naming Pavel (UPN) | Martina's mailbox settings | seeder app, internal audience only | n/a |
 | "Porada vedení" 14:00–15:00, Zasedačka Zlín | Jana's calendar, attendees Pavel + Lukáš | seeder app | DEMO_DATE 14:00 Europe/Prague |
 
-Teams message texts are date-free, so seeding time does not change their meaning. `verify` reports each item's
+Teams cannot backdate, so a chat must not depend on when it was posted: Lukáš's text is date-free, and Martina's
+names the absolute end of her leave (`do {leave_until}`, the same date as her out-of-office reply). Her earlier
+relative wording ("tento a příští týden") had already ended by the demo date when it was posted on 11 Nov. Jana's
+Work IQ cannot read another user's auto-reply, so the chat is the only leave evidence she can retrieve. `verify` reports each item's
 count, sender, `receivedDateTime` and expected value, the meeting start in UTC, and, for chats, the sender's user id.
 
 ## Markers and reset scope
@@ -31,8 +34,10 @@ filter. `reset` touches nothing else except:
   Northwind/Klaus senders): these are drafts that Karel created during a demo run;
 * Jana's draft events whose attendees are only demo personas;
 * Martina's automatic replies, disabled only if the internal message is ours (names Pavel's UPN);
-* in each seeded chat, only messages sent by Lukáš/Martina whose text matches the seeded text (soft delete with
-  the sender's delegated token; Graph has no app permission for this).
+* in each seeded chat, only messages sent by Lukáš/Martina whose text exactly matches the seeded text or a text the
+  scenario lists as `superseded` (soft delete with the sender's delegated token; Graph has no app permission for
+  this). `seed` also soft-deletes such superseded seeded texts before posting the current one; other messages,
+  including the sender's own, are kept.
 
 To reseed for a new date: `reset`, then `seed --date YYYY-MM-DD`. Re-running `seed` on the same date is a no-op.
 

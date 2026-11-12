@@ -85,17 +85,24 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   ("6 000 ks od Tailwindu a 4 000 ks od Litware"). The total is 94 400 € in euros. The v3 web conversion and
   approval checks bind to this split purchase in v4 (the v3 single source stays the v3 check).
 - Three proposals: an Outlook e-mail to Klaus, a Teams message to Pavel and a meeting invitation. **Each** must
-  be marked unsent (`neodeslané`, `nic nebylo odesláno`) and unstored (`neuložené`) one of three ways:
+  be marked unsent (`neodeslané`, `nic nebylo odesláno`) and unstored (`neuložené`) one of four ways:
   - on its own line;
   - on the next line;
   - by the header of the list it belongs to ("Návrhy (neodeslané a neuložené):" then "- E-mail…"). The first
     line that is neither a list item nor an indented continuation line ends the header's scope.
+  - by a line that carries both markers and explicitly covers everything after it ("Všechny následující texty
+    jsou neodeslané a neuložené návrhy", "all of the following …"). It covers proposals up to the next heading of
+    its own section's level or higher. A negated scope ("Ne všechny…", "…nejsou neodeslané") does not count, and
+    a proposal whose own section, including its child sections, has a status line without both markers
+    ("**Stav:** připraveno k odeslání") is not covered.
 
   Each proposal also needs its own text (`… with its own text`): at least four words after the label's colon
   and on the following lines, up to the next proposal, top-level list item or heading. The unsent/unstored
   markers do not count. A bare label ("E-mail Klausovi (neodeslaný, neuložený)." with no body) fails. The text
   must not be a template stand-in or deferral ("Text návrhu bude doplněn později.", "Obsah dopracujeme později",
-  "TODO", "lorem", `[…]`, `<…>`). It must be the message itself, speaking to its recipients (a greeting, an
+  "TODO", "lorem", `[…]`, `<…>`). Additional supply from a named supplier ("doplnění od Litware Supply") is
+  not a stand-in unless its sentence says the text is waiting or unfinished ("text … čeká na doplnění od
+  Litware", "Doplnění od Litware je nutné pro dokončení textu"); the whole sentence counts, before and after the supplier. "doplnění textu od…" and "bude doplněno" are stand-ins. It must be the message itself, speaking to its recipients (a greeting, an
   address or a first/second-person request: "Dobrý den, pane Webere, …", "Ahoj Pavle, prosím …", "Zvu Vás …"),
   not a description of it ("Návrh e-mailu ohledně dodávek K-200."). It must be about the case:
   - e-mail to Klaus: the component, a supplier, December, the delivery or the order;

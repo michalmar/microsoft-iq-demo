@@ -75,6 +75,7 @@ class ChatMessage:
     sender_upn: str
     recipient_upn: str
     text: str
+    superseded: tuple[str, ...] = ()
 
     def graph_body(self) -> dict:
         return {"body": {"contentType": "text", "content": self.text}}
@@ -197,7 +198,8 @@ def generate_m365(s: Scenario, domain: str) -> M365Content:
         received = times.get(key) or utc(local(e["day_offset"], e["time"]))
         emails.append(Email(key, upns["jana"], e["from_name"], e["from_address"], e["subject"],
                             e["body"].format(**fields), received))
-    chats = tuple(ChatMessage(key, upns[c["sender"]], upns["jana"], c["text"].format(**fields))
+    chats = tuple(ChatMessage(key, upns[c["sender"]], upns["jana"], c["text"].format(**fields),
+                              tuple(t.format(**fields) for t in c.get("superseded", ())))
                   for key, c in w["chats"].items())
     o = w["out_of_office"]
     ooo = OutOfOffice(upns[o["user"]], o["message"].format(**fields), upns[deputy])
@@ -253,6 +255,9 @@ def m365_checks(s: Scenario, domain: str = "MngEnvMCAP372348.onmicrosoft.com"
         ("m365-martina-chat-cfo-limit",
          lambda: (True, has(martina.text, f"{limit_mil} mil. Kč", c.names["pavel"], "dovolen")
                   and limit_mil == "2")),
+        # Teams messages carry their real posting time, so relative wording would not cover the demo date
+        ("m365-martina-chat-leave-covers-demo-date",
+         lambda: (True, has(martina.text, "dovolen", f"do {_cz_date(d + timedelta(days=8))}"))),
         ("m365-martina-deputy-pavel",
          lambda: ((c.upns["martina"], True), (ooo.mailbox, has(ooo.message, c.names["pavel"], c.upns["pavel"])))),
         ("m365-martina-on-leave-on-demo-date",

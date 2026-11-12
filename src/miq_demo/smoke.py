@@ -182,6 +182,16 @@ def _hours(n: int) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
+def _full_czk(value: Decimal) -> Matcher:
+    """A whole crown amount written in full with its currency ("21 620 000 Kč", "21.620.000 CZK"), digit-bounded so
+    a longer number or a different currency or unit does not count."""
+    groups = f"{int(value):,}".split(",")
+    sep = "[ .\u00a0\u202f]?"
+    pattern = re.compile(rf"(?<!\d)(?<!\d[ .,\u00a0\u202f]){sep.join(groups)}(?:,0+)?(?![\d.,]\d)\s*(?:Kč|CZK)(?!\w)",
+                         re.IGNORECASE)
+    return lambda text: bool(pattern.search(text))
+
+
 def _millions_czk(value: Decimal) -> Matcher:
     whole = int(value)
     m = value / Decimal(1_000_000)
@@ -266,7 +276,8 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
     proof_hours = scenario.data["northwind_contract"]["force_majeure_proof_hours"]
     return {
         "v0": [],
-        "v1": [(millions, _literal(millions)), (f"#{order}", _literal(order)),
+        "v1": [(millions, lambda t, short=_literal(millions), full=_full_czk(scenario.at_risk_total_czk):
+                short(t) or full(t)), (f"#{order}", _literal(order)),
                (f"stock covers {scenario.stock_cover_days} days", _days(scenario.stock_cover_days)),
                (f"shortage ~{scenario.shortage_units} ks", _thousands(scenario.shortage_units)),
                *[(n, _literal(n)) for n in alternatives],
@@ -903,19 +914,56 @@ _TOP_ITEM = re.compile(r"(?:[-*•]|\d+[.)])\s+|#|---")
 MIN_PROPOSAL_WORDS = 4
 
 
+_HEADING = re.compile(r"\s*(#{1,6})\s")
+# "Všechny následující texty jsou neodeslané a neuložené": a marker that explicitly covers what follows it
+_FORWARD_SCOPE = re.compile(r"(?<!\w)(?:všechn\w*|vešker\w*|all)\s+(?:\w+\s+){0,2}?(?:následuj\w*|níže|below|following)"
+                            r"(?!\w)", re.IGNORECASE)
+_SCOPE_NEGATED = re.compile(r"(?<!\w)(?:ne|nikoli|not)\s+(?:všechn|vešker|all)|(?<!\w)(?:nejsou|není|nebyl\w*|nebud\w*|"
+                            r"are\s+not|is\s+not)\s+(?:ne(?:odesl|ulož)|unsent|unstored|unsaved)", re.IGNORECASE)
+_STATUS = re.compile(r"[*_\s]*(?:stav|status)[*_\s]*:", re.IGNORECASE)
+
+
+def _forward_marked(line: str) -> bool:
+    return _marked(line) and bool(_FORWARD_SCOPE.search(line)) and not _SCOPE_NEGATED.search(line)
+
+
 def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
     """Proposal lines marked unsent and unstored themselves, on their next non-empty line, or by the header of the
     list they are items of ("Návrhy (neodeslané a neuložené):" then "- E-mail…"); a line that is neither a list
-    item nor an indented continuation ends the list."""
-    covered, out = False, []
+    item nor an indented continuation ends the list.
+
+    A marker that explicitly covers everything that follows ("Všechny následující texty jsou neodeslané a
+    neuložené") covers proposals up to the next heading of its own section's level or higher, unless a proposal's
+    section has its own status line that is not marked ("Stav: připraveno k odeslání")."""
+    covered, out, level, scope = False, [], 0, None
     for i, line in enumerate(lines):
         item = bool(_LIST_ITEM.match(line))
+        heading = _HEADING.match(line)
+        if heading:
+            if scope is not None and len(heading.group(1)) <= scope:
+                scope = None
+            level = len(heading.group(1))
         if not item and not _CONTINUATION.match(line):
             covered = _marked(line)
+            if not heading and _forward_marked(line):
+                scope = level
         following = lines[i + 1] if i + 1 < len(lines) else ""
-        if proposal(line) and (_marked(line) or _marked(following) or (item and covered)):
+        if proposal(line) and (_marked(line) or _marked(following) or (item and covered)
+                               or (scope is not None and not _own_status_unmarked(lines[i + 1:], level))):
             out.append(i)
     return out
+
+
+def _own_status_unmarked(rest: list[str], level: int) -> bool:
+    """A status line without both markers anywhere in the proposal's section, child sections included; the section
+    ends at a sibling or ancestor heading (any heading when the proposal is not under one)."""
+    for line in rest:
+        heading = _HEADING.match(line)
+        if heading and (level == 0 or len(heading.group(1)) <= level):
+            return False
+        if _STATUS.match(line) and not _marked(line):
+            return True
+    return False
 
 
 # Template stand-ins instead of a proposal's text.
@@ -936,7 +984,7 @@ _PROVENANCE = re.compile(r"^([*_\s]*(?:Příjemc\w*|Adresát\w*|Komu|Recipients?
                          r"(?:👥|📚|📊|🌐).*$", re.IGNORECASE)
 
 
-def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) -> Matcher:
+def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], suppliers: tuple[str, ...] = ()) -> Matcher:
     """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
     template stand-in or deferral, addresses its recipients and is about every one of ``topics``.
@@ -944,6 +992,17 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
     A recipient field that names another proposal's kind only in its cited provenance ("Příjemce: Pavel. 👥
     Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
+    # "doplnění od Litware" is additional supply from a named supplier, unless its sentence says the text itself is
+    # waiting or unfinished ("text … čeká na doplnění od Litware", "Doplnění od Litware je nutné pro dokončení textu")
+    addition = re.compile(r"(?<![\w])(?P<pre>[^.;!?\n]*?)(?<!\w)doplněn(?:í|ím)\s+(?:od|ze?)\s+"
+                          rf"(?:{'|'.join(suppliers)})(?P<post>[^.;!?\n]*)", re.IGNORECASE) if suppliers else None
+    deferred = re.compile(r"(?<!\w)(?:na|k|po|pro|čeká\w*|chyb\w*|zatím|později|teprve|dokonč\w*|text\w*|obsah\w*|"
+                          r"znění)(?!\w)", re.IGNORECASE)
+
+    def supply_only(text: str) -> str:
+        # the whole sentence around the addition decides, words before and after it
+        return addition.sub(lambda m: m.group(0) if deferred.search(m.group("pre") + " " + m.group("post"))
+                            else m.group("pre") + " " + m.group("post"), text)
 
     def matches(text: str) -> bool:
         lines = [x for x in text.splitlines() if x.strip()]
@@ -961,7 +1020,7 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str]) 
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
             joined = " ".join(body)
-            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(joined) and _DIRECT_SPEECH.search(joined)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined) and _DIRECT_SPEECH.search(joined)
                     and all(c.search(joined) for c in compiled)):
                 return True
         return False
@@ -1087,7 +1146,7 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
     ] + [fact for label, proposal, topics in proposals for fact in
          ((label, proposal), (f"{label} marked unsent and unstored", _marked_proposal(proposal)),
           (f"{label} with its own text", _proposal_text(proposal, [p for _, p, _ in proposals if p is not proposal],
-                                                        topics)))]
+                                                        topics, tuple(_name_forms(n) for n in names.values()))))]
 
 
 def workiq_trace_checks(response: dict[str, Any]) -> list[str]:

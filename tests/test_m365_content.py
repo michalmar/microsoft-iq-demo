@@ -82,6 +82,12 @@ class TeamsAndCalendarDescriptorTest(unittest.TestCase):
         self.assertIn("4. 12. 2026", ooo.message)
         self.assertEqual(ooo.graph_body()["automaticRepliesSetting"]["externalAudience"], "none")
 
+    def test_martina_chat_states_the_absolute_leave_end_because_chats_carry_the_seeding_time(self):
+        # Work IQ cannot read another user's auto-reply, and Teams messages are timestamped when seeded, not on
+        # the scenario date, so the chat itself must say until when she is away.
+        self.assertIn("do 4. 12. 2026", self.c.chat("martina").text)
+        self.assertNotIn("příští týden", self.c.chat("martina").text)
+
     def test_jana_organizes_porada_vedeni_today_14_00_with_pavel_and_lukas(self):
         m = self.c.meeting
         self.assertEqual(m.mailbox, "jana.kralova@mngenvmcap372348.onmicrosoft.com")
@@ -118,6 +124,9 @@ class M365ValidatorTest(unittest.TestCase):
                 body="Zpoždění 2 týdny."),
             "m365-martina-chat-cfo-limit": lambda d: d["workiq"]["chats"]["martina"].update(
                 text="Nákupy nad 3 mil. Kč schvaluje {deputy_name}."),
+            "m365-martina-chat-leave-covers-demo-date": lambda d: d["workiq"]["chats"]["martina"].update(
+                text="Ahoj Jano, tento a příští týden jsem na dovolené. Nákupy nad {cfo_limit_mil} mil. Kč "
+                     "schvaluje {deputy_name}."),
         }
         for fact, edit in cases.items():
             with self.subTest(fact=fact):

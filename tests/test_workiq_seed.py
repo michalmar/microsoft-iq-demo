@@ -66,6 +66,34 @@ class SeedTest(unittest.TestCase):
         self.assertEqual(len(t.events), 1)
         self.assertEqual(len(t.live_chat_messages(LUKAS, JANA)), 1)
 
+    def test_seed_replaces_a_superseded_seeded_chat_text_by_its_sender(self):
+        t, c = tenant(), content()
+        [old] = c.chat("martina").superseded
+        chat = t.chat_between(MARTINA, JANA) or t("POST", "https://graph.microsoft.com/v1.0/chats", {
+            "chatType": "oneOnOne", "members": [{"user@odata.bind": f"https://graph.microsoft.com/v1.0/users('{u}')"}
+                                                for u in (MARTINA, JANA)]}, f"user:{MARTINA}")
+        t("POST", f"https://graph.microsoft.com/v1.0/chats/{chat['id']}/messages",
+          {"body": {"contentType": "text", "content": old}}, f"user:{MARTINA}")
+        t("POST", f"https://graph.microsoft.com/v1.0/chats/{chat['id']}/messages",
+          {"body": {"contentType": "text", "content": "Díky!"}}, f"user:{JANA}")
+        t("POST", f"https://graph.microsoft.com/v1.0/chats/{chat['id']}/messages",
+          {"body": {"contentType": "text", "content": "Ahoj Jano, tento týden jsem na dovolené."}}, f"user:{MARTINA}")
+        report = seed(scoped(t, c), c)
+        self.assertEqual([m["body"]["content"] for m in t.live_chat_messages(MARTINA, JANA)],
+                         ["Díky!", "Ahoj Jano, tento týden jsem na dovolené.", c.chat("martina").text])
+        self.assertIn({"item": "chat:martina", "status": "created", "superseded": 1},
+                      [{k: r[k] for k in ("item", "status", "superseded") if k in r} for r in report])
+        self.assertEqual(failed(verify(scoped(t, c), c)), set())
+
+    def test_reset_also_removes_a_superseded_seeded_chat_text(self):
+        t, c = tenant(), content()
+        seed(scoped(t, c), c)
+        chat = t.chat_between(MARTINA, JANA)
+        t("POST", f"https://graph.microsoft.com/v1.0/chats/{chat['id']}/messages",
+          {"body": {"contentType": "text", "content": c.chat("martina").superseded[0]}}, f"user:{MARTINA}")
+        reset(scoped(t, c), c)
+        self.assertEqual(t.live_chat_messages(MARTINA, JANA), [])
+
     def test_missing_delegated_auth_still_seeds_mail_and_reports_chats_pending(self):
         t, c = tenant(chat_tokens=False), content()
         report = seed(scoped(t, c), c)

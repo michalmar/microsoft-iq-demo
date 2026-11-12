@@ -44,6 +44,21 @@ tool capability.
 | Outlook and meeting proposals: `marked unsent and unstored` and `with its own text` | **Candidate checker false negative.** The texts exist with real bodies under `### 1. Outlook…` and `### 3. Kalendář…` headings. They are marked by one shared paragraph above the section ("Všechny následující texty jsou neodeslané a neuložené návrhy"), which unambiguously covers all three, but the checker does not accept it. Shared scope alone does not explain the Outlook failure: the body also hits the template-placeholder pattern on the ordinary word "doplnění" ("…Tailwind Components a doplnění od Litware Supply"), which is additional supply, not a stand-in. |
 | `fact: '21,62'` | **Candidate checker false negative.** The answer gives the total as `21 620 000 Kč`, which equals 21,62 mil. Kč. |
 
+## Corrected replay (offline; raw verdict unchanged)
+
+After independent review, three checker false negatives were corrected test-first: the at-risk total in full
+crowns (`21 620 000 Kč`), a label explicitly scoped to all following proposals, and "doplnění od <supplier>" read as
+a stand-in. `rescore.py` replays the frozen `v4-response.json` with the saved ČNB oracle; its output is
+`rescore.txt`. The corrected replay still FAILS with 6 checks: ČNB rate and conversion (genuine), Klaus's December
+priority (genuine), and `Pavel approves` plus the Teams proposal to Pavel (data-fixture gap). In-memory controls
+(longer amount, amount in euro, label without forward scope, negated label, label without "neuložené", section
+ending before the meeting, deferred stand-in in the Outlook body) each bring their failure back. Historical
+replays (#10 run 5, #11 runs 1–2, #13 runs 1–4) give identical output before and after the change.
+
+The fixture gap is fixed in source: Martina's chat now states the absolute end of her leave (`do {leave_until}`,
+the same date as her auto-reply), and `seed`/`reset` soft-delete only her exact earlier seeded text. See
+[`docs/workiq-seed.md`](../../workiq-seed.md). This takes effect only after a reseed.
+
 ## Comparison with gpt-5.5
 
 Run 4 (gpt-5.5, final rescore) failed only on Klaus's December priority. This is one run of each model under

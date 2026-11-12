@@ -6,16 +6,17 @@ transport was pinned before the start (`manifest.json`): Responses API `backgrou
 
 | Stage | Result | Files |
 |---|---|---|
-| Readiness | F8 **Active** (09:37:50Z). Read-only seed `verify` (admin): all 6 facts OK, including Martina's chat. No other app session was running live Karel traffic. No warm-up prompt. | `capacity-status-before.txt`, `seed-verify-before.json` |
+| Readiness | F8 **Active** (09:37:50Z). Read-only seed `verify` (admin): all 6 facts OK, including Martina's chat. Operator observation (not durable proof): no other app session was busy. No warm-up prompt. | `capacity-status-before.txt`, `seed-verify-before.json` |
 | Deploy v4 only | karel-v4:9 → **karel-v4:10**, gpt-6.1-sol. The definitions differ only in `instructions`, by exactly the reviewed Rule 9 sentence appended. v0–v3 definitions are byte-identical (7/7/6/4). Deployments unchanged (gpt-5.5 and gpt-6.1-sol at 500, others at 50). | `deploy-v4*`, `snapshot-before.json`, `snapshot-after-v4-deploy.json` |
 | ONE v4 run (Jana, `--background`) | Posted 09:39:07Z; response `resp_005cbe5023d0bd94006af5893fbf54819585133cbc9850abd0` polled `queued` (3.5 s), `in_progress` (9.5 s). At 109.8 s a poll failed: `URLError [Errno 61] Connection refused`. Per the no-retry contract the version FAILED, uncancelled and not re-posted. **FAIL (transport), no answer scored.** | `started.txt`, `smoke.jsonl`, `stderr.txt` (empty), `exit.txt` (1) |
 | Freeze (raw) | One read-only GET of the same id as Jana with the web-sources include, at ~09:41Z: status **`in_progress`**, no output items, no error. No repost, retry or cancel. | `v4-response.json`, `freeze.py`, `freeze-started.txt` |
 
 ## Offline diagnosis
 
-- `Errno 61` (`Connection refused`) on one poll is the observed symptom. **The root cause is not determined.** No HTTP
-  proxy was configured, and a TCP probe to the project host succeeded right after the run. That later probe does not
-  locate where or why the refusal happened.
+- A poll got `Errno 61` (`Connection refused`): a TCP connection refusal with no HTTP status. **The exact cause and
+  location are unknown.** The data cannot tell a client, network or service-listener cause apart. Afterwards the operator
+  observed no configured HTTP proxy and a successful TCP connection to the project host. Those outputs were not saved;
+  they are an operator report, not evidence of the cause.
 - The service kept running the response; the freeze shows `in_progress` about 2 minutes after the post. Run 7 took 421.5 s.
 - The answer content, current-day grounding and tool trace of this response are **not observed**. No acceptance or
   grounding claim follows from this run. The raw verdict of record is FAIL (transport).
@@ -30,6 +31,18 @@ POST, rerun, cancel, deploy or rollback, and no polling loop.
 At 09:42:20Z the GET succeeded (exit 0). Status was still **`in_progress`**: no output items, no usage, no error. Files:
 `v4-response-postfailure.json`, `postfailure-get-*.txt`. As instructed, no further retrieval was made. The first attempt's
 transport FAIL stays unchanged; this retrieval cannot relabel it.
+
+## Retained service trace (read-only App Insights summary)
+
+One read-only Log Analytics query over 09:38–09:50Z: `appinsights-query.kql`, `appinsights-summary.json`, `appinsights-query-started.txt`.
+It made no Karel or model call. It shows the service kept executing the response after the client failure:
+
+- Fabric data agent: `execute_tool`/`invoke_agent` from 09:39:19, with ontology and semantic-model steps until 09:42:49.
+- Foundry IQ `knowledge_base_retrieve` at 09:41:52.
+- Work IQ: `fetch` ×3 (09:42:06–09:42:22) and `get_schema` ×1 (09:42:27). No `do_action` appeared in this window.
+
+The summary carries span names and times only, no arguments or results. Ingestion may lag, so it may be incomplete.
+It cannot replace the unobserved answer.
 
 ## State and next decision (not taken)
 

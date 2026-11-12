@@ -1,0 +1,74 @@
+[
+  {
+    "Name": "execute_tool mcp_fabric.DataAgent_da_contoso_moravia",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"0\"]",
+    "n": "1",
+    "t0": "2026-11-12T09:39:19.6687846Z",
+    "t1": "2026-11-12T09:39:19.6687846Z"
+  },
+  {
+    "Name": "invoke_agent da_contoso_moravia",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"\"]",
+    "n": "1",
+    "t0": "2026-11-12T09:39:36.7964381Z",
+    "t1": "2026-11-12T09:39:36.7964381Z"
+  },
+  {
+    "Name": "execute_tool plan_ontology_traversal",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"\"]",
+    "n": "2",
+    "t0": "2026-11-12T09:39:42.7731942Z",
+    "t1": "2026-11-12T09:42:49.4660135Z"
+  },
+  {
+    "Name": "execute_tool analyze_semantic_model",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"\"]",
+    "n": "2",
+    "t0": "2026-11-12T09:39:46.5247362Z",
+    "t1": "2026-11-12T09:41:01.8702348Z"
+  },
+  {
+    "Name": "execute_tool generate_files_data_insights",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"\"]",
+    "n": "1",
+    "t0": "2026-11-12T09:41:36.1604996Z",
+    "t1": "2026-11-12T09:41:36.1604996Z"
+  },
+  {
+    "Name": "execute_tool mcp_foundry_iq.knowledge_base_retrieve",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"0\"]",
+    "n": "1",
+    "t0": "2026-11-12T09:41:52.3880569Z",
+    "t1": "2026-11-12T09:41:52.3880569Z"
+  },
+  {
+    "Name": "execute_tool mcp_work_iq.fetch",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"0\"]",
+    "n": "3",
+    "t0": "2026-11-12T09:42:06.7919097Z",
+    "t1": "2026-11-12T09:42:22.73938Z"
+  },
+  {
+    "Name": "execute_tool mcp_work_iq.get_schema",
+    "T": "AppDependencies",
+    "TableName": "PrimaryResult",
+    "codes": "[\"0\"]",
+    "n": "1",
+    "t0": "2026-11-12T09:42:27.1798772Z",
+    "t1": "2026-11-12T09:42:27.1798772Z"
+  }
+]

@@ -1,0 +1,44 @@
+raw verdict (of record): FAIL
+  raw: fact: expected '21,62' in the karel-v4 answer
+  raw: web-rate: no line names ČNB with its fixing 24.38 Kč/€ (valid for 2026-11-11)
+  raw: web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč
+  raw: fact: expected 'Pavel approves' in the karel-v4 answer
+  raw: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+  raw: fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+  raw: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  raw: fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer
+  raw: fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+  raw: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  raw: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+corrected replay: FAIL
+  corrected: web-rate: no line names ČNB with its fixing 24.38 Kč/€ (valid for 2026-11-11)
+  corrected: web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč
+  corrected: fact: expected 'Pavel approves' in the karel-v4 answer
+  corrected: fact: expected 'Klaus saying December is critical' in the karel-v4 answer
+  corrected: fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer
+  corrected: fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+resolved by the corrections: ["fact: expected '21,62' in the karel-v4 answer", "fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer", "fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer", "fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer", "fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer"]
+control (longer amount): FAIL
+  control adds: fact: expected '21,62' in the karel-v4 answer
+control (amount in euro): FAIL
+  control adds: fact: expected '21,62' in the karel-v4 answer
+control (shared label without forward scope): FAIL
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+control (shared label negated): FAIL
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+control (shared label missing unstored): FAIL
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+control (shared label section ends before the meeting): FAIL
+  control adds: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  control adds: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+control (Outlook body with a deferred stand-in): FAIL
+  control adds: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer

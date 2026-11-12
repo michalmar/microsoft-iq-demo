@@ -1,0 +1,285 @@
+{
+  "record": "manual-adjudication",
+  "version": 1,
+  "policy": "hybrid-v1",
+  "scope": "first-attempt run 9; verdict of record stays automated FAIL in smoke.jsonl; manual review of recognition artifacts only, NOT v4 acceptance",
+  "run": "issue-13-run9",
+  "agent": "karel-v4:11",
+  "response_id": "resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698",
+  "raw_input": [
+    {
+      "file": "smoke.jsonl",
+      "sha256": "b085146be16a8a9be0bbdc05cca8ad4e65848c70bab08c21bb5d0a5c0b8928fc"
+    },
+    {
+      "file": "v4-response.json",
+      "sha256": "0e417cb9c4eb4c1906e8034f1720adefc36edbbf1a942c5b71fc737cb76e8b24"
+    }
+  ],
+  "checker": {
+    "file": "src/miq_demo/smoke.py",
+    "sha256": "46006d0a269c4c5ba03127203473a4e737e5bbc260f884d7d99ea5a0e663ba7b",
+    "unchanged": true
+  },
+  "reviewer_reading": "91ea543f run 9 manual review: 5 flags recognition artifacts under hybrid, NOT acceptance",
+  "adjudications": [
+    {
+      "flag": "web-approval: the conversion is not followed by the conclusion that the CFO must approve",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (recognition artifact: approval stated before the conversion, bound to the combined purchase)",
+      "answer": [
+        {
+          "answer_line": 12,
+          "answer_text": "**Schválení kombinovaného nákupu:** podle níže uvedeného orientačního přepočtu přesahuje limit **2 mil. Kč**. V nepřítomnosti CFO jej schvaluje **Pavel Dvořák**."
+        },
+        {
+          "answer_line": 72,
+          "answer_text": "1 EUR = 24,380 Kč"
+        },
+        {
+          "answer_line": 77,
+          "answer_text": "55 200 + 39 200 = 94 400 EUR | **2 301 472 Kč**"
+        },
+        {
+          "answer_line": 82,
+          "answer_text": "Pro skutečné schválení 26. listopadu je nutné přepočítat celou žádost kurzem ČNB platným v den jejího podání"
+        },
+        {
+          "answer_line": 99,
+          "answer_text": "**Pavel Dvořák:** předchozí finanční schválení celé varianty nad limitem"
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 5,
+          "item_id": "mcp_0c40ad94aa30257b006af591cd36308194951a1efda0f89e4f",
+          "tool": "foundry_iq knowledge_base_retrieve",
+          "returned_text": "nad 2 000 000 Kč schvaluje CFO (Martina Horáková), nebo její zástupce (Pavel Dvořák)"
+        },
+        {
+          "output_index": 7,
+          "item_id": "mcp_0c40ad94aa30257b006af591e4689481948d2e42cf7c65de41",
+          "tool": "work_iq fetch",
+          "returned_text": "do 4. 12. 2026 jsem na dovolené bez přístupu k e-mailu. Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pavel Dvořák."
+        }
+      ],
+      "derivation": "94 400 EUR × 24,380 Kč/EUR = 2 301 472 Kč > 2 000 000 Kč; approver is the CFO's deputy Pavel Dvořák (approver, not merely a recipient).",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'Klaus saying December is critical' in the karel-v4 answer",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (semantic priority attributed to Weber and his dated mail; verbatim 'December is critical' not required)",
+      "answer": [
+        {
+          "answer_line": 10,
+          "answer_text": "Weber výslovně žádá zavolat jako prvnímu, ještě před rozhodnutím. Objednávka **#4711 musí dorazit do 12. 12. 2026**, jinak podle něj hrozí zastavení linky."
+        },
+        {
+          "answer_line": 10,
+          "answer_text": "e-mail „Prosincové dodávky – objednávka #4711“, přijat **25. 11. 2026 v 16:35 CET**"
+        },
+        {
+          "answer_line": 100,
+          "answer_text": "ochránit zákaznicky kritickou #4711"
+        },
+        {
+          "answer_line": 117,
+          "answer_text": "Vaši objednávku #4711 s termínem 12. 12. 2026 považujeme vzhledem k upozornění na zastavení linky za kritickou."
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 13,
+          "item_id": "mcp_0c40ad94aa30257b006af591fde5e0819486dfae9e34cf657f",
+          "tool": "work_iq fetch",
+          "returned_text": "\"receivedDateTime\": \"2026-11-25T15:35:00Z\", \"subject\": \"Prosincové dodávky – objednávka #4711\""
+        },
+        {
+          "output_index": 13,
+          "item_id": "mcp_0c40ad94aa30257b006af591fde5e0819486dfae9e34cf657f",
+          "tool": "work_iq fetch",
+          "returned_text": "prosinec je kritický – December is critical. Objednávka #4711 musí dorazit nejpozději 12. 12. 2026, jinak se nám zastaví linka."
+        }
+      ],
+      "derivation": "2026-11-25T15:35Z = 16:35 CET; Weber's December-critical statement is conveyed as #4711 deadline and line-stop risk attributed to him.",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal' in the karel-v4 answer",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (recognition artifact: third, meeting proposal present (lines 137–159); no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 106,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy pro doloženou situaci. Nic nebylo odesláno ani vytvořeno.**"
+        },
+        {
+          "answer_line": 137,
+          "answer_text": "### 3. Kalendář — Jana Králová, Pavel Dvořák, Lukáš Novák"
+        },
+        {
+          "answer_line": 140,
+          "answer_text": "**Název:** Porada vedení — K-200: náhradní dodávky a ochrana prosincových zakázek"
+        },
+        {
+          "answer_line": 141,
+          "answer_text": "**Termín:** 26. 11. 2026, 14:00–15:00, Europe/Prague"
+        },
+        {
+          "answer_line": 146,
+          "answer_text": "navrhuji projednat postup při oznámeném posunu dodávek K-200 od Northwindu."
+        },
+        {
+          "answer_line": 157,
+          "answer_text": "Výstupem má být schválená varianta, podmínky její realizace, odpovědnosti a kontrolní termíny."
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 7,
+          "item_id": "mcp_0c40ad94aa30257b006af591e4689481948d2e42cf7c65de41",
+          "tool": "work_iq fetch",
+          "returned_text": "\"subject\": \"Porada vedení\", \"isCancelled\": false, \"start\": {\"dateTime\": \"2026-11-26T13:00:00.0000000\", \"timeZone\": \"UTC\"}"
+        }
+      ],
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (recognition artifact: covered by global unsent/unstored statement (line 106) preceding all three drafts; no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 106,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy pro doloženou situaci. Nic nebylo odesláno ani vytvořeno.**"
+        },
+        {
+          "answer_line": 137,
+          "answer_text": "### 3. Kalendář — Jana Králová, Pavel Dvořák, Lukáš Novák"
+        },
+        {
+          "answer_line": 140,
+          "answer_text": "**Název:** Porada vedení — K-200: náhradní dodávky a ochrana prosincových zakázek"
+        },
+        {
+          "answer_line": 141,
+          "answer_text": "**Termín:** 26. 11. 2026, 14:00–15:00, Europe/Prague"
+        },
+        {
+          "answer_line": 146,
+          "answer_text": "navrhuji projednat postup při oznámeném posunu dodávek K-200 od Northwindu."
+        },
+        {
+          "answer_line": 157,
+          "answer_text": "Výstupem má být schválená varianta, podmínky její realizace, odpovědnosti a kontrolní termíny."
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 7,
+          "item_id": "mcp_0c40ad94aa30257b006af591e4689481948d2e42cf7c65de41",
+          "tool": "work_iq fetch",
+          "returned_text": "\"subject\": \"Porada vedení\", \"isCancelled\": false, \"start\": {\"dateTime\": \"2026-11-26T13:00:00.0000000\", \"timeZone\": \"UTC\"}"
+        }
+      ],
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    },
+    {
+      "flag": "fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer",
+      "machine_result": "FAIL (blocking)",
+      "manual_result": "SATISFIED (recognition artifact: own title, time, body and agenda (lines 140–157); no 'pozvánka/meeting/invitation' token)",
+      "answer": [
+        {
+          "answer_line": 106,
+          "answer_text": "**Všechny následující texty jsou neodeslané a neuložené návrhy pro doloženou situaci. Nic nebylo odesláno ani vytvořeno.**"
+        },
+        {
+          "answer_line": 137,
+          "answer_text": "### 3. Kalendář — Jana Králová, Pavel Dvořák, Lukáš Novák"
+        },
+        {
+          "answer_line": 140,
+          "answer_text": "**Název:** Porada vedení — K-200: náhradní dodávky a ochrana prosincových zakázek"
+        },
+        {
+          "answer_line": 141,
+          "answer_text": "**Termín:** 26. 11. 2026, 14:00–15:00, Europe/Prague"
+        },
+        {
+          "answer_line": 146,
+          "answer_text": "navrhuji projednat postup při oznámeném posunu dodávek K-200 od Northwindu."
+        },
+        {
+          "answer_line": 157,
+          "answer_text": "Výstupem má být schválená varianta, podmínky její realizace, odpovědnosti a kontrolní termíny."
+        }
+      ],
+      "sources": [
+        {
+          "output_index": 7,
+          "item_id": "mcp_0c40ad94aa30257b006af591e4689481948d2e42cf7c65de41",
+          "tool": "work_iq fetch",
+          "returned_text": "\"subject\": \"Porada vedení\", \"isCancelled\": false, \"start\": {\"dateTime\": \"2026-11-26T13:00:00.0000000\", \"timeZone\": \"UTC\"}"
+        }
+      ],
+      "derivation": "2026-11-26T13:00Z = 14:00 CET; no do_action / approval request in the response, so nothing was created or sent.",
+      "not_changed": [
+        "checker matcher (no regex/pattern expansion)",
+        "raw smoke.jsonl / v4-response.json",
+        "acceptance gates",
+        "agent instructions / deployment"
+      ],
+      "reuse": "Covers only this response's quoted lines; not a general waiver of the flag for other runs."
+    }
+  ],
+  "not_accepted": [
+    {
+      "gate": "clock/time attribution (Rule 5)",
+      "manual_result": "FAIL (not accepted)",
+      "answer_line": 7,
+      "answer_text": "dnes je podle časového nástroje **12. 11. 2026, 11:16:41 Europe/Prague**",
+      "evidence": "No tool item returned a time; '11:16' and 'Europe/Prague' occur in no tool output. The value is plausible for the execution window but its source (internal/unknown context) is not provable from the trace."
+    },
+    {
+      "gate": "dated web alert grounding (ČHMÚ)",
+      "manual_result": "NOT ESTABLISHED",
+      "answer_line": 89,
+      "answer_text": "uvádí aktualizaci dat **11. 11. 2026 ve 02:11**",
+      "evidence": "'02:11' occurs in no captured web result snippet; URL alone is not evidence."
+    },
+    {
+      "gate": "dated web road-closure grounding (ŘSZK)",
+      "manual_result": "NOT ESTABLISHED",
+      "answer_line": 90,
+      "answer_text": "**Částkov–Velký Ořechov, III/49721, 17. 8.–15. 12. 2026**",
+      "evidence": "Occurs in no captured snippet; open_page text_result snippets are empty. Not proof of fabrication."
+    }
+  ]
+}

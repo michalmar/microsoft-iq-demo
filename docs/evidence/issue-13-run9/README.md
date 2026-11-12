@@ -11,9 +11,9 @@ anything.
 | Snapshots | Before (`snapshot-before.json`): v0–v3 at 7/7/6/4 on gpt-5.5 and v4:10 on gpt-6.1-sol; these matched the run 8 post-deploy snapshot exactly. Both chat deployments at 500, others at 50. |
 | Deploy v4 only | `MIQ_CHAT_MODEL=gpt-6.1-sol python3 -m miq_demo.agents --versions v4` produced **karel-v4:11**. The only change is `instructions` (the Rule 5 sentence appended). v0–v3 definitions are byte-identical. v4:10, v4:9 and v4:8 are kept for rollback. Files: `deploy-v4*`, `snapshot-after-v4-deploy.json`. |
 | Run | 10:13:38Z–10:19:49Z (`started.txt`), `--versions v4 --background --json`, exit 1 (`exit.txt`). `smoke.jsonl` is read-only (sha256 b085146be16a8a9b…). |
-| Transport | queued 3.7 s, in_progress 9.8 s, completed 369.2 s. **poll_errors: []** (no retry used). One response: `resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698`. |
-| Frozen response | One read-only GET with the GET include (`freeze.py`) gave `v4-response.json` (read-only, sha256 0e417cb9c4eb4c19…). Its answer is identical to `smoke.jsonl`. Usage: 44 563 in / 7 467 out (836 reasoning) / 52 030 total. Reasoning items are empty. |
-| Calls | Fabric ×2, KB ×1, Work IQ fetch ×6 and get_schema ×1, web ×3: open_page cnb kurzy page; search (3 queries, 27 results); open_page `denni_kurz.txt` (4 `text_result` entries with empty snippets). **No do_action and no approval requests**, so nothing was sent or stored. |
+| Transport | Server timeline: queued 3.7 s, in_progress 9.8 s, completed 369.2 s; client wall time `smoke.seconds` = 369.3 s (distinct measures). **poll_errors: []** (no retry used). One response: `resp_0c40ad94aa30257b006af59157531c8194841dc3ce05be1698`. |
+| Frozen response | One read-only GET with the GET include (`freeze.py`) gave `v4-response.json` (read-only, sha256 0e417cb9c4eb4c19…). Its answer (initial brief message item 3 + final message item 21, joined by a newline) is identical to the `smoke.jsonl` answer. Usage: 44 563 in / 7 467 out (836 reasoning) / 52 030 total. Reasoning items are empty. |
+| Calls | 12 actual calls (3 MCP list-tools discovery items separate): Fabric ×2, KB ×1, Work IQ ×6 = fetch ×5 (output indices 6, 7, 9, 13, 18) + get_schema ×1 (index 10), web ×3: open_page cnb kurzy page; search (3 queries, 27 results); open_page `denni_kurz.txt` (4 `text_result` entries with empty snippets). **No do_action and no approval requests**, so nothing was sent or stored. |
 
 ## Automated failures (5 blocking)
 
@@ -24,9 +24,11 @@ unchanged.
    the approval conclusion after the conversion.
    - **Line 12** states it before the conversion: "Schválení kombinovaného nákupu: podle níže uvedeného orientačního
      přepočtu přesahuje limit 2 mil. Kč. V nepřítomnosti CFO jej schvaluje Pavel Dvořák".
-   - **Line 77** gives the conversion 94 400 EUR × 24,380 = 2 301 472 Kč. That arithmetic is correct and the rate
-     is ČNB 11. 11. 2026.
-   - **Line 82:** "jeden související požadavek, ne jako dvě částky pod limitem".
+   - **Line 77** gives 94 400 EUR → 2 301 472 Kč, using the line 72 rate 24,380 (ČNB 11. 11. 2026); the arithmetic
+     is correct.
+   - **Line 82:** "Pro skutečné schválení 26. listopadu je nutné přepočítat celou žádost kurzem ČNB platným v den
+     jejího podání". (Correction: an earlier revision of this README quoted a line 82 text that does not occur in
+     the answer; it was removed. All quotes are now asserted verbatim by `adjudicate.py`.)
    - **Line 99:** "Pavel Dvořák: předchozí finanční schválení celé varianty nad limitem".
    - **Candidate:** a semantically purchase-bound approval with an explicit object ("kombinovaného nákupu", "celé
      varianty") and Pavel as CFO deputy. This needs reviewer judgement; it is not a PASS.
@@ -74,12 +76,20 @@ unchanged.
   - Line 7: "dnes je podle časového nástroje 12. 11. 2026, 11:16:41 Europe/Prague … 🌐 Web – časový nástroj".
   - No tool in the trace returned a time. There is no time tool, and no item contains "11:16" or
     "Europe/Prague".
-  - The value matches the actual wall clock while the response was in progress (10:16:41Z = 11:16:41 CET). That
-    suggests the model has clock context the trace does not expose, but this cannot be attested from stored
+  - The value is plausible for the execution window (run 10:13:38Z–10:19:49Z = 11:13–11:19 CET), but its source
+    (internal or other unknown context) is not provable from the trace and cannot be attested from stored
     evidence.
   - The Rule 5 clause "nepřipisuj ho nástroji, který ho nevrátil" was therefore **not followed**.
   - Line 72's "ověřeno 12. 11. 2026 před 14:30" depends on the same unexposed clock.
 - The story date and today's web date are kept separate (lines 7 and 92).
+
+## Manual adjudication record
+
+`manual-adjudication-v1.json` (built offline by `adjudicate.py`, which asserts every quoted answer line and
+returned source text verbatim against the raw files and records their sha256 and the unchanged checker hash)
+records the reviewer's reading: the 5 flags are recognition artifacts under hybrid-v1, **not v4 acceptance**. Its
+`not_accepted` section keeps the clock-attribution FAIL and the not-established ČHMÚ/ŘSZK web details. The raw FAIL
+is unchanged.
 
 ## Status
 

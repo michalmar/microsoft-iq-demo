@@ -1,8 +1,9 @@
-# Run 7 web-alerts: offline diagnosis and one proposed instruction correction (NOT applied)
+# Run 7 web-alerts: offline diagnosis and one instruction correction (applied offline; not deployed)
 
-**Status.** This is offline analysis of the frozen `v4-response.json` and of the saved earlier runs. No instruction,
-prompt, model, agent or live change was made. The proposal below waits for review and the user's or coordinator's
-decision.
+**Status.** This is offline analysis of the frozen `v4-response.json` and of the saved earlier runs. After review the
+coordinator directed applying the sentence below, verbatim, to rule 9 in `src/miq_demo/karel_instructions.cs.md`
+(test: `tests/test_agent_definition.py`). It is not deployed and not live-tested; no model, agent or live change was
+made. Run 7 stays FAIL; the change cannot alter a frozen run.
 
 **Scope of the claims.** The trace shows what the agent did. It does not show *why* the search returned no
 official page, or whether fresh, dated alert content existed on 12 Nov. The future 26 Nov scenario is not used as
@@ -72,7 +73,7 @@ says.
 - **Honesty:** honest uncertainty is preserved. Neither an alert nor "no alert" is ever invented.
 - **Failure claims:** an unsupported "direct load failed" claim must not pass.
 
-## Proposed correction (one general sentence, appended to Rule 9; not applied, awaiting review)
+## Correction (one general sentence, appended to Rule 9; applied offline, not deployed)
 
 > Nevrátí-li hledání pro výstrahy nebo dopravní omezení použitelný zdroj, zkus jiný dotaz (např. bez přesného
 > data) nebo otevři stránku zdroje přímo; uveď jen stav či výstrahu, kterou vrácený obsah skutečně uvádí, s datem
@@ -98,3 +99,21 @@ Closing these needs a reviewed, test-first checker slice (`docs/acceptance.md`, 
 **Remaining genuine blocker.** Run 7 has no supported current-day alert or status line. No live run is proposed
 here. Any redeploy or live trial needs separate approval under the existing single bounded first-attempt
 protocol.
+
+## Minimal next-run plan (not started; needs coordinator authorization)
+
+1. **Deploy v4 only**, keeping the model: `MIQ_CHAT_MODEL=gpt-6.1-sol python -m miq_demo.agents --versions v4`.
+   - Take before and after snapshots.
+   - Confirm that v0–v3 are byte-identical and that only karel-v4 gets a new version with the changed rule 9.
+   - Keep the karel-v4:9 and v4:8 rollback snapshots.
+2. **Run one bounded first-attempt v4 smoke as Jana**: SSE in the background, no retry, and no concurrent smoke in
+   other sessions. Save the raw response, response and call IDs, timeline, tool trace and web sources as an
+   immutable run directory.
+3. **Score** with the current hybrid-v1 checker, unchanged.
+4. **Adjudicate current-day grounding manually** against the trace:
+   - every alert or status claim must be supported by returned, dated content and its URL;
+   - non-official sources must be labelled; otherwise the answer must say the status is unknown;
+   - any tool-failure claim must match an actual failed call in the trace.
+   A returned URL alone is not grounding, and no alert is expected from the future 26 Nov scenario.
+5. **Keep the v0–v3 stage gate.** This run does not redeploy or rerun v0–v3. Their accepted runs describe their
+   stored versions.

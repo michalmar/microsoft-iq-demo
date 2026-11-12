@@ -74,6 +74,15 @@ for that day's date, and reported no rate. Every run that passed the rate check 
 14:00 demo meeting falls before publication. Whether the run 6 query alone caused the miss is not proven: the
 background capture had no web sources (see below).
 
+If a search returns no usable alert or transport source, Karel must try a different query (for example without an exact
+date) or open the source page directly. It may report only a status or alert that the returned content actually
+states, with its validity date and URL, and must label a non-official source as non-official; otherwise it must say
+the status is unknown. It may claim a tool failure only when a call actually failed; otherwise it says the tool
+returned no source. This addition followed #13 run 7 ([diagnosis](evidence/issue-13-run7/web-alerts-diagnosis.md)).
+It names no site, URL, place, date or expected alert, keeps labelled non-official alert sources allowed, and does
+not relax the official-only ČNB-rate rule. It is offline-tested only (`tests/test_agent_definition.py`); it is not
+deployed or live-tested yet. A v4-only deployment leaves the stored v0–v3 definitions on the earlier instructions.
+
 Without a web tool, Karel must not present a rate or alerts as found. The rule carries no rates, amounts or
 story values; `tests/test_agent_definition.py` asserts this.
 

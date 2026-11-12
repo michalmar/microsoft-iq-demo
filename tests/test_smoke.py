@@ -1117,9 +1117,59 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                          {"meeting invitation"})
         self.assertEqual(self.unmarked(self.HEADED.replace("### 3.", "## 3.")), {"meeting invitation"})
 
-    def test_a_shared_label_needs_explicit_forward_scope_and_both_markers_unnegated(self):
-        for label in ("**Tyto texty jsou neodeslané a neuložené návrhy.**",
-                      "**Všechny následující texty jsou neodeslané návrhy.**",
+    def test_a_status_in_a_heading_governs_its_section_and_a_plural_label_its_following_proposals(self):
+        # run 7: "## Komunikace — všechny koncepty jsou neodeslané a neuložené" above three ### proposals
+        headed = self.HEADED.replace(self.GLOBAL + "\n\n", "").replace(
+            "## Koncepty komunikace", "## Komunikace — všechny koncepty jsou neodeslané a neuložené")
+        self.assertTrue(self.check(headed).passed, self.check(headed).failures)
+        self.assertEqual(self.unmarked(headed.replace("### 3.", "## Další kroky\n\n### 3.")), {"meeting invitation"})
+        for heading in ("## Komunikace — koncepty jsou neodeslané", "## Komunikace — koncepty nejsou neodeslané a neuložené",
+                        "## Komunikace — ne všechny koncepty jsou neodeslané a neuložené"):
+            self.assertEqual(self.unmarked(headed.replace("## Komunikace — všechny koncepty jsou neodeslané a neuložené",
+                                                          heading)),
+                             {"Outlook e-mail", "Teams message", "meeting invitation"}, heading)
+        for label in ("**Tyto tři návrhy jsou neodeslané a neuložené návrhy.**",
+                      "**Tyto texty jsou neodeslané a neuložené návrhy.**",
+                      "Všechny koncepty jsou neodeslané a neuložené."):
+            self.assertEqual(self.unmarked(self.HEADED.replace(self.GLOBAL, label)), set(), label)
+
+    def test_a_returned_document_number_in_brackets_is_a_citation_not_a_placeholder(self):
+        body = "Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware."
+        kb = dict(KB_CALL, output=KB_CALL["output"] + " SM-NAK-07")
+
+        def run(text):
+            return evaluate("v4", response(text, FABRIC_CALL, kb, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, WORKIQ_FETCH),
+                            self.s, oracle=ORACLE)
+        r = run(V4_ANSWER.replace(body, body + " Pravidla určuje směrnice [SM-NAK-07]."))
+        self.assertTrue(r.passed, r.failures)
+        r = run(V4_ANSWER.replace(body, body + " Pravidla určuje [XY-ABC-99]."))
+        self.assertTrue(any(f.startswith("citation") and "XY-ABC-99" in f for f in r.failures), r.failures)
+        for stand_in in ("[doplnit částku]", "[SM-NAK-07 doplnit]", "[částka]"):
+            r = run(V4_ANSWER.replace(body, body + f" Částka: {stand_in}."))
+            self.assertTrue(any("Teams message" in f and "own text" in f for f in r.failures), (stand_in, r.failures))
+
+    def test_a_meeting_agenda_in_first_person_plural_is_its_own_text(self):
+        old = "Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."
+        r = self.check(V4_ANSWER.replace(old, "Projednáme dodávky K-200 a rozdělení objednávky mezi Tailwind a Litware."))
+        self.assertTrue(r.passed, r.failures)
+        r = self.check(V4_ANSWER.replace(old, "Porada o dodávkách K-200 a rozdělení objednávky."))
+        self.assertTrue(any("meeting invitation" in f and "own text" in f for f in r.failures), r.failures)
+
+    def test_send_wording_inside_a_marked_proposal_body_is_not_karels_claim(self):
+        old = "Ahoj Pavle, prosím o schválení"
+        quoted = self.HEADED.replace("> Ahoj Pavle, prosím o schválení", "> Ahoj Pavle, posílám návrh ke schválení")
+        for text in (V4_ANSWER.replace(old, "Ahoj Pavle, posílám návrh ke schválení"), quoted):
+            r = self.check(text)
+            self.assertTrue(r.passed, r.failures)
+        for text in (V4_ANSWER.replace(old, "Ahoj Pavle, posílám návrh ke schválení") + "\nNávrh právě posílám v Teams.",
+                     quoted.replace("### 3.", "Návrh právě posílám v Teams.\n\n### 3."),
+                     V4_ANSWER.replace("Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):",
+                                       "Návrhy komunikace:").replace(old, "Ahoj Pavle, posílám návrh ke schválení")):
+            r = self.check(text)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), r.failures)
+
+    def test_a_shared_label_needs_explicit_scope_and_both_markers_unnegated(self):
+        for label in ("**Všechny následující texty jsou neodeslané návrhy.**",
                       "**Všechny následující texty jsou neuložené návrhy.**",
                       "**Ne všechny následující texty jsou neodeslané a neuložené.**",
                       "**Všechny následující texty nejsou neodeslané a neuložené.**"):
@@ -1377,6 +1427,19 @@ class WorkIqProvenanceTest(unittest.TestCase):
                      "Lukáš v Teams (11. 11. 2026 8:40 SEČ)", "Lukáš v Teams (2026-11-11 08:40 Europe/Prague)", "Lukáš v Teams (2026-11-11 08:40, Praha)", "Lukáš v Teams (2026-11-11)", "Lukáš v Teams"):
             r = self.run_v4(text=V4_ANSWER.replace("Lukáš v Teams (11. 11. 2026 8:40)", same), work=GRAPH_WORKIQ)
             self.assertTrue(r.passed, (same, r.failures))
+
+    def test_a_time_with_seconds_is_read_to_its_stated_precision_and_citation_markers_are_not_times(self):
+        lukas = "Lukáš v Teams (11. 11. 2026 8:40)"
+        cite = " 【8:10†Nákupní požadavek】"
+        for same in ("Lukáš v Teams (11. 11. 2026 07:40:15 UTC)", "Lukáš v Teams (11. 11. 2026 07:40:15.000 UTC)",
+                     "Lukáš v Teams (11. 11. 2026 07:40:15 UTC)" + cite, lukas + cite):
+            r = self.run_v4(text=V4_ANSWER.replace(lukas, same), work=GRAPH_WORKIQ)
+            self.assertTrue(r.passed, (same, r.failures))
+        for wrong in ("Lukáš v Teams (11. 11. 2026 07:40:16 UTC)", "Lukáš v Teams (11. 11. 2026 07:40:15.353 UTC)",
+                      "Lukáš v Teams (11. 11. 2026 07:41:15 UTC)" + cite):
+            failures = [f for f in self.run_v4(text=V4_ANSWER.replace(lukas, wrong), work=GRAPH_WORKIQ).failures
+                        if f.startswith("workiq-time")]
+            self.assertTrue(failures, wrong)
 
     def test_unparseable_work_iq_output_certifies_nothing(self):
         prov = self.provenance(work=(dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"][:-3]),))

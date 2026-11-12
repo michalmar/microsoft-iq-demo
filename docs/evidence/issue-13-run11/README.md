@@ -5,7 +5,15 @@ This is one bounded first-attempt Jana run of `karel-v4:12`, which is v4 with th
 - Code pin: `940eafd` (main). There are no code changes.
 - Checker: hybrid-v1, unchanged (`smoke.py` sha `7940cf65…`).
 - **Raw automated verdict: FAIL, with 1 flag. It is immutable.**
-- #13 and #16 stay open pending independent review.
+- **Hybrid manual verdict: PASS for v4 semantic acceptance (this run only).** The coordinator directed this verdict under the user's hybrid policy, and the independent review confirmed it.
+  - It rests on four things:
+    - The quote-bound manual record `manual-adjudication-v1.json` (sha `5130c8e2…`).
+    - The approval flag, which review rated a source-bound recognition artifact.
+    - Dated ČNB and D55 web claims that are established from returned Web IQ MCP text, labelled non-official, with no route impact asserted.
+    - Clock, deadlines and draft safety, which were all valid.
+  - Weather and traffic alerts are an honest unknown, not verified. This is not proof that all alerts were checked.
+  - This is not an automated PASS. The raw FAIL and the record stay byte-unchanged.
+  - It covers only v4 in run 11. It does not cover the full v0–v4 ladder and does not close #13 or #16.
 
 ## Configuration and deploy
 
@@ -96,9 +104,8 @@ No source-at-T GETs were made. They were not authorized for this run, and the re
 
 ## Next
 
-- The independent review (91ea543f) has not happened yet.
-- After it clears:
-  - hand off the durable main env `WEB_PROVIDER=webiq`;
-  - decide on the v0–v3 switch and run.
-
-  Neither is done here.
+- The independent review (91ea543f) confirmed v4 semantic acceptance (hybrid manual PASS above).
+- Still open:
+  - the v0–v3 Web IQ stage, authorized as a separate run;
+  - the durable main env `WEB_PROVIDER=webiq` handoff, only after v3 is verified;
+  - closure of #13 and #16.

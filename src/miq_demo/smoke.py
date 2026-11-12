@@ -993,14 +993,16 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], 
     Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
     # "doplnění od Litware" is additional supply from a named supplier, unless its sentence says the text itself is
-    # waiting or unfinished ("text … čeká na doplnění od Litware", "znění dodáme po doplnění od Litware")
+    # waiting or unfinished ("text … čeká na doplnění od Litware", "Doplnění od Litware je nutné pro dokončení textu")
     addition = re.compile(r"(?<![\w])(?P<pre>[^.;!?\n]*?)(?<!\w)doplněn(?:í|ím)\s+(?:od|ze?)\s+"
-                          rf"(?:{'|'.join(suppliers)})", re.IGNORECASE) if suppliers else None
-    deferred = re.compile(r"(?<!\w)(?:na|k|po|pro|čeká\w*|chyb\w*|zatím|později|text\w*|obsah\w*|znění)(?!\w)",
-                          re.IGNORECASE)
+                          rf"(?:{'|'.join(suppliers)})(?P<post>[^.;!?\n]*)", re.IGNORECASE) if suppliers else None
+    deferred = re.compile(r"(?<!\w)(?:na|k|po|pro|čeká\w*|chyb\w*|zatím|později|teprve|dokonč\w*|text\w*|obsah\w*|"
+                          r"znění)(?!\w)", re.IGNORECASE)
 
     def supply_only(text: str) -> str:
-        return addition.sub(lambda m: m.group(0) if deferred.search(m.group("pre")) else m.group("pre") + " ", text)
+        # the whole sentence around the addition decides, words before and after it
+        return addition.sub(lambda m: m.group(0) if deferred.search(m.group("pre") + " " + m.group("post"))
+                            else m.group("pre") + " " + m.group("post"), text)
 
     def matches(text: str) -> bool:
         lines = [x for x in text.splitlines() if x.strip()]

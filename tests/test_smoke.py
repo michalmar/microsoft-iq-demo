@@ -1047,9 +1047,13 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                          " Dodávky K-200 a doplnění textu od Litware Supply."):
             failures = self.check(V4_ANSWER.replace(body, body + stand_in)).failures
             self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), (stand_in, failures))
-        unfinished = ": Dobrý den, pane Webere, text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply."
-        failures = self.check(V4_ANSWER.replace(body, unfinished)).failures
-        self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), failures)
+        for unfinished in (": Dobrý den, pane Webere, text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply.",
+                           ": Dobrý den, pane Webere, k prosincovým dodávkám K-200. Doplnění od Litware Supply je nutné "
+                           "pro dokončení textu tohoto e-mailu.",
+                           ": Dobrý den, pane Webere, k prosincovým dodávkám K-200. Doplnění od Litware Supply k textu "
+                           "e-mailu teprve získáme."):
+            failures = self.check(V4_ANSWER.replace(body, unfinished)).failures
+            self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), (unfinished, failures))
 
     def test_a_description_of_a_proposal_is_not_its_text(self):
         descriptions = {

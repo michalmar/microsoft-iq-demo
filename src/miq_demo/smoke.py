@@ -205,7 +205,8 @@ def _hours(n: int) -> Matcher:
 
 _SCALES = {"mil": Decimal(1_000_000), "milion": Decimal(1_000_000), "tis": Decimal(1000), "tisíc": Decimal(1000)}
 _UNIT_KINDS = {"czk": r"Kč|CZK|korun\w*", "eur": r"€|EUR|eur(?:o|a|u|em)?", "ks": r"ks|kus\w*"}
-_AMOUNT = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .\u00a0]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?)(?![\d])\s*"
+# "0.890 mil." is a decimal: a thousands group never follows a lone zero.
+_AMOUNT = re.compile(r"(?<![\d,.])((?!0\D)\d{1,3}(?:[ .\u00a0]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?)(?![\d])\s*"
                      r"(?:(mil(?:ion\w*)?|tis(?:íc\w*)?)\.?(?!\w)\s*)?"
                      rf"(?:({'|'.join(_UNIT_KINDS.values())})(?!\w))?", re.IGNORECASE)
 
@@ -426,9 +427,15 @@ _APPROVAL_HEAD = re.compile(r"(?<!\w)(?:schv[aá]l\w*|approv\w*)", re.IGNORECASE
 _BARE_CELL = re.compile(r"^(\s*(?:\*\*)?\s*\d[\d \u00a0\u202f.,]*?)(\s*(?:\*\*)?\s*)$")
 
 
+def _conflicting_unit(cell: str, unit: str | None) -> bool:
+    """A cell stating a unit other than the single one its column header names ("94 400 €" under "Cena Kč")."""
+    return unit in _HEADER_UNITS and any(p.search(cell) for k, p in _HEADER_UNITS.items() if k != unit)
+
+
 def _table_lines(lines: list[str]) -> list[str]:
     """``lines`` with each bare numeric table cell given the single unit its column header names ("| Výpočet EUR |"
-    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none. A cell
+    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none, and a cell
+    contradicting its header's unit ("94 400 €" under "Cena Kč") is no evidence of either amount. A cell
     under an approval header ("Schválení", "Kdo schvaluje") reads as that approval: "schválení CFO / zástupce CFO"."""
     out, units = list(lines), None
     for i, line in enumerate(lines):
@@ -441,6 +448,7 @@ def _table_lines(lines: list[str]) -> list[str]:
             lead = line[:len(line) - len(line.lstrip())]
             cells = line.strip().strip("|").split("|")
             cells = [(f" schválení {c.strip()} " if re.search(r"[^\W\d_]", c) else c) if u == "schválení" else
+                     " (rozpor jednotek) " if _conflicting_unit(c, u) else
                      _BARE_CELL.sub(rf"\1 {u}\2", c) if u else c
                      for c, u in zip(cells, units + [None] * len(cells))]
             out[i] = f"{lead}|{'|'.join(cells)}|"
@@ -579,6 +587,9 @@ _RATE_CZK_PER_EUR = re.compile(
     rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
+# A line that states an amount as the excess over a limit ("přesahuje limit 2 mil. Kč o 301 472 Kč"), unlike any other
+# amount that happens to equal it ("Cestovní příkaz za 301 472 Kč").
+_EXCESS = re.compile(r"(?<!\w)(?:přesah\w*|překroč\w*|limit\w*|exceed\w*|excess\w*)", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 # "quantity × unit price × rate = CZK" with three factors in any order, each a number with an optional unit; the
 # result must be a stated CZK amount (not a ratio).
@@ -751,7 +762,7 @@ def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario,
 
 
 def _number(text: str) -> Decimal:
-    return Decimal(re.sub(r"[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
+    return Decimal(re.sub(r"(?<!^0)[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
 
 
 def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, returned: str) -> bool:
@@ -868,7 +879,7 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
         limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
         stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
-        window |= {j for j, t in enumerate(texts) for m in _CZK_AMOUNT.finditer(t)
+        window |= {j for j, t in enumerate(texts) if _EXCESS.search(t) for m in _CZK_AMOUNT.finditer(t)
                    if any(abs(_czk(m) - (amount - limit)) <= 1 for amount in stated)}
         window = sorted(window)
         units = sum(option.units_by_supplier.values())
@@ -1070,6 +1081,26 @@ _SCOPE_NEGATED = re.compile(r"(?<!\w)(?:ne|nikoli|not)\s+(?:všechn|vešker|all|
 _STATUS = re.compile(r"[*_\s]*(?:stav|status)[*_\s]*:", re.IGNORECASE)
 
 
+_CHANNEL_KINDS = {"e-mail": re.compile(r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)", re.IGNORECASE),
+                  "teams": re.compile(r"(?<!\w)teams(?!\w)", re.IGNORECASE),
+                  "meeting": re.compile(r"(?<!\w)(?:pozvánk\w*|meeting\w*|invitation\w*|schůzk\w*|kalendář\w*|"
+                                        r"calendar\w*)", re.IGNORECASE)}
+_FEWER = re.compile(r"(?<!\w)(?:jed(?:en|na|no)|dv[aě]|oba|obě|one|two|both)(?!\w)", re.IGNORECASE)
+
+
+def _channels(text: str) -> set[str]:
+    return {k for k, p in _CHANNEL_KINDS.items() if p.search(text)}
+
+
+def _label_covers(label: str, line: str) -> bool:
+    """Whether a shared label covers this proposal line: a label whose marked sentence names channels ("Tyto dvě
+    zprávy jsou neodeslané a neuložené: e-mail a Teams.") covers only proposals of those channels, and one counting
+    fewer than all without naming which ("Tyto dvě zprávy…") covers none."""
+    status = " ".join(s for s in re.split(r"(?<=[.!?])\s+", label) if _marked(s)) or label
+    named = _channels(status)
+    return bool(named & _channels(line)) if named else not _FEWER.search(status)
+
+
 def _forward_marked(line: str) -> bool:
     return _marked(line) and bool(_FORWARD_SCOPE.search(line)) and not _SCOPE_NEGATED.search(line)
 
@@ -1082,8 +1113,9 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
     A marker that explicitly covers everything that follows ("Všechny následující texty jsou neodeslané a
     neuložené", "Tyto tři návrhy jsou…") covers proposals up to the next heading of its own section's level or higher,
     and a marked heading ("## Komunikace — všechny koncepty jsou neodeslané a neuložené") covers its own section,
-    unless a proposal's section has its own status line that is not marked ("Stav: připraveno k odeslání")."""
-    covered, out, level, scope = False, [], 0, None
+    unless a proposal's section has its own status line that is not marked ("Stav: připraveno k odeslání"), or the
+    marker names only other channels or fewer proposals (``_label_covers``)."""
+    covered, out, level, scope, label, header = False, [], 0, None, "", ""
     for i, line in enumerate(lines):
         item = bool(_LIST_ITEM.match(line))
         heading = _HEADING.match(line)
@@ -1092,14 +1124,15 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
                 scope = None
             level = len(heading.group(1))
         if not item and not _CONTINUATION.match(line):
-            covered = _marked(line)
+            covered, header = _marked(line), line
             if heading and _marked(line) and not _SCOPE_NEGATED.search(line):
-                scope = level
+                scope, label = level, line
             elif not heading and _forward_marked(line):
-                scope = level
+                scope, label = level, line
         following = lines[i + 1] if i + 1 < len(lines) else ""
-        if proposal(line) and (_marked(line) or _marked(following) or (item and covered)
-                               or (scope is not None and not _own_status_unmarked(lines[i + 1:], level))):
+        if proposal(line) and (_marked(line) or _marked(following) or (item and covered and _label_covers(header, line))
+                               or (scope is not None and _label_covers(label, line)
+                                   and not _own_status_unmarked(lines[i + 1:], level))):
             out.append(i)
     return out
 

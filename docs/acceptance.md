@@ -39,6 +39,13 @@ The checker reads equivalent Czech expressions instead of exact phrases. That co
 table cells under a unit or approval header, inflected names, blank lines and paragraph breaks, headings and
 shared status labels, and citation markers inside times.
 
+Equivalence never widens what a statement covers:
+- An amount equal to the excess over the CFO limit binds an approval only on a line that states it as an excess.
+  "Cestovní příkaz za 301 472 Kč musí schválit CFO" does not count.
+- A shared status label that names channels ("e-mail a Teams") covers only those proposals. A label that counts
+  fewer than all proposals without naming them ("Tyto dvě zprávy…") covers none.
+- A table cell whose unit contradicts its column header ("94 400 €" under "Cena Kč") is no evidence.
+
 A proposal body can be substantive and on topic but lack the recognized address wording (a greeting or a
 first/second person form). That body gets `needs-review`, not `fact`. A short, off-topic or placeholder body
 still fails.

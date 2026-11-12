@@ -45,8 +45,8 @@ v3/v4 record satisfies web-alerts:
 - issue-11-run2 v3 and issue-13-run1 v3 cite the returned tudyne.cz Zlín detail (I/55 u Napajedel, 10.–20. 11.).
 - issue-13-run6 v4 cites a returned alert page and states its update date.
 
-Run 7 is the first run on gpt-6.1-sol, and the first web-alerts miss. This is one run, so it does not separate
-model behaviour from search variance.
+Run 7 is the first web-alerts miss. Run 6 used the same model (gpt-6.1-sol) and met web-alerts, so the
+model alone does not explain the miss, and one run does not separate agent behaviour from search variance.
 
 ## Diagnosis
 

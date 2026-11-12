@@ -1932,3 +1932,58 @@ class AcceptancePolicyTest(unittest.TestCase):
             r = self.result(f, "needs-review: y")
             self.assertEqual((r.verdict, r.passed, r.blocking), ("FAIL", False, [f]), f)
 
+
+
+class HybridReviewCounterexampleTest(unittest.TestCase):
+    """The reviewer's four counterexamples to f376d8f (.git-review/hybrid-review-controls.py), with paired controls."""
+
+    OLD = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč, což přesahuje limit, takže nákup musí schválit CFO.\n"
+
+    def score(self, version, text):
+        calls = [FABRIC_CALL, KB_CALL]
+        if version in ("v3", "v4"):
+            calls += [web_call(CNB_URL, CHMI_URL)]
+        if version == "v4":
+            calls += [WORKIQ_LIST, WORKIQ_FETCH]
+        return evaluate(version, response(text, *calls), load_scenario(), ORACLE).failures
+
+    def test_an_excess_binds_only_a_line_that_states_it_as_the_excess_over_the_limit(self):
+        conv = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč.\n\nDalší informace.\nDalší informace.\nDalší informace.\n"
+        unrelated = self.score("v3", V3_ANSWER.replace(self.OLD, conv + "Cestovní příkaz za 242 960 Kč musí schválit CFO.\n"))
+        self.assertTrue(any("web-approval" in f for f in unrelated), unrelated)
+        bound = conv + "Nákup přesahuje limit 2 mil. Kč o 242 960 Kč, proto ho musí schválit CFO.\n"
+        self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, bound)), [])
+
+    def test_a_shared_label_naming_some_channels_or_fewer_proposals_covers_only_those(self):
+        headed, label = V4WorkIqSmokeTest.HEADED, V4WorkIqSmokeTest.GLOBAL
+        def unmarked(text):
+            return {k for k in ("Outlook e-mail", "Teams message", "meeting invitation")
+                    if any(k in f and "unsent" in f for f in self.score("v4", text))}
+        self.assertEqual(unmarked(headed.replace(label, "Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.")),
+                         {"meeting invitation"})
+        self.assertEqual(unmarked(headed.replace(label, "Tyto dvě zprávy jsou neodeslané a neuložené.")),
+                         {"Outlook e-mail", "Teams message", "meeting invitation"})
+        listed = (V4_ANSWER.split("Návrhy komunikace")[0] + "Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.\n"
+                  "- Outlook e-mail pro Klause: Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám dnes.\n"
+                  "- Teams zpráva pro Pavla: Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n"
+                  "- Pozvánka na schůzku: Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.\n")
+        self.assertEqual(unmarked(listed), {"meeting invitation"})
+        self.assertEqual(unmarked(listed.replace("Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.",
+                                                 "Návrhy (neodeslané a neuložené):")), set())
+        for full in ("Tyto tři návrhy jsou neodeslané a neuložené.",
+                     "Všechny následující texty (e-mail, Teams i pozvánka) jsou neodeslané a neuložené."):
+            self.assertEqual(unmarked(headed.replace(label, full)), set(), full)
+
+    def test_a_cell_whose_currency_contradicts_its_column_header_is_no_evidence(self):
+        def table(head, cell):
+            return f"🌐\n| {head} | Přepočet Kč | Schválení |\n|---|---|---|\n| {cell} | 2 242 960 | CFO / zástupce CFO |\n"
+        failures = self.score("v3", V3_ANSWER.replace(self.OLD, table("Cena Kč", "92 000 €")))
+        self.assertTrue(any("web-conversion" in f for f in failures), failures)
+        for head, cell in (("Cena EUR", "92 000 €"), ("Cena", "92 000 €"), ("Cena EUR", "92 000")):
+            self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, table(head, cell))), [], (head, cell))
+
+    def test_a_scaled_amount_with_a_zero_integer_part_reads_its_dot_as_a_decimal_point(self):
+        for amount in ("890 tis. Kč", "0,890 mil. Kč", "0.890 mil. Kč", "0.89 mil. Kč"):
+            self.assertEqual(self.score("v2", V2_ANSWER.replace("890 tis. Kč", amount)), [], amount)
+        for wrong in ("0.890 mil. EUR", "0.980 mil. Kč"):
+            self.assertTrue(any("890" in f for f in self.score("v2", V2_ANSWER.replace("890 tis. Kč", wrong))), wrong)

@@ -8,9 +8,15 @@ param fabricAdmins array
 param principalId string
 param modelCapacity int
 param chatModelCapacity int
+param rollbackChatModelCapacity int
 
 var accountName = 'ais-miq-${token}'
 var projectName = 'miq-demo'
+var chatModelVersions = {
+  'gpt-6.1-sol': '2026-09-29'
+  'gpt-5.5': '2026-04-24'
+  'gpt-5.4-mini': '2026-03-17'
+}
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-miq-${token}'
@@ -110,10 +116,21 @@ resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-0
     model: {
       format: 'OpenAI'
       name: chatModelName
-      version: chatModelName == 'gpt-5.5' ? '2026-04-24' : '2026-03-17'
+      version: chatModelVersions[chatModelName]
     }
   }
   dependsOn: [project]
+}
+
+// The previous primary stays deployed with its own capacity so MIQ_CHAT_MODEL=gpt-5.5 rolls back without re-provisioning.
+resource rollbackChatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = if (chatModelName != 'gpt-5.5') {
+  parent: account
+  name: 'gpt-5.5'
+  sku: { name: 'GlobalStandard', capacity: rollbackChatModelCapacity }
+  properties: {
+    model: { format: 'OpenAI', name: 'gpt-5.5', version: chatModelVersions['gpt-5.5'] }
+  }
+  dependsOn: [chatDeployment]
 }
 
 // Fallback chat model stays deployed so MIQ_CHAT_MODEL can flip without re-provisioning.
@@ -124,7 +141,7 @@ resource fallbackDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   properties: {
     model: { format: 'OpenAI', name: 'gpt-5.4-mini', version: '2026-03-17' }
   }
-  dependsOn: [chatDeployment]
+  dependsOn: [rollbackChatDeployment]
 }
 
 resource kbDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {

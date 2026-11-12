@@ -48,8 +48,22 @@ class InfraTemplateTest(unittest.TestCase):
 
     def test_chat_model_is_configurable_between_primary_and_fallback(self):
         p = self.t["parameters"]
-        self.assertEqual(p["chatModelName"]["defaultValue"], "gpt-5.5")
-        self.assertEqual(sorted(p["chatModelName"]["allowedValues"]), ["gpt-5.4-mini", "gpt-5.5"])
+        self.assertEqual(p["chatModelName"]["defaultValue"], "gpt-6.1-sol")
+        self.assertEqual(sorted(p["chatModelName"]["allowedValues"]), ["gpt-5.4-mini", "gpt-5.5", "gpt-6.1-sol"])
+
+    def test_chat_model_versions_are_pinned_per_model(self):
+        text = json.dumps(self.t)
+        for model, version in (("gpt-6.1-sol", "2026-09-29"), ("gpt-5.5", "2026-04-24"), ("gpt-5.4-mini", "2026-03-17")):
+            self.assertIn(f'"{model}": "{version}"', text)
+
+    def test_previous_chat_model_stays_deployed_for_rollback(self):
+        # Switching Karel to gpt-6.1-sol must keep the gpt-5.5 deployment (and its own 500k TPM) for rollback.
+        self.assertEqual(self.t["parameters"]["rollbackChatModelCapacity"]["defaultValue"], 500)
+        deps = _of_type(self.t, "Microsoft.CognitiveServices/accounts/deployments")
+        rollback = [d for d in deps if "gpt-5.5" in json.dumps(d.get("name")) and "condition" in d]
+        self.assertEqual(len(rollback), 1, [d["name"] for d in deps])
+        self.assertIn("rollbackChatModelCapacity", json.dumps(rollback[0]["sku"]))
+        self.assertIn("chatModelVersions')['gpt-5.5']", json.dumps(rollback[0]["properties"]))
 
     def test_model_deployments_cover_chat_fallback_kb_and_embedding(self):
         text = json.dumps(self.t)
@@ -70,7 +84,8 @@ class InfraTemplateTest(unittest.TestCase):
         chat = [n for n in caps if "chatModelName" in n]
         self.assertEqual(len(chat), 1, caps)
         self.assertIn("chatModelCapacity", caps[chat[0]])
-        self.assertTrue(all("chatModelCapacity" not in c for n, c in caps.items() if n not in chat), caps)
+        self.assertTrue(all("chatModelCapacity" not in c.replace("rollbackChatModelCapacity", "")
+                            for n, c in caps.items() if n not in chat), caps)
 
     def test_foundry_account_project_and_trace_connection(self):
         acct = _of_type(self.t, "Microsoft.CognitiveServices/accounts")[0]
@@ -128,7 +143,7 @@ class AzdProjectTest(unittest.TestCase):
     def test_parameters_never_hardcode_other_subscriptions(self):
         params = json.loads((ROOT / "infra" / "main.parameters.json").read_text(encoding="utf-8"))["parameters"]
         self.assertEqual(params["resourceGroupName"]["value"], "rg-microsoft-iq-demo")
-        self.assertEqual(params["chatModelName"]["value"], "${MIQ_CHAT_MODEL=gpt-5.5}")
+        self.assertEqual(params["chatModelName"]["value"], "${MIQ_CHAT_MODEL=gpt-6.1-sol}")
 
 
 if __name__ == "__main__":

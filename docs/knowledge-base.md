@@ -47,7 +47,7 @@ sources were proven live.
 | Project connection | `foundry-iq-kb`: `ProjectManagedIdentity`, audience `https://search.azure.com/`, id `/subscriptions/7bc68c68-f434-49ad-ab3e-b883ec39da86/resourceGroups/rg-microsoft-iq-demo/providers/Microsoft.CognitiveServices/accounts/ais-miq-wpztnyltbku34/projects/miq-demo/connections/foundry-iq-kb` |
 | Agent | `karel-v2` = v1 tools (Fabric data agent) + MCP tool `foundry_iq`, `allowed_tools={"tool_names":["knowledge_base_retrieve"]}` |
 
-The Karel model is unchanged (`CHAT_MODEL`, gpt-5.5). gpt-4.1 is used only for the KB's answer synthesis.
+The KB does not change the Karel chat model (`MIQ_CHAT_MODEL`, see [chat-model.md](chat-model.md)). gpt-4.1 is used only for the KB's answer synthesis.
 
 ## Fallback: pushed Search index (user-authorized scope change)
 

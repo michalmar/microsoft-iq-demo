@@ -4,9 +4,12 @@ from miq_demo.config import ConfigError, load_settings, verify_target
 
 
 class ChatModelSelectionTest(unittest.TestCase):
-    def test_chat_model_defaults_to_gpt_5_5(self):
+    def test_chat_model_defaults_to_gpt_6_1_sol(self):
         s = load_settings({})
-        self.assertEqual(s.chat_model, "gpt-5.5")
+        self.assertEqual(s.chat_model, "gpt-6.1-sol")
+
+    def test_operator_can_roll_back_to_gpt_5_5_without_code_change(self):
+        self.assertEqual(load_settings({"MIQ_CHAT_MODEL": "gpt-5.5"}).chat_model, "gpt-5.5")
 
     def test_operator_can_switch_to_fallback_without_code_change(self):
         s = load_settings({"MIQ_CHAT_MODEL": "gpt-5.4-mini"})

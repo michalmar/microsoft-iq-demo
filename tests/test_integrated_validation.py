@@ -40,4 +40,4 @@ class IntegratedValidationTest(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main(["--date", "2026-11-26"]), 0)
-        self.assertIn("57 story facts + documents verified", out.getvalue())
+        self.assertIn("58 story facts + documents verified", out.getvalue())

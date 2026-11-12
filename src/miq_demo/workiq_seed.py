@@ -165,11 +165,18 @@ def _me(http: Transport, upn: str) -> dict:
     return me
 
 
-def _sender_messages(http: Transport, chat_id: str, sender: str, sender_id: str, text: str) -> list[dict]:
+def _sender_messages(http: Transport, chat_id: str, sender: str, sender_id: str, *texts: str) -> list[dict]:
+    wanted = {_text(t) for t in texts}
     msgs = http("GET", f"{GRAPH}/chats/{chat_id}/messages?$top=50", None, f"user:{sender}").get("value", [])
     return [m for m in msgs if m.get("deletedDateTime") is None
             and ((m.get("from") or {}).get("user") or {}).get("id") == sender_id
-            and _text((m.get("body") or {}).get("content", "")) == _text(text)]
+            and _text((m.get("body") or {}).get("content", "")) in wanted]
+
+
+def _soft_delete(http: Transport, msg: ChatMessage, chat_id: str, found: list[dict]) -> None:
+    for x in found:
+        http("POST", f"{GRAPH}/users/{_q(msg.sender_upn)}/chats/{chat_id}/messages/{x['id']}/softDelete",
+             None, f"user:{msg.sender_upn}")
 
 
 def _ooo_is_ours(setting: Mapping, content: M365Content) -> bool:
@@ -222,11 +229,14 @@ def seed(http: Transport, c: M365Content) -> list[dict]:
         try:
             me = _me(http, msg.sender_upn)
             chat_id = _one_on_one(http, msg.sender_upn, msg.recipient_upn)
+            stale = _sender_messages(http, chat_id, msg.sender_upn, me["id"], *msg.superseded) if msg.superseded else []
+            _soft_delete(http, msg, chat_id, stale)
+            extra = {"superseded": len(stale)} if stale else {}
             if _sender_messages(http, chat_id, msg.sender_upn, me["id"], msg.text):
-                report.append({"item": item, "status": "unchanged", "chatId": chat_id})
+                report.append({"item": item, "status": "unchanged", "chatId": chat_id, **extra})
                 continue
             made = http("POST", f"{GRAPH}/chats/{chat_id}/messages", msg.graph_body(), f"user:{msg.sender_upn}")
-            report.append({"item": item, "status": "created", "chatId": chat_id, "id": made.get("id")})
+            report.append({"item": item, "status": "created", "chatId": chat_id, "id": made.get("id"), **extra})
         except AuthRequired as err:
             report.append({"item": item, "status": "auth-required", "detail": str(err)})
     return report
@@ -333,10 +343,8 @@ def reset(http: Transport, c: M365Content) -> list[dict]:
         try:
             me = _me(http, msg.sender_upn)
             chat_id = _one_on_one(http, msg.sender_upn, msg.recipient_upn)
-            mine = _sender_messages(http, chat_id, msg.sender_upn, me["id"], msg.text)
-            for x in mine:
-                http("POST", f"{GRAPH}/users/{_q(msg.sender_upn)}/chats/{chat_id}/messages/{x['id']}/softDelete",
-                     None, f"user:{msg.sender_upn}")
+            mine = _sender_messages(http, chat_id, msg.sender_upn, me["id"], msg.text, *msg.superseded)
+            _soft_delete(http, msg, chat_id, mine)
             report.append({"item": item, "status": "deleted" if mine else "absent", "count": len(mine)})
         except AuthRequired as err:
             report.append({"item": item, "status": "auth-required", "detail": str(err)})

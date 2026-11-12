@@ -186,7 +186,10 @@ text = "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K
 
 [workiq.chats.martina]
 sender = "martina"
-text = "Ahoj Jano, tento a příští týden jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."
+text = "Ahoj Jano, do {leave_until} jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."
+# Earlier seeded wording. Teams stamps a message with its real posting time, so "tento a příští týden" ended before the
+# demo date; seed and reset soft-delete it from Martina's own messages.
+superseded = ["Ahoj Jano, tento a příští týden jsem na dovolené bez přístupu k e-mailu. Nákupy nad {cfo_limit_mil} mil. Kč za mě po dobu nepřítomnosti schvaluje {deputy_name}."]
 
 [workiq.out_of_office]                     # Martina's auto-reply, internal only
 user = "martina"

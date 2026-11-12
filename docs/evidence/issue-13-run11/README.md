@@ -9,9 +9,9 @@ This is one bounded first-attempt Jana run of `karel-v4:12`, which is v4 with th
   - It rests on four things:
     - The quote-bound manual record `manual-adjudication-v1.json` (sha `5130c8e2…`).
     - The approval flag, which review rated a source-bound recognition artifact.
-    - Dated ČNB and D55 web claims that are established from returned Web IQ MCP text, labelled non-official, with no route impact asserted.
+    - Established from returned Web IQ MCP text: the official ČNB fixing, and a dated D55 traffic report from the explicitly non-official TudyNE, with no route impact asserted.
     - Clock, deadlines and draft safety, which were all valid.
-  - Weather and traffic alerts are an honest unknown, not verified. This is not proof that all alerts were checked.
+  - Weather alert status remains unknown. One dated D55 traffic restriction is source-supported, but its relevance to the actual delivery route is unknown.
   - This is not an automated PASS. The raw FAIL and the record stay byte-unchanged.
   - It covers only v4 in run 11. It does not cover the full v0–v4 ladder and does not close #13 or #16.
 

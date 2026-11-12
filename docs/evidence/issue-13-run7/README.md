@@ -34,10 +34,10 @@ Each probe changes one in-memory representation of the frozen answer; this is ev
 | `web-conversion: no CZK amount` | Layout: 2 301 472 is in the column headed "Kč". Adding "Kč" clears it but then exposes `web-approval` (the CFO conclusion is in a later paragraph, cf. the audit's blank-line web-approval finding). Needs adjudication. |
 | `web-alerts` | **Genuine miss.** No official ČHMÚ/Dopravniinfo alert was returned; the answer says loading failed and alerts are unverified. |
 | 5 × proposal marked / own text (Outlook, Teams, meeting marked) | Layout: the shared label is in the `##` heading ("Komunikace — všechny koncepty jsou neodeslané a neuložené"); as a paragraph under the heading all 5 clear. Candidate false negative. |
-| `meeting invitation proposal with its own text` | Unexplained by the probes (heading "Kalendář", subject "Porada vedení"). Needs adjudication. |
-| `workiq-time` Lukáš | Format: the answer gives "11. 11. 2026 07:42:45.353 UTC", the returned time to the millisecond; without milliseconds it clears. Candidate false negative. |
+| `meeting invitation proposal with its own text` | Recognition (auditor f443720b): the meeting body is complete, but \`_DIRECT_SPEECH\` rejects "Projednáme" while it accepts "Navrhuji projednat". |
+| `workiq-time` Lukáš | Recognition: the answer gives "11. 11. 2026 07:42:45.353 UTC", the returned time. **Correction (auditor f443720b):** the \`classify.py\` probe also removed the seconds, so it does not show that milliseconds are the cause. Per the auditor, removing ".353" alone still fails; the checker ignores HH:MM:SS(.sss) and misreads the citation marker "【8:10†…】" on the same line as a time. Removing the citation marker clears it. |
 
-No checker or instruction change was made for these; they are held for source-linked offline adjudication.
+Auditor f443720b adjudicated 11 of the 12 raw flags as recognition artifacts and web-alerts as a genuine failure of the current-day grounding requirement; its ranked report is being amended. Any checker fix will use the auditor's exact controls. No checker or instruction change was made for these; they are held for source-linked offline adjudication.
 
 ## Web alerts: genuine miss, reachable on 12 Nov (coordinator question)
 

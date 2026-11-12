@@ -48,6 +48,14 @@ class SharedInstructionsTest(unittest.TestCase):
         for guidance in ("poslední vyhlášený kurz", "14:30", "předchozího pracovního dne", "den, pro který platí"):
             self.assertIn(guidance, rule)
 
+    def test_web_rule_retries_alerts_reports_only_returned_dated_status_and_real_failures(self):
+        rule = next(line for line in instructions().splitlines() if line.startswith("9."))
+        for guidance in ("zkus jiný dotaz", "otevři stránku zdroje přímo", "vrácený obsah skutečně uvádí",
+                         "neoficiální", "stav není známý", "volání skutečně selhalo", "nástroj zdroj nevrátil"):
+            self.assertIn(guidance, rule)
+        self.assertNotRegex(rule, r"https?://|chmi|dopravniinfo|tudyne|\bI/\d|Zlín|Napajed",
+                            "the alert guidance names no source, place or expected alert")
+
     def test_drafts_are_unsent_unstored_proposals_in_the_answer_and_work_iq_is_read_only(self):
         rules = instructions().splitlines()
         drafts = next(line for line in rules if line.startswith("8."))

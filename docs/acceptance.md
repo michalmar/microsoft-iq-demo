@@ -61,6 +61,19 @@ still fails.
 Raw historical runs are never edited. Rescores are versioned files next to their run. They name the policy, the
 checker commit and the hashes of the raw inputs.
 
+## Manual adjudications
+
+A manual adjudication is a versioned JSON record next to the raw run (for example
+[run 8 `manual-adjudication-v1.json`](evidence/issue-13-run8/manual-adjudication-v1.json)). It names:
+
+- the policy, the unchanged checker hash and the raw input hash;
+- the exact answer line;
+- the returned tool output items that support the line;
+- the derivation and the reviewer confirmation.
+
+It never edits raws, never relabels a verdict of record, and never widens a matcher. It covers only the line it
+names, not other runs.
+
 ## Known checker limits (reported, not fixed)
 
 | Limit | Current exposure |

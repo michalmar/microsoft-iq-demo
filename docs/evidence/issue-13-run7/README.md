@@ -58,3 +58,39 @@ nástroj vrátil"). The line does correctly warn that today's state must not be 
 do not prove that fresh, dated alert content was available. A 26 Nov alert is not required, and no alert may be
 invented to force a PASS. Classification: genuine omission of a reachable alert check. Nothing here is a lexical or layout
 issue, and the requirement stays as it is.
+
+## Rescore under acceptance policy hybrid-v1 (offline; raw unchanged)
+
+`rescore-hybrid-v1.py` → `rescore-hybrid-v1.txt` rescored the frozen `v4-response.json` with the checker at
+277b431 (smoke.py sha256 `666acbb3…`). The output records:
+
+- the policy, and the raw sha256 hashes;
+- the response id, scenario date 2026-11-26, and ČNB oracle 24.38 valid for 2026-11-11.
+
+Each assertion is checked against the raws. The jsonl `tool_outputs` keep no call `arguments`, so the full
+frozen response is the scoring input. A jsonl rebuild cannot bind Work IQ messages to their fetches.
+
+**Verdict: FAIL, 1 blocking failure: `web-alerts`.** The raw verdict of record (FAIL, 12) stays as is.
+
+The other 11 raw flags clear, each linked to the answer line that satisfies it:
+
+| Answer line | Flags cleared |
+| --- | --- |
+| 9 | "pět dní" |
+| 57 | 94 400 and 2 301 472, in cells under the EUR and Kč headers |
+| 77 | the shared unsent/unstored label in the heading |
+| 86, 94, 104 | the three proposal bodies |
+| 10 | the Lukáš time "07:42:45.353 UTC", with the citation marker no longer read as a time |
+
+Line 62 binds the 301 472 Kč excess to the CFO, or to Pavel in her absence.
+
+The `web-alerts` gap is genuine:
+
+- **What ran.** The two `open_page` calls were both ČNB, and the three searches were ČNB rate queries plus a
+  calculator.
+- **What was returned.** No ČHMÚ or Dopravniinfo URL was returned. The returned third-party weather and traffic
+  pages were never cited. Being returned does not prove fresh, dated alert content was available.
+- **The unsupported claim.** Line 75 says direct loading of ČHMÚ/Dopravniinfo failed, but no such call or error
+  is in the trace.
+
+No future 26 Nov alert is required, and none is invented.

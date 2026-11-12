@@ -75,3 +75,18 @@ run.
 - A scored v4 answer: facts, split 6 000 + 4 000 = 94 400 €, three unsent and unstored proposals, provenance.
 - v4's behaviour when do_action is requested live. The denial path is verified only by the admin probes in `docs/evidence/issue-13-probes/`, not by Jana in this run.
 - Jana's sign-in-log row for the Work IQ OBO exchange.
+
+## karel-v3 rescore under acceptance policy hybrid-v1 (offline; raw unchanged)
+
+`rescore-hybrid-v1.py` → `rescore-hybrid-v1.txt`, checker 277b431. The raw `web-approval` FAIL becomes a
+**PASS**, which is semantically sound:
+
+- **The approval column.** The table's approval column binds the Tailwind purchase to its approver. Line 64
+  reads: 92 000 EUR → 2 242 960 Kč at 24,380 → "CFO / zástupce CFO".
+- **The CFO conclusion, restated three times:**
+  - line 70: even 9 600 ks is over 2 mil. Kč; CFO approval is needed;
+  - line 90: the CFO approves, or Pavel if she is unavailable;
+  - lines 140–141: approval before ordering, because the purchase exceeds 2 mil. Kč.
+- **Why it failed before.** The old checker read only the line after the conversion and ignored table columns.
+
+The raw record has no `demo_date`, so the scenario default is used.

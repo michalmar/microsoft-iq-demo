@@ -47,3 +47,11 @@ still fails.
 
 Raw historical runs are never edited. Rescores are versioned files next to their run. They name the policy, the
 checker commit and the hashes of the raw inputs.
+
+## Known checker limits (reported, not fixed)
+
+| Limit | Current exposure |
+| --- | --- |
+| Work IQ leave and deputy are certified from a *relative* period ("tento a příští týden", sent 11 Nov) for the 26 Nov scenario. Only an explicit end date that has passed ("do 4. 12. 2026") is checked. | Historical run 6 source only. The current seed and run 7 use the absolute date. A reseed with relative wording would reopen the gap. |
+| `knowledge.check_retrieval` (KB readiness, not the smoke verdict) checks the document of a `[document, article]` citation, not the article. A fabricated article of a real returned document passes. | None found in saved smoke runs. Every article cited in run 7 and run 1 appears in the returned tool output. |
+| Current-day weather and traffic alerts. The checker requires a cited returned web source. It does not judge whether the content is fresh or official. | Run 7 fails it (genuine). |

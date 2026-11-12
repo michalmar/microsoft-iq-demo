@@ -110,7 +110,9 @@ pages = [i["action"].get("url") for i in web if (i.get("action") or {}).get("typ
 searches = [i["action"] for i in web if (i.get("action") or {}).get("type") == "search"]
 need(len(pages) == 2 and all(urlparse(u).hostname.endswith("cnb.cz") for u in pages),
      f"the two open_page calls are both ČNB: {pages}")
-need(len(searches) == 3, f"three searches: {[s.get('query') or s.get('queries') for s in searches]}")
+need(len(searches) == 3, f"three searches; their queries: {[s.get('queries') or [s.get('query')] for s in searches]}")
+alert_queries = [q for s in searches for q in s.get("queries") or [] if "chmi" in q or "dopravniinfo" in q]
+need(len(alert_queries) == 2, f"two site-restricted alert queries were searched (no open_page): {alert_queries}")
 returned = sorted(web_sources(resp))
 hosts = sorted({urlparse(u).hostname for u in returned})
 print(f"  returned web sources ({len(returned)}): {hosts}")
@@ -119,7 +121,8 @@ need(not any(h and (h.endswith("chmi.cz") or h.endswith("dopravniinfo.cz")) for 
 need(not any("error" in json.dumps(i).lower() for i in web) and all(i.get("status") == "completed" for i in web),
      "no web call recorded an error; all completed")
 need("přímé načtení ČHMÚ a Dopravniinfo selhalo" in lines[74],
-     "line 75 claims direct loading of ČHMÚ/Dopravniinfo failed — no such call is in the trace (unsupported)")
+     "line 75 claims direct loading of ČHMÚ/Dopravniinfo failed — only site-restricted searches ran, no open_page "
+     "of either site and no error (the 'failed load' is unsupported; 'not returned by search' would be supported)")
 cited = sorted({a.get("url") for a in resp["output"][-1]["content"][0].get("annotations") or []
                 if a.get("type") == "url_citation"})
 print(f"  url_citation annotations: {cited}")

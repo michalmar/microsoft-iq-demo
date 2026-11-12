@@ -86,11 +86,14 @@ Line 62 binds the 301 472 Kč excess to the CFO, or to Pavel in her absence.
 
 The `web-alerts` gap is genuine:
 
-- **What ran.** The two `open_page` calls were both ČNB, and the three searches were ČNB rate queries plus a
-  calculator.
+- **What ran.** The two `open_page` calls were both ČNB. Of the three searches, one held ČNB queries, one a
+  calculator, and one combined a ČNB query with `site.chmi.cz "12.11.2026" výstraha` and
+  `site.dopravniinfo.gov.cz Zlín "12.11.2026"`. Neither official site was opened. See
+  [web-alerts-diagnosis.md](web-alerts-diagnosis.md).
 - **What was returned.** No ČHMÚ or Dopravniinfo URL was returned. The returned third-party weather and traffic
   pages were never cited. Being returned does not prove fresh, dated alert content was available.
-- **The unsupported claim.** Line 75 says direct loading of ČHMÚ/Dopravniinfo failed, but no such call or error
-  is in the trace.
+- **The unsupported claim.** Line 75 says direct loading of ČHMÚ/Dopravniinfo failed. Only site-restricted
+  searches ran: no `open_page` of either site and no error. "The search returned no official page" would be
+  supported; "loading failed" is not.
 
 No future 26 Nov alert is required, and none is invented.

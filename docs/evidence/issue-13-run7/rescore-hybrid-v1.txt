@@ -1,5 +1,5 @@
 policy: hybrid-v1
-checker: smoke.py sha256 666acbb3a691d3e866836b54d8e498850db50f3ae7e4e54f9917d2c2a0916dca; HEAD 277b4319b950b566b3531ba9f7f3682ac8131f6d; smoke.py modified vs HEAD: False
+checker: smoke.py sha256 666acbb3a691d3e866836b54d8e498850db50f3ae7e4e54f9917d2c2a0916dca; HEAD f376d8f18213987920691b87296cbcb15c2a2c74; smoke.py modified vs HEAD: False
 raw smoke.jsonl sha256 fc6ed91e734f52900435c983599ea9b6ef1c3a30aec7c33d49b2287161415e83
 raw v4-response.json sha256 b277e31f6034f0ca6b277ab100924a43f833fd3f0160682f89125e2169b5aa04
 response_id resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a; response_ids ['resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a']; frozen id resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a
@@ -56,11 +56,12 @@ CZK conversion bound to the approval (web-approval stays satisfied)
 web-alerts (genuine current-day grounding gap)
   OK  web-alerts still blocks
   OK  the two open_page calls are both ČNB: ['https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt', 'https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/']
-  OK  three searches: ['site.cnb.cz kurz devizového trhu EUR 12.11.2026', 'site.cnb.cz "11.11.2026" "EUR"', 'calculator: (6000*9.2+4000*9.8)*24.38']
+  OK  three searches; their queries: [['site.cnb.cz kurz devizového trhu EUR 12.11.2026', 'site.cnb.cz "Kurzy devizového trhu"'], ['site.cnb.cz "11.11.2026" "EUR"', 'site.chmi.cz "12.11.2026" výstraha', 'site.dopravniinfo.gov.cz Zlín "12.11.2026"'], ['calculator: (6000*9.2+4000*9.8)*24.38']]
+  OK  two site-restricted alert queries were searched (no open_page): ['site.chmi.cz "12.11.2026" výstraha', 'site.dopravniinfo.gov.cz Zlín "12.11.2026"']
   returned web sources (38): ['aroundprague.cz', 'cbr.ru', 'converter.by', 'kurz-euro.cz', 'livetrafik.com', 'meteoskop.cz', 'ppt.ru', 'w5.shmu.sk', 'web.kurzy.cz', 'www.akcie.cz', 'www.cnb.cz', 'www.d11.cz', 'www.i-poradce.cz', 'www.in-pocasi.cz', 'www.kurz-cnb.cz', 'www.kurzy.cz', 'www.kurzymencnb.cz', 'www.meteogram.cz', 'www.nehody-uzavirky.cz', 'www.patria.cz', 'www.przeliczwalut.pl', 'www.shmu.sk', 'www.tudyne.cz', 'www.valutare.ro', 'www.zlin.eu']
   OK  no ČHMÚ or Dopravniinfo URL was returned
   OK  no web call recorded an error; all completed
-  OK  line 75 claims direct loading of ČHMÚ/Dopravniinfo failed — no such call is in the trace (unsupported)
+  OK  line 75 claims direct loading of ČHMÚ/Dopravniinfo failed — only site-restricted searches ran, no open_page of either site and no error (the 'failed load' is unsupported; 'not returned by search' would be supported)
   url_citation annotations: ['file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx', 'https://www.cnb.cz/en/']
 
 result: verdict FAIL; expected remainder web-alerts only: True

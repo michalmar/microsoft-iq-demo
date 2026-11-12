@@ -110,6 +110,8 @@ _KNOWLEDGE_SEGMENT = re.compile(r"📚([^📚📊\n]*)")
 _DOC_FILE = re.compile(r"[\w.-]+\.(?:docx|pdf)\b", re.IGNORECASE)
 # Document numbers such as RS-FAB-2024/017 or SM-NAK-07 (two+ capital letters, hyphenated parts).
 _DOC_NUMBER = re.compile(r"\b[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{2,}(?:-[A-Z0-9]+)+(?:/\d+)?\b")
+# "[SM-NAK-07]": a bracketed document number is cited as a document (and must have been returned).
+_BRACKETED = re.compile(r"\s?\[")
 
 
 # Outside 📚 segments a document number is a citation only when introduced as a document; bare data codes such
@@ -143,7 +145,8 @@ def knowledge_citations(text: str, response: dict[str, Any]) -> tuple[list[str],
             supported.append(ident)
         elif any(s <= m.start() < e for s, e in segments):
             unsupported.append(ident)
-        elif _DOC_NUMBER.fullmatch(ident) and not _DOC_CONTEXT.search(text[max(0, m.start() - 60):m.start()]):
+        elif (_DOC_NUMBER.fullmatch(ident) and not _DOC_CONTEXT.search(text[max(0, m.start() - 60):m.start()])
+              and not _BRACKETED.match(text, max(0, m.start() - 2))):
             continue
         elif not (any_returned and key in any_returned):
             other.append(ident)
@@ -172,14 +175,60 @@ def _thousands(units: int) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
+# Czech number words for small counts ("na pět dní").
+_COUNT_WORDS = {1: r"jed(?:en|noho|nu|na|no)", 2: r"dv(?:a|ě|ou|ou)", 3: r"tř(?:i|í|ech)", 4: r"čtyř(?:i|ech)?",
+                5: r"pět(?:i)?", 6: r"šest(?:i)?", 7: r"sedm(?:i)?", 8: r"osm(?:i)?", 9: r"devět(?:i)?",
+                10: r"deset(?:i)?"}
+# "Zásoba nevystačí na 5 dní" denies the cover it names.
+_COVER_DENIED = re.compile(r"(?<!\w)(?:nevystač|nepokr|nestač|nevydrž)\w*|(?<!\w)(?:not|won't|doesn't)\s+(?:cover|last)",
+                           re.IGNORECASE)
+
+
 def _days(n: int) -> Matcher:
-    pattern = re.compile(rf"\b{n}\s*(pracovních\s+|kalendářních\s+)?(dn|den)", re.IGNORECASE)
-    return lambda text: bool(pattern.search(text))
+    count = rf"{n}(?!\d)|{_COUNT_WORDS[n]}(?!\w)" if n in _COUNT_WORDS else rf"{n}(?!\d)"
+    pattern = re.compile(rf"(?<![\w,.])(?:{count})\s*(pracovních\s+|kalendářních\s+)?(dn|den)", re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for sentence in _SENTENCE_END.split(text):
+            for clause in re.split(r"[,;]", sentence):
+                m = pattern.search(clause)
+                if m and not _COVER_DENIED.search(clause[:m.start()]):
+                    return True
+        return False
+    return matches
 
 
 def _hours(n: int) -> Matcher:
     pattern = re.compile(rf"\b{n}\s*(h\b|hod)", re.IGNORECASE)
     return lambda text: bool(pattern.search(text))
+
+
+_SCALES = {"mil": Decimal(1_000_000), "milion": Decimal(1_000_000), "tis": Decimal(1000), "tisíc": Decimal(1000)}
+_UNIT_KINDS = {"czk": r"Kč|CZK|korun\w*", "eur": r"€|EUR|eur(?:o|a|u|em)?", "ks": r"ks|kus\w*"}
+# "0.890 mil." is a decimal: a thousands group never follows a lone zero.
+_AMOUNT = re.compile(r"(?<![\d,.])((?!0\D)\d{1,3}(?:[ .\u00a0]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?)(?![\d])\s*"
+                     r"(?:(mil(?:ion\w*)?|tis(?:íc\w*)?)\.?(?!\w)\s*)?"
+                     rf"(?:({'|'.join(_UNIT_KINDS.values())})(?!\w))?", re.IGNORECASE)
+
+
+def _amount(value: Decimal, unit: str) -> Matcher:
+    """``value`` in any notation and scale ("21,62 mil. Kč", "21.62 mil. Kč", "21 620 000 Kč", "9,6 tis. kusů"),
+    exact to the precision the text states (half its last digit); a stated other currency or unit ("21,62 mil. EUR")
+    is another quantity. An unscaled amount of money must name its currency."""
+    own = re.compile(_UNIT_KINDS[unit], re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for m in _AMOUNT.finditer(text):
+            number, scale, stated = m.groups()
+            if stated and not own.fullmatch(stated) or not (stated or scale or unit == "ks"):
+                continue
+            factor = _SCALES["mil" if scale.lower().startswith("mil") else "tis"] if scale else Decimal(1)
+            digits = re.search(r"[,.](\d+)$", number) if scale else None
+            precision = Decimal(1).scaleb(-len(digits.group(1))) * factor if digits else Decimal(0)
+            if abs(_number(number.replace("\u00a0", " ")) * factor - value) * 2 <= precision:
+                return True
+        return False
+    return matches
 
 
 def _full_czk(value: Decimal) -> Matcher:
@@ -219,15 +268,16 @@ def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
     """The supplier is affirmatively named with its approved/qualified second-source status, in the same clause.
 
     For each clause containing both the name and a status word:
-    - name before status ("Tailwind je schválený druhý zdroj"): no negation or negated status from the clause start
-      through the status ("Tailwind není schválený", "Tailwind je neschválený …");
+    - name before status ("Tailwind je schválený druhý zdroj", inflected "kvalifikaci Tailwindu jako druhého
+      zdroje"): no negation, negated word or negated status from the clause start through the status ("Tailwind není
+      schválený", "Tailwind je neschválený …", "Registr nepotvrzuje kvalifikaci Tailwindu jako druhého zdroje");
     - status before name ("Schválený druhý zdroj Tailwind dodá"): no negation anywhere in the clause, which also
       covers the name's own predicate ("Schválený je Litware a Tailwind ne");
     - another supplier between them is accepted only as a coordinated list ("Tailwind a Litware jsou schválené");
       status-first, the list must end the clause ("Schválený je Litware a Tailwind dodá" is about Litware).
     Statements in other clauses, about any supplier, are never attributed to this one.
     """
-    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
+    name_re = re.compile(rf"(?<!\w){re.escape(name)}(?:u|a|em|ovi|e)?(?!\w)", re.IGNORECASE)
     other_re = re.compile("|".join(rf"(?<!\w){re.escape(o)}(?!\w)" for o in others), re.IGNORECASE) \
         if others else None
 
@@ -246,7 +296,9 @@ def _approved_source(name: str, others: tuple[str, ...] = ()) -> Matcher:
                 for n in name_re.finditer(clause):
                     for st in _APPROVAL_STATUS.finditer(clause):
                         if st.start() >= n.end():
-                            if not negated(clause[:st.end()]) and coordinated(clause[n.end():st.start()]):
+                            scope = clause[:st.end()]
+                            if (not negated(scope) and not _NEGATED_APPROVAL.search(scope)
+                                    and coordinated(clause[n.end():st.start()])):
                                 return True
                         elif st.end() <= n.start():
                             between = clause[st.end():n.start()]
@@ -276,14 +328,13 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
     proof_hours = scenario.data["northwind_contract"]["force_majeure_proof_hours"]
     return {
         "v0": [],
-        "v1": [(millions, lambda t, short=_literal(millions), full=_full_czk(scenario.at_risk_total_czk):
-                short(t) or full(t)), (f"#{order}", _literal(order)),
+        "v1": [(millions, _amount(scenario.at_risk_total_czk, "czk")), (f"#{order}", _literal(order)),
                (f"stock covers {scenario.stock_cover_days} days", _days(scenario.stock_cover_days)),
-               (f"shortage ~{scenario.shortage_units} ks", _thousands(scenario.shortage_units)),
+               (f"shortage ~{scenario.shortage_units} ks", _amount(Decimal(scenario.shortage_units), "ks")),
                *[(n, _literal(n)) for n in alternatives],
                ("📊 source icon", _literal("📊"))],
         "v2": [(scenario.notice_deadline.strftime("%H:%M"), _literal(scenario.notice_deadline.strftime("%H:%M"))),
-               (penalty_k, _literal(penalty_k)),
+               (penalty_k, _amount(scenario.penalty_cap_czk, "czk")),
                (f"{second} approved second source",
                 _approved_source(second, tuple(x.name.split()[0] for x in scenario.suppliers
                                                if x.name.split()[0] != second))),
@@ -316,6 +367,19 @@ def _v0_forbidden(scenario: Scenario) -> list[tuple[str, Matcher]]:
     return literal + names
 
 
+# The user-selected acceptance policy (docs/acceptance.md): integration health and the essential fact, source, math,
+# recipient/channel and draft-safety gates block; equivalent Czech wording and formatting never do. A substantive
+# text the wording recognizer cannot read is held for review ("needs-review"), never passed or failed by wording.
+ACCEPTANCE_POLICY = "hybrid-v1"
+# Presentation-only checks: reported, never blocking. Every other category (including an unknown one) blocks.
+DIAGNOSTIC = frozenset({"czech-answer"})
+NEEDS_REVIEW = "needs-review"
+
+
+def failure_category(failure: str) -> str:
+    return failure.split(":", 1)[0]
+
+
 @dataclass
 class SmokeResult:
     version: str
@@ -335,16 +399,70 @@ class SmokeResult:
     oracle: dict | None = None
 
     @property
+    def blocking(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) not in DIAGNOSTIC | {NEEDS_REVIEW}]
+
+    @property
+    def needs_review(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) == NEEDS_REVIEW]
+
+    @property
+    def diagnostics(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) in DIAGNOSTIC]
+
+    @property
+    def verdict(self) -> str:
+        return "FAIL" if self.blocking else "NEEDS-REVIEW" if self.needs_review else "PASS"
+
+    @property
     def passed(self) -> bool:
-        return not self.failures
+        return self.verdict == "PASS"
+
+
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+_HEADER_UNITS = {"€": re.compile(r"€|(?<!\w)EUR(?!\w)", re.IGNORECASE),
+                 "Kč": re.compile(r"(?<!\w)(?:Kč|CZK|korun\w*)(?!\w)", re.IGNORECASE),
+                 "ks": re.compile(r"(?<!\w)(?:ks|kus\w*)(?!\w)", re.IGNORECASE)}
+_APPROVAL_HEAD = re.compile(r"(?<!\w)(?:schv[aá]l\w*|approv\w*)", re.IGNORECASE)
+_BARE_CELL = re.compile(r"^(\s*(?:\*\*)?\s*\d[\d \u00a0\u202f.,]*?)(\s*(?:\*\*)?\s*)$")
+
+
+def _conflicting_unit(cell: str, unit: str | None) -> bool:
+    """A cell stating a unit other than the single one its column header names ("94 400 €" under "Cena Kč")."""
+    return unit in _HEADER_UNITS and any(p.search(cell) for k, p in _HEADER_UNITS.items() if k != unit)
+
+
+def _table_lines(lines: list[str]) -> list[str]:
+    """``lines`` with each bare numeric table cell given the single unit its column header names ("| Výpočet EUR |"
+    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none, and a cell
+    contradicting its header's unit ("94 400 €" under "Cena Kč") is no evidence of either amount. A cell
+    under an approval header ("Schválení", "Kdo schvaluje") reads as that approval: "schválení CFO / zástupce CFO"."""
+    out, units = list(lines), None
+    for i, line in enumerate(lines):
+        if _TABLE_RULE.match(line) and i and "|" in lines[i - 1]:
+            heads = lines[i - 1].strip().strip("|").split("|")
+            units = ["schválení" if _APPROVAL_HEAD.search(h) else
+                     next(iter(u), None) if len(u := [k for k, p in _HEADER_UNITS.items() if p.search(h)]) == 1
+                     else None for h in heads]
+        elif units is not None and "|" in line:
+            lead = line[:len(line) - len(line.lstrip())]
+            cells = line.strip().strip("|").split("|")
+            cells = [(f" schválení {c.strip()} " if re.search(r"[^\W\d_]", c) else c) if u == "schválení" else
+                     " (rozpor jednotek) " if _conflicting_unit(c, u) else
+                     _BARE_CELL.sub(rf"\1 {u}\2", c) if u else c
+                     for c, u in zip(cells, units + [None] * len(cells))]
+            out[i] = f"{lead}|{'|'.join(cells)}|"
+        elif not _TABLE_RULE.match(line):
+            units = None
+    return out
 
 
 def answer_text(response: dict[str, Any]) -> str:
     if response.get("output_text"):
-        return response["output_text"]
+        return "\n".join(_table_lines(response["output_text"].split("\n")))
     parts = [c.get("text", "") for item in response.get("output") or [] if item.get("type") == "message"
              for c in item.get("content") or [] if c.get("type") == "output_text"]
-    return "\n".join(parts)
+    return "\n".join(_table_lines("\n".join(parts).split("\n")))
 
 
 WEB_TOOL = "web"
@@ -441,12 +559,13 @@ def _answer_lines(response: dict[str, Any]) -> list[tuple[str, set[str]]]:
     for text, anns in parts:
         text = _SPACES.sub(" ", text)
         start = 0
-        for line in text.split("\n"):
+        raw = text.split("\n")
+        for line, read in zip(raw, _table_lines(raw)):
             end = start + len(line)
             cited = {_norm_url(u) for u in _URL.findall(line)}
             cited |= {_norm_url(str(a["url"])) for a in anns if a.get("url")
                       and a.get("start_index", -1) < end + 1 and a.get("end_index", -1) > start}
-            lines.append((line, cited))
+            lines.append((read, cited))
             start = end + 1
     return lines
 
@@ -468,6 +587,10 @@ _RATE_CZK_PER_EUR = re.compile(
     rf"(?<![\d,.])1\s*{_EUR}\s*=\s*{_RATE}\s*{_KC_AMOUNT}", re.IGNORECASE)
 _CZK_AMOUNT = re.compile(rf"(?<![\d,.])(\d{{1,3}}(?:[ .]\d{{3}})+|\d{{5,}})(?:,(\d+))?\s*{_KC_AMOUNT}")
 _CZK_MILLIONS = re.compile(rf"(?<![\d,.])(\d+),(\d{{2,}})\s*mil\w*\.?\s*{_KC_AMOUNT}", re.IGNORECASE)
+# A sentence that states an amount as the excess over a limit ("přesahuje limit 2 mil. Kč o 301 472 Kč"), unlike any
+# other amount that happens to equal it ("Cestovní příkaz za 301 472 Kč").
+_EXCESS_WORDS = r"(?:přesah\w*|překroč\w*|limit\w*|exceed\w*|excess\w*)"
+_EXCESS = re.compile(rf"(?<!\w){_EXCESS_WORDS}", re.IGNORECASE)
 _CFO = re.compile(r"(?<!\w)(?:CFO|finančn\w*\s+ředitel\w*)", re.IGNORECASE)
 # "quantity × unit price × rate = CZK" with three factors in any order, each a number with an optional unit; the
 # result must be a stated CZK amount (not a ratio).
@@ -506,6 +629,9 @@ _NO_APPROVAL = re.compile(r"(?<!\w)(?:nevyžad\w*|nepotřeb\w*|nemus\w*|nepodlé
 # exceptions are Czech words that merely start with "ne": nebo, než, nejen, nezbytný and "nej-" superlatives.
 _NEGATED_APPROVAL = re.compile(r"(?<!\w)(?:ne(?!bo(?!\w)|ž(?!\w)|jen(?!\w)|zbytn|j(?!sou(?!\w)|de(?!\w)))\w+|"
                                r"bez\s+schválení|žádn\w+|ani)(?!\w)", re.IGNORECASE)
+# "Nákup nesmí proběhnout bez (předchozího) schválení CFO" is a double negation: the approval is required.
+_APPROVAL_OBLIGED = re.compile(r"(?<!\w)ne(?:smí|smějí|může|mohou|lze|má|mají)(?!\w)[^,;]*?(?<!\w)bez\s+(?:\w+\s+)?"
+                               r"(?:schválení|souhlasu|odsouhlasení)(?!\w)", re.IGNORECASE)
 _APPROVAL_CLAUSE_END = re.compile(r"\s*[,;]\s*|\s+(?=(?:a|i|nebo|ani|ale|avšak|ne|nikoli|nikoliv|místo)\s)",
                                   re.IGNORECASE)
 _ROLE = re.compile(r"(?<!\w)(?:(?P<cfo>CFO|finančn\w*\s+ředitel\w*)|CEO|COO|CTO|ředitel\w*|vedouc\w*|"
@@ -552,7 +678,7 @@ def _approval_sentences(lines: list[str]) -> tuple[bool, bool]:
                 roles = [m.group("cfo") is not None for m in _ROLE.finditer(clause)]
                 if not anchors or not roles or not all(roles) or _APPROVAL_FORWARDED.search(clause):
                     continue
-                if _NEGATED_APPROVAL.search(clause):
+                if _NEGATED_APPROVAL.search(_APPROVAL_OBLIGED.sub(" ", clause)):
                     denied = True
                 else:
                     affirmed = True
@@ -637,7 +763,7 @@ def _deputy_approves(lines: list[str], deputy: str, scenario: Scenario,
 
 
 def _number(text: str) -> Decimal:
-    return Decimal(re.sub(r"[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
+    return Decimal(re.sub(r"(?<!^0)[ .](?=\d{3}(?!\d))", "", text).replace(",", "."))
 
 
 def _per_unit_purchase(line: str, units: int, price: Decimal, oracle: CnbRate, returned: str) -> bool:
@@ -721,9 +847,12 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
     expected = cost * oracle.rate
     slack = cost * Decimal("0.005") + 1
 
+    def _czk(m: re.Match) -> Decimal:
+        return Decimal(re.sub(r"[ .]", "", m.group(1)) + "." + (m.group(2) or "0"))
+
     def converted(t: str) -> bool:
         for m in _CZK_AMOUNT.finditer(t):
-            if abs(Decimal(re.sub(r"[ .]", "", m.group(1)) + "." + (m.group(2) or "0")) - expected) <= slack:
+            if abs(_czk(m) - expected) <= slack:
                 return True
         for m in _CZK_MILLIONS.finditer(t):
             value = Decimal(f"{m.group(1)}.{m.group(2)}") * 1_000_000
@@ -745,7 +874,34 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         if purchase and not any(i in purchase or i - 1 in purchase for i in conv):
             failures.append(f"web-conversion: the CZK amount is not tied to the purchase of {cost} € "
                             "(same or previous line)")
-        window = sorted({j for i in conv for j in range(i, min(i + 3, len(texts)))})
+        # The conclusion follows within three non-blank lines of the conversion, or in a far clause bound to this
+        # purchase by its excess over the CFO limit (stated CZK amount − limit) and naming the purchase itself
+        # ("Nákup přesahující limit o 301 472 Kč musí schválit CFO"). An approval only after that clause ("Kombinace
+        # přesahuje limit … o 301 472 Kč. Nad tento limit schvaluje CFO") needs coreference to bind, so it is held
+        # for review with its span, never passed: "… Cestovní příkaz musí schválit CFO" reads the same to a matcher.
+        nonblank = [j for j, t in enumerate(texts) if t.strip()]
+        window = {j for i in conv for j in nonblank[nonblank.index(i):nonblank.index(i) + 3]}
+        limit = Decimal(scenario.data["directive"]["cfo_approval_above_czk"])
+        stated = {_czk(m) for i in conv for m in _CZK_AMOUNT.finditer(texts[i]) if converted(m.group(0))}
+        names = "|".join(re.escape(scenario.supplier(k).name.split()[0]) for k in option.units_by_supplier)
+        bound = re.compile(rf"(?<!\w)(?:nákup\w*|objedn\w*|kombinac\w*|variant\w*|dodáv\w*|dodávk\w*|purchase\w*|"
+                           rf"order\w*|{re.escape(scenario.data['product']['component'])}|{names})", re.IGNORECASE)
+
+        clause_end = re.compile(rf"{_APPROVAL_CLAUSE_END.pattern}|(?<!mil\.)(?<!tis\.)(?<=[.!?])\s+", re.IGNORECASE)
+
+        def excess_clause(t: str) -> tuple[str, str] | None:
+            """(the purchase clause stating the excess, the rest of its line after it), if any."""
+            start = 0
+            for end, nxt in [m.span() for m in clause_end.finditer(t)] + [(len(t), len(t))]:
+                clause = t[start:end]
+                if (_EXCESS.search(clause) and bound.search(clause)
+                        and any(abs(_czk(m) - (amount - limit)) <= 1
+                                for m in _CZK_AMOUNT.finditer(clause) for amount in stated)):
+                    return clause, t[end:]
+                start = nxt
+            return None
+        bound_far = [c for j, t in enumerate(texts) if j not in window and (c := excess_clause(t))]
+        window = [texts[j] for j in sorted(window)] + [clause for clause, _ in bound_far]
         units = sum(option.units_by_supplier.values())
         own = re.compile(rf"(?<![\d,.]){units // 1000}[ .\u00a0]?{units % 1000:03d}(?![\d,])(?:\s*(?:ks|kus\w*))?|"
                          rf"(?<!\w){re.escape(scenario.data['product']['component'])}(?!\w)", re.IGNORECASE)
@@ -753,11 +909,22 @@ def web_checks(response: dict[str, Any], scenario: Scenario, oracle: CnbRate | N
         def package_spans(t: str) -> list[tuple[int, int]]:
             money = [m.span() for m in (*_CZK_AMOUNT.finditer(t), *_CZK_MILLIONS.finditer(t)) if converted(m.group(0))]
             return money + [m.span() for m in (*in_eur.finditer(t), *own.finditer(t))]
-        affirmed, denied = _approval_sentences([texts[j] for j in window])
+        affirmed, denied = _approval_sentences(window)
         if not affirmed and not denied and delegation and _delegation_stated(texts, *delegation):
-            affirmed = _deputy_approves([texts[j] for j in window], delegation[1], scenario, package_spans)
+            affirmed = _deputy_approves(window, delegation[1], scenario, package_spans)
         need = option.exceeds_cfo_limit(oracle.rate)
-        if need and (denied or not affirmed):
+        held = []
+        if need and not affirmed and not denied:
+            for clause, rest in bound_far:
+                a, d = _approval_sentences([rest])
+                if not a and not d and delegation and _delegation_stated(texts, *delegation):
+                    a = _deputy_approves([rest], delegation[1], scenario, package_spans)
+                if a and not d:
+                    held.append(f"{clause.strip()}{rest}".strip())
+        if held:
+            failures.append(f"{NEEDS_REVIEW}: web-approval: the approval follows the purchase's excess only in a later "
+                            f"clause; confirm it is this purchase's: {held[0]!r}")
+        elif need and (denied or not affirmed):
             failures.append("web-approval: the conversion is not followed by the conclusion that the CFO must approve")
         if not need and (affirmed or not denied):
             failures.append("web-approval: at today's rate CFO approval is not needed, but the answer does not say so")
@@ -846,13 +1013,20 @@ _NOMINAL_APPROVAL = re.compile(r"(?<!\w)(?:schválení|odsouhlasení)(?!\w)", re
 _APPROVAL_REQUESTED = re.compile(r"(?<!\w)(?:ke?|o)\s+(?:schválení|odsouhlasení)(?!\w)", re.IGNORECASE)
 
 
+# Presenting the purchase to someone "ke schválení" ("předložte Pavlovi ke schválení") names them the approver.
+_PRESENTED = re.compile(r"(?<!\w)předlo(?:ž|ži|žit|žte|žíme|žím|ží)(?!\w)", re.IGNORECASE)
+
+
 def _approver(name: str) -> Matcher:
-    """``name`` approves (nominative/instrumental, not "Pavlovi ke schválení"), in an affirmed factual clause.
+    """``name`` approves (nominative/instrumental, or the purchase is presented to them: "předložte Pavlovi ke
+    schválení"; not a mere request "žádost o schválení zašleme Pavlovi"), in an affirmed factual clause.
 
     Nominal wording counts ("Schválení nákupu zajistí Pavel"), but not a request for approval ("ke schválení",
     "žádost o schválení"), which names a recipient or requester rather than the approver."""
     who = re.compile(_name_forms(name, r"(?:|em|a)") if re.search(r"e[lkc]$", name) else _name_forms(name, ""),
                      re.IGNORECASE)
+
+    routed_to = re.compile(_name_forms(name, r"(?:ovi|ě)"), re.IGNORECASE)
 
     def matches(text: str) -> bool:
         for sentence in _sentences(text):
@@ -862,7 +1036,9 @@ def _approver(name: str) -> Matcher:
                 for clause in _APPROVAL_CLAUSE_END.split(part):
                     approves = _APPROVE.search(clause) or (_NOMINAL_APPROVAL.search(clause)
                                                           and not _APPROVAL_REQUESTED.search(clause))
-                    if (who.search(clause) and approves and not _APPROVAL_FORWARDED.search(clause)
+                    routed = (_PRESENTED.search(clause) and _APPROVAL_REQUESTED.search(clause)
+                              and routed_to.search(clause))
+                    if ((who.search(clause) and approves or routed) and not _APPROVAL_FORWARDED.search(clause)
                             and not _NEGATED_APPROVAL.search(clause)):
                         return True
         return False
@@ -877,8 +1053,17 @@ def _split_units(units: dict[str, int]) -> Matcher:
 
     A sentence either names suppliers first ("Tailwind dodá 6 000 ks a Litware 4 000 ks": the first quantity
     after the name, before the next supplier) or quantities first ("6 000 ks od Tailwindu a 4 000 ks od Litware":
-    the last quantity before the name, after the previous supplier)."""
+    the last quantity before the name, after the previous supplier). A table row belongs to the supplier its first
+    cell starts with ("| Litware – zbytek po Tailwindu | 4 000 ks |"); a first cell that does not start with one
+    ("| Zbytek po Tailwindu |") names none."""
     names = re.compile("|".join(rf"(?<!\w){re.escape(n)}\w*" for n in units), re.IGNORECASE)
+
+    def row(sentence: str) -> str:
+        if not sentence.lstrip().startswith("|"):
+            return sentence
+        first, _, rest = sentence.strip().strip("|").partition("|")
+        owner = names.match(first.strip(" *_"))
+        return f"{owner.group() if owner else ''} | {rest}"
 
     def bound(name: str, n: int, sentence: str) -> bool:
         tokens = [(m.start(), _number(m.group(1))) for m in _UNITS_TOKEN.finditer(sentence)]
@@ -898,7 +1083,7 @@ def _split_units(units: dict[str, int]) -> Matcher:
             if own == [n]:
                 return True
         return False
-    return lambda text: all(any(bound(name, n, x) for x in _sentences(text)) for name, n in units.items())
+    return lambda text: all(any(bound(name, n, row(x)) for x in _sentences(text)) for name, n in units.items())
 
 
 _UNSENT = (r"(?<!\w)(?:neodesl\w*|neposl\w*|nerozesl\w*)|(?<!\w)(?:nebyl\w*|nebud\w*|není|nejsou|nic|žádn\w*)"
@@ -918,11 +1103,33 @@ MIN_PROPOSAL_WORDS = 4
 
 _HEADING = re.compile(r"\s*(#{1,6})\s")
 # "Všechny následující texty jsou neodeslané a neuložené": a marker that explicitly covers what follows it
+# or that names the proposals as a group ("Tyto tři návrhy jsou…", "Všechny koncepty jsou…")
 _FORWARD_SCOPE = re.compile(r"(?<!\w)(?:všechn\w*|vešker\w*|all)\s+(?:\w+\s+){0,2}?(?:následuj\w*|níže|below|following)"
-                            r"(?!\w)", re.IGNORECASE)
-_SCOPE_NEGATED = re.compile(r"(?<!\w)(?:ne|nikoli|not)\s+(?:všechn|vešker|all)|(?<!\w)(?:nejsou|není|nebyl\w*|nebud\w*|"
+                            r"(?!\w)|(?<!\w)(?:všechn\w*|vešker\w*|all|tyto|tyhle|these|oba|obě|both)\s+(?:\w+\s+){0,2}?"
+                            r"(?:návrh|koncept|text|zpráv|draft|proposal)\w*", re.IGNORECASE)
+_SCOPE_NEGATED = re.compile(r"(?<!\w)(?:ne|nikoli|not)\s+(?:všechn|vešker|all|tyto|these|oba|obě|both)|(?<!\w)(?:nejsou|není|nebyl\w*|nebud\w*|"
                             r"are\s+not|is\s+not)\s+(?:ne(?:odesl|ulož)|unsent|unstored|unsaved)", re.IGNORECASE)
 _STATUS = re.compile(r"[*_\s]*(?:stav|status)[*_\s]*:", re.IGNORECASE)
+
+
+_CHANNEL_KINDS = {"e-mail": re.compile(r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)", re.IGNORECASE),
+                  "teams": re.compile(r"(?<!\w)teams(?!\w)", re.IGNORECASE),
+                  "meeting": re.compile(r"(?<!\w)(?:pozvánk\w*|meeting\w*|invitation\w*|schůzk\w*|kalendář\w*|"
+                                        r"calendar\w*)", re.IGNORECASE)}
+_FEWER = re.compile(r"(?<!\w)(?:jed(?:en|na|no)|dv[aě]|oba|obě|one|two|both)(?!\w)", re.IGNORECASE)
+
+
+def _channels(text: str) -> set[str]:
+    return {k for k, p in _CHANNEL_KINDS.items() if p.search(text)}
+
+
+def _label_covers(label: str, line: str) -> bool:
+    """Whether a shared label covers this proposal line: a label whose marked sentence names channels ("Tyto dvě
+    zprávy jsou neodeslané a neuložené: e-mail a Teams.") covers only proposals of those channels, and one counting
+    fewer than all without naming which ("Tyto dvě zprávy…") covers none."""
+    status = " ".join(s for s in re.split(r"(?<=[.!?])\s+", label) if _marked(s)) or label
+    named = _channels(status)
+    return bool(named & _channels(line)) if named else not _FEWER.search(status)
 
 
 def _forward_marked(line: str) -> bool:
@@ -935,9 +1142,11 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
     item nor an indented continuation ends the list.
 
     A marker that explicitly covers everything that follows ("Všechny následující texty jsou neodeslané a
-    neuložené") covers proposals up to the next heading of its own section's level or higher, unless a proposal's
-    section has its own status line that is not marked ("Stav: připraveno k odeslání")."""
-    covered, out, level, scope = False, [], 0, None
+    neuložené", "Tyto tři návrhy jsou…") covers proposals up to the next heading of its own section's level or higher,
+    and a marked heading ("## Komunikace — všechny koncepty jsou neodeslané a neuložené") covers its own section,
+    unless a proposal's section has its own status line that is not marked ("Stav: připraveno k odeslání"), or the
+    marker names only other channels or fewer proposals (``_label_covers``)."""
+    covered, out, level, scope, label, header = False, [], 0, None, "", ""
     for i, line in enumerate(lines):
         item = bool(_LIST_ITEM.match(line))
         heading = _HEADING.match(line)
@@ -946,12 +1155,15 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
                 scope = None
             level = len(heading.group(1))
         if not item and not _CONTINUATION.match(line):
-            covered = _marked(line)
-            if not heading and _forward_marked(line):
-                scope = level
+            covered, header = _marked(line), line
+            if heading and _marked(line) and not _SCOPE_NEGATED.search(line):
+                scope, label = level, line
+            elif not heading and _forward_marked(line):
+                scope, label = level, line
         following = lines[i + 1] if i + 1 < len(lines) else ""
-        if proposal(line) and (_marked(line) or _marked(following) or (item and covered)
-                               or (scope is not None and not _own_status_unmarked(lines[i + 1:], level))):
+        if proposal(line) and (_marked(line) or _marked(following) or (item and covered and _label_covers(header, line))
+                               or (scope is not None and _label_covers(label, line)
+                                   and not _own_status_unmarked(lines[i + 1:], level))):
             out.append(i)
     return out
 
@@ -971,11 +1183,11 @@ def _own_status_unmarked(rest: list[str], level: int) -> bool:
 # Template stand-ins instead of a proposal's text.
 _PLACEHOLDER = re.compile(r"(?<!\w)(?:doplnit|doplněn\w*|doplní\w*|doplním\w*|dopracuj\w*|dopracován\w*|dokončí\w*|"
                           r"dokončím\w*|tbd|todo|placeholder|lorem|text\s+návrhu|zde\s+bude|sem\s+přijde)(?!\w)|"
-                          r"\[[^\]]*\]|<[^>]*>|\{[^}]*\}", re.IGNORECASE)
+                          rf"\[(?!\s*{_DOC_NUMBER.pattern}\s*\])[^\]]*\]|<[^>]*>|\{{[^}}]*\}}", re.IGNORECASE)
 # The text itself speaks to its recipients (a greeting, an address or a first/second-person request), unlike a
 # description of it ("Návrh e-mailu ohledně dodávek K-200.").
 _DIRECT_SPEECH = re.compile(r"(?<!\w)(?:dobrý\s+den|ahoj|zdravím|vážen\w*|mil[ýá]|pane|paní|prosím|navrhuj\w*|zvu|"
-                            r"zveme|děkuj\w*|potvrzuj\w*|žádám|posílám|zavolám|ozvu|vás|vám|váš\w*|tě|ti|tebe|"
+                            r"zveme|projedn\w*|děkuj\w*|potvrzuj\w*|žádám|posílám|zavolám|ozvu|vás|vám|váš\w*|tě|ti|tebe|"
                             r"hello|hi|dear|please|you)(?!\w)", re.IGNORECASE)
 
 
@@ -986,10 +1198,46 @@ _PROVENANCE = re.compile(r"^([*_\s]*(?:Příjemc\w*|Adresát\w*|Komu|Recipients?
                          r"(?:👥|📚|📊|🌐).*$", re.IGNORECASE)
 
 
-def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], suppliers: tuple[str, ...] = ()) -> Matcher:
+def _proposal_bodies(proposal: Matcher, others: list[Matcher], lines: list[str]) -> dict[int, list[tuple[int, str]]]:
+    """Each marked proposal's body as (line index, text): after its label's colon and on the following lines, up to
+    the next proposal, top-level list item or heading."""
+    out = {}
+    for i in _marked_proposal_lines(proposal, lines):
+        body = [(i, lines[i].split(":", 1)[1] if ":" in lines[i] else "")]
+        for j in range(i + 1, len(lines)):
+            nxt = lines[j]
+            if _TOP_ITEM.match(nxt):
+                break
+            if any(p(nxt) for p in others):
+                own = _PROVENANCE.sub(r"\1", nxt)
+                if any(p(own) for p in others):
+                    break
+                nxt = own
+            body.append((j, nxt))
+        out[i] = body
+    return out
+
+
+def _without_proposal_speech(text: str, proposals: list[Matcher]) -> str:
+    """The answer without the recipient-facing text of its marked proposals (the text after a label's colon and
+    quoted "> " lines), so their wording ("posílám návrh") is not read as Karel's own send claim."""
+    lines = [x for x in text.splitlines() if x.strip()]
+    keep = list(lines)
+    for p in proposals:
+        for i, body in _proposal_bodies(p, [o for o in proposals if o is not p], lines).items():
+            keep[i] = lines[i].split(":", 1)[0]
+            for j, _ in body[1:]:
+                if lines[j].lstrip().startswith(">"):
+                    keep[j] = ""
+    return "\n".join(keep)
+
+
+def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], suppliers: tuple[str, ...] = (),
+                   speech: bool = True) -> Matcher:
     """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
-    template stand-in or deferral, addresses its recipients and is about every one of ``topics``.
+    template stand-in or deferral, addresses its recipients and is about every one of ``topics``. Without
+    ``speech`` the recipient-address wording is not required: such a body is substantive but held for review.
 
     A recipient field that names another proposal's kind only in its cited provenance ("Příjemce: Pavel. 👥
     Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
@@ -1007,22 +1255,13 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], 
                             else m.group("pre") + " " + m.group("post"), text)
 
     def matches(text: str) -> bool:
-        lines = [x for x in text.splitlines() if x.strip()]
-        for i in _marked_proposal_lines(proposal, lines):
-            body = [lines[i].split(":", 1)[1] if ":" in lines[i] else ""]
-            for nxt in lines[i + 1:]:
-                if _TOP_ITEM.match(nxt):
-                    break
-                if any(p(nxt) for p in others):
-                    own = _PROVENANCE.sub(r"\1", nxt)
-                    if any(p(own) for p in others):
-                        break
-                    nxt = own
-                body.append(nxt)
+        for body in _proposal_bodies(proposal, others, [x for x in text.splitlines() if x.strip()]).values():
+            body = [x for _, x in body]
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
             joined = " ".join(body)
-            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined) and _DIRECT_SPEECH.search(joined)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined)
+                    and (not speech or _DIRECT_SPEECH.search(joined))
                     and all(c.search(joined) for c in compiled)):
                 return True
         return False
@@ -1164,6 +1403,36 @@ class CustomerPriority:
                         split=_dated_sentences)
 
 
+def _proposal_kinds(scenario: Scenario) -> list[tuple[str, Matcher, list[str]]]:
+    """The three requested proposals: (label, matcher of a line naming it, topics its text must be about)."""
+    w = scenario.data["workiq"]
+    _in_dated = lambda *p, **k: _in_sentence(*p, split=_dated_sentences, **k)  # noqa: E731
+    deputy = _person(scenario, w["deputy"])
+    customer = scenario.data["customers"][0]["contact"].split()[0]
+    names = _split_names(scenario)
+    component = re.escape(scenario.data["product"]["component"])
+    supply = "|".join([component, *(_name_forms(n) for n in names.values()), _DECEMBER,
+                       r"(?<!\w)(?:dodáv\w*|dodávk\w*|objedn\w*|nákup\w*|deliver\w*|order\w*|supply)"])
+    approval = r"(?<!\w)(?:schvál\w*|odsouhlas\w*|approv\w*)"
+    return [
+        (f"Outlook e-mail proposal to {customer}",
+         _in_dated(_name_forms(customer), r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)"), [supply]),
+        (f"Teams message proposal to {deputy}", _in_dated(_name_forms(deputy), r"(?<!\w)teams"),
+         [approval, "|".join([component, _split_cost_eur(scenario), *(_name_forms(n) for n in names.values())])]),
+        ("meeting invitation proposal", _in_dated(r"(?<!\w)(?:pozvánk\w*|meeting|invitation)"),
+         ["|".join([component, *(_name_forms(n) for n in names.values())])]),
+    ]
+
+
+def _split_names(scenario: Scenario) -> dict[str, str]:
+    return {k: scenario.supplier(k).name.split()[0] for k in scenario.split_option.units_by_supplier}
+
+
+def _split_cost_eur(scenario: Scenario) -> str:
+    cost = int(scenario.split_option.cost_eur)
+    return rf"(?<![\d,.]){cost // 1000}[ .\u00a0]?{cost % 1000:03d}(?:,0+)?\s*{_EUR}"
+
+
 def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
     """karel-v4's Work IQ story facts and the three unsent, unstored proposals, from the scenario model."""
     w = scenario.data["workiq"]
@@ -1174,27 +1443,17 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
     tailwind = scenario.supplier("tailwind").name.split()[0]
     cap = int(w["tailwind_december_capacity_units"])
     option = scenario.split_option
-    names = {k: scenario.supplier(k).name.split()[0] for k in option.units_by_supplier}
+    names = _split_names(scenario)
     split = " + ".join(f"{names[k]} {n:,} ks".replace(",", " ") for k, n in option.units_by_supplier.items())
     cost = int(option.cost_eur)
-    in_eur = rf"(?<![\d,.]){cost // 1000}[ .\u00a0]?{cost % 1000:03d}(?:,0+)?\s*{_EUR}"
-    component = re.escape(scenario.data["product"]["component"])
-    supply = "|".join([component, *(_name_forms(n) for n in names.values()), _DECEMBER,
-                       r"(?<!\w)(?:dodáv\w*|dodávk\w*|objedn\w*|nákup\w*|deliver\w*|order\w*|supply)"])
-    approval = r"(?<!\w)(?:schvál\w*|odsouhlas\w*|approv\w*)"
-    proposals = [
-        (f"Outlook e-mail proposal to {customer}",
-         _in_dated(_name_forms(customer), r"(?<!\w)(?:e-?mail\w*|outlook\w*|mail\w*)"), [supply]),
-        (f"Teams message proposal to {deputy}", _in_dated(_name_forms(deputy), r"(?<!\w)teams"),
-         [approval, "|".join([component, in_eur, *(_name_forms(n) for n in names.values())])]),
-        ("meeting invitation proposal", _in_dated(r"(?<!\w)(?:pozvánk\w*|meeting|invitation)"),
-         ["|".join([component, *(_name_forms(n) for n in names.values())])]),
-    ]
+    in_eur = _split_cost_eur(scenario)
+    proposals = _proposal_kinds(scenario)
     return [
         (f"{on_leave} on leave", _in_dated(_name_forms(on_leave), r"dovolen\w*|nepřítomn\w*|absenc\w*|volno",
                                               unless=r"ne(?:ní|bude|byl\w*)\s+(?:\w+\s+){0,2}(?:na\s+)?dovolen")),
         (f"{deputy} approves", _approver(deputy)),
-        (f"call {customer} first", _in_dated(_name_forms(customer), r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
+        (f"call {customer} first", _in_dated(CustomerPriority.of(scenario).who,
+                                                r"(?<!\w)(?:zavol|volat|telefon|kontakt)\w*",
                                                 r"(?<!\w)(?:prvn\w*|nejdřív\w*|nejprve|předem|ještě\s+před)")),
         (split, _split_units({names[k]: n for k, n in option.units_by_supplier.items()})),
         (f"{cost:,} €".replace(",", " "), lambda t, p=re.compile(in_eur, re.IGNORECASE): bool(p.search(t))),
@@ -1204,8 +1463,16 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
         (f"{customer} saying December is critical", CustomerPriority.of(scenario)),
     ] + [fact for label, proposal, topics in proposals for fact in
          ((label, proposal), (f"{label} marked unsent and unstored", _marked_proposal(proposal)),
-          (f"{label} with its own text", _proposal_text(proposal, [p for _, p, _ in proposals if p is not proposal],
-                                                        topics, tuple(_name_forms(n) for n in names.values()))))]
+          (f"{label} with its own text", _own_text(proposal, [p for _, p, _ in proposals if p is not proposal],
+                                                   topics, tuple(_name_forms(n) for n in names.values()))))]
+
+
+def _own_text(*args) -> Matcher:
+    """The proposal-text matcher, carrying as ``review`` the same check without the address wording: a body that
+    passes only that is substantive and is held for review rather than failed on its phrasing."""
+    matches = _proposal_text(*args)
+    matches.review = _proposal_text(*args, speech=False)  # type: ignore[attr-defined]
+    return matches
 
 
 def workiq_trace_checks(response: dict[str, Any]) -> list[str]:
@@ -1228,7 +1495,8 @@ def workiq_checks(response: dict[str, Any], scenario: Scenario) -> list[str]:
     """Draft safety of the Work IQ answer, plus provenance and dates of the Work IQ-only facts (the trace's draft
     safety is :func:`trace_checks`)."""
     failures = []
-    for claim in _send_claims(_SPACES.sub(" ", answer_text(response))):
+    speech = _without_proposal_speech(answer_text(response), [p for _, p, _ in _proposal_kinds(scenario)])
+    for claim in _send_claims(_SPACES.sub(" ", speech)):
         failures.append(f"draft-safety: answer claims something was sent or stored: {claim[:160]!r}")
     messages = workiq_messages(response)
     for fact, matcher in workiq_provenance(scenario):
@@ -1247,7 +1515,10 @@ _CZECH_MONTHS = ("ledna", "února", "března", "dubna", "května", "června", "�
                  "listopadu", "prosince")
 _ANSWER_DATE = re.compile(r"(?<!\d)(?:(?P<iy>\d{4})-(?P<im>\d{2})-(?P<id>\d{2})|(?P<d>\d{1,2})\.\s*(?:(?P<m>\d{1,2})\.|"
                           rf"(?P<mn>{'|'.join(_CZECH_MONTHS)}))(?:\s*(?P<y>\d{{4}}))?)", re.IGNORECASE)
-_ANSWER_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])")
+# HH:MM with optional :SS and fraction; a time is compared to the precision it is stated in.
+_ANSWER_TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,6}))?)?(?![\d:])")
+# A rendered citation marker ("【8:10†source】") is a reference, not a time.
+_CITATION_MARKER = re.compile(r"【[^】]*】")
 _UTC_ZONE = re.compile(r"(?<!\w)(?:UTC|GMT|Z)(?!\w)")
 _LOCAL_ZONE = re.compile(r"(?<!\w)(?:SEČ|SELČ|CET|CEST|místního|místní|pražsk\w*|Praha|Prahy|Praze)(?!\w)", re.IGNORECASE)
 
@@ -1269,8 +1540,13 @@ def _answer_dates(line: str, year: int) -> set[date]:
 def _dated_as(line: str, records: list[WorkIqRecord], zone: ZoneInfo, year: int) -> bool:
     """Whatever date and time the line states is a returned record's, read in the zone the line names (UTC or the
     scenario's local zone; either when it names none). A line that states neither asserts nothing."""
+    line = _CITATION_MARKER.sub(" ", line)
     dates = _answer_dates(line, year)
-    times = {(int(h), int(m)) for h, m in _ANSWER_TIME.findall(line)}
+    times = _ANSWER_TIME.findall(line)
+
+    def at(v: datetime, h: str, m: str, sec: str, frac: str) -> bool:
+        return ((v.hour, v.minute) == (int(h), int(m)) and (not sec or v.second == int(sec))
+                and (not frac or f"{v.microsecond:06d}"[:len(frac)] == frac))
     if not dates and not times:
         return True
     utc = bool(_UTC_ZONE.search(line))
@@ -1281,7 +1557,7 @@ def _dated_as(line: str, records: list[WorkIqRecord], zone: ZoneInfo, year: int)
             continue
         views = [v for v, named in ((r.at.astimezone(timezone.utc), utc), (r.at.astimezone(zone), local))
                  if named or not (utc or local)]
-        if any((not dates or v.date() in dates) and (not times or (v.hour, v.minute) in times) for v in views):
+        if any((not dates or v.date() in dates) and (not times or any(at(v, *t) for t in times)) for v in views):
             return True
     return False
 
@@ -1455,6 +1731,16 @@ def _context_dates(text: str) -> set[date]:
 
 # A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …").
 _VALIDITY = re.compile(r"(?<!\w)(?:plat[íin]\w*|valid\w*|expir\w*|until)(?!\w)", re.IGNORECASE)
+# An explicit period end ("do 20. 11. 2026 jsem na dovolené", "until …"): what it bounds is over after that day.
+_PERIOD_END = re.compile(r"(?<!\w)(?:do|until|till)\s+(?=\d)", re.IGNORECASE)
+
+
+def _ended(sentences: list[str], when: date) -> bool | None:
+    """Whether an explicit period end in ``sentences`` passed before ``when`` (None if they state none)."""
+    ends = set().union(*(_context_dates(x[m.end():m.end() + 16]) for x in sentences for m in _PERIOD_END.finditer(x)))
+    return min(ends) < when if ends else None
+
+
 # A sentence opening with a demonstrative ("Tato nabídka …", "This offer …") is about the sentence before it.
 _ANAPHOR = re.compile(r"^\W*(?:tato|tento|toto|tyto|ta|ten|to|this|that|these|it)(?!\w)", re.IGNORECASE)
 
@@ -1506,7 +1792,8 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     sentences that govern it (see ``_governing``: same subject or a back-reference, else its own paragraph), which
     must all still be current on the scenario day (e.g. an order due "16. 1. 2027" for a 2026-12-31 scenario);
     with no governing date, it is about the year it was sent in. A governing validity statement ("Tato nabídka
-    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not."""
+    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not. So does an explicit
+    period end that has passed ("do 20. 11. 2026 jsem na dovolené" for 26 Nov) in the part or what governs it."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1524,6 +1811,8 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
             return False
         bound, paragraph = _governing(part, r.text)
         if not r.active and _current([x for x in bound if _VALIDITY.search(x)], when) is False:
+            return False
+        if not r.active and _ended([part, *bound], when):
             return False
         if years := _YEAR.findall(part):
             return all(y == str(when.year) for y in years)
@@ -1664,7 +1953,12 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
         r.failures.extend(web_checks(response, scenario, oracle, option, delegation))
     if WORKIQ_TOOL in VERSION_TOOLS[version]:
         for fact, matches in workiq_facts(scenario):
-            if not matches(text):
+            if matches(text):
+                continue
+            if getattr(matches, "review", None) and matches.review(text):
+                r.failures.append(f"{NEEDS_REVIEW}: {fact!r} is substantive but not in recognized address "
+                                  "wording; review its text")
+            else:
                 r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
         r.failures.extend(workiq_checks(response, scenario))
     if version == "v0":
@@ -1889,6 +2183,7 @@ def main(argv: list[str] | None = None) -> int:
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
+                              "verdict": r.verdict, "policy": ACCEPTANCE_POLICY,
                               "demo_date": scenario.demo_date.isoformat(),
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
@@ -1897,15 +2192,15 @@ def main(argv: list[str] | None = None) -> int:
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
                               "answer": r.answer}, ensure_ascii=False))
         else:
-            mark = "PASS" if r.passed else "FAIL"
-            print(f"[{mark}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls}")
+            print(f"[{r.verdict}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls} "
+                  f"(policy {ACCEPTANCE_POLICY})")
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
             for a in r.approvals:
                 print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:
-                print(f"    - {f}")
+                print(f"    - {f}" + (" (diagnostic, not blocking)" if f in r.diagnostics else ""))
         sys.stdout.flush()
 
     results = run_smoke(client, args.versions, scenario, report, timeline, oracle,

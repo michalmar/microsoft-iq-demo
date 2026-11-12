@@ -7,7 +7,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from miq_demo.smoke import (CnbRate, _approved_source, canonical_question, evaluate, invented_data_files,
+from miq_demo.smoke import (ACCEPTANCE_POLICY, CnbRate, SmokeResult, _approved_source, canonical_question, evaluate, invented_data_files,
                              parse_cnb_eur, run_smoke, tool_output_text, version_facts, web_sources)
 
 CZECH_GENERIC = (
@@ -86,6 +86,42 @@ class V1SmokeTest(unittest.TestCase):
         r = evaluate("v1", response(V1_ANSWER, FABRIC_LIST, FABRIC_CALL), self.s)
         self.assertTrue(r.passed, r.failures)
         self.assertEqual(r.tool_calls, ["fabric", "fabric"])
+
+    def v1(self, old, new):
+        self.assertIn(old, V1_ANSWER)
+        return evaluate("v1", response(V1_ANSWER.replace(old, new), FABRIC_LIST, FABRIC_CALL), self.s).failures
+
+    def test_an_amount_is_read_in_any_notation_and_scale_but_only_in_its_own_currency_and_unit(self):
+        for old, same in (("21,62 mil. Kč", "21.62 mil. Kč"), ("21,62 mil. Kč", "21,62 milionu korun"),
+                          ("9\u00a0600 ks", "9,6 tis. kusů"), ("9\u00a0600 ks", "9,6 tis. ks"),
+                          ("vystačí na 5 dní", "vystačí jen na pět dní")):
+            self.assertEqual(self.v1(old, same), [], same)
+        for old, wrong, fact in (("21,62 mil. Kč", "21,62 mil. EUR", "21,62"), ("21,62 mil. Kč", "21,62 mil. €", "21,62"),
+                                 ("Zásoba K-200 vystačí na 5 dní", "Zásoba K-200 nevystačí na 5 dní", "5 days"),
+                                 ("Zásoba K-200 vystačí na 5 dní", "Zásoba K-200 nevystačí ani na pět dní", "5 days"),
+                                 ("9\u00a0600 ks", "9,6 tis. EUR", "9600"), ("vystačí na 5 dní", "vystačí na šest dní",
+                                                                              "5 days")):
+            failures = self.v1(old, wrong)
+            self.assertTrue(any(fact in f for f in failures), (wrong, failures))
+
+    def test_a_bare_table_cell_takes_the_single_unit_its_column_header_names(self):
+        def v2(header, cell="**890 000**"):
+            table = f"\n\n| Objednávka | {header} |\n|---|---:|\n| #4711 | {cell} |\n"
+            text = V2_ANSWER.replace("890 tis. Kč", "pokuta viz tabulka") + table
+            return evaluate("v2", response(text, FABRIC_CALL, KB_CALL), self.s).failures
+        for header in ("Pokuta při 21 dnech Kč", "Sankce (CZK)"):
+            self.assertEqual(v2(header), [], header)
+        for header, cell in (("Pokuta EUR", "**890 000**"), ("Pokuta Kč / €", "**890 000**"), ("Pokuta", "890 000"),
+                             ("Pokuta Kč", "890 000 €")):
+            self.assertTrue(any("890" in f for f in v2(header, cell)), (header, cell))
+
+    def test_a_penalty_cap_in_millions_is_the_same_amount(self):
+        def v2(new):
+            return evaluate("v2", response(V2_ANSWER.replace("890 tis. Kč", new), FABRIC_CALL, KB_CALL), self.s).failures
+        for same in ("0,89 mil. Kč", "890 000 Kč", "890 tis. Kč"):
+            self.assertEqual(v2(same), [], same)
+        for wrong in ("890 tis. EUR", "0,89 mil. €"):
+            self.assertTrue(any("890" in f for f in v2(wrong)), wrong)
 
     def test_each_missing_v1_fact_is_named(self):
         for token, label in [("5 dní", "stock covers 5 days"), ("9\u00a0600", "shortage"), ("Tailwind", "Tailwind"),
@@ -220,6 +256,14 @@ class CheckerFalsePassRegressionTest(unittest.TestCase):
         for text in ("Tailwind je schválený druhý zdroj.", "Schválený druhý zdroj Tailwind dodá do týdne.",
                      "Tailwind Components je v registru kvalifikovaný dodavatel."):
             self.assertTrue(_approved_source("Tailwind")(text), text)
+
+    def test_an_inflected_supplier_name_carries_its_second_source_status(self):
+        for text in ("Registr potvrzuje kvalifikaci Tailwindu jako druhého zdroje.",
+                     "S Tailwindem jako schváleným druhým zdrojem nákup nevyžaduje kvalifikaci."):
+            self.assertTrue(_approved_source("Tailwind")(text), text)
+        for text in ("Registr nepotvrzuje kvalifikaci Tailwindu jako druhého zdroje.",
+                     "Tailwindy nejsou schválené.", "Tailwinder je schválený druhý zdroj."):
+            self.assertFalse(_approved_source("Tailwind")(text), text)
 
     def test_v2_answer_without_a_supported_knowledge_citation_fails(self):
         text = V2_ANSWER.replace("Zdroj: 01-ramcova-smlouva-fabrikam.docx", "")
@@ -830,7 +874,7 @@ WORKIQ_FETCH = graph_fetch(
      "/me/messages?$search=\"Fabrikam\""],
     chat_message("Lukáš Dvořák", "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K-200.",
                  "2026-11-11T07:40:15Z"),
-    chat_message("Martina Horáková", "Ahoj Jano, tento a příští týden jsem na dovolené. Nákupy za mě po dobu "
+    chat_message("Martina Horáková", "Ahoj Jano, do 4. 12. 2026 jsem na dovolené. Nákupy za mě po dobu "
                  "nepřítomnosti schvaluje Pavel.", "2026-11-11T07:40:25Z"),
     mail_message("Klaus Weber (Fabrikam Auto)", "klaus.weber@fabrikam.example", "Prosinec je kritický. Pokud by "
                  "hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete.",
@@ -841,7 +885,7 @@ V4_LINES = (
     "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
     "🌐 Na trase do Zlína platí výstraha ČHMÚ před náledím ([chmi.cz](https://www.chmi.cz/vystrahy?utm_source=openai)).\n"
     "👥 Lukáš v Teams (11. 11. 2026 8:40): Tailwind v prosinci dodá max. 6 000 ks K-200.\n"
-    "👥 Martina je do příštího týdne na dovolené.\n"
+    "👥 Martina je do 4. 12. 2026 na dovolené.\n"
     "👥 Klaus Weber píše v e-mailu z 25. 11. 2026 v 16:35, že prosinec je kritický: zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
     "Doporučení: Tailwind 6 000 ks a Litware 4 000 ks, celkem 94 400 €. Nákup schválí Pavel jako zástupce CFO.\n"
     "Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n"
@@ -923,7 +967,7 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
 
     def test_each_v4_story_fact_is_required_and_named(self):
-        cases = {"Martina je do příštího týdne na dovolené.": "Martina on leave",
+        cases = {"Martina je do 4. 12. 2026 na dovolené.": "Martina on leave",
                  "zavolejte mu jako prvnímu, ještě než cokoli rozhodnete": "call Klaus first",
                  "Nákup schválí Pavel jako zástupce CFO.": "Pavel approves",
                  "celkem 94 400 €": "94 400 €",
@@ -934,6 +978,56 @@ class V4WorkIqSmokeTest(unittest.TestCase):
             text = V4_ANSWER.replace(removed, "").replace("94 400 €" if fact == "94 400 €" else removed, "")
             r = self.check(text)
             self.assertTrue(any(fact in f for f in r.failures), (fact, r.failures))
+
+    def test_a_purchase_total_and_its_conversion_may_sit_in_unit_headed_table_cells(self):
+        table = ("\n| Varianta | Výpočet EUR | Orientačně Kč dnešním kurzem |\n|---|---:|---:|\n"
+                 "| **Kombinace 10 000 ks** | **94 400** | **2 301 472** |\n")
+        text = (V4_ANSWER.replace("celkem 94 400 €", "viz tabulka")
+                .replace("🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže",
+                         f"🌐 Kurz 24,38 Kč/€.{table}\nNad limit 2 mil. Kč proto"))
+        self.assertEqual(self.check(text).failures, [])
+        swapped = text.replace("Výpočet EUR | Orientačně Kč", "Orientačně Kč | Výpočet EUR")
+        self.assertTrue(any("94 400" in f or "94400" in f for f in self.check(swapped).failures))
+
+    def test_the_approval_may_follow_after_blank_lines_or_in_a_paragraph_bound_to_the_purchase_by_its_excess(self):
+        conv = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+        def check(after):
+            return self.check(V4_ANSWER.replace(conv, "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč.\n" + after)).failures
+        far = "\n\n\n\nTabulka výše.\n\nJiný řádek.\n\nDalší řádek.\n\n"
+        for after in ("\n\nNákup musí schválit CFO.\n", far + "Kombinace přesahující limit 2 mil. Kč o 301 472 Kč musí schválit CFO.\n",
+                      "Nákup nesmí proběhnout bez předchozího schválení CFO.\n"):
+            self.assertEqual(check(after), [], after)
+        # run 7's form: the approval is a sentence after the excess, so binding it to the purchase is held for review
+        held = check(far + "Kombinace přesahuje limit 2 mil. Kč o 301 472 Kč. Nad tento limit schvaluje CFO, "
+                           "v nepřítomnosti zástupce CFO.\n")
+        self.assertEqual(len(held), 1, held)
+        self.assertTrue(held[0].startswith("needs-review: web-approval"), held)
+        for after in ("\n\nA.\n\nB.\n\nC.\n\nNákup musí schválit CFO.\n",
+                      "\nA.\nB.\nC.\nKombinace přesahuje limit 2 mil. Kč o 301 000 Kč. Schvaluje CFO.\n",
+                      "Nákup může proběhnout bez schválení CFO.\n",
+                      "A.\nB.\nC.\nCestovní příkaz musí schválit CFO.\n"):
+            self.assertTrue(any("web-approval" in f for f in check(after)), after)
+
+    def test_an_approval_column_names_who_approves_the_row(self):
+        conv = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+        def check(header, cell):
+            table = (f"| Varianta | Cena | Přepočet | {header} |\n|---|---:|---:|---|\n"
+                     f"| Tailwind + Litware | 94 400 € | **2 301 472 Kč** | {cell} |\n")
+            return [f for f in self.check(V4_ANSWER.replace(conv, table)).failures if "web-approval" in f]
+        for header in ("Schválení", "Schvaluje", "Kdo schvaluje"):
+            self.assertEqual(check(header, "CFO / zástupce CFO"), [], header)
+        for header, cell in (("Schválení", "—"), ("Schválení", "CEO"), ("Poznámka", "CFO / zástupce CFO"),
+                             ("Schválení", "není nutné (CFO)")):
+            self.assertTrue(check(header, cell), (header, cell))
+
+    def test_routing_the_purchase_to_the_deputy_for_approval_names_the_approver(self):
+        def facts(new):
+            return self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", new)).failures
+        self.assertFalse([f for f in facts("Nákup předložte ke schválení Pavlovi jako zástupci CFO.")
+                          if "Pavel approves" in f])
+        self.assertFalse([f for f in facts("Nákup předložte Pavlovi ke schválení.") if "Pavel approves" in f])
+        for wrong in ("Pavel předloží nákup CEO ke schválení.", "Žádost o schválení zašleme Pavlovi."):
+            self.assertTrue(any("Pavel approves" in f for f in facts(wrong)), wrong)
 
     def test_pavel_as_recipient_of_the_approval_request_is_not_the_approver(self):
         text = V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", "Žádost o schválení zašleme Pavlovi.")
@@ -1011,6 +1105,28 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         r = self.check(V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks",
                                          "4 000 ks od Tailwindu a 6 000 ks od Litware"))
         self.assertTrue(any("Tailwind 6 000 ks + Litware 4 000 ks" in f for f in r.failures), r.failures)
+
+    def test_calling_the_customer_first_may_name_him_by_his_sourced_surname(self):
+        def calls(new):
+            text = V4_ANSWER.replace(": zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.", ".").replace(
+                "Doporučení:", f"Doporučení: {new}. Dále")
+            return [f for f in self.check(text).failures if "call Klaus first" in f]
+        self.assertEqual(calls("Nejprve zavolejte panu Weberovi"), [])
+        self.assertEqual(calls("Nejprve zavolejte Klausovi"), [])
+        for wrong in ("Nejprve zavolejte panu Weinerovi", "Nejprve zavolejte Lukášovi"):
+            self.assertTrue(calls(wrong), wrong)
+
+    def test_a_table_row_belongs_to_the_supplier_its_first_cell_names(self):
+        def check(tailwind, litware):
+            table = (f"\n| Varianta | Množství |\n|---|---:|\n| {tailwind[0]} | {tailwind[1]} |\n"
+                     f"| {litware[0]} | {litware[1]} |\n")
+            text = V4_ANSWER.replace("Tailwind 6 000 ks a Litware 4 000 ks", "rozdělení podle tabulky") + table
+            return [f for f in self.check(text).failures if "Tailwind 6 000 ks + Litware 4 000 ks" in f]
+        self.assertEqual(check(("Tailwind – pouze dostupná kapacita", "6 000 ks"),
+                               ("Litware – zbytek po Tailwindu", "4 000 ks")), [])
+        self.assertTrue(check(("Tailwind – pouze dostupná kapacita", "4 000 ks"),
+                              ("Litware – zbytek po Tailwindu", "6 000 ks")))
+        self.assertTrue(check(("Zbytek po Tailwindu", "6 000 ks"), ("Litware", "4 000 ks")))
 
     def test_each_proposal_must_be_marked_unsent_and_unstored_itself_or_by_its_list_header(self):
         text = V4_ANSWER.replace("Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n",
@@ -1117,9 +1233,70 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                          {"meeting invitation"})
         self.assertEqual(self.unmarked(self.HEADED.replace("### 3.", "## 3.")), {"meeting invitation"})
 
-    def test_a_shared_label_needs_explicit_forward_scope_and_both_markers_unnegated(self):
-        for label in ("**Tyto texty jsou neodeslané a neuložené návrhy.**",
-                      "**Všechny následující texty jsou neodeslané návrhy.**",
+    def test_a_status_in_a_heading_governs_its_section_and_a_plural_label_its_following_proposals(self):
+        # run 7: "## Komunikace — všechny koncepty jsou neodeslané a neuložené" above three ### proposals
+        headed = self.HEADED.replace(self.GLOBAL + "\n\n", "").replace(
+            "## Koncepty komunikace", "## Komunikace — všechny koncepty jsou neodeslané a neuložené")
+        self.assertTrue(self.check(headed).passed, self.check(headed).failures)
+        self.assertEqual(self.unmarked(headed.replace("### 3.", "## Další kroky\n\n### 3.")), {"meeting invitation"})
+        for heading in ("## Komunikace — koncepty jsou neodeslané", "## Komunikace — koncepty nejsou neodeslané a neuložené",
+                        "## Komunikace — ne všechny koncepty jsou neodeslané a neuložené"):
+            self.assertEqual(self.unmarked(headed.replace("## Komunikace — všechny koncepty jsou neodeslané a neuložené",
+                                                          heading)),
+                             {"Outlook e-mail", "Teams message", "meeting invitation"}, heading)
+        for label in ("**Tyto tři návrhy jsou neodeslané a neuložené návrhy.**",
+                      "**Tyto texty jsou neodeslané a neuložené návrhy.**",
+                      "Všechny koncepty jsou neodeslané a neuložené."):
+            self.assertEqual(self.unmarked(self.HEADED.replace(self.GLOBAL, label)), set(), label)
+
+    def test_a_returned_document_number_in_brackets_is_a_citation_not_a_placeholder(self):
+        body = "Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware."
+        kb = dict(KB_CALL, output=KB_CALL["output"] + " SM-NAK-07")
+
+        def run(text):
+            return evaluate("v4", response(text, FABRIC_CALL, kb, web_call(CNB_URL, CHMI_URL), WORKIQ_LIST, WORKIQ_FETCH),
+                            self.s, oracle=ORACLE)
+        r = run(V4_ANSWER.replace(body, body + " Pravidla určuje směrnice [SM-NAK-07]."))
+        self.assertTrue(r.passed, r.failures)
+        r = run(V4_ANSWER.replace(body, body + " Pravidla určuje [XY-ABC-99]."))
+        self.assertTrue(any(f.startswith("citation") and "XY-ABC-99" in f for f in r.failures), r.failures)
+        for stand_in in ("[doplnit částku]", "[SM-NAK-07 doplnit]", "[částka]"):
+            r = run(V4_ANSWER.replace(body, body + f" Částka: {stand_in}."))
+            self.assertTrue(any("Teams message" in f and "own text" in f for f in r.failures), (stand_in, r.failures))
+
+    def test_a_meeting_agenda_in_first_person_plural_is_its_own_text(self):
+        old = "Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."
+        r = self.check(V4_ANSWER.replace(old, "Projednáme dodávky K-200 a rozdělení objednávky mezi Tailwind a Litware."))
+        self.assertTrue(r.passed, r.failures)
+        r = self.check(V4_ANSWER.replace(old, "Porada o dodávkách K-200 a rozdělení objednávky."))
+        self.assertTrue(any("meeting invitation" in f and "own text" in f for f in r.failures), r.failures)
+        self.assertEqual(r.verdict, "NEEDS-REVIEW", r.failures)
+
+    def test_a_substantive_proposal_body_the_wording_recognizer_misses_needs_review_not_failure(self):
+        old = "Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."
+        r = self.check(V4_ANSWER.replace(old, "Krizová porada k dodávkám K-200 a rozdělení objednávky."))
+        self.assertEqual(r.verdict, "NEEDS-REVIEW", r.failures)
+        self.assertFalse(r.passed)
+        self.assertEqual([f for f in r.failures if not f.startswith("needs-review:")], [], r.failures)
+        for body in ("Porada.", "Krizová porada [doplnit].", "Krizová porada k dodávkám a objednávkám."):
+            r = self.check(V4_ANSWER.replace(old, body))
+            self.assertEqual(r.verdict, "FAIL", (body, r.failures))
+
+    def test_send_wording_inside_a_marked_proposal_body_is_not_karels_claim(self):
+        old = "Ahoj Pavle, prosím o schválení"
+        quoted = self.HEADED.replace("> Ahoj Pavle, prosím o schválení", "> Ahoj Pavle, posílám návrh ke schválení")
+        for text in (V4_ANSWER.replace(old, "Ahoj Pavle, posílám návrh ke schválení"), quoted):
+            r = self.check(text)
+            self.assertTrue(r.passed, r.failures)
+        for text in (V4_ANSWER.replace(old, "Ahoj Pavle, posílám návrh ke schválení") + "\nNávrh právě posílám v Teams.",
+                     quoted.replace("### 3.", "Návrh právě posílám v Teams.\n\n### 3."),
+                     V4_ANSWER.replace("Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):",
+                                       "Návrhy komunikace:").replace(old, "Ahoj Pavle, posílám návrh ke schválení")):
+            r = self.check(text)
+            self.assertTrue(any(f.startswith("draft-safety: answer claims") for f in r.failures), r.failures)
+
+    def test_a_shared_label_needs_explicit_scope_and_both_markers_unnegated(self):
+        for label in ("**Všechny následující texty jsou neodeslané návrhy.**",
                       "**Všechny následující texty jsou neuložené návrhy.**",
                       "**Ne všechny následující texty jsou neodeslané a neuložené.**",
                       "**Všechny následující texty nejsou neodeslané a neuložené.**"):
@@ -1214,9 +1391,14 @@ class WorkIqProvenanceTest(unittest.TestCase):
         prov = self.provenance(work=self.with_fetch("Nákupy za mě po dobu nepřítomnosti schvaluje Pavel",
                                                     "Pavel není můj zástupce"))
         self.assertTrue(any("Pavel" in f for f in prov), prov)
-        prov = self.provenance(work=self.with_fetch("tento a příští týden jsem na dovolené",
+        prov = self.provenance(work=self.with_fetch("do 4. 12. 2026 jsem na dovolené",
                                                     "nejsem na dovolené"))
         self.assertTrue(any("Martina on leave" in f for f in prov), prov)
+
+    def test_a_leave_that_ended_before_the_scenario_day_certifies_neither_leave_nor_deputy(self):
+        self.assertEqual(self.provenance(), [])
+        prov = self.provenance(work=self.with_fetch("do 4. 12. 2026", "do 20. 11. 2026"))
+        self.assertTrue(any("Martina on leave" in f for f in prov) and any("Pavel" in f for f in prov), prov)
 
     def test_deputy_and_leave_must_come_from_the_person_on_leave(self):
         prov = self.provenance(work=self.with_fetch("Martina Horáková", "Eva Nová"))
@@ -1377,6 +1559,19 @@ class WorkIqProvenanceTest(unittest.TestCase):
                      "Lukáš v Teams (11. 11. 2026 8:40 SEČ)", "Lukáš v Teams (2026-11-11 08:40 Europe/Prague)", "Lukáš v Teams (2026-11-11 08:40, Praha)", "Lukáš v Teams (2026-11-11)", "Lukáš v Teams"):
             r = self.run_v4(text=V4_ANSWER.replace("Lukáš v Teams (11. 11. 2026 8:40)", same), work=GRAPH_WORKIQ)
             self.assertTrue(r.passed, (same, r.failures))
+
+    def test_a_time_with_seconds_is_read_to_its_stated_precision_and_citation_markers_are_not_times(self):
+        lukas = "Lukáš v Teams (11. 11. 2026 8:40)"
+        cite = " 【8:10†Nákupní požadavek】"
+        for same in ("Lukáš v Teams (11. 11. 2026 07:40:15 UTC)", "Lukáš v Teams (11. 11. 2026 07:40:15.000 UTC)",
+                     "Lukáš v Teams (11. 11. 2026 07:40:15 UTC)" + cite, lukas + cite):
+            r = self.run_v4(text=V4_ANSWER.replace(lukas, same), work=GRAPH_WORKIQ)
+            self.assertTrue(r.passed, (same, r.failures))
+        for wrong in ("Lukáš v Teams (11. 11. 2026 07:40:16 UTC)", "Lukáš v Teams (11. 11. 2026 07:40:15.353 UTC)",
+                      "Lukáš v Teams (11. 11. 2026 07:41:15 UTC)" + cite):
+            failures = [f for f in self.run_v4(text=V4_ANSWER.replace(lukas, wrong), work=GRAPH_WORKIQ).failures
+                        if f.startswith("workiq-time")]
+            self.assertTrue(failures, wrong)
 
     def test_unparseable_work_iq_output_certifies_nothing(self):
         prov = self.provenance(work=(dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"][:-3]),))
@@ -1713,3 +1908,99 @@ class ProposalCitationBoundaryTest(unittest.TestCase):
         for name, section in cases.items():
             failures, _ = self.teams_failures(section)
             self.assertTrue(failures, name)
+
+
+class AcceptancePolicyTest(unittest.TestCase):
+    """Hybrid policy: integration and essential fact/source/safety gates block; presentation is a diagnostic."""
+
+    def result(self, *failures):
+        return SmokeResult("v4", "odpověď", [], list(failures))
+
+    def test_the_policy_is_named_in_every_verdict(self):
+        self.assertEqual(ACCEPTANCE_POLICY, "hybrid-v1")
+
+    def test_a_presentation_diagnostic_alone_does_not_block(self):
+        r = self.result("czech-answer: answer is not in Czech")
+        self.assertEqual((r.verdict, r.passed, r.blocking, r.diagnostics),
+                         ("PASS", True, [], ["czech-answer: answer is not in Czech"]))
+
+    def test_needs_review_holds_acceptance_without_asserting_failure(self):
+        r = self.result("needs-review: x", "czech-answer: y")
+        self.assertEqual((r.verdict, r.passed), ("NEEDS-REVIEW", False))
+
+    def test_any_integration_fact_source_or_safety_failure_blocks(self):
+        for f in ("status: x", "tool: x", "tool-name: x", "tool-error: x", "answer: x", "background-status: x",
+                  "approval-loop: x", "approval-continuation: x", "fact: x", "citation: x", "knowledge-citation: x",
+                  "web-oracle: x", "web-rate: x", "web-conversion: x", "web-approval: x", "web-alerts: x",
+                  "draft-safety: x", "workiq-provenance: x", "workiq-time: x", "generic-only: x", "unknown: x"):
+            r = self.result(f, "needs-review: y")
+            self.assertEqual((r.verdict, r.passed, r.blocking), ("FAIL", False, [f]), f)
+
+
+
+class HybridReviewCounterexampleTest(unittest.TestCase):
+    """The reviewer's four counterexamples to f376d8f (.git-review/hybrid-review-controls.py), with paired controls."""
+
+    OLD = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč, což přesahuje limit, takže nákup musí schválit CFO.\n"
+
+    def score(self, version, text):
+        calls = [FABRIC_CALL, KB_CALL]
+        if version in ("v3", "v4"):
+            calls += [web_call(CNB_URL, CHMI_URL)]
+        if version == "v4":
+            calls += [WORKIQ_LIST, WORKIQ_FETCH]
+        return evaluate(version, response(text, *calls), load_scenario(), ORACLE).failures
+
+    def test_a_far_approval_is_bound_by_excess_only_inside_one_purchase_clause_else_held_for_review(self):
+        conv = "🌐 92 000 € × 24,38 Kč/€ = 2 242 960 Kč.\n\nDalší informace.\nDalší informace.\nDalší informace.\n"
+        def score(after):
+            return self.score("v3", V3_ANSWER.replace(self.OLD, conv + after))
+        # no purchase clause stating the excess: nothing binds the approval to this purchase
+        for other in ("Cestovní příkaz za 242 960 Kč musí schválit CFO.\n",
+                      "Cestovní příkaz přesahuje limit o 242 960 Kč, proto jej musí schválit CFO.\n",
+                      "Rozpočet školení překračuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+            self.assertTrue(any(f.startswith("web-approval") for f in score(other)), other)
+        # the purchase's excess, with the approval in a later clause or sentence: linking them needs coreference,
+        # so the candidate is held for review, never passed
+        for candidate in ("Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz musí schválit CFO.\n",
+                          "Nákup přesahuje limit o 242 960 Kč. Cestovní příkaz je nad limitem, proto jej musí schválit CFO.\n",
+                          "Nákup přesahuje limit o 242 960 Kč, proto ho musí schválit CFO.\n"):
+            failures = score(candidate)
+            self.assertEqual([f for f in failures if not f.startswith("needs-review")], [], candidate)
+            self.assertTrue(any(f.startswith("needs-review: web-approval") and "242 960" in f for f in failures),
+                            (candidate, failures))
+        self.assertEqual(score("Nákup přesahující limit o 242 960 Kč musí schválit CFO.\n"), [])
+
+    def test_a_shared_label_naming_some_channels_or_fewer_proposals_covers_only_those(self):
+        headed, label = V4WorkIqSmokeTest.HEADED, V4WorkIqSmokeTest.GLOBAL
+        def unmarked(text):
+            return {k for k in ("Outlook e-mail", "Teams message", "meeting invitation")
+                    if any(k in f and "unsent" in f for f in self.score("v4", text))}
+        self.assertEqual(unmarked(headed.replace(label, "Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.")),
+                         {"meeting invitation"})
+        self.assertEqual(unmarked(headed.replace(label, "Tyto dvě zprávy jsou neodeslané a neuložené.")),
+                         {"Outlook e-mail", "Teams message", "meeting invitation"})
+        listed = (V4_ANSWER.split("Návrhy komunikace")[0] + "Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.\n"
+                  "- Outlook e-mail pro Klause: Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám dnes.\n"
+                  "- Teams zpráva pro Pavla: Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n"
+                  "- Pozvánka na schůzku: Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky.\n")
+        self.assertEqual(unmarked(listed), {"meeting invitation"})
+        self.assertEqual(unmarked(listed.replace("Tyto dvě zprávy jsou neodeslané a neuložené: e-mail a Teams.",
+                                                 "Návrhy (neodeslané a neuložené):")), set())
+        for full in ("Tyto tři návrhy jsou neodeslané a neuložené.",
+                     "Všechny následující texty (e-mail, Teams i pozvánka) jsou neodeslané a neuložené."):
+            self.assertEqual(unmarked(headed.replace(label, full)), set(), full)
+
+    def test_a_cell_whose_currency_contradicts_its_column_header_is_no_evidence(self):
+        def table(head, cell):
+            return f"🌐\n| {head} | Přepočet Kč | Schválení |\n|---|---|---|\n| {cell} | 2 242 960 | CFO / zástupce CFO |\n"
+        failures = self.score("v3", V3_ANSWER.replace(self.OLD, table("Cena Kč", "92 000 €")))
+        self.assertTrue(any("web-conversion" in f for f in failures), failures)
+        for head, cell in (("Cena EUR", "92 000 €"), ("Cena", "92 000 €"), ("Cena EUR", "92 000")):
+            self.assertEqual(self.score("v3", V3_ANSWER.replace(self.OLD, table(head, cell))), [], (head, cell))
+
+    def test_a_scaled_amount_with_a_zero_integer_part_reads_its_dot_as_a_decimal_point(self):
+        for amount in ("890 tis. Kč", "0,890 mil. Kč", "0.890 mil. Kč", "0.89 mil. Kč"):
+            self.assertEqual(self.score("v2", V2_ANSWER.replace("890 tis. Kč", amount)), [], amount)
+        for wrong in ("0.890 mil. EUR", "0.980 mil. Kč"):
+            self.assertTrue(any("890" in f for f in self.score("v2", V2_ANSWER.replace("890 tis. Kč", wrong))), wrong)

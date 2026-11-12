@@ -101,6 +101,10 @@ The smoke test checks the story for the same `DEMO_DATE` as the seed and documen
 `DEMO_DATE` from the azd env, else the scenario default. It prints the date, and `--json` records it as
 `demo_date`. Use the date Jana's content was seeded for.
 
+Each version gets a verdict under the acceptance policy `hybrid-v1`: `PASS`, `NEEDS-REVIEW` or `FAIL`. Integration
+health and the essential fact, source, math, recipient/channel and draft-safety gates block. Equivalent Czech
+wording and formatting never block. See [docs/acceptance.md](docs/acceptance.md).
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

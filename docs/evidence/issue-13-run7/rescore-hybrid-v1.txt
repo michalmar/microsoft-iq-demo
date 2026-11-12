@@ -1,0 +1,67 @@
+policy: hybrid-v1
+checker: smoke.py sha256 9bed33d7ad8f596467503d864e2f6fa8652290f2fab47c9abd4ffe6bda9e31d1; HEAD 6cd0e21dbfde089e0e7c3cb10e061374b02d5f72; smoke.py modified vs HEAD: False
+raw smoke.jsonl sha256 fc6ed91e734f52900435c983599ea9b6ef1c3a30aec7c33d49b2287161415e83
+raw v4-response.json sha256 b277e31f6034f0ca6b277ab100924a43f833fd3f0160682f89125e2169b5aa04
+response_id resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a; response_ids ['resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a']; frozen id resp_09db435a92c3da02006af5775c81d08193a3ecb36e1a67749a
+model gpt-6.1-sol; scenario demo_date 2026-11-26; oracle ČNB 24.38 Kč/€ valid_for 2026-11-11 (https://api.cnb.cz/cnbapi/exrates/daily?date=2026-11-12&lang=EN)
+
+raw identity
+  OK  frozen response is the run's response id
+  OK  frozen answer is byte-identical to the jsonl answer
+  OK  raw verdict of record: FAIL with 12 failures
+
+rescore: verdict FAIL; blocking 1; needs-review 0; diagnostics 0
+   web-alerts: no weather/transport line cites a web source the web tool returned
+
+raw flags (source-linked)
+  OK  cleared flag has a source line: fact: expected 'stock covers 5 days' in the karel-v4 answer
+  OK  line 9 carries 'pět dní spotřeby:** 3 000 ÷ 600 = 5' — number word for 5 days
+  CLEARED  fact: expected 'stock covers 5 days' in the karel-v4 answer
+  OK  cleared flag has a source line: web-conversion: the purchase of 94400.00 € is not stated
+  OK  line 57 carries '**94 400**' — cell under header 'Výpočet EUR' (53)
+  CLEARED  web-conversion: the purchase of 94400.00 € is not stated
+  OK  cleared flag has a source line: web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč
+  OK  line 57 carries '**2 301 472**' — cell under header 'Orientačně Kč…' (53); 94 400 × 24,38 = 2 301 472
+  CLEARED  web-conversion: no CZK amount ≈ 94400.00 € × 24.38 = 2301472 Kč
+  REMAINS  web-alerts: no weather/transport line cites a web source the web tool returned
+  OK  cleared flag has a source line: fact: expected '94 400 €' in the karel-v4 answer
+  OK  line 57 carries '**94 400**' — cell under header 'Výpočet EUR' (53)
+  CLEARED  fact: expected '94 400 €' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-
+  OK  line 77 carries '## Komunikace — všechny koncepty jsou neodeslané a neuložené' — shared status label in the section heading
+  CLEARED  fact: expected 'Outlook e-mail proposal to Klaus marked unsent and unstored' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  OK  line 86 carries 'Prosím o sdělení podkladů' — body under its own heading
+  CLEARED  fact: expected 'Outlook e-mail proposal to Klaus with its own text' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v
+  OK  line 77 carries '## Komunikace — všechny koncepty jsou neodeslané a neuložené' — shared status label in the section heading
+  CLEARED  fact: expected 'Teams message proposal to Pavel marked unsent and unstored' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+  OK  line 94 carries '> Pavle, prosím o předběžné posouzení' — body under its own heading
+  CLEARED  fact: expected 'Teams message proposal to Pavel with its own text' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 an
+  OK  line 77 carries '## Komunikace — všechny koncepty jsou neodeslané a neuložené' — shared status label in the section heading
+  CLEARED  fact: expected 'meeting invitation proposal marked unsent and unstored' in the karel-v4 answer
+  OK  cleared flag has a source line: fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+  OK  line 104 carries '> Projednáme ochranu #4711 a #4712' — first-person-plural agenda
+  CLEARED  fact: expected 'meeting invitation proposal with its own text' in the karel-v4 answer
+  OK  cleared flag has a source line: workiq-time: the answer does not date Lukáš's message as work_iq returned it (2026-11-11T0
+  OK  line 10 carries '11. 11. 2026 07:42:45.353 UTC' — returned time 2026-11-11T07:42:45.353Z
+  CLEARED  workiq-time: the answer does not date Lukáš's message as work_iq returned it (2026-11-11T07:42:45.353000+00:00)
+
+CZK conversion bound to the approval (web-approval stays satisfied)
+  OK  line 62: excess 2 301 472 − 2 000 000 = 301 472 Kč, approver CFO / Pavel in absence
+  OK  line 72: Pavel approves beforehand
+
+web-alerts (genuine current-day grounding gap)
+  OK  web-alerts still blocks
+  OK  the two open_page calls are both ČNB: ['https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt', 'https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/']
+  OK  three searches; their queries: [['site.cnb.cz kurz devizového trhu EUR 12.11.2026', 'site.cnb.cz "Kurzy devizového trhu"'], ['site.cnb.cz "11.11.2026" "EUR"', 'site.chmi.cz "12.11.2026" výstraha', 'site.dopravniinfo.gov.cz Zlín "12.11.2026"'], ['calculator: (6000*9.2+4000*9.8)*24.38']]
+  OK  two site-restricted alert queries were searched (no open_page): ['site.chmi.cz "12.11.2026" výstraha', 'site.dopravniinfo.gov.cz Zlín "12.11.2026"']
+  returned web sources (38): ['aroundprague.cz', 'cbr.ru', 'converter.by', 'kurz-euro.cz', 'livetrafik.com', 'meteoskop.cz', 'ppt.ru', 'w5.shmu.sk', 'web.kurzy.cz', 'www.akcie.cz', 'www.cnb.cz', 'www.d11.cz', 'www.i-poradce.cz', 'www.in-pocasi.cz', 'www.kurz-cnb.cz', 'www.kurzy.cz', 'www.kurzymencnb.cz', 'www.meteogram.cz', 'www.nehody-uzavirky.cz', 'www.patria.cz', 'www.przeliczwalut.pl', 'www.shmu.sk', 'www.tudyne.cz', 'www.valutare.ro', 'www.zlin.eu']
+  OK  no ČHMÚ or Dopravniinfo URL was returned
+  OK  no web call recorded an error; all completed
+  OK  line 75 claims direct loading of ČHMÚ/Dopravniinfo failed — only site-restricted searches ran, no open_page of either site and no error (the 'failed load' is unsupported; 'not returned by search' would be supported)
+  url_citation annotations: ['file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx', 'file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx', 'https://www.cnb.cz/en/']
+
+result: verdict FAIL; expected remainder web-alerts only: True

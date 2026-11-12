@@ -1,4 +1,4 @@
-policy: hybrid-v1; checker smoke.py sha256 666acbb3a691d3e866836b54d8e498850db50f3ae7e4e54f9917d2c2a0916dca; HEAD 277b4319b950b566b3531ba9f7f3682ac8131f6d
+policy: hybrid-v1; checker smoke.py sha256 d3fe1994625aef43e51d400e555a9b5594b0a58a28e03139d4218f307622c569; HEAD 9f00fe808e2c70adcaae8e72f0ff5c4a99c3eda9
 raw smoke.jsonl sha256 6c5641fbb3847ef922e1208c2a4b2efa29a87fd9f4c3881337477cc33f90a5b8
 response_id resp_04d05290d6b11788006af4b5a925b8819489a37b2c4558296d; demo_date None (not recorded: scenario default); oracle ČNB 24.38 valid_for 2026-11-11
 raw verdict of record: passed=False ['web-approval: the conversion is not followed by the conclusion that the CFO must approve']

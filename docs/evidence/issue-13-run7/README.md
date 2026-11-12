@@ -62,7 +62,7 @@ issue, and the requirement stays as it is.
 ## Rescore under acceptance policy hybrid-v1 (offline; raw unchanged)
 
 `rescore-hybrid-v1.py` → `rescore-hybrid-v1.txt` rescored the frozen `v4-response.json` with the checker at
-277b431 (smoke.py sha256 `666acbb3…`). The output records:
+9f00fe8 (smoke.py sha256 `d3fe1994…`; the verdict is unchanged from 277b431, sha256 `666acbb3…`). The output records:
 
 - the policy, and the raw sha256 hashes;
 - the response id, scenario date 2026-11-26, and ČNB oracle 24.38 valid for 2026-11-11.

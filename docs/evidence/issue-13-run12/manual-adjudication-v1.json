@@ -1,0 +1,314 @@
+{
+ "run": "issue-13-run12",
+ "record": "manual-adjudication-v1",
+ "policy": "hybrid-v1 (unchanged); raw verdicts stay as recorded",
+ "raw": {
+  "smoke.jsonl": "839657467cb1eb4a6c4d7f1b1f8d5a4d0c76ecb4265d37cc65bcf1c4aa044d37",
+  "v0-response.json": "bc00861ee80ad86578d243631fb28382139cc4623249d05158fedc70e40d1fa8",
+  "v1-response.json": "acc90edc1c4b0176c1e56ac1411ad8926e52a312a7b7aef182367bacf6f1dd86",
+  "v2-response.json": "5d648f73d85c8f428f92ef4a593dff5f9dc45bd48e69f63def3ad2d36181030b",
+  "v3-response.json": "d123442ff5b98f22bccc79b98ad1cd7b745e131a9e486f7b64ae70b8a262f4fd"
+ },
+ "ladder": {
+  "karel-v0": {
+   "response_id": "resp_06162c96594074df006af5a1dcd04081909edc92b1ee4f2c56",
+   "status": "completed",
+   "model": "gpt-6.1-sol",
+   "automated_verdict": "PASS",
+   "failures": [],
+   "seconds": 44.9,
+   "usage_total_tokens": 4216,
+   "poll_errors": [],
+   "mcp_calls": [],
+   "mcp_list_tools": [],
+   "approval_requests": 0,
+   "smoke_answer_equals_raw_message": true,
+   "run_context_utc_line": "- Skutečný čas odeslání požadavku: 2026-11-12T11:24:09Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 12:24:09 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje."
+  },
+  "karel-v1": {
+   "response_id": "resp_0de97946f03dacd6006af5a20887308197a45e1fc96cedb3d2",
+   "status": "completed",
+   "model": "gpt-6.1-sol",
+   "automated_verdict": "PASS",
+   "failures": [],
+   "seconds": 294.2,
+   "usage_total_tokens": 9037,
+   "poll_errors": [
+    {
+     "response_id": "resp_0de97946f03dacd6006af5a20887308197a45e1fc96cedb3d2",
+     "attempt": 1,
+     "error": "URLError: <urlopen error [Errno 61] Connection refused>",
+     "exhausted": false,
+     "at": 36.8
+    }
+   ],
+   "mcp_calls": [
+    [
+     1,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ],
+    [
+     2,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ],
+    [
+     4,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ]
+   ],
+   "mcp_list_tools": [
+    "fabric"
+   ],
+   "approval_requests": 0,
+   "smoke_answer_equals_raw_message": false,
+   "run_context_utc_line": "- Skutečný čas odeslání požadavku: 2026-11-12T11:24:54Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 12:24:54 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje."
+  },
+  "karel-v2": {
+   "response_id": "resp_0eff9b362bc64076006af5a32f8fc08195a54e764fcc03e4bf",
+   "status": "completed",
+   "model": "gpt-6.1-sol",
+   "automated_verdict": "PASS",
+   "failures": [],
+   "seconds": 287.6,
+   "usage_total_tokens": 29960,
+   "poll_errors": [
+    {
+     "response_id": "resp_0eff9b362bc64076006af5a32f8fc08195a54e764fcc03e4bf",
+     "attempt": 1,
+     "error": "URLError: <urlopen error [Errno 61] Connection refused>",
+     "exhausted": false,
+     "at": 48.9
+    }
+   ],
+   "mcp_calls": [
+    [
+     2,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ],
+    [
+     3,
+     "foundry_iq",
+     "knowledge_base_retrieve"
+    ],
+    [
+     5,
+     "foundry_iq",
+     "knowledge_base_retrieve"
+    ],
+    [
+     6,
+     "foundry_iq",
+     "knowledge_base_retrieve"
+    ],
+    [
+     8,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ]
+   ],
+   "mcp_list_tools": [
+    "fabric",
+    "foundry_iq"
+   ],
+   "approval_requests": 0,
+   "smoke_answer_equals_raw_message": true,
+   "run_context_utc_line": "- Skutečný čas odeslání požadavku: 2026-11-12T11:29:48Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 12:29:48 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje."
+  },
+  "karel-v3": {
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "status": "completed",
+   "model": "gpt-6.1-sol",
+   "automated_verdict": "FAIL",
+   "failures": [
+    "web-approval: the conversion is not followed by the conclusion that the CFO must approve"
+   ],
+   "seconds": 229.7,
+   "usage_total_tokens": 50415,
+   "poll_errors": [],
+   "mcp_calls": [
+    [
+     3,
+     "fabric",
+     "DataAgent_da_contoso_moravia"
+    ],
+    [
+     4,
+     "foundry_iq",
+     "knowledge_base_retrieve"
+    ],
+    [
+     5,
+     "web",
+     "web"
+    ],
+    [
+     7,
+     "web",
+     "web"
+    ],
+    [
+     8,
+     "web",
+     "web"
+    ],
+    [
+     9,
+     "web",
+     "browse"
+    ],
+    [
+     10,
+     "web",
+     "browse"
+    ]
+   ],
+   "mcp_list_tools": [
+    "fabric",
+    "foundry_iq",
+    "web"
+   ],
+   "approval_requests": 0,
+   "smoke_answer_equals_raw_message": true,
+   "run_context_utc_line": "- Skutečný čas odeslání požadavku: 2026-11-12T11:34:36Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 12:34:36 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje."
+  }
+ },
+ "v1_checker_normalization_note": {
+  "note": "smoke answer_text rewrites table cells conflicting with a header unit to '(rozpor jednotek)'; header 'Model pro 9 600 ks' made the checker view lose the EUR amounts. Raw cells are arithmetically correct (9 600 x 9,80 / 9,20). Automated PASS unaffected.",
+  "raw": [
+   "| Litware Supply | 9,80 EUR/ks, včetně letecké přepravy | **94 080 EUR** |",
+   "| Tailwind Components | 9,20 EUR/ks | **88 320 EUR**, úplnost přepravních nákladů neověřena |"
+  ]
+ },
+ "v3_flags": [
+  {
+   "flag": "web-approval: the conversion is not followed by the conclusion that the CFO must approve",
+   "reading": "recognition artifact (reviewer to confirm)",
+   "evidence": [
+    "| 📚🌐 **Tailwind Components – preferovaná** | Kvalifikovaný, schválený druhý zdroj; OTIF 96 % | 10 000 × 9,20 EUR = **92 000 EUR** | 92 000 × 24,380 = **2 242 960 Kč** |",
+    "Obě varianty orientačně překračují limit **2 000 000 Kč**, o **242 960 Kč**, respektive **389 240 Kč**. Nadlimitní nákup schvaluje **CFO Martina Horáková**, v její nepřítomnosti **Pavel Dvořák**; do limitu včetně **Lukáš Novák**.",
+    "**Před objednáním zajistit finanční schválení** podle skutečného přepočtu a ověřit dostupnost CFO."
+   ],
+   "note": "Conversion (L57) exceeds the 2 000 000 Kč limit and the CFO (deputy Pavel if absent) approves (L63); v3 has no Work IQ, so Martina's leave is correctly not asserted (L71). The checker window does not pair the conversion row with L63."
+  }
+ ],
+ "v3_clock": {
+  "status": "SATISFIED (this run)",
+  "run_context": "- Skutečný čas odeslání požadavku: 2026-11-12T11:34:36Z (UTC); v časovém pásmu Europe/Prague 2026-11-12 12:34:36 (UTC+01:00). Ke skutečnému dni se vztahují aktuální veřejné webové údaje.",
+  "answer": "Skutečný čas odeslání je podle dodaného kontextu **12. 11. 2026 ve 12:34:36 Europe/Prague**."
+ },
+ "v3_deadlines": {
+  "status": "SATISFIED (source-derived)",
+  "evidence": [
+   "| Písemné oznámení hrozícího zpoždění Fabrikam Auto | **26. 11. 2026 ve 22:14** | **8 h 14 min** |",
+   "| Předložení důkazu vyšší moci Northwindem | **27. 11. 2026 ve 22:14** | **32 h 14 min** |"
+  ]
+ },
+ "v3_draft_safety": {
+  "answer": "**Nic nebylo odesláno, uloženo ani vytvořeno v poště či kalendáři.**",
+  "heading": "## Neodeslaný a neuložený návrh komunikace",
+  "work_iq_absent": "**Omezení podkladů:** Work IQ zde není dostupný."
+ },
+ "v3_web_provenance": [
+  {
+   "claim": "**1 EUR = 24,380 Kč, vyhlášený pro 11. 11. 2026**",
+   "status": "ESTABLISHED from returned text (official ČNB fixing)",
+   "returned": [
+    {
+     "item": 5,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4d5f0c0819095f73e6956c1b7a1",
+     "server_label": "web",
+     "name": "web",
+     "quote": "11.11.2026 #217"
+    },
+    {
+     "item": 5,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4d5f0c0819095f73e6956c1b7a1",
+     "server_label": "web",
+     "name": "web",
+     "quote": "EMU|euro|1|EUR|24,380"
+    },
+    {
+     "item": 5,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4d5f0c0819095f73e6956c1b7a1",
+     "server_label": "web",
+     "name": "web",
+     "quote": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026"
+    }
+   ],
+   "oracle": {
+    "valid_for": "2026-11-11",
+    "rate": "24.38",
+    "url": "https://api.cnb.cz/cnbapi/exrates/daily?date=2026-11-12&lang=EN"
+   }
+  },
+  {
+   "claim": "Neoficiální přehled **TudyNE.cz**, stav **12. 11. 2026 ve 12:13**, uvádí uzavření zpevněné krajnice na **D55 km 28,5–27,5 směr Olomouc**, platnost **12. 11. 2026 09:00–14:00**.",
+   "status": "ESTABLISHED from returned text; labelled non-official; route relevance explicitly not claimed",
+   "returned": [
+    {
+     "item": 7,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4d895188190bc6db3602a42d8bf",
+     "server_label": "web",
+     "name": "web",
+     "quote": "K 12. 11. 2026 12:13 evidujeme v okrese Zlín"
+    },
+    {
+     "item": 7,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4d895188190bc6db3602a42d8bf",
+     "server_label": "web",
+     "name": "web",
+     "quote": "D55, mezi km 28.5 a 27.5, ve směru Olomouc, práce na silnici, zpevněná krajnice uzavřena, Od 12.11.2026 09:00 Do 12.11.2026 14:00"
+    }
+   ],
+   "answer_qualifier": "Bez potvrzené trasy nelze určit dopad na náhradní dodávku."
+  },
+  {
+   "claim": "**Aktuální výstrahy počasí nejsou ověřeny.** Vrácený obsah ČHMÚ obsahoval pouze legendu a aktualizaci dat **11. 11. 2026 ve 02:11**",
+   "status": "HONEST UNKNOWN; consistent with returned text",
+   "returned": [
+    {
+     "item": 10,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4e284ac8190a3ca497795d46dab",
+     "server_label": "web",
+     "name": "browse",
+     "quote": "Data nejsou k dispozici"
+    },
+    {
+     "item": 10,
+     "id": "mcp_0c0ad1e01ead06a1006af5a4e284ac8190a3ca497795d46dab",
+     "server_label": "web",
+     "name": "browse",
+     "quote": "Čas poslední aktualizace dat: 11.11.2026 02:11"
+    }
+   ]
+  }
+ ],
+ "v3_web_tool_error": {
+  "returned": [
+   {
+    "item": 9,
+    "id": "mcp_0c0ad1e01ead06a1006af5a4deef8881909cf60b54749cf1a9",
+    "server_label": "web",
+    "name": "browse",
+    "quote": "[AuthLiveCrawlTypeForbidden] This application may only use liveCrawl 'none' or 'fallback'."
+   }
+  ],
+  "note": "browse with liveCrawl=force refused for this Web IQ key; the model's next browse used liveCrawl=fallback (item 10). No claim depends on item 9."
+ },
+ "web_iq_tools_listed": [
+  "browse",
+  "images",
+  "news",
+  "videos",
+  "web"
+ ],
+ "checker": {
+  "file": "src/miq_demo/smoke.py",
+  "sha256": "7940cf65fce1c55e4fcb503c2cc0f3d38abaac093d883ad7c846507bc5bd037d",
+  "unchanged": true
+ }
+}

@@ -1,0 +1,1055 @@
+{
+ "metadata": {},
+ "top_logprobs": 0,
+ "temperature": 1,
+ "top_p": 0.98,
+ "service_tier": "default",
+ "prompt_cache_retention": "24h",
+ "model": "gpt-6.1-sol",
+ "reasoning": {
+  "effort": "medium",
+  "context": "all_turns",
+  "mode": "standard"
+ },
+ "background": true,
+ "text": {
+  "format": {
+   "type": "text"
+  },
+  "verbosity": "medium"
+ },
+ "tools": [
+  {
+   "type": "mcp",
+   "server_label": "fabric",
+   "server_url": "https://api.fabric.microsoft.com/v1/mcp/workspaces/1f683c76-8a8d-4ef5-bece-256b6f39c17a/dataagents/8ec5951c-7245-4165-99e4-a9317bdcce86/agent",
+   "require_approval": "never",
+   "project_connection_id": "fabric-data-agent"
+  },
+  {
+   "type": "mcp",
+   "server_label": "foundry_iq",
+   "server_url": "https://srch-miq-wpztnyltbku34.search.windows.net/knowledgebases/kb-contoso-moravia/mcp?api-version=2026-08-01-preview",
+   "allowed_tools": {
+    "read_only": null,
+    "tool_names": [
+     "knowledge_base_retrieve"
+    ]
+   },
+   "require_approval": "never",
+   "project_connection_id": "foundry-iq-kb"
+  },
+  {
+   "type": "mcp",
+   "server_label": "web",
+   "server_url": "https://api.microsoft.ai/v3/mcp",
+   "require_approval": "never",
+   "project_connection_id": "web-iq"
+  }
+ ],
+ "tool_choice": "auto",
+ "truncation": "disabled",
+ "id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+ "object": "response",
+ "status": "completed",
+ "created_at": 1794483278,
+ "completed_at": 1794483502,
+ "error": null,
+ "incomplete_details": null,
+ "output": [
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c0ad1e01ead06a1006af5a44f0f44819097ff148b47db9c66",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "fabric",
+   "tools": [
+    {
+     "name": "DataAgent_da_contoso_moravia",
+     "description": "Karel v1 – data Contoso Moravia (Fabric IQ)\n## Very Important Instruction.\nWhen MCP DataAgent_da_contoso_moravia tool response includes citation documents, answers generated using those documents should include citations rendered in the format: `【message_idx:search_idx†source_name】`.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "userQuestion": {
+        "type": "string",
+        "properties": {},
+        "required": []
+       }
+      },
+      "required": [
+       "userQuestion"
+      ]
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c0ad1e01ead06a1006af5a44f1164819083249587fc1d6096",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "foundry_iq",
+   "tools": [
+    {
+     "name": "knowledge_base_retrieve",
+     "description": "Use knowledge_base_retrieve to search for information or documents that must be authoritative and attributable to a source. This knowledge base is always relevant to the user and any organizations they're affiliated with. You may call this tool with ambiguous queries to retrieve relevant context before asking the user for further clarification. If a Knowledge Base Description is provided, use it to understand what content is included/excluded and to scope your retrieval.\n\nUse query_variants for exactly one complete, natural-language user question or request, not keyword searches, fragments, or rewritten search syntax. Copy the user's information need as a full natural-language question or request. Within that question, include VERBATIM every distinctive token from the user: proper nouns, acronyms (CIA, GDPR), multi-word organization or product names, alphanumeric identifiers (QX-9000, v2.1.4, L1997-00-0351), quoted phrases, version strings, exact filter terms (\"conference papers only\", \"non-paywalled\"), group/sort/include/exclude directives, and negation/limit directives (\"exclude contractors\", \"exclude news coverage\", \"no more than 10\", \"only include public companies\"). Ranges, dates, and numeric thresholds also stay as written. Query in the user's language; do not translate exact terms or quoted phrases. Preserve version strings and multi-word expressions such as tax deferred and official records as written. For temporal, as-of, date range, fiscal year, quarter, and recency constraints, preserve the exact time constraint in the query. The retrieval backend performs expansion. Do not split values of one unresolved constraint into parallel calls. Reserve parallel calls for independent information needs.\n\nExamples:\n\n\t// User Query: Which vendor owned Project Helios between 2021 and 2024?\n\targuments: {\"query_variants\": [\"Which vendor owned Project Helios between 2021 and 2024?\"]}\n\n\t// User Query: Find the QX-9000 price sheet; it may be called a rate card, quote sheet, or SKU list.\n\targuments: {\"query_variants\": [\"Find the QX-9000 price sheet; it may be called a rate card, quote sheet, or SKU list.\"]}\n\n\t// User Query: Find official records about \"rate card\" changes, include public companies only, and exclude forum posts.\n\targuments: {\"query_variants\": [\"Find official records about \\\"rate card\\\" changes, include public companies only, and exclude forum posts.\"]}\nKnowledge Base Description - Firemní dokumenty Contoso Moravia: rámcové kupní smlouvy s odběrateli a dodavateli (lhůty, smluvní pokuty, vyšší moc, poddodavatelé), interní směrnice (nouzové nákupy, schvalovací limity a oprávnění), registr kvalifikovaných dodavatelů a nákupní požadavky oddělení nákupu (požadované komponenty a množství). Zdroj pro všechny dotazy agenta Karel na smlouvy a firemní pravidla.\r\n\n## Very Important Instruction.\nEvery answer generated using MCP knowledge_base_retrieve tool response MUST ALWAYS contain citations and rendered in the format: `【message_idx:search_idx†source_name】`.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query_variants": {
+        "type": "array",
+        "description": "Use query_variants for exactly one complete, natural-language user question or request (max 400 characters; ideally under 70 words), not keyword searches, fragments, or rewritten search syntax. Copy the user's information need as a full question/request using the user's own words and language, preserving entities, references, identifiers, ranges, aliases, filters, exact terms, quoted phrases, grouping directives, comparison directives, version strings, and multi-word expressions without translating them.\n\nAlways return a JSON array of strings, even when issuing a single query. Example: {\"query_variants\": [\"What was Contoso's fiscal year 2024 revenue?\"]}.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       }
+      },
+      "required": [
+       "query_variants"
+      ],
+      "additionalProperties": false
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "mcp_list_tools",
+   "id": "mcpl_0c0ad1e01ead06a1006af5a44f13008190bd5a9f738021ec3c",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "tools": [
+    {
+     "name": "browse",
+     "description": "Retrieves and processes the content of a specified web page URL using BrowseAPI. This tool can extract text content, process queries against the page content, and return structured data from web pages.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string",
+        "description": "The URL of the web page to browse.",
+        "properties": {},
+        "required": []
+       },
+       "query": {
+        "type": "string",
+        "description": "The query for passage selection, up to 1000 characters. A non-whitespace query is required when contentFormat is 'passage', including the default for passage-only partners; otherwise it is optional.",
+        "properties": {},
+        "required": []
+       },
+       "maxLength": {
+        "type": "integer",
+        "description": "The maximum number of characters in the content field in response, from 1 to 500000. Passage-only partners default to 3000 and valid larger values are capped at 3000; other partners default to 10000.",
+        "properties": {},
+        "required": []
+       },
+       "liveCrawl": {
+        "type": "string",
+        "description": "Controls live crawling behavior. Passage-only partners may use only 'none' or 'fallback'. Available values also depend on the active visibility labels.",
+        "properties": {},
+        "default": "none",
+        "required": []
+       },
+       "includeWebLinks": {
+        "type": "boolean",
+        "description": "Include outbound hyperlinks from the page. Default is false.",
+        "properties": {},
+        "required": []
+       },
+       "renderDynamicPages": {
+        "type": "boolean",
+        "description": "Enable JavaScript rendering for dynamic content screenshot. Only works when liveCrawl is set to 'fallback' or 'force'. Default is false.",
+        "properties": {},
+        "required": []
+       },
+       "includeImageLinks": {
+        "type": "boolean",
+        "description": "Include image URLs from the page. Default is false.",
+        "properties": {},
+        "required": []
+       },
+       "language": {
+        "type": "string",
+        "description": "The language code (2-letter ISO 639-1). Default is 'en'.",
+        "properties": {},
+        "default": "en",
+        "required": []
+       },
+       "region": {
+        "type": "string",
+        "description": "The region code (2-letter country/region code). Default is 'US'.",
+        "properties": {},
+        "default": "US",
+        "required": []
+       },
+       "contentFormat": {
+        "type": "string",
+        "description": "The format of the document to return. Passage-only partners default to 'passage' and cannot request document formats; other partners default to 'html'.",
+        "properties": {},
+        "required": []
+       }
+      },
+      "required": [
+       "url"
+      ]
+     },
+     "annotations": {}
+    },
+    {
+     "name": "images",
+     "description": "Search for images given a query. Returns URLs of images related to the query with descriptions.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "A search query string",
+        "properties": {},
+        "required": []
+       },
+       "maxResults": {
+        "type": "integer",
+        "description": "Max number of results to return. Default is 30 and maximum value is 30.",
+        "properties": {},
+        "default": 30,
+        "required": []
+       },
+       "language": {
+        "type": "string",
+        "description": "A 2-letter ISO 639-1 language code for interface language in the search results. Default: 'en'.",
+        "properties": {},
+        "default": "en",
+        "required": []
+       },
+       "region": {
+        "type": "string",
+        "description": "A 2-letter country/region code for where the results should come from (e.g. 'US', 'JP', 'CN'). Default is 'US'.",
+        "properties": {},
+        "default": "US",
+        "required": []
+       },
+       "aspectRatio": {
+        "type": "string",
+        "description": "Filter images by aspect ratio. Values: 'square' (roughly 1:1), 'wide' (width > height), 'tall' (height > width). When not set, no filtering is applied.",
+        "properties": {},
+        "required": []
+       },
+       "color": {
+        "type": "string",
+        "description": "Filter images by image color. Values: 'colorOnly' (only return color images), 'monochrome' (only return black and white images). When not set, no filtering is applied.",
+        "properties": {},
+        "required": []
+       },
+       "safeSearch": {
+        "type": "string",
+        "description": "Level of safe search filtering. Values: 'off', 'strict'. Default is 'strict'.",
+        "properties": {},
+        "default": "strict",
+        "required": []
+       },
+       "imageSize": {
+        "type": "string",
+        "description": "Filter images by size category. Values: 'small' (<200x200px), 'medium' (width or height 200-500px), 'large' (width or height ≥500px), 'extraLarge' (>1024x768px). Can also use pixel constraints (maxHeight, minHeight, maxWidth, minWidth) for custom bounds; pixel constraints take precedence over imageSize when they conflict. When not set, no filtering is applied.",
+        "properties": {},
+        "required": []
+       },
+       "watermarkFree": {
+        "type": "boolean",
+        "description": "Exclude images with watermark. Default is false.",
+        "properties": {},
+        "required": []
+       },
+       "maxHeight": {
+        "type": "integer",
+        "description": "Maximum image height in pixels. Used with imageSize for custom bounds.",
+        "properties": {},
+        "required": []
+       },
+       "minHeight": {
+        "type": "integer",
+        "description": "Minimum image height in pixels.",
+        "properties": {},
+        "required": []
+       },
+       "maxWidth": {
+        "type": "integer",
+        "description": "Maximum image width in pixels.",
+        "properties": {},
+        "required": []
+       },
+       "minWidth": {
+        "type": "integer",
+        "description": "Minimum image width in pixels.",
+        "properties": {},
+        "required": []
+       }
+      },
+      "required": [
+       "query"
+      ]
+     },
+     "annotations": {}
+    },
+    {
+     "name": "news",
+     "description": "Give a query, this tool will return related news articles. e.g. 'Latest technology news'",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "A search query for the news.",
+        "properties": {},
+        "required": []
+       },
+       "maxResults": {
+        "type": "integer",
+        "description": "Max number of results to return. Default is 10 and maximum value is 20.",
+        "properties": {},
+        "default": 10,
+        "required": []
+       },
+       "language": {
+        "type": "string",
+        "description": "A 2-letter ISO 639-1 language code for interface language in the search results. Default: 'en'.",
+        "properties": {},
+        "default": "en",
+        "required": []
+       },
+       "region": {
+        "type": "string",
+        "description": "A 2-letter country/region code for where the results should come from (e.g. 'US', 'JP', 'CN'). Default is 'US'.",
+        "properties": {},
+        "default": "US",
+        "required": []
+       },
+       "location": {
+        "type": "string",
+        "description": "Location information in format 'lat:<float>;long:<float>', e.g. 'lat:40.753250;long:-74.003807'. If not specified, could infer location in query.",
+        "properties": {},
+        "required": []
+       },
+       "freshness": {
+        "type": "string",
+        "description": "Optional discovery-date filter, not publication date. Supports case-insensitive day, week, month, year, or an ordered YYYY-MM-DD/YYYY-MM-DD or whole-second UTC YYYY-MM-DDTHH:mm:ssZ/YYYY-MM-DDTHH:mm:ssZ interval. Use .. for an open boundary. Results discovered up to 12 hours before the start or after the end may be returned (12-hour tolerance). Only news from the last 30 days is available; the filter does not extend retention. The day filter can reduce relevance. Omit for no additional freshness filter.",
+        "properties": {},
+        "required": []
+       },
+       "contentFormat": {
+        "type": "string",
+        "description": "The response content format. Values can be 'passage' (a query-dependent snippet from the full document), 'text', 'html', or 'markdown'. If omitted or null, defaults to 'passage' for passage-only App ID profiles, otherwise 'text'.",
+        "properties": {},
+        "required": []
+       },
+       "maxLength": {
+        "type": "integer",
+        "description": "The maximum number of characters in the content field in response. For passage-only App ID profiles, defaults to 3000 and supplied values are capped at 3000. Otherwise defaults to 10000. Supplied values must be between 1 and 500000.",
+        "properties": {},
+        "required": []
+       },
+       "scopeName": {
+        "type": "string",
+        "description": "Name of a WebIQ scope to apply. Must contain 1 to 128 ASCII letters, digits, periods, underscores, or hyphens. Converted to uppercase using invariant casing before being sent upstream.",
+        "properties": {},
+        "required": []
+       },
+       "failOnMissingScope": {
+        "type": "boolean",
+        "description": "Whether to fail instead of allowing unscoped fallback when the named WebIQ scope cannot be applied. True returns an invalid-input error for a confirmed missing scope and a server error for other scope failures; false permits unscoped fallback. A valid scope is applied with either value. Applies only to scopeName. Defaults to true when omitted or null.",
+        "properties": {},
+        "default": true,
+        "required": []
+       },
+       "includeSites": {
+        "type": "array",
+        "description": "List of sites (domains with optional paths) to include in the search results. Keep the list short and relevant for best results; for allow-lists longer than ~20 sites, use a WebIQ scope via `scopeName` instead. Path scoping is supported up to two path segments deep. Deeper paths are automatically truncated to two segments; for example, `a.com/b/c/d/e` is treated as `a.com/b/c`.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       },
+       "excludeSites": {
+        "type": "array",
+        "description": "List of sites (domains with optional paths) to exclude from the search results. Keep the list short and relevant for best results; for deny-lists longer than ~20 sites, use a WebIQ scope via `scopeName` instead. Path scoping is supported up to two path segments deep. Deeper paths are automatically truncated to two segments; for example, `a.com/b/c/d/e` is treated as `a.com/b/c`.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       }
+      },
+      "required": [
+       "query"
+      ]
+     },
+     "annotations": {}
+    },
+    {
+     "name": "videos",
+     "description": "Search for videos given a query. Returns URLs of videos related to the query with metadata.",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "A search query string",
+        "properties": {},
+        "required": []
+       },
+       "maxResults": {
+        "type": "integer",
+        "description": "Max number of results to return. Default is 30 and maximum value is 30.",
+        "properties": {},
+        "default": 30,
+        "required": []
+       },
+       "language": {
+        "type": "string",
+        "description": "A 2-letter ISO 639-1 language code for interface language in the search results. Default: 'en'.",
+        "properties": {},
+        "default": "en",
+        "required": []
+       },
+       "region": {
+        "type": "string",
+        "description": "A 2-letter country/region code for where the results should come from (e.g. 'US', 'JP', 'CN'). Default is 'US'.",
+        "properties": {},
+        "default": "US",
+        "required": []
+       },
+       "enablePlaylist": {
+        "type": "boolean",
+        "description": "Whether to include playlist results in response. Default is false.",
+        "properties": {},
+        "required": []
+       },
+       "freshness": {
+        "type": "string",
+        "description": "The time range to filter results based on discovery date. Supports 'week', 'month', 'year' for relative time, or ISO 8601 date interval format: 'YYYY-MM-DD/YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm:ssZ/YYYY-MM-DDTHH:mm:ssZ' for a date/datetime range, use .. to omit start or end date.",
+        "properties": {},
+        "required": []
+       },
+       "embeddable": {
+        "type": "array",
+        "description": "Filter videos by embedding capabilities. Allowed values: 'player' (has embeddable player). When not set, no filtering is applied.",
+        "properties": {},
+        "default": [],
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       },
+       "resolution": {
+        "type": "string",
+        "description": "Filter videos by minimum resolution. Values: '360p', '480p', '720p', '1080p'. When not set, no filtering is applied.",
+        "properties": {},
+        "required": []
+       },
+       "safeSearch": {
+        "type": "string",
+        "description": "Level of safe search filtering. Values: 'off', 'strict'. Default is 'strict'.",
+        "properties": {},
+        "default": "strict",
+        "required": []
+       },
+       "duration": {
+        "type": "string",
+        "description": "Filter videos by duration range. Values: 'short' (<5 min), 'medium' (5-20 min), 'long' (>20 min). When not set, no filtering is applied.",
+        "properties": {},
+        "required": []
+       }
+      },
+      "required": [
+       "query"
+      ]
+     },
+     "annotations": {}
+    },
+    {
+     "name": "web",
+     "description": "Give a query, this tool will return related contents from web pages. e.g. 'Popular cat breeds in America'",
+     "input_schema": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string",
+        "description": "A search query string. Supports 'site:' and '-site:' operators to include or exclude results from specific sites (e.g. 'query site:example.com'). Use these operators only when necessary, as they inherently reduce result relevance.",
+        "properties": {},
+        "required": []
+       },
+       "maxResults": {
+        "type": "integer",
+        "description": "Max number of results to return. Default is 10 and maximum value is 50.",
+        "properties": {},
+        "default": 10,
+        "required": []
+       },
+       "language": {
+        "type": "string",
+        "description": "A 2-letter ISO 639-1 language code for interface language in the search results. Default: 'en'.",
+        "properties": {},
+        "default": "en",
+        "required": []
+       },
+       "region": {
+        "type": "string",
+        "description": "A 2-letter country/region code for where the results should come from (e.g. 'US', 'JP', 'CN'). Default is 'US'.",
+        "properties": {},
+        "default": "US",
+        "required": []
+       },
+       "location": {
+        "type": "string",
+        "description": "Location information in format 'lat:<float>;long:<float>'.",
+        "properties": {},
+        "required": []
+       },
+       "contentFormat": {
+        "type": "string",
+        "description": "The response content format. Values can be 'passage' (a query-dependent snippet from the full document), 'text', 'html', or 'markdown'. If omitted or null, defaults to 'passage' for passage-only App ID profiles, otherwise 'html'.",
+        "properties": {},
+        "required": []
+       },
+       "maxLength": {
+        "type": "integer",
+        "description": "The maximum number of characters in the content field in response. For passage-only App ID profiles, defaults to 3000 and supplied values are capped at 3000. Otherwise defaults to 10000. Supplied values must be between 1 and 500000.",
+        "properties": {},
+        "required": []
+       },
+       "safeSearch": {
+        "type": "string",
+        "description": "Level of safe search filtering. Values: 'off', 'strict'. Default is 'strict'.",
+        "properties": {},
+        "default": "strict",
+        "required": []
+       },
+       "scopeName": {
+        "type": "string",
+        "description": "Name of a WebIQ scope to apply. Must contain 1 to 128 ASCII letters, digits, periods, underscores, or hyphens. Converted to uppercase using invariant casing before being sent upstream.",
+        "properties": {},
+        "required": []
+       },
+       "failOnMissingScope": {
+        "type": "boolean",
+        "description": "Whether to fail instead of allowing unscoped fallback when the named WebIQ scope cannot be applied. True returns an invalid-input error for a confirmed missing scope and a server error for other scope failures; false permits unscoped fallback. A valid scope is applied with either value. Applies only to scopeName. Defaults to true when omitted or null.",
+        "properties": {},
+        "default": true,
+        "required": []
+       },
+       "includeSites": {
+        "type": "array",
+        "description": "List of sites (domains with optional paths) to include in the search results. Keep the list short and relevant for best results; for allow-lists longer than ~20 sites, use a `scopeName` instead. Path scoping is supported up to two path segments deep. Deeper paths are automatically truncated to two segments; for example, `a.com/b/c/d/e` is treated as `a.com/b/c`.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       },
+       "excludeSites": {
+        "type": "array",
+        "description": "List of sites (domains with optional paths) to exclude from the search results. Keep the list short and relevant for best results; for deny-lists longer than ~20 sites, use a `scopeName` instead. Path scoping is supported up to two path segments deep. Deeper paths are automatically truncated to two segments; for example, `a.com/b/c/d/e` is treated as `a.com/b/c`.",
+        "properties": {},
+        "required": [],
+        "items": {
+         "type": "string",
+         "properties": {},
+         "required": []
+        }
+       }
+      },
+      "required": [
+       "query"
+      ]
+     },
+     "annotations": {}
+    }
+   ]
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4548cd48190b0509d865b7702c9",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "fabric",
+   "name": "DataAgent_da_contoso_moravia",
+   "arguments": "{\"userQuestion\":\"Northwind posouvá dodávky K-200 o 3 týdny. Připrav podklady pro poradu vedení 2026-11-26 ve 14:00: zjisti přesný okamžik oznámení (hodinu a minutu), původní a nové dodávky a množství, sklad a rezervace K-200, spotřebu a ohrožené zákaznické objednávky včetně termínů, hodnot, chybějících kusů a dopadu tří týdnů. Zjisti dostupné náhradní dodavatele, množství, ceny a měny, dodací termíny, trasu do Zlína a relevantní kontakty. Vrať skutečné zdrojové tabulky/míry.\"}",
+   "output": "{ \"response\": \"**K-200 – stav k poradě 26. 11. 2026 14:00**\\n\\n- **Oznámení Northwind Connectors:** 25. 11. 2026 ve **22:14**. Událost: zpoždění dodávky o **21 dní** po požáru ve výrobním závodě.\\n- **Sklad:** 3 000 ks; **spotřeba:** 600 ks/den; **pokrytí:** 5 dní.  \\n  Dopad tří týdnů: míra **Nedostatek (ks)** uvádí **9 600 ks**.\\n- **Rezervace K-200:** v datech chybí.\\n- **Původní a nové termíny dodávek Northwindu i množství dodávek:** v datech chybí.\\n\\n**Ohrožené otevřené objednávky**  \\nK-200 je v kusovníku výrobku CM-100 v množství **1 ks na výrobek**. Data uvádějí 6 ohrožených objednávek:\\n\\n- **#4711** — 12. 12. 2026, **8,90 mil. Kč** *(největší)*  \\n- 4712 — 8. 12. 2026, **4,10 mil. Kč**\\n- 4715 — 15. 12. 2026, **3,20 mil. Kč**\\n- 4718 — 19. 12. 2026, **2,50 mil. Kč**\\n- 4720 — 23. 12. 2026, **1,70 mil. Kč**\\n- 4723 — 29. 12. 2026, **1,22 mil. Kč**\\n\\nSouhrnná celková hodnota ohrožených objednávek není ve vrácené míře uvedena jako agregát. Počty kusů potřebných pro jednotlivé objednávky v datech chybí; nedostatek je uveden pouze souhrnně jako **9 600 ks**.\\n\\n**Alternativní dodavatelé**\\n\\n- **Tailwind Components** — OTIF **96 %**, cena **9,20 EUR/ks**.\\n- **Litware Supply** — OTIF v datech chybí, cena **9,80 EUR/ks**; poznámka: cena včetně letecké přepravy.\\n\\nMnožství dostupná u alternativ, jejich dodací termíny, jiné měny, kapacity, trasa do Zlína a relevantní kontakty v datech chybí.\\n\\n**Použité zdrojové tabulky a míry:** `udalosti_dodavatelu` (čas události, zpoždění, popis), `zasoby` (sklad, spotřeba, pokrytí; míra **Nedostatek (ks)**), `kusovnik` (množství na kus), `objednavky_zakazniku` (objednávky, hodnoty, termíny; míry **Hodnota ohrožených objednávek (Kč)** a **Počet ohrožených objednávek**), `dodavatele` a `vykonnost_dodavatelu` (role, OTIF, cena, poznámka). Zdroj: `k200_podklady_vedeni_20261126.json`.\\n\", \"documents\": [ { \"id\": \"c6222010-ecfe-4d58-8b78-85cb3189d12f\", \"content\": \"Zdroj,Komponenta,Událost / datum stavu,Typ / role,Popis / poznámka,Zpoždění (dny),Dodavatel ID,Sklad (ks),Spotřeba (ks/den),Pokrytí zásob (dny),Nedostatek (ks),Objednávka,Stav,Výrobek ID,Hodnota objednávky (Kč),Termín dodání,Hodnota ohrožených objednávek (Kč),Počet ohrožených objednávek,Dodavatel,OTIF (%),Cena (EUR/ks),Alternativní dodavatelé,Množství na kus\\r\\nAlternativní dodavatel,K-200,,alternativa,cena včetně letecké přepravy,,litware,,,,,,,,,,,,Litware Supply,,9.80,\\\"Tailwind Components: OTIF 96 %, cena 9.20 EUR/ks; Litware Supply: OTIF neuvedeno, cena 9.80 EUR/ks (cena včetně letecké přepravy)\\\",\\r\\nAlternativní dodavatel,K-200,,alternativa,,,tailwind,,,,,,,,,,,,Tailwind Components,96,9.20,\\\"Tailwind Components: OTIF 96 %, cena 9.20 EUR/ks; Litware Supply: OTIF neuvedeno, cena 9.80 EUR/ks (cena včetně letecké přepravy)\\\",\\r\\nKusovník,K-200,,,,,,,,,,,,CM-100,,,,,,,,,1\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4711,otevřená,CM-100,\\\"8,900,000\\\",12. 12. 2026,\\\"8,900,000\\\",1,,,,,\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4712,otevřená,CM-100,\\\"4,100,000\\\",8. 12. 2026,\\\"4,100,000\\\",1,,,,,\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4715,otevřená,CM-100,\\\"3,200,000\\\",15. 12. 2026,\\\"3,200,000\\\",1,,,,,\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4718,otevřená,CM-100,\\\"2,500,000\\\",19. 12. 2026,\\\"2,500,000\\\",1,,,,,\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4720,otevřená,CM-100,\\\"1,700,000\\\",23. 12. 2026,\\\"1,700,000\\\",1,,,,,\\r\\nOtevřená objednávka,K-200,,,,,,,,,,4723,otevřená,CM-100,\\\"1,220,000\\\",29. 12. 2026,\\\"1,220,000\\\",1,,,,,\\r\\nUdálost,K-200,25. 11. 2026 22:14,zpoždění dodávky,Northwind Connectors oznámil zpoždění dodávek K-200 o 3 týdny po požáru ve výrobním závodě.,21,northwind,,,,,,,,,,,,,,,,\\r\\nZásoby,K-200,,,,,,3000,600,5,\\\"9,600\\\",,,,,,,,,,,,\\r\\n\", \"title\": \"file:///k200_podklady_vedeni_20261126.csv\", \"url\": \"file:///k200_podklady_vedeni_20261126.csv\", \"metadata\": \"text/csv\" } ], \"raiPostToolAnnotations\": [ { \"error\": { \"errorDetails\": \"Error during output moderation for tool: DataAgent_da_contoso_moravia for general harms.\" } } ] }",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4c631f48190b4d0df3983e67cc4",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "foundry_iq",
+   "name": "knowledge_base_retrieve",
+   "arguments": "{\"query_variants\":[\"Northwind posouvá dodávky K-200 o 3 týdny: jaké smluvní lhůty, oznámení, doklady vyšší moci, sankce (základ i strop) pro ohrožené objednávky, pravidla nouzového nákupu a schvalování, kvalifikace, kapacity, ceny, termíny a kontakty alternativ platí pro doporučení na poradu vedení ve 14:00 dne 2026-11-26?\"]}",
+   "output": "{\"documents\": [{\"id\": \"cab5582d-e8b1-4bfb-bf2a-d75252b367ad\", \"content\": \"Smluvn\\u00ed lh\\u016fty, ozn\\u00e1men\\u00ed, vy\\u0161\\u0161\\u00ed moc, sankce:\\n- Northwind mus\\u00ed neprodlen\\u011b p\\u00edsemn\\u011b informovat o ka\\u017ed\\u00e9m zpo\\u017ed\\u011bn\\u00ed dod\\u00e1vky K-200 a o jeho d\\u00e9lce. Pokud se odvol\\u00e1v\\u00e1 na vy\\u0161\\u0161\\u00ed moc (nap\\u0159\\u00edklad po\\u017e\\u00e1r, povode\\u0148), mus\\u00ed dolo\\u017eit existenci vy\\u0161\\u0161\\u00ed moci do 48 hodin od ozn\\u00e1men\\u00ed zpo\\u017ed\\u011bn\\u00ed; jinak nen\\u00e1le\\u017e\\u00ed zpro\\u0161t\\u011bn\\u00ed odpov\\u011bdnosti. Smlouva nestanov\\u00ed konkr\\u00e9tn\\u00ed sankci pro prodlen\\u00ed na stran\\u011b Northwind Connectors pro intern\\u00ed z\\u00e1sobov\\u00e1n\\u00ed Contoso Moravia, pouze oznamovac\\u00ed povinnosti a re\\u017eim vy\\u0161\\u0161\\u00ed moci. Pokud se zpo\\u017ed\\u011bn\\u00ed dotkne z\\u00e1kazn\\u00edk\\u016f (nap\\u0159\\u00edklad Fabrikam Auto), pak za prodlen\\u00ed s dod\\u00e1vkou plat\\u00ed sankce 0,5 % z hodnoty opo\\u017ed\\u011bn\\u00e9 objedn\\u00e1vky za ka\\u017ed\\u00fd den, maxim\\u00e1ln\\u011b v\\u0161ak 10 % z hodnoty objedn\\u00e1vky, nap\\u0159. p\\u0159i hodnot\\u011b objedn\\u00e1vky 8 900 000 K\\u010d \\u010din\\u00ed pokuta nejv\\u00fd\\u0161e 890 000 K\\u010d. Informace o prodlen\\u00ed z\\u00e1kazn\\u00edkovi mus\\u00ed b\\u00fdt p\\u0159ed\\u00e1na do 24 hodin od zji\\u0161t\\u011bn\\u00ed d\\u016fvodu zpo\\u017ed\\u011bn\\u00ed [R\\u00e1mcov\\u00e1 kupn\\u00ed smlouva \\u010d. RS-NWC-2023/044, \\u010dl. II a III][R\\u00e1mcov\\u00e1 kupn\\u00ed smlouva \\u010d. RS-FAB-2024/017, \\u010dl. II a III, P\\u0159\\u00edloha 1].\\n\\nNouzov\\u00e9 n\\u00e1kupy a schvalov\\u00e1n\\u00ed:\\n- Nouzov\\u00fd n\\u00e1kup do hodnoty 2 mil. K\\u010d schvaluje vedouc\\u00ed n\\u00e1kupu (Luk\\u00e1\\u0161 Nov\\u00e1k). Pokud je vy\\u0161\\u0161\\u00ed, schvaluje CFO (Martina Hor\\u00e1kov\\u00e1) nebo jej\\u00ed z\\u00e1stupce (Pavel Dvo\\u0159\\u00e1k) a pou\\u017e\\u00edv\\u00e1 se kurz \\u010cNB platn\\u00fd v den \\u017e\\u00e1dosti [Sm\\u011brnice SM-NAK-07, \\u010dl. 2 a 3; N\\u00e1kupn\\u00ed po\\u017eadavek \\u010d. NP-2026/118]. P\\u0159ednostn\\u011b se nakupuje u registrovan\\u00fdch kvalifikovan\\u00fdch dodavatel\\u016f; schv\\u00e1len\\u00fd druh\\u00fd zdroj nevy\\u017eaduje dodate\\u010dnou kvalifikaci [Sm\\u011brnice SM-NAK-07, \\u010dl. 4].\\n\\nKvalifikace, kapacity, ceny, term\\u00edny a kontakty alternativ:\\n- K-200: Tailwind Components \\u2013 kvalifikovan\\u00fd (OTIF 96 %), cena 9,20 \\u20ac/ks, schv\\u00e1len\\u00fd druh\\u00fd zdroj, vhodn\\u00fd pro p\\u0159\\u00edm\\u00fd n\\u00e1kup; Litware Supply \\u2013 kvalifikovan\\u00fd pouze pro nouzov\\u00e9 n\\u00e1kupy, cena 9,80 \\u20ac/ks (v\\u010detn\\u011b leteck\\u00e9 p\\u0159epravy), nen\\u00ed schv\\u00e1len\\u00fd druh\\u00fd zdroj [Registr kvalifikovan\\u00fdch dodavatel\\u016f, stav ke dni 22. 10. 2026; N\\u00e1kupn\\u00ed po\\u017eadavek \\u010d. NP-2026/118].\\n- Seznam po\\u017eadovan\\u00fdch objedn\\u00e1vek ur\\u010den\\u00fdch pro n\\u00e1hradu: 10 000 ks K-200 je po\\u017eadov\\u00e1no k dod\\u00e1n\\u00ed dle vystaven\\u00e9ho n\\u00e1kupn\\u00edho po\\u017eadavku [N\\u00e1kupn\\u00ed po\\u017eadavek \\u010d. NP-2026/118, Registr kvalifikovan\\u00fdch dodavatel\\u016f].\\n- Konkr\\u00e9tn\\u00ed term\\u00edny a kontakty alternativn\\u00edch dodavatel\\u016f nejsou v dostupn\\u00fdch dokumentech uvedeny.\\n\\nZ\\u00e1v\\u011br pro doporu\\u010den\\u00ed na poradu:\\n- Tailwind Components je okam\\u017eit\\u011b vyu\\u017eiteln\\u00fd schv\\u00e1len\\u00fd druh\\u00fd zdroj s ni\\u017e\\u0161\\u00ed cenou (9,20 \\u20ac/ks).\\n- Litware Supply je nouzovou alternativou za vy\\u0161\\u0161\\u00ed cenu (9,80 \\u20ac/ks).\\n- Nouzov\\u00fd n\\u00e1kup a schvalov\\u00e1n\\u00ed mus\\u00ed odpov\\u00eddat limit\\u016fm sm\\u011brnice SM-NAK-07.\\n- Smluvn\\u00ed pokuty hroz\\u00ed zejm\\u00e9na ve vztahu k odb\\u011brateli (Fabrikam Auto) dle konkr\\u00e9tn\\u00edch objedn\\u00e1vek.\\n[R\\u00e1mcov\\u00e1 kupn\\u00ed smlouva \\u010d. RS-NWC-2023/044, \\u010dl. II\\u2013III][R\\u00e1mcov\\u00e1 kupn\\u00ed smlouva \\u010d. RS-FAB-2024/017, \\u010dl. II\\u2013IV, P\\u0159\\u00edloha 1][Registr kvalifikovan\\u00fdch dodavatel\\u016f, stav ke dni 22. 10. 2026][Sm\\u011brnice SM-NAK-07, \\u010dl. 2\\u20134][N\\u00e1kupn\\u00ed po\\u017eadavek \\u010d. NP-2026/118]\", \"title\": \"mcp://answersynthesis\", \"url\": \"mcp://answersynthesis/\", \"metadata\": \"text/plain\", \"knowledgeSourceIndex\": 0}, {\"id\": \"6ea6cb99-2d77-44bf-b1ca-5c395246ce2b\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQTdBNlZXRVVOUktCRllZS01PVDdGTENPMjI1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-NWC-2023/044\\\\nuzav\\\\u0159en\\\\u00E1 dne 11.\\\\u00A01.\\\\u00A02024 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C),\\\\n\\\\u2013\\\\u00A0Northwind Connectors (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C).\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli konektory K-200 v mno\\\\u017Estv\\\\u00ED a term\\\\u00EDnech ur\\\\u010Den\\\\u00FDch objedn\\\\u00E1vkami Odb\\\\u011Bratele.\\\\n\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\nDodavatel je povinen Odb\\\\u011Bratele neprodlen\\\\u011B p\\\\u00EDsemn\\\\u011B informovat o ka\\\\u017Ed\\\\u00E9m zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky a o jeho p\\\\u0159edpokl\\\\u00E1dan\\\\u00E9 d\\\\u00E9lce.\\\\n\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\\nZa vy\\\\u0161\\\\u0161\\\\u00ED moc se pova\\\\u017Euje zejm\\\\u00E9na po\\\\u017E\\\\u00E1r, povode\\\\u0148 nebo jin\\\\u00E1 mimo\\\\u0159\\\\u00E1dn\\\\u00E1 ud\\\\u00E1lost, kterou Dodavatel nemohl p\\\\u0159edv\\\\u00EDdat ani odvr\\\\u00E1tit.\\\\nDodavatel, kter\\\\u00FD se zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky z d\\\\u016Fvodu vy\\\\u0161\\\\u0161\\\\u00ED moci zpro\\\\u0161\\\\u0165uje odpov\\\\u011Bdnosti, je povinen existenci vy\\\\u0161\\\\u0161\\\\u00ED moci dolo\\\\u017Eit Odb\\\\u011Brateli nejpozd\\\\u011Bji do 48\\\\u00A0hodin od ozn\\\\u00E1men\\\\u00ED zpo\\\\u017Ed\\\\u011Bn\\\\u00ED. Nebude-li d\\\\u016Fkaz v t\\\\u00E9to lh\\\\u016Ft\\\\u011B p\\\\u0159edlo\\\\u017Een, nem\\\\u00E1 Dodavatel n\\\\u00E1rok na zpro\\\\u0161t\\\\u011Bn\\\\u00ED odpov\\\\u011Bdnosti.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"4aa44bc9-e358-4ccb-a046-b0e9b190a74f\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQkpRQlZSQkUyV0xGQlpYQ1JSSDdQT1VIQVE1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"Registr kvalifikovan\\\\u00FDch dodavatel\\\\u016F\\\\n\\\\nContoso Moravia a.s. \\\\u2013 komponenta K-200 \\\\u2013 stav ke dni 22.\\\\u00A010.\\\\u00A02026\\\\n\\\\nDodavatel Stav kvalifikace OTIF Cena Schv\\\\u00E1len\\\\u00FD druh\\\\u00FD \\\\nzdroj\\\\n\\\\nNorthwind \\\\nConnectors\\\\n\\\\nKvalifikovan\\\\u00FD \\\\u2013 \\\\nst\\\\u00E1vaj\\\\u00EDc\\\\u00ED \\\\ndodavatel\\\\n\\\\n\\\\u2014 \\\\u2014 \\\\u2014\\\\n\\\\nTailwind \\\\nComponents\\\\n\\\\nKvalifikovan\\\\u00FD 96\\\\u00A0% 9,20\\\\u00A0\\\\u20AC/ks Ano\\\\n\\\\nLitware Supply Kvalifikovan\\\\u00FD \\\\u2013 \\\\npouze nouzov\\\\u00FD \\\\nn\\\\u00E1kup\\\\n\\\\n\\\\u2014 9,80\\\\u00A0\\\\u20AC/ks Ne\\\\n\\\\nCena dodavatele Litware Supply zahrnuje leteckou p\\\\u0159epravu.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"575ba591-49f6-4fa7-8044-7de66341897f\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQVREVk02TVBCQ1BWSFlaVU9GTE5SRE4yU1U1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\\\",\\r\\n  \\\"snippet\\\": \\\"Registr kvalifikovan\\\\u00FDch dodavatel\\\\u016F\\\\nContoso Moravia a.s. \\\\u2013 komponenta K-200 \\\\u2013 stav ke dni 22.\\\\u00A010.\\\\u00A02026\\\\n\\\\tDodavatel\\\\n\\\\tStav kvalifikace\\\\n\\\\tOTIF\\\\n\\\\tCena\\\\n\\\\tSchv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\n\\\\tNorthwind Connectors\\\\n\\\\tKvalifikovan\\\\u00FD \\\\u2013 st\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\t\\\\u2014\\\\n\\\\t\\\\u2014\\\\n\\\\t\\\\u2014\\\\n\\\\n\\\\tTailwind Components\\\\n\\\\tKvalifikovan\\\\u00FD\\\\n\\\\t96\\\\u00A0%\\\\n\\\\t9,20\\\\u00A0\\\\u20AC/ks\\\\n\\\\tAno\\\\n\\\\n\\\\tLitware Supply\\\\n\\\\tKvalifikovan\\\\u00FD \\\\u2013 pouze nouzov\\\\u00FD n\\\\u00E1kup\\\\n\\\\t\\\\u2014\\\\n\\\\t9,80\\\\u00A0\\\\u20AC/ks\\\\n\\\\tNe\\\\n\\\\n\\\\n\\\\nCena dodavatele Litware Supply zahrnuje leteckou p\\\\u0159epravu.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"b3ec5142-8bf1-4b7f-903a-73fc87028868\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQklYRzRMSFBQQkw1REtWU1U3TU1YRU1TRFE1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-NWC-2023/044\\\\n\\\\nuzav\\\\u0159en\\\\u00E1 dne 11.\\\\u00A01.\\\\u00A02024 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C),\\\\n\\\\n\\\\u2013\\\\u00A0Northwind Connectors (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C).\\\\n\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli konektory K-200 v mno\\\\u017Estv\\\\u00ED a term\\\\u00EDnech ur\\\\u010Den\\\\u00FDch \\\\nobjedn\\\\u00E1vkami Odb\\\\u011Bratele.\\\\n\\\\n\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\nDodavatel je povinen Odb\\\\u011Bratele neprodlen\\\\u011B p\\\\u00EDsemn\\\\u011B informovat o ka\\\\u017Ed\\\\u00E9m zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky a o \\\\njeho p\\\\u0159edpokl\\\\u00E1dan\\\\u00E9 d\\\\u00E9lce.\\\\n\\\\n\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\\n\\\\nZa vy\\\\u0161\\\\u0161\\\\u00ED moc se pova\\\\u017Euje zejm\\\\u00E9na po\\\\u017E\\\\u00E1r, povode\\\\u0148 nebo jin\\\\u00E1 mimo\\\\u0159\\\\u00E1dn\\\\u00E1 ud\\\\u00E1lost, kterou Dodavatel \\\\nnemohl p\\\\u0159edv\\\\u00EDdat ani odvr\\\\u00E1tit.\\\\n\\\\nDodavatel, kter\\\\u00FD se zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky z d\\\\u016Fvodu vy\\\\u0161\\\\u0161\\\\u00ED moci zpro\\\\u0161\\\\u0165uje odpov\\\\u011Bdnosti, je povinen \\\\nexistenci vy\\\\u0161\\\\u0161\\\\u00ED moci dolo\\\\u017Eit Odb\\\\u011Brateli nejpozd\\\\u011Bji do 48\\\\u00A0hodin od ozn\\\\u00E1men\\\\u00ED zpo\\\\u017Ed\\\\u011Bn\\\\u00ED. Nebude-li \\\\nd\\\\u016Fkaz v t\\\\u00E9to lh\\\\u016Ft\\\\u011B p\\\\u0159edlo\\\\u017Een, nem\\\\u00E1 Dodavatel n\\\\u00E1rok na zpro\\\\u0161t\\\\u011Bn\\\\u00ED odpov\\\\u011Bdnosti.\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\t\\\\u010Cl. II \\\\u2013 Zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\t\\\\u010Cl. III \\\\u2013 Vy\\\\u0161\\\\u0161\\\\u00ED moc\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"f20c8612-1339-410a-9073-cde16d5da62e\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ0NQUEFSWk1TREM1RjNUV1dXQUxSMzdYNVk1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-FAB-2024/017\\\\n\\\\nuzav\\\\u0159en\\\\u00E1 dne 26.\\\\u00A03.\\\\u00A02025 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C),\\\\n\\\\n\\\\u2013\\\\u00A0Fabrikam Auto (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C), kontaktn\\\\u00ED osoba: Klaus Weber.\\\\n\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli sestavy obsahuj\\\\u00EDc\\\\u00ED konektory K-200 na z\\\\u00E1klad\\\\u011B jednotliv\\\\u00FDch \\\\nobjedn\\\\u00E1vek Odb\\\\u011Bratele a v term\\\\u00EDnech v nich uveden\\\\u00FDch.\\\\n\\\\n\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\nHroz\\\\u00ED-li zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky, je Dodavatel povinen informovat Odb\\\\u011Bratele p\\\\u00EDsemn\\\\u011B nejpozd\\\\u011Bji do \\\\n24\\\\u00A0hodin od okam\\\\u017Eiku, kdy se o p\\\\u0159\\\\u00ED\\\\u010Din\\\\u011B zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dozv\\\\u011Bd\\\\u011Bl.\\\\n\\\\n\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\n\\\\nP\\\\u0159i prodlen\\\\u00ED s dod\\\\u00E1vkou zaplat\\\\u00ED Dodavatel Odb\\\\u011Brateli smluvn\\\\u00ED pokutu ve v\\\\u00FD\\\\u0161i 0,5\\\\u00A0% z hodnoty \\\\nopo\\\\u017Ed\\\\u011Bn\\\\u00E9 objedn\\\\u00E1vky za ka\\\\u017Ed\\\\u00FD zapo\\\\u010Dat\\\\u00FD den prodlen\\\\u00ED, nejv\\\\u00FD\\\\u0161e v\\\\u0161ak 10\\\\u00A0% z hodnoty t\\\\u00E9to objedn\\\\u00E1vky.\\\\n\\\\nP\\\\u0159\\\\u00EDklad: u objedn\\\\u00E1vky \\\\u010D.\\\\u00A04711 v hodnot\\\\u011B 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D \\\\u010Din\\\\u00ED pokuta 44\\\\u00A0500\\\\u00A0K\\\\u010D za den a nejv\\\\u00FD\\\\u0161e \\\\n890\\\\u00A0000\\\\u00A0K\\\\u010D.\\\\n\\\\n\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\n\\\\nDodavatel sm\\\\u00ED pro v\\\\u00FDrobu konektor\\\\u016F vyu\\\\u017E\\\\u00EDt pouze n\\\\u00E1sleduj\\\\u00EDc\\\\u00ED schv\\\\u00E1len\\\\u00E9 poddodavatele:\\\\n\\\\nPoddodavatel Postaven\\\\u00ED\\\\n\\\\nNorthwind Connectors st\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\nTailwind Components schv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\nVyu\\\\u017Eit\\\\u00ED jin\\\\u00E9ho poddodavatele vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED p\\\\u00EDsemn\\\\u00FD souhlas Odb\\\\u011Bratele.\\\\n\\\\nP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\\n\\\\n\\\\u010C\\\\u00EDslo objedn\\\\u00E1vky Hodnota Term\\\\u00EDn dod\\\\u00E1n\\\\u00ED\\\\n\\\\n4711 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D 12.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4712 4\\\\u00A0100\\\\u00A0000\\\\u00A0K\\\\u010D 8.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4715 3\\\\u00A0200\\\\u00A0000\\\\u00A0K\\\\u010D 15.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4718 2\\\\u00A0500\\\\u00A0000\\\\u00A0K\\\\u010D 19.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4720 1\\\\u00A0700\\\\u00A0000\\\\u00A0K\\\\u010D 23.\\\\u00A012.\\\\u00A02026\\\\n\\\\n4723 1\\\\u00A0220\\\\u00A0000\\\\u00A0K\\\\u010D 29.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\n\\\\t\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\n\\\\t\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\n\\\\t\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\n\\\\tP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"6debd633-10c4-4203-87bd-6fd014100a43\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlFDVkZPNDNRS1FKRks2RkRVU0NBWEJRSFQ1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\\\",\\r\\n  \\\"snippet\\\": \\\"R\\\\u00E1mcov\\\\u00E1 kupn\\\\u00ED smlouva \\\\u010D. RS-FAB-2024/017\\\\nuzav\\\\u0159en\\\\u00E1 dne 26.\\\\u00A03.\\\\u00A02025 mezi smluvn\\\\u00EDmi stranami:\\\\n\\\\u2013\\\\u00A0Contoso Moravia a.s., Zl\\\\u00EDn (d\\\\u00E1le jen \\\\u201EDodavatel\\\\u201C),\\\\n\\\\u2013\\\\u00A0Fabrikam Auto (d\\\\u00E1le jen \\\\u201EOdb\\\\u011Bratel\\\\u201C), kontaktn\\\\u00ED osoba: Klaus Weber.\\\\n\\\\u010Cl. I \\\\u2013 P\\\\u0159edm\\\\u011Bt smlouvy\\\\nDodavatel se zavazuje dod\\\\u00E1vat Odb\\\\u011Brateli sestavy obsahuj\\\\u00EDc\\\\u00ED konektory K-200 na z\\\\u00E1klad\\\\u011B jednotliv\\\\u00FDch objedn\\\\u00E1vek Odb\\\\u011Bratele a v term\\\\u00EDnech v nich uveden\\\\u00FDch.\\\\n\\\\u010Cl. II \\\\u2013 Ozn\\\\u00E1men\\\\u00ED o zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky\\\\nHroz\\\\u00ED-li zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dod\\\\u00E1vky, je Dodavatel povinen informovat Odb\\\\u011Bratele p\\\\u00EDsemn\\\\u011B nejpozd\\\\u011Bji do 24\\\\u00A0hodin od okam\\\\u017Eiku, kdy se o p\\\\u0159\\\\u00ED\\\\u010Din\\\\u011B zpo\\\\u017Ed\\\\u011Bn\\\\u00ED dozv\\\\u011Bd\\\\u011Bl.\\\\n\\\\u010Cl. III \\\\u2013 Smluvn\\\\u00ED pokuta\\\\nP\\\\u0159i prodlen\\\\u00ED s dod\\\\u00E1vkou zaplat\\\\u00ED Dodavatel Odb\\\\u011Brateli smluvn\\\\u00ED pokutu ve v\\\\u00FD\\\\u0161i 0,5\\\\u00A0% z hodnoty opo\\\\u017Ed\\\\u011Bn\\\\u00E9 objedn\\\\u00E1vky za ka\\\\u017Ed\\\\u00FD zapo\\\\u010Dat\\\\u00FD den prodlen\\\\u00ED, nejv\\\\u00FD\\\\u0161e v\\\\u0161ak 10\\\\u00A0% z hodnoty t\\\\u00E9to objedn\\\\u00E1vky.\\\\nP\\\\u0159\\\\u00EDklad: u objedn\\\\u00E1vky \\\\u010D.\\\\u00A04711 v hodnot\\\\u011B 8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D \\\\u010Din\\\\u00ED pokuta 44\\\\u00A0500\\\\u00A0K\\\\u010D za den a nejv\\\\u00FD\\\\u0161e 890\\\\u00A0000\\\\u00A0K\\\\u010D.\\\\n\\\\u010Cl. IV \\\\u2013 Schv\\\\u00E1len\\\\u00ED poddodavatel\\\\u00E9\\\\nDodavatel sm\\\\u00ED pro v\\\\u00FDrobu konektor\\\\u016F vyu\\\\u017E\\\\u00EDt pouze n\\\\u00E1sleduj\\\\u00EDc\\\\u00ED schv\\\\u00E1len\\\\u00E9 poddodavatele:\\\\n\\\\tPoddodavatel\\\\n\\\\tPostaven\\\\u00ED\\\\n\\\\n\\\\tNorthwind Connectors\\\\n\\\\tst\\\\u00E1vaj\\\\u00EDc\\\\u00ED dodavatel\\\\n\\\\n\\\\tTailwind Components\\\\n\\\\tschv\\\\u00E1len\\\\u00FD druh\\\\u00FD zdroj\\\\n\\\\n\\\\n\\\\nVyu\\\\u017Eit\\\\u00ED jin\\\\u00E9ho poddodavatele vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED p\\\\u00EDsemn\\\\u00FD souhlas Odb\\\\u011Bratele.\\\\nP\\\\u0159\\\\u00EDloha 1 \\\\u2013 Otev\\\\u0159en\\\\u00E9 objedn\\\\u00E1vky Odb\\\\u011Bratele\\\\n\\\\t\\\\u010C\\\\u00EDslo objedn\\\\u00E1vky\\\\n\\\\tHodnota\\\\n\\\\tTerm\\\\u00EDn dod\\\\u00E1n\\\\u00ED\\\\n\\\\n\\\\t4711\\\\n\\\\t8\\\\u00A0900\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t12.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4712\\\\n\\\\t4\\\\u00A0100\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t8.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4715\\\\n\\\\t3\\\\u00A0200\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t15.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4718\\\\n\\\\t2\\\\u00A0500\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t19.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4720\\\\n\\\\t1\\\\u00A0700\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t23.\\\\u00A012.\\\\u00A02026\\\\n\\\\n\\\\t4723\\\\n\\\\t1\\\\u00A0220\\\\u00A0000\\\\u00A0K\\\\u010D\\\\n\\\\t29.\\\\u00A012.\\\\u00A02026\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"6ead4114-c0c3-4938-8c5b-902f9dee32ef\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"df2cebbbf4be_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCRlpIRlNVS083TTJCQklINjY1QzJLVk5NS0Q1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\\\",\\r\\n  \\\"snippet\\\": \\\"Sm\\\\u011Brnice SM-NAK-07 \\\\u2013 Nouzov\\\\u00E9 n\\\\u00E1kupy\\\\nContoso Moravia a.s. \\\\u2013 \\\\u00FA\\\\u010Dinnost od 31.\\\\u00A03.\\\\u00A02026\\\\n\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\nSm\\\\u011Brnice stanov\\\\u00ED postup p\\\\u0159i nouzov\\\\u00E9m n\\\\u00E1kupu materi\\\\u00E1lu, jeho\\\\u017E nedostatek ohro\\\\u017Euje pln\\\\u011Bn\\\\u00ED zak\\\\u00E1zek z\\\\u00E1kazn\\\\u00EDk\\\\u016F nebo plynulost v\\\\u00FDroby.\\\\n\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup do hodnoty 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D v\\\\u010Detn\\\\u011B schvaluje vedouc\\\\u00ED n\\\\u00E1kupu (Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k).\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED schv\\\\u00E1len\\\\u00ED finan\\\\u010Dn\\\\u00EDho \\\\u0159editele (CFO, Martina Hor\\\\u00E1kov\\\\u00E1).\\\\n\\\\u2013\\\\u00A0V nep\\\\u0159\\\\u00EDtomnosti CFO schvaluje n\\\\u00E1kupy nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D jeho z\\\\u00E1stupce (Pavel Dvo\\\\u0159\\\\u00E1k, Z\\\\u00E1stupce CFO).\\\\n\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\nHodnota n\\\\u00E1kupu v ciz\\\\u00ED m\\\\u011Bn\\\\u011B se pro \\\\u00FA\\\\u010Dely limitu p\\\\u0159epo\\\\u010D\\\\u00EDt\\\\u00E1v\\\\u00E1 kurzem \\\\u010Cesk\\\\u00E9 n\\\\u00E1rodn\\\\u00ED banky platn\\\\u00FDm v den pod\\\\u00E1n\\\\u00ED \\\\u017E\\\\u00E1dosti o schv\\\\u00E1len\\\\u00ED.\\\\n\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\\nNouzov\\\\u00FD n\\\\u00E1kup se p\\\\u0159ednostn\\\\u011B realizuje u dodavatele uveden\\\\u00E9ho v Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F. N\\\\u00E1kup u dodavatele, kter\\\\u00FD je schv\\\\u00E1len\\\\u00FDm druh\\\\u00FDm zdrojem, nevy\\\\u017Eaduje dal\\\\u0161\\\\u00ED kvalifika\\\\u010Dn\\\\u00ED \\\\u0159\\\\u00EDzen\\\\u00ED.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"18b5916c-e071-49d7-9112-7578e3ecd027\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQlNLWE42V1NRSEFSQkoyN1RSR1FVRDdOTVo1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"Sm\\\\u011Brnice SM-NAK-07 \\\\u2013 Nouzov\\\\u00E9 n\\\\u00E1kupy\\\\n\\\\nContoso Moravia a.s. \\\\u2013 \\\\u00FA\\\\u010Dinnost od 31.\\\\u00A03.\\\\u00A02026\\\\n\\\\n\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\n\\\\nSm\\\\u011Brnice stanov\\\\u00ED postup p\\\\u0159i nouzov\\\\u00E9m n\\\\u00E1kupu materi\\\\u00E1lu, jeho\\\\u017E nedostatek ohro\\\\u017Euje pln\\\\u011Bn\\\\u00ED zak\\\\u00E1zek \\\\nz\\\\u00E1kazn\\\\u00EDk\\\\u016F nebo plynulost v\\\\u00FDroby.\\\\n\\\\n\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup do hodnoty 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D v\\\\u010Detn\\\\u011B schvaluje vedouc\\\\u00ED n\\\\u00E1kupu (Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k).\\\\n\\\\n\\\\u2013\\\\u00A0Nouzov\\\\u00FD n\\\\u00E1kup nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D vy\\\\u017Eaduje p\\\\u0159edchoz\\\\u00ED schv\\\\u00E1len\\\\u00ED finan\\\\u010Dn\\\\u00EDho \\\\u0159editele (CFO, Martina \\\\nHor\\\\u00E1kov\\\\u00E1).\\\\n\\\\n\\\\u2013\\\\u00A0V nep\\\\u0159\\\\u00EDtomnosti CFO schvaluje n\\\\u00E1kupy nad 2\\\\u00A0000\\\\u00A0000\\\\u00A0K\\\\u010D jeho z\\\\u00E1stupce (Pavel Dvo\\\\u0159\\\\u00E1k, Z\\\\u00E1stupce \\\\nCFO).\\\\n\\\\n\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\n\\\\nHodnota n\\\\u00E1kupu v ciz\\\\u00ED m\\\\u011Bn\\\\u011B se pro \\\\u00FA\\\\u010Dely limitu p\\\\u0159epo\\\\u010D\\\\u00EDt\\\\u00E1v\\\\u00E1 kurzem \\\\u010Cesk\\\\u00E9 n\\\\u00E1rodn\\\\u00ED banky platn\\\\u00FDm v \\\\nden pod\\\\u00E1n\\\\u00ED \\\\u017E\\\\u00E1dosti o schv\\\\u00E1len\\\\u00ED.\\\\n\\\\n\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\\n\\\\nNouzov\\\\u00FD n\\\\u00E1kup se p\\\\u0159ednostn\\\\u011B realizuje u dodavatele uveden\\\\u00E9ho v Registru kvalifikovan\\\\u00FDch \\\\ndodavatel\\\\u016F. N\\\\u00E1kup u dodavatele, kter\\\\u00FD je schv\\\\u00E1len\\\\u00FDm druh\\\\u00FDm zdrojem, nevy\\\\u017Eaduje dal\\\\u0161\\\\u00ED kvalifika\\\\u010Dn\\\\u00ED \\\\n\\\\u0159\\\\u00EDzen\\\\u00ED.\\\\n\\\\n\\\\n\\\\t\\\\u010Cl. 1 \\\\u2013 \\\\u00DA\\\\u010Del\\\\n\\\\t\\\\u010Cl. 2 \\\\u2013 Schvalov\\\\u00E1n\\\\u00ED\\\\n\\\\t\\\\u010Cl. 3 \\\\u2013 P\\\\u0159epo\\\\u010Det ciz\\\\u00ED m\\\\u011Bny\\\\n\\\\t\\\\u010Cl. 4 \\\\u2013 V\\\\u00FDb\\\\u011Br dodavatele\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"a5dab156-dbc0-4db9-b61d-1ac433e506e9\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQ1RFTFQzT0EyVUdSRExRVU9QR1NMTzMzTko1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\\\",\\r\\n  \\\"snippet\\\": \\\"N\\\\u00E1kupn\\\\u00ED po\\\\u017Eadavek \\\\u010D. NP-2026/118\\\\n\\\\nContoso Moravia a.s. \\\\u2013 odd\\\\u011Blen\\\\u00ED n\\\\u00E1kupu \\\\u2013 vystaveno dne 26.\\\\u00A011.\\\\u00A02026\\\\n\\\\nPolo\\\\u017Eka \\\\u00DAdaj\\\\n\\\\nKomponenta K-200\\\\n\\\\nPo\\\\u017Eadovan\\\\u00E9 mno\\\\u017Estv\\\\u00ED 10\\\\u00A0000\\\\u00A0ks\\\\n\\\\nD\\\\u016Fvod N\\\\u00E1hrada dod\\\\u00E1vek od Northwind Connectors \\\\nzpo\\\\u017Ed\\\\u011Bn\\\\u00FDch o 21\\\\u00A0dn\\\\u00ED\\\\n\\\\nVystavil Luk\\\\u00E1\\\\u0161 Nov\\\\u00E1k, vedouc\\\\u00ED n\\\\u00E1kupu\\\\n\\\\nDodavatel bude vybr\\\\u00E1n podle Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F a n\\\\u00E1kup schv\\\\u00E1len podle sm\\\\u011Brnice \\\\nSM-NAK-07.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}, {\"id\": \"4b3fd66c-b32e-44ec-a857-4356b10de054\", \"content\": \"{\\r\\n  \\\"uid\\\": \\\"52aa94259c64_bW5nZW52bWNhcDM3MjM0OC5zaGFyZXBvaW50LmNvbSwwZTRiZTMyNy0xNTBkLTQwZjAtYTMzNy1iMThiODFlODczZDAsNmNlMzZmZDMtNDIxMC00Njc5LWI2OGMtMDUyZWQwMTA1ZGE4OjpiIUotTkxEZzBWOEVDak43R0xnZWh6ME5OdjQyd1FRbmxHdG93Rkx0QVFYYWhHRHdSVDhkV0dRWVpXdjRiRGZFT1M6OjAxRlVQTkZCQU9JR0FRQ0szQ1BWRDJVT0xHVVQySE9NWEQ1_pages_0\\\",\\r\\n  \\\"doc_url\\\": \\\"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\\\",\\r\\n  \\\"snippet\\\": \\\"N\\\\u00E1kupn\\\\u00ED po\\\\u017Eadavek \\\\u010D. NP-2026/118\\\\nContoso Moravia a.s. \\\\u2013 odd\\\\u011Blen\\\\u00ED n\\\\u00E1kupu \\\\u2013 vystaveno dne 26.\\\\u00A011.\\\\u00A02026\\\\n\\\\tPolo\\\\u017Eka\\\\n\\\\t\\\\u00DAdaj\\\\n\\\\n\\\\tKomponenta\\\\n\\\\tK-200\\\\n\\\\n\\\\tPo\\\\u017Eadovan\\\\u00E9 mno\\\\u017Estv\\\\u00ED\\\\n\\\\t10\\\\u00A0000\\\\u00A0ks\\\\n\\\\n\\\\tD\\\\u016Fvod\\\\n\\\\tN\\\\u00E1hrada dod\\\\u00E1vek od Northwind Connectors zpo\\\\u017Ed\\\\u011Bn\\\\u00FDch o 21\\\\u00A0dn\\\\u00ED\\\\n\\\\n\\\\tVystavil\\\\n\\\\tLuk\\\\u00E1\\\\u0161 Nov\\\\u00E1k, vedouc\\\\u00ED n\\\\u00E1kupu\\\\n\\\\n\\\\n\\\\nDodavatel bude vybr\\\\u00E1n podle Registru kvalifikovan\\\\u00FDch dodavatel\\\\u016F a n\\\\u00E1kup schv\\\\u00E1len podle sm\\\\u011Brnice SM-NAK-07.\\\"\\r\\n}\", \"title\": \"/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\", \"url\": \"file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.docx\", \"metadata\": \"application/json\", \"knowledgeSourceIndex\": 0}]}",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4d5f0c0819095f73e6956c1b7a1",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "name": "web",
+   "arguments": "{\"query\":\"site:cnb.cz kurzovní lístek aktuální EUR 12.11.2026\",\"maxResults\":3,\"language\":\"cs\",\"region\":\"CZ\"}",
+   "output": "{\"webResults\":[{\"title\":\"Kurzovní lístek ČNB - Česká národní banka\",\"url\":\"https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/kurzovni-listek-cnb/index.html\",\"content\":\"Kurzovní lístek ČNB - Česká národní banka Úvod Platební styk Služby pro klienty, ceník Kurzovní lístek ČNB Obchodní kurz - kurzovní lístek ČNB Kurzovní lístek obsahuje obchodní kurzy České národní banky. Tyto kurzy se používají pro platební služby, které Česká národní banka poskytuje svým klientům. Nejedná se o kurzy české měny vyhlašované ČNB ve smyslu § 35 Zákona č. 6/1993 Sb., o České národní bance (tzv. kurzy devizového trhu a kurzy ostatních měn), na které odkazují právní předpisy (oceňování jmění, daňová a celní řízení apod.). Datum Odeslat Platnost pro 12. 11. 2026 Měna Země Množství Deviza Valuta Nákup Prodej Nákup Prodej AUD Austrálie 1 14,955 15,105 14,100 15,960 CAD Kanada 1 15,312 15,466 14,440 16,340 CHF Švýcarsko 1 26,268 26,532 24,760 28,040 CNY Čína 1 3,400 DKK Dánsko 1 3,375 EUR EMU 1 24,258 24,502 22,870 25,890 GBP Velká Británie 1 29,006 29,298 27,340 30,960 HKD Hongkong 1 2,891 HUF Maďarsko 100 6,913 ILS Izrael 1 7,150 JPY Japonsko 100 13,688 13,826 12,910 14,610 MXN Mexiko 1 1,216 NOK Norsko 1 2,376 NZD Nový Zéland 1 12,662 PLN Polsko 1 5,507 5,563 RON Rumunsko 1 4,721 SEK Švédsko 1 2,195 2,217 SGD Singapur 1 17,679 THB Thajsko 100 67,323 TRY Turecko 100 45,177 USD Spojené státy americké 1 21,800 22,020 20,550 23,270 ZAR Jihoafrická republika 1 1,370 Použití kurzů pro účty vedené v české měně Kurz deviza nákup se používá pro přepočet úhrad došlých v cizí měně na účty vedené v české měně. Kurz deviza prodej se používá pro přepočet odchozích úhrad v cizí měně z účtů vedených v české měně v případě, že se jedná o platbu určenou k připsání na účet příjemce. Má-li být částka vyplacena v zahraničí šekem, platí uvedený kurz pouze pro měny EUR, CAD, AUD a USD. S dotazy na kurz pro platby šekem v jiných měnách a na kurzy měn zde neuvedených se laskavě obraťte na pobočku/územní pracoviště ústředí, která vede váš účet. Kurz valuta nákup se používá pro vklad v cizí měně na účet vedený v české měně. Kurz valuta prodej se používá pro výběr v cizí měně z účtu vedeného v české měně. Použití kurzů pro účty vedené v cizí měně Kurz deviza nákup se používá pro přepočet odchozích úhrad v české měně z účtů vedených v cizí měně. Kurz deviza prodej se používá pro přepočet úhrad došlých v české měně na účty vedené v cizí měně.\",\"crawledAt\":\"2026-11-12T11:20:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=bf150ac846e5022dc55efb1862f8fe84db43a9a5b03ffac0f1bd497b4c733657JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly93d3cuY25iLmN6L2NzL3BsYXRlYm5pLXN0eWsvc2x1emJ5LXByby1rbGllbnR5L2t1cnpvdm5pLWxpc3Rlay1jbmIvaW5kZXguaHRtbA\",\"instrumentationSuffix\":\"DevEx,1000\"},{\"title\":\"https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026\",\"url\":\"https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026\",\"content\":\"11.11.2026 #217 země|měna|množství|kód|kurz Austrálie|dolar|1|AUD|15,030 Brazílie|real|1|BRL|3,944 Čína|žen-min-pi|1|CNY|3,285 Dánsko|koruna|1|DKK|3,261 EMU|euro|1|EUR|24,380 Filipíny|peso|100|PHP|34,640 Hongkong|dolar|1|HKD|2,793 Indie|rupie|100|INR|23,384 Indonesie|rupie|1000|IDR|1,207 Island|koruna|100|ISK|17,822 Izrael|nový šekel|1|ILS|6,908 Japonsko|jen|100|JPY|13,757 Jižní Afrika|rand|1|ZAR|1,324 Kanada|dolar|1|CAD|15,389 Korejská republika|won|100|KRW|1,642 Maďarsko|forint|100|HUF|6,679 Malajsie|ringgit|1|MYR|5,379 Mexiko|peso|1|MXN|1,175 MMF|ZPČ|1|XDR|29,707 Norsko|koruna|1|NOK|2,296 Nový Zéland|dolar|1|NZD|12,234 Polsko|zlotý|1|PLN|5,535 Rumunsko|leu|1|RON|4,561 Singapur|dolar|1|SGD|17,081 Švédsko|koruna|1|SEK|2,206 Švýcarsko|frank|1|CHF|26,400 Thajsko|baht|100|THB|65,046 Turecko|lira|100|TRY|43,649 USA|dolar|1|USD|21,910 Velká Británie|libra|1|GBP|29,152\",\"lastUpdatedAt\":\"2026-11-11T00:00:00.0000000\",\"crawledAt\":\"2026-11-11T21:16:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=fee2357e13bdedda17d66cbdbb2401fa73b136add7bee1bdb4d99b00c18c51a7JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly93d3cuY25iLmN6L2NzL2ZpbmFuY25pLXRyaHkvZGV2aXpvdnktdHJoL2t1cnp5LWRldml6b3ZlaG8tdHJodS9rdXJ6eS1kZXZpem92ZWhvLXRyaHUvZGVubmlfa3Vyei50eHQ_ZGF0ZT0xMS4xMS4yMDI2\",\"instrumentationSuffix\":\"DevEx,1001\"},{\"title\":\"https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt\",\"url\":\"https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt\",\"content\":\"11 Nov 2026 #217 Country|Currency|Amount|Code|Rate Australia|dollar|1|AUD|15.030 Brazil|real|1|BRL|3.944 Canada|dollar|1|CAD|15.389 China|renminbi|1|CNY|3.285 Denmark|krone|1|DKK|3.261 EMU|euro|1|EUR|24.380 Hongkong|dollar|1|HKD|2.793 Hungary|forint|100|HUF|6.679 Iceland|krona|100|ISK|17.822 IMF|SDR|1|XDR|29.707 India|rupee|100|INR|23.384 Indonesia|rupiah|1000|IDR|1.207 Israel|new shekel|1|ILS|6.908 Japan|yen|100|JPY|13.757 Malaysia|ringgit|1|MYR|5.379 Mexico|peso|1|MXN|1.175 New Zealand|dollar|1|NZD|12.234 Norway|krone|1|NOK|2.296 Philippines|peso|100|PHP|34.640 Poland|zloty|1|PLN|5.535 Romania|leu|1|RON|4.561 Singapore|dollar|1|SGD|17.081 South Africa|rand|1|ZAR|1.324 South Korea|won|100|KRW|1.642 Sweden|krona|1|SEK|2.206 Switzerland|franc|1|CHF|26.400 Thailand|baht|100|THB|65.046 Turkey|lira|100|TRY|43.649 United Kingdom|pound|1|GBP|29.152 USA|dollar|1|USD|21.910\",\"crawledAt\":\"2026-11-12T09:19:00.0000000Z\",\"language\":\"en\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=920a742118cb2b244c0933b22ad0af5fc0505c77f00cdc62c4581af6aad983c1JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURJbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly93d3cuY25iLmN6L2VuL2ZpbmFuY2lhbC1tYXJrZXRzL2ZvcmVpZ24tZXhjaGFuZ2UtbWFya2V0L2NlbnRyYWwtYmFuay1leGNoYW5nZS1yYXRlLWZpeGluZy9jZW50cmFsLWJhbmstZXhjaGFuZ2UtcmF0ZS1maXhpbmcvZGFpbHkudHh0\",\"instrumentationSuffix\":\"DevEx,1002\"}],\"riskLevel\":\"low\",\"querySignals\":{\"freshness\":true},\"instrumentationCitationBase\":\"https://api.microsoft.ai/api/ping/llmLog?IG=6447E0869A184520BB29C8D6533CDD41&CID=1E260AF8AF3945D58EF324BE114648F1&Type=Event.ClientInst&DATA=\",\"traceId\":\"6af5a4d64287413e9b25690a5cba5d98\"}\n{\n  \"structuredResponse\": {\n    \"webResults\": [\n      {\n        \"title\": \"Kurzovn\\u00ED l\\u00EDstek \\u010CNB - \\u010Cesk\\u00E1 n\\u00E1rodn\\u00ED banka\",\n        \"url\": \"https://www.cnb.cz/cs/platebni-styk/sluzby-pro-klienty/kurzovni-listek-cnb/index.html\",\n        \"content\": \"Kurzovn\\u00ED l\\u00EDstek \\u010CNB - \\u010Cesk\\u00E1 n\\u00E1rodn\\u00ED banka \\u00DAvod Platebn\\u00ED styk Slu\\u017Eby pro klienty, cen\\u00EDk Kurzovn\\u00ED l\\u00EDstek \\u010CNB Obchodn\\u00ED kurz - kurzovn\\u00ED l\\u00EDstek \\u010CNB Kurzovn\\u00ED l\\u00EDstek obsahuje obchodn\\u00ED kurzy \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED banky. Tyto kurzy se pou\\u017E\\u00EDvaj\\u00ED pro platebn\\u00ED slu\\u017Eby, kter\\u00E9 \\u010Cesk\\u00E1 n\\u00E1rodn\\u00ED banka poskytuje sv\\u00FDm klient\\u016Fm. Nejedn\\u00E1 se o kurzy \\u010Desk\\u00E9 m\\u011Bny vyhla\\u0161ovan\\u00E9 \\u010CNB ve smyslu \\u00A7 35 Z\\u00E1kona \\u010D. 6/1993 Sb., o \\u010Cesk\\u00E9 n\\u00E1rodn\\u00ED bance (tzv. kurzy devizov\\u00E9ho trhu a kurzy ostatn\\u00EDch m\\u011Bn), na kter\\u00E9 odkazuj\\u00ED pr\\u00E1vn\\u00ED p\\u0159edpisy (oce\\u0148ov\\u00E1n\\u00ED jm\\u011Bn\\u00ED, da\\u0148ov\\u00E1 a celn\\u00ED \\u0159\\u00EDzen\\u00ED apod.). Datum Odeslat Platnost pro 12. 11. 2026 M\\u011Bna Zem\\u011B Mno\\u017Estv\\u00ED Deviza Valuta N\\u00E1kup Prodej N\\u00E1kup Prodej AUD Austr\\u00E1lie 1 14,955 15,105 14,100 15,960 CAD Kanada 1 15,312 15,466 14,440 16,340 CHF \\u0160v\\u00FDcarsko 1 26,268 26,532 24,760 28,040 CNY \\u010C\\u00EDna 1 3,400 DKK D\\u00E1nsko 1 3,375 EUR EMU 1 24,258 24,502 22,870 25,890 GBP Velk\\u00E1 Brit\\u00E1nie 1 29,006 29,298 27,340 30,960 HKD Hongkong 1 2,891 HUF Ma\\u010Farsko 100 6,913 ILS Izrael 1 7,150 JPY Japonsko 100 13,688 13,826 12,910 14,610 MXN Mexiko 1 1,216 NOK Norsko 1 2,376 NZD Nov\\u00FD Z\\u00E9land 1 12,662 PLN Polsko 1 5,507 5,563 RON Rumunsko 1 4,721 SEK \\u0160v\\u00E9dsko 1 2,195 2,217 SGD Singapur 1 17,679 THB Thajsko 100 67,323 TRY Turecko 100 45,177 USD Spojen\\u00E9 st\\u00E1ty americk\\u00E9 1 21,800 22,020 20,550 23,270 ZAR Jihoafrick\\u00E1 republika 1 1,370 Pou\\u017Eit\\u00ED kurz\\u016F pro \\u00FA\\u010Dty veden\\u00E9 v \\u010Desk\\u00E9 m\\u011Bn\\u011B Kurz deviza n\\u00E1kup se pou\\u017E\\u00EDv\\u00E1 pro p\\u0159epo\\u010Det \\u00FAhrad do\\u0161l\\u00FDch v ciz\\u00ED m\\u011Bn\\u011B na \\u00FA\\u010Dty veden\\u00E9 v \\u010Desk\\u00E9 m\\u011Bn\\u011B. Kurz deviza prodej se pou\\u017E\\u00EDv\\u00E1 pro p\\u0159epo\\u010Det odchoz\\u00EDch \\u00FAhrad v ciz\\u00ED m\\u011Bn\\u011B z \\u00FA\\u010Dt\\u016F veden\\u00FDch v \\u010Desk\\u00E9 m\\u011Bn\\u011B v p\\u0159\\u00EDpad\\u011B, \\u017Ee se jedn\\u00E1 o platbu ur\\u010Denou k p\\u0159ips\\u00E1n\\u00ED na \\u00FA\\u010Det p\\u0159\\u00EDjemce. M\\u00E1-li b\\u00FDt \\u010D\\u00E1stka vyplacena v zahrani\\u010D\\u00ED \\u0161ekem, plat\\u00ED uveden\\u00FD kurz pouze pro m\\u011Bny EUR, CAD, AUD a USD. S dotazy na kurz pro platby \\u0161ekem v jin\\u00FDch m\\u011Bn\\u00E1ch a na kurzy m\\u011Bn zde neuveden\\u00FDch se laskav\\u011B obra\\u0165te na pobo\\u010Dku/\\u00FAzemn\\u00ED pracovi\\u0161t\\u011B \\u00FAst\\u0159ed\\u00ED, kter\\u00E1 vede v\\u00E1\\u0161 \\u00FA\\u010Det. Kurz valuta n\\u00E1kup se pou\\u017E\\u00EDv\\u00E1 pro vklad v ciz\\u00ED m\\u011Bn\\u011B na \\u00FA\\u010Det veden\\u00FD v \\u010Desk\\u00E9 m\\u011Bn\\u011B. Kurz valuta prodej se pou\\u017E\\u00EDv\\u00E1 pro v\\u00FDb\\u011Br v ciz\\u00ED m\\u011Bn\\u011B z \\u00FA\\u010Dtu veden\\u00E9ho v \\u010Desk\\u00E9 m\\u011Bn\\u011B. Pou\\u017Eit\\u00ED kurz\\u016F pro \\u00FA\\u010Dty veden\\u00E9 v ciz\\u00ED m\\u011Bn\\u011B Kurz deviza n\\u00E1kup se pou\\u017E\\u00EDv\\u00E1 pro p\\u0159epo\\u010Det odchoz\\u00EDch \\u00FAhrad v \\u010Desk\\u00E9 m\\u011Bn\\u011B z \\u00FA\\u010Dt\\u016F veden\\u00FDch v ciz\\u00ED m\\u011Bn\\u011B. Kurz deviza prodej se pou\\u017E\\u00EDv\\u00E1 pro p\\u0159epo\\u010Det \\u00FAhrad do\\u0161l\\u00FDch v \\u010Desk\\u00E9 m\\u011Bn\\u011B na \\u00FA\\u010Dty veden\\u00E9 v ciz\\u00ED m\\u011Bn\\u011B.\",\n        \"crawledAt\": \"2026-11-12T11:20:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=bf150ac846e5022dc55efb1862f8fe84db43a9a5b03ffac0f1bd497b4c733657JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly93d3cuY25iLmN6L2NzL3BsYXRlYm5pLXN0eWsvc2x1emJ5LXByby1rbGllbnR5L2t1cnpvdm5pLWxpc3Rlay1jbmIvaW5kZXguaHRtbA\",\n        \"instrumentationSuffix\": \"DevEx,1000\"\n      },\n      {\n        \"title\": \"https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026\",\n        \"url\": \"https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026\",\n        \"content\": \"11.11.2026 #217 zem\\u011B|m\\u011Bna|mno\\u017Estv\\u00ED|k\\u00F3d|kurz Austr\\u00E1lie|dolar|1|AUD|15,030 Braz\\u00EDlie|real|1|BRL|3,944 \\u010C\\u00EDna|\\u017Een-min-pi|1|CNY|3,285 D\\u00E1nsko|koruna|1|DKK|3,261 EMU|euro|1|EUR|24,380 Filip\\u00EDny|peso|100|PHP|34,640 Hongkong|dolar|1|HKD|2,793 Indie|rupie|100|INR|23,384 Indonesie|rupie|1000|IDR|1,207 Island|koruna|100|ISK|17,822 Izrael|nov\\u00FD \\u0161ekel|1|ILS|6,908 Japonsko|jen|100|JPY|13,757 Ji\\u017En\\u00ED Afrika|rand|1|ZAR|1,324 Kanada|dolar|1|CAD|15,389 Korejsk\\u00E1 republika|won|100|KRW|1,642 Ma\\u010Farsko|forint|100|HUF|6,679 Malajsie|ringgit|1|MYR|5,379 Mexiko|peso|1|MXN|1,175 MMF|ZP\\u010C|1|XDR|29,707 Norsko|koruna|1|NOK|2,296 Nov\\u00FD Z\\u00E9land|dolar|1|NZD|12,234 Polsko|zlot\\u00FD|1|PLN|5,535 Rumunsko|leu|1|RON|4,561 Singapur|dolar|1|SGD|17,081 \\u0160v\\u00E9dsko|koruna|1|SEK|2,206 \\u0160v\\u00FDcarsko|frank|1|CHF|26,400 Thajsko|baht|100|THB|65,046 Turecko|lira|100|TRY|43,649 USA|dolar|1|USD|21,910 Velk\\u00E1 Brit\\u00E1nie|libra|1|GBP|29,152\",\n        \"lastUpdatedAt\": \"2026-11-11T00:00:00.0000000\",\n        \"crawledAt\": \"2026-11-11T21:16:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=fee2357e13bdedda17d66cbdbb2401fa73b136add7bee1bdb4d99b00c18c51a7JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly93d3cuY25iLmN6L2NzL2ZpbmFuY25pLXRyaHkvZGV2aXpvdnktdHJoL2t1cnp5LWRldml6b3ZlaG8tdHJodS9rdXJ6eS1kZXZpem92ZWhvLXRyaHUvZGVubmlfa3Vyei50eHQ_ZGF0ZT0xMS4xMS4yMDI2\",\n        \"instrumentationSuffix\": \"DevEx,1001\"\n      },\n      {\n        \"title\": \"https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt\",\n        \"url\": \"https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt\",\n        \"content\": \"11 Nov 2026 #217 Country|Currency|Amount|Code|Rate Australia|dollar|1|AUD|15.030 Brazil|real|1|BRL|3.944 Canada|dollar|1|CAD|15.389 China|renminbi|1|CNY|3.285 Denmark|krone|1|DKK|3.261 EMU|euro|1|EUR|24.380 Hongkong|dollar|1|HKD|2.793 Hungary|forint|100|HUF|6.679 Iceland|krona|100|ISK|17.822 IMF|SDR|1|XDR|29.707 India|rupee|100|INR|23.384 Indonesia|rupiah|1000|IDR|1.207 Israel|new shekel|1|ILS|6.908 Japan|yen|100|JPY|13.757 Malaysia|ringgit|1|MYR|5.379 Mexico|peso|1|MXN|1.175 New Zealand|dollar|1|NZD|12.234 Norway|krone|1|NOK|2.296 Philippines|peso|100|PHP|34.640 Poland|zloty|1|PLN|5.535 Romania|leu|1|RON|4.561 Singapore|dollar|1|SGD|17.081 South Africa|rand|1|ZAR|1.324 South Korea|won|100|KRW|1.642 Sweden|krona|1|SEK|2.206 Switzerland|franc|1|CHF|26.400 Thailand|baht|100|THB|65.046 Turkey|lira|100|TRY|43.649 United Kingdom|pound|1|GBP|29.152 USA|dollar|1|USD|21.910\",\n        \"crawledAt\": \"2026-11-12T09:19:00.0000000Z\",\n        \"language\": \"en\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=920a742118cb2b244c0933b22ad0af5fc0505c77f00cdc62c4581af6aad983c1JmltdHM9MTc5NDQ4MzQxNCZpZ3VpZD02NDQ3ZTA4Ni05YTE4LTQ1MjAtYmIyOS1jOGQ2NTMzY2RkNDEmbGdtYXA9UDJOcFpEMHhSVEkyTUVGR09FRkdNemswTlVRMU9FVkdNekkwUWtVeE1UUTJORGhHTVNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURJbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly93d3cuY25iLmN6L2VuL2ZpbmFuY2lhbC1tYXJrZXRzL2ZvcmVpZ24tZXhjaGFuZ2UtbWFya2V0L2NlbnRyYWwtYmFuay1leGNoYW5nZS1yYXRlLWZpeGluZy9jZW50cmFsLWJhbmstZXhjaGFuZ2UtcmF0ZS1maXhpbmcvZGFpbHkudHh0\",\n        \"instrumentationSuffix\": \"DevEx,1002\"\n      }\n    ],\n    \"riskLevel\": \"low\",\n    \"querySignals\": {\n      \"freshness\": true\n    },\n    \"instrumentationCitationBase\": \"https://api.microsoft.ai/api/ping/llmLog?IG=6447E0869A184520BB29C8D6533CDD41\\u0026CID=1E260AF8AF3945D58EF324BE114648F1\\u0026Type=Event.ClientInst\\u0026DATA=\",\n    \"traceId\": \"6af5a4d64287413e9b25690a5cba5d98\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "reasoning",
+   "id": "rs_0c0ad1e01ead06a1006af5a4d787588190b7a3bc310d3816ec",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "summary": [],
+   "content": []
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4d895188190bc6db3602a42d8bf",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "name": "web",
+   "arguments": "{\"query\":\"ČHMÚ výstrahy Zlínský kraj dopravní omezení D1 D55 Zlín aktuální\",\"maxResults\":4,\"language\":\"cs\",\"region\":\"CZ\"}",
+   "output": "{\"webResults\":[{\"title\":\"Dopravní informace Zlín – TudyNE.cz\",\"url\":\"https://www.tudyne.cz/dopravni-informace/zlin\",\"content\":\"Dopravní informace Zlín – TudyNE.cz TudyNE » Zlínský kraj » Zlín + − Leaflet | © Seznam.cz a.s. a další Dopravní informace Zlín K 12. 11. 2026 12:13 evidujeme v okrese Zlín 9 dopravních událostí. Aktuální dopravní situace, nehody a uzavírky — okres Zlín přehledně na mapě i v seznamu. Reklama Aktuální události ⛔ D55, mezi km 28.5 a 27.5, ve směru Olomouc, práce na silnici, zpevněná krajnice uzavřena Dopravní omezení dnes 09:00 · Zlín D55, mezi km 28.5 a 27.5, ve směru Olomouc, práce na silnici, zpevněná krajnice uzavřena, Od 12.11.2026 09:00 Do 12.11.2026 14:00, údržba a opravy vozovek CB, pracovní místo DK... ⛔ D49, mezi km 16.9 a 0.1, ve směru D1, pomalu jedoucí vozidlo údržby zpevněná krajnice... Dopravní omezení dnes 05:00 · Zlín D49, mezi km 16.9 a 0.1, ve směru D1, pomalu jedoucí vozidlo zpevněná krajnice (odstavný pruh) uzavřená, Od... práce... Dopravní omezení 9. 11. 07:00 · Zlín silnice II/494, v katastru obce Bohuslavice nad Vláří, okr. Zlín, stavební práce, kyvadlový provoz jedním jízdním pruhem, Od 09.11.2026 07:00 Do 13.11.2026 23:59, provádění... ⛔ Ulice Nad Březinkou, Zlín, okr. Zlín, uzavřeno, stavební práce Dopravní omezení 2. 11. 07:00 · Zlín ulice Nad Březinkou, Zlín, okr. Zlín, uzavřeno, stavební práce, Od 02.11.2026 07:00 Do 30.11.2026 23:59, úplná uzavírka provozu místní komunikace, Objížďka - bez rozlišení: ulice... ⛔ Ulice Ludkovická, v katastru obce Luhačovice, okr. Zlín, uzavřeno, stavební práce Dopravní omezení 27. 10. 00:00 · Zlín ulice Ludkovická, v katastru obce Luhačovice, okr. Zlín, uzavřeno, stavební práce, Od 27.10.2026 00:00 Do 27.11.2026 23:59, stavební práce při realizaci stavby \\\"Luhačovice... ⛔ Ulice Mlýnská, v katastru obce Luhačovice, okr. Zlín, uzavřeno, stavební práce Dopravní omezení 26. 10. 00:00 · Zlín ulice Mlýnská, v katastru obce Luhačovice, okr. Zlín, uzavřeno, stavební práce, Od 26.10.2026 00:00 Do 13.12.2026 23:59, provádění stavebních prací při opravě povrchů vozovky a... ⛔ Ulice K. Čapka, Otrokovice, okr. Zlín, uzavřeno, stavební práce Dopravní omezení 21. 9. 07:00 · Zlín ulice K. Čapka, Otrokovice, okr. Zlín, uzavřeno, stavební práce, Od 21.09.2026 7:00 Do 30.11.2026 23:59, výstavba 2 zvýšených křižovatek v ul. K. Čapka; Trasa objížďky: po silnici... Jak to tu vypadalo za poslední týden Za posledních sedm dní jsme v okrese Zlín zaznamenali celkem 84 dopravních událostí — z toho 29 nehod a 10 omezení provozu. Naposledy řešené události i Na silnici 49 u obce Lípa okres Zlín Dopravní problém dnes 08:30 · Zlín Od 12.11.2026 08:30 do 09:35; na silnici 49 u obce Lípa okres Zlín; ... na vozovce, průjezd se zvýšenou opatrností; střet OA x zvěř. i Na silnici 491 u obce Zlín, délka 682m Dopravní problém 11. 11. 19:55 · Zlín Od 11.11.2026 19:55 do 21:00; na silnici 491 u obce Zlín, délka 682m; Pozor! Lidé na vozovce; neosvětlený chodec. Okresy v okolí Archiv regionu · · Aktuální dopravní situace, nehody a uzavírky — Zlín. Přehled událostí na mapě i v seznamu, průběžně aktualizováno.\",\"lastUpdatedAt\":\"2026-11-12T09:00:00.0000000\",\"crawledAt\":\"2026-11-12T11:13:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=72d2207f8ca7dc223a898448929b5fb21cc03608816c6b7732b07c36abccb87bJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly93d3cudHVkeW5lLmN6L2RvcHJhdm5pLWluZm9ybWFjZS96bGlu\",\"instrumentationSuffix\":\"DevEx,1000\"},{\"title\":\"Dopravní omezení Zlín 6. 11. 2026 – TudyNE.cz\",\"url\":\"https://www.tudyne.cz/dopravni-informace/zlin/detail/c2654763e6cf42cab6c0910a1b614b40\",\"content\":\"Dopravní omezení Zlín 6. 11. 2026 – TudyNE.cz TudyNE » Zlín » Dopravní omezení Dopravní omezení D55, mezi km 29 a 27, ve směru Olomouc, práce údržby pravý jízdní pruh uzavřen, Od... 6. 11. 2026 07:00 – 6. 11. 2026 13:00 · okres Zlín · Zlínský kraj D55, mezi km 29 a 27, ve směru Olomouc, práce údržby pravý jízdní pruh uzavřen, Od 06.11.2026 07:00 Do 06.11.2026 13:00, údržba a výměny směrových sloupků, pracovní místo DK - Krátkodobé stabilní, Vydal: NVB Line s.r.o. Zdroj: NDIC – ŘSD ČR Reklama Další události v okolí ⛔ D1, mezi km 271.6 a 271.8, ve směru Ostrava, práce údržby, pravý jízdní pruh uzavřen, Od... Dopravní omezenídnes 13:00 · Kroměříž D1, mezi km 271.6 a 271.8, ve směru Ostrava, práce údržby, pravý jízdní pruh uzavřen, Od 03.11.2026 13:00 Do 03.11.2026 údržba a opravy podzemních kabelových vedení... ⛔ D1, mezi km 265.3 a 266.6, ve... 130.231 km, v termínu od 03. 11. 2026 07:00 do 03. 11. 2026 16:00, prohlídky a měření, rozsah: pravý jízdní pruh (3), počet průjezdných pruhů: 1 ⛔ silnice I/69, mezi 1.766 a 2.688 km, v termínu od 03. 11. 2026 07:00 do 03. 11. 2026... Dopravní omezenídnes 07:00 · Vsetín silnice I/69, mezi 1.766 a 2.688 km, v termínu od 03. 11. 2026 07:00 do 03. 11. 2026 16:00, prohlídky a měření, rozsah: pravý jízdní pruh (3), počet průjezdných pruhů: 1 ⛔ Od 3.11.2026 07:00 do 16:00 Dopravní omezenídnes 07:00 · Vsetín Od 3.11.2026 07:00 do 16:00; na silnici 57 u obce Vsetín, délka 1.2km; práce údržby; pomalu jedoucí vozidlo údržby; Pozor! Lidé na vozovce ⛔ D55, mezi km 61.2 a 62.7, ve směru Hodonín, pomalu jedoucí vozidlo údržby, zpevněná... Dopravní omezenídnes 07:00 · Uherské Hradiště D55, mezi km 61.2 a 62.7, ve směru Hodonín, pomalu jedoucí vozidlo údržby, zpevněná krajnice (odstavný pruh) uzavřená, Od 03.11.2026 07:00 Do 03.11.2026 16:00, Ověření WIM... ⛔ ulice Hradební, Uherský Brod, okr. Uherské Hradiště, uzavřeno, práce na inženýrských... Dopravní omezenídnes 07:00 · Uherské Hradiště ulice Hradební, Uherský Brod, okr. Uherské Hradiště, uzavřeno, práce na inženýrských sítích, Od 03.11.2026 07:00 Do 31.07.2027 23:59, rekonstrukce plynovodu, Vydal: Městský úřad... ⛔ D55, mezi km 50.8 a 63.5, ve směru Hodonín, pomalu jedoucí vozidlo údržby, zpevněná... Dopravní omezenídnes 05:00 · Uherské Hradiště D55, mezi km 50.8 a 63.5, ve směru Hodonín, pomalu jedoucí vozidlo údržby, zpevněná krajnice (odstavný pruh) uzavřená, Od 03.11.2026 05:00 Do 03.11.2026 17:00, údržba stromů a... ⛔ silnice I/49, Otrokovice - Želechovice nad Dřevnicí, okr. Zlín, pomalu jedoucí vozidlo... Dopravní omezenídnes 04:00 · Zlín silnice I/49, Otrokovice - Želechovice nad Dřevnicí, okr. Zlín, pomalu jedoucí vozidlo údržby, pravý jízdní pruh uzavřen, Od 03.11.2026 04:00 Do 03.11.2026 18:00, kanálové... Dopravní omezení: D55, mezi km 29 a 27, ve směru Olomouc, práce údržby pravý jízdní pruh uzavřen, Od 06.11.2026 07:00 Do 06.11.2026 13:00, údržba a výměny směrových sloupků, pracovní místo DK - Krátkodobé stabilní, Vydal: NVB Line s.r.o.\",\"lastUpdatedAt\":\"2026-11-03T13:00:00.0000000\",\"crawledAt\":\"2026-11-03T13:03:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=519337abd1bdfd3971d630a49186c2f942ddacb9d5c25976767232570ebbb63eJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly93d3cudHVkeW5lLmN6L2RvcHJhdm5pLWluZm9ybWFjZS96bGluL2RldGFpbC9jMjY1NDc2M2U2Y2Y0MmNhYjZjMDkxMGExYjYxNGI0MA\",\"instrumentationSuffix\":\"DevEx,1001\"},{\"title\":\"Dálnice D1 - dopravní informace aktuálně | DD.cz Dálniční doprava\",\"url\":\"https://d1.dd.cz/\",\"content\":\"Dálnice D1 - dopravní informace aktuálně | DD.cz Dálniční doprava D1 Dopravní informace Trasa dálnice Informace o dálnici Nastavení Dopravní situace na dálnici D1 Aktualizováno: 12:33:03, 12.11.2026 Oba směry, celá D1 Praha -> Věřňovice/Gorzyczki Věřňovice/Gorzyczki -> Praha Praha -> Brno Brno -> Praha Brno -> Bohumín Bohumín -> Brno Bohumín -> Věřňovice/Gorzyczki Věřňovice/Gorzyczki -> Bohumín + − 30 km Leaflet | © OpenStreetMap contributors PRA <s> VĚŘ 33 min VĚŘ <s> PRA 13 min Nehody a dopravní situace na D1 Od 11.10.2025 10:00 - 28.11.2026 23:59 D1 nájezd EXIT 196, ve směru Ostrava, uzavřeno, práce na silnici, výjezd z... směru Slovensko-Ostrava: - z Modřic ulicí Vídeňskou a přes EXIT 194 Brno-centrum na D1 - z D2 ulicemi Hněvkovského, Černickou a Ostravskou přes EXIT 203 Brno-Východ na D1 Průjezd ulicí Svatopetrskou bude od křižovatky s Černovickou omezen pro vozidla nad 12 tun. Objízdná trasa povede z D2 EXITU 48 Břeclav po silnici I/55 přes Veselí nad Moravou směr Zlín a dálnici D55., Vydal: Ministerstvo dopravy ČR Od 12.11.2026 12:30 - 12.11.2026 16:00 D1, mezi km 246.7 a 245.7, ve směru Brno, oprava vodorovného dopravního značení vozovky, pravý jízdní pruh uzavřen, Od 12.11.2026 12:30 Do 12.11.2026 16:00, údržba vodorovného značení a dopravních knoflíků, pracovní místo DK - Krátkodobé stabilní, Vydal: SSÚD 20 - Ivanovice na Hané Od 12.11.2026 10:45 - 12.11.2026 16:00 D1, mezi km 320 a 341.5, ve ... 8.9.2023 14:03 - 16.5.2027 23:59 D1, mezi km 22.2 a 25.2, ve směru Brno, práce na silnici, zúžení vozovky na dva jízdní pruhy, provoz převeden do protisměru, Od 08.09.2023 14:03 Do 16.05.2027 23:59, „D1, most Šmejkalka“, oprava na mostě ev. č. D1-030, provoz veden v režimu 2+2/0, Vydal: Ministerstvo dopravy ČR Od 8.9.2023 13:57 - 16.5.2027 23:59 D1, mezi km 25.4 a 22.7, ve směru Praha, práce na silnici, zúžení vozovky na dva jízdní pruhy, Od 08.09.2023 13:57 Do 16.05.2027 23:59, „D1, most Šmejkalka“, oprava na mostě ev. č. D1-030. Provoz veden v režimu 2+2/0., Vydal: Ministerstvo dopravy ČR Od 12.11.2026 11:45 - 12.11.2026 12:45 D1, km 254.5, ve směru Brno, porouchané vozidlo, zdržení, překážka na vozovce, průjezd ... 17:00, údržba a opravy vozovek AB, pracovní místo DM - Krátkodobé pohyblivé (mobilní), Vydal: SSÚD 22 - Mankovice Aktuální články o dálnici D1 Nehoda dvou aut na D1 u Meziříčka: Jedno z vozidel po střetu začalo hořet Včera v 19:55: K dopravní nehodě dvou osobních automobilů došlo ve středu odpoledne na dálnici D1 na 128,5. kilometru ve směru na Brno u Meziříčka na Žďársku. Jedno z havarovaných vozidel po nehodě začalo hořet. Díky rychlému zásahu se požár podařilo v krátké době uhasit. Zdroj: denik.cz Na D1 se budou měnit poškozené desky. Omezení potrvá až do neděle Včera v 10:00: Řidiči, kteří se chystají jet po dálnici D1 na Prahu, by měli počítat s dopravním omezením. Od čtvrtka 12. listopadu od 9 hodin do neděle 15. listopadu do 11 hodin bude omezen provoz mezi Hořicemi a Loktem na 72. kilometru. Zdroj: denik.cz Pozor...\",\"lastUpdatedAt\":\"2026-11-12T12:33:00.0000000\",\"crawledAt\":\"2026-11-12T11:33:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=b4d5e67256af51a49e9af0deb27a2b3b1db89b974faeacc87e140c30c67ebfe8JmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURJbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly9kMS5kZC5jei8\",\"instrumentationSuffix\":\"DevEx,1002\"},{\"title\":\"D55: omezení jízdních pruhů — LiveTrafik\",\"url\":\"https://livetrafik.com/cz/omezeni-jizdnich-pruhu/d55\",\"content\":\"D55: omezení jízdních pruhů — LiveTrafik Domů Omezení jízdních pruhů D55 Omezení jízdních pruhů na D55 Omezení jízdních pruhů na D55 — 4 Nehody ⚠️ Dopravní informace Silniční práce Uzavírky ️ Omezení jízdních pruhů ❄️ Sjízdnost silnic ️ Odpočívky ️ Počasí Omezení jízdních pruhů na D55 4 Dopravní informaceStřední Pomalu jedoucí vozidlo údržby D55 D55, mezi km 63.5 a 59.9, ve směru Zlín, pomalu jedoucí vozidlo údržby, levý jízdní pruh uzavřen, Od 26.10.2026 10:00 Do 26.10.2026 17:00, sekání trávy a údržba travních porostů, pracovní místo DM - Krátkodobé pohyblivé (mobilní), Vydal: AVE CZ odpadové hospodářství s.r.o. Dopravní informaceStřední Pomalu jedoucí vozidlo údržby D55 D55, mezi km 35.2 a 15.7, ve směru Olomouc, pomalu jedoucí vozidlo údržby, levý jízdní pruh uzavřen, Od 26.10.2026 09:30 Do 26.10.2026 12:30, CEV č.: M0103608, úklid odpadků a čištění vozovek, pracovní místo DM - Krátkodobé pohyblivé (mobilní), Vydal: Značky Morava, a.s. Dopravní informaceStřední Hustý provoz D55 D55, km 29.9 až 31.4, ve směru Zlín, silný provoz 1 km Dopravní informaceStřední Pomalu jedoucí vozidlo údržby D55 D55, mezi km 59.9 a 63.5, ve směru Hodonín, pomalu jedoucí vozidlo údržby, levý jízdní pruh uzavřen, Od 26.10.2026 07:00 Do 26.10.2026 12:00, sekání trávy a údržba travních porostů, pracovní místo DM - Krátkodobé pohyblivé (mobilní), Vydal: AVE CZ odpadové hospodářství s.r.o.... Větší mapa Aktuální omezení jízdních pruhů na D55.\",\"crawledAt\":\"2026-10-26T17:57:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=b9aae3ea8b101d244bed574915485d58d2172538ee7e63644c0d5b4179233b0fJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURNbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly9saXZldHJhZmlrLmNvbS9jei9vbWV6ZW5pLWppemRuaWNoLXBydWh1L2Q1NQ\",\"instrumentationSuffix\":\"DevEx,1003\"}],\"riskLevel\":\"low\",\"querySignals\":{\"freshness\":true},\"instrumentationCitationBase\":\"https://api.microsoft.ai/api/ping/llmLog?IG=13D9FFA458CE42E2A565865266F46436&CID=D48D6AAD850A471EB8982E3CE69B6F4E&Type=Event.ClientInst&DATA=\",\"traceId\":\"6af5a4d832e646e499ff4b7819800fda\"}\n{\n  \"structuredResponse\": {\n    \"webResults\": [\n      {\n        \"title\": \"Dopravn\\u00ED informace Zl\\u00EDn \\u2013 TudyNE.cz\",\n        \"url\": \"https://www.tudyne.cz/dopravni-informace/zlin\",\n        \"content\": \"Dopravn\\u00ED informace Zl\\u00EDn \\u2013 TudyNE.cz TudyNE \\u00BB Zl\\u00EDnsk\\u00FD kraj \\u00BB Zl\\u00EDn \\u002B \\u2212 Leaflet | \\u00A9 Seznam.cz a.s. a dal\\u0161\\u00ED Dopravn\\u00ED informace Zl\\u00EDn K 12. 11. 2026 12:13 evidujeme v okrese Zl\\u00EDn 9 dopravn\\u00EDch ud\\u00E1lost\\u00ED. Aktu\\u00E1ln\\u00ED dopravn\\u00ED situace, nehody a uzav\\u00EDrky \\u2014 okres Zl\\u00EDn p\\u0159ehledn\\u011B na map\\u011B i v seznamu. Reklama Aktu\\u00E1ln\\u00ED ud\\u00E1losti \\u26D4 D55, mezi km 28.5 a 27.5, ve sm\\u011Bru Olomouc, pr\\u00E1ce na silnici, zpevn\\u011Bn\\u00E1 krajnice uzav\\u0159ena Dopravn\\u00ED omezen\\u00ED dnes 09:00 \\u00B7 Zl\\u00EDn D55, mezi km 28.5 a 27.5, ve sm\\u011Bru Olomouc, pr\\u00E1ce na silnici, zpevn\\u011Bn\\u00E1 krajnice uzav\\u0159ena, Od 12.11.2026 09:00 Do 12.11.2026 14:00, \\u00FAdr\\u017Eba a opravy vozovek CB, pracovn\\u00ED m\\u00EDsto DK... \\u26D4 D49, mezi km 16.9 a 0.1, ve sm\\u011Bru D1, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby zpevn\\u011Bn\\u00E1 krajnice... Dopravn\\u00ED omezen\\u00ED dnes 05:00 \\u00B7 Zl\\u00EDn D49, mezi km 16.9 a 0.1, ve sm\\u011Bru D1, pomalu jedouc\\u00ED vozidlo zpevn\\u011Bn\\u00E1 krajnice (odstavn\\u00FD pruh) uzav\\u0159en\\u00E1, Od... pr\\u00E1ce... Dopravn\\u00ED omezen\\u00ED 9. 11. 07:00 \\u00B7 Zl\\u00EDn silnice II/494, v katastru obce Bohuslavice nad Vl\\u00E1\\u0159\\u00ED, okr. Zl\\u00EDn, stavebn\\u00ED pr\\u00E1ce, kyvadlov\\u00FD provoz jedn\\u00EDm j\\u00EDzdn\\u00EDm pruhem, Od 09.11.2026 07:00 Do 13.11.2026 23:59, prov\\u00E1d\\u011Bn\\u00ED... \\u26D4 Ulice Nad B\\u0159ezinkou, Zl\\u00EDn, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce Dopravn\\u00ED omezen\\u00ED 2. 11. 07:00 \\u00B7 Zl\\u00EDn ulice Nad B\\u0159ezinkou, Zl\\u00EDn, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce, Od 02.11.2026 07:00 Do 30.11.2026 23:59, \\u00FApln\\u00E1 uzav\\u00EDrka provozu m\\u00EDstn\\u00ED komunikace, Obj\\u00ED\\u017E\\u010Fka - bez rozli\\u0161en\\u00ED: ulice... \\u26D4 Ulice Ludkovick\\u00E1, v katastru obce Luha\\u010Dovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce Dopravn\\u00ED omezen\\u00ED 27. 10. 00:00 \\u00B7 Zl\\u00EDn ulice Ludkovick\\u00E1, v katastru obce Luha\\u010Dovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce, Od 27.10.2026 00:00 Do 27.11.2026 23:59, stavebn\\u00ED pr\\u00E1ce p\\u0159i realizaci stavby \\u0022Luha\\u010Dovice... \\u26D4 Ulice Ml\\u00FDnsk\\u00E1, v katastru obce Luha\\u010Dovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce Dopravn\\u00ED omezen\\u00ED 26. 10. 00:00 \\u00B7 Zl\\u00EDn ulice Ml\\u00FDnsk\\u00E1, v katastru obce Luha\\u010Dovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce, Od 26.10.2026 00:00 Do 13.12.2026 23:59, prov\\u00E1d\\u011Bn\\u00ED stavebn\\u00EDch prac\\u00ED p\\u0159i oprav\\u011B povrch\\u016F vozovky a... \\u26D4 Ulice K. \\u010Capka, Otrokovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce Dopravn\\u00ED omezen\\u00ED 21. 9. 07:00 \\u00B7 Zl\\u00EDn ulice K. \\u010Capka, Otrokovice, okr. Zl\\u00EDn, uzav\\u0159eno, stavebn\\u00ED pr\\u00E1ce, Od 21.09.2026 7:00 Do 30.11.2026 23:59, v\\u00FDstavba 2 zv\\u00FD\\u0161en\\u00FDch k\\u0159i\\u017Eovatek v ul. K. \\u010Capka; Trasa obj\\u00ED\\u017E\\u010Fky: po silnici... Jak to tu vypadalo za posledn\\u00ED t\\u00FDden Za posledn\\u00EDch sedm dn\\u00ED jsme v okrese Zl\\u00EDn zaznamenali celkem 84 dopravn\\u00EDch ud\\u00E1lost\\u00ED \\u2014 z toho 29 nehod a 10 omezen\\u00ED provozu. Naposledy \\u0159e\\u0161en\\u00E9 ud\\u00E1losti i Na silnici 49 u obce L\\u00EDpa okres Zl\\u00EDn Dopravn\\u00ED probl\\u00E9m dnes 08:30 \\u00B7 Zl\\u00EDn Od 12.11.2026 08:30 do 09:35; na silnici 49 u obce L\\u00EDpa okres Zl\\u00EDn; ... na vozovce, pr\\u016Fjezd se zv\\u00FD\\u0161enou opatrnost\\u00ED; st\\u0159et OA x zv\\u011B\\u0159. i Na silnici 491 u obce Zl\\u00EDn, d\\u00E9lka 682m Dopravn\\u00ED probl\\u00E9m 11. 11. 19:55 \\u00B7 Zl\\u00EDn Od 11.11.2026 19:55 do 21:00; na silnici 491 u obce Zl\\u00EDn, d\\u00E9lka 682m; Pozor! Lid\\u00E9 na vozovce; neosv\\u011Btlen\\u00FD chodec. Okresy v okol\\u00ED Archiv regionu \\u00B7 \\u00B7 Aktu\\u00E1ln\\u00ED dopravn\\u00ED situace, nehody a uzav\\u00EDrky \\u2014 Zl\\u00EDn. P\\u0159ehled ud\\u00E1lost\\u00ED na map\\u011B i v seznamu, pr\\u016Fb\\u011B\\u017En\\u011B aktualizov\\u00E1no.\",\n        \"lastUpdatedAt\": \"2026-11-12T09:00:00.0000000\",\n        \"crawledAt\": \"2026-11-12T11:13:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=72d2207f8ca7dc223a898448929b5fb21cc03608816c6b7732b07c36abccb87bJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly93d3cudHVkeW5lLmN6L2RvcHJhdm5pLWluZm9ybWFjZS96bGlu\",\n        \"instrumentationSuffix\": \"DevEx,1000\"\n      },\n      {\n        \"title\": \"Dopravn\\u00ED omezen\\u00ED Zl\\u00EDn 6. 11. 2026 \\u2013 TudyNE.cz\",\n        \"url\": \"https://www.tudyne.cz/dopravni-informace/zlin/detail/c2654763e6cf42cab6c0910a1b614b40\",\n        \"content\": \"Dopravn\\u00ED omezen\\u00ED Zl\\u00EDn 6. 11. 2026 \\u2013 TudyNE.cz TudyNE \\u00BB Zl\\u00EDn \\u00BB Dopravn\\u00ED omezen\\u00ED Dopravn\\u00ED omezen\\u00ED D55, mezi km 29 a 27, ve sm\\u011Bru Olomouc, pr\\u00E1ce \\u00FAdr\\u017Eby prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od... 6. 11. 2026 07:00 \\u2013 6. 11. 2026 13:00 \\u00B7 okres Zl\\u00EDn \\u00B7 Zl\\u00EDnsk\\u00FD kraj D55, mezi km 29 a 27, ve sm\\u011Bru Olomouc, pr\\u00E1ce \\u00FAdr\\u017Eby prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 06.11.2026 07:00 Do 06.11.2026 13:00, \\u00FAdr\\u017Eba a v\\u00FDm\\u011Bny sm\\u011Brov\\u00FDch sloupk\\u016F, pracovn\\u00ED m\\u00EDsto DK - Kr\\u00E1tkodob\\u00E9 stabiln\\u00ED, Vydal: NVB Line s.r.o. Zdroj: NDIC \\u2013 \\u0158SD \\u010CR Reklama Dal\\u0161\\u00ED ud\\u00E1losti v okol\\u00ED \\u26D4 D1, mezi km 271.6 a 271.8, ve sm\\u011Bru Ostrava, pr\\u00E1ce \\u00FAdr\\u017Eby, prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od... Dopravn\\u00ED omezen\\u00EDdnes 13:00 \\u00B7 Krom\\u011B\\u0159\\u00ED\\u017E D1, mezi km 271.6 a 271.8, ve sm\\u011Bru Ostrava, pr\\u00E1ce \\u00FAdr\\u017Eby, prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 03.11.2026 13:00 Do 03.11.2026 \\u00FAdr\\u017Eba a opravy podzemn\\u00EDch kabelov\\u00FDch veden\\u00ED... \\u26D4 D1, mezi km 265.3 a 266.6, ve... 130.231 km, v term\\u00EDnu od 03. 11. 2026 07:00 do 03. 11. 2026 16:00, prohl\\u00EDdky a m\\u011B\\u0159en\\u00ED, rozsah: prav\\u00FD j\\u00EDzdn\\u00ED pruh (3), po\\u010Det pr\\u016Fjezdn\\u00FDch pruh\\u016F: 1 \\u26D4 silnice I/69, mezi 1.766 a 2.688 km, v term\\u00EDnu od 03. 11. 2026 07:00 do 03. 11. 2026... Dopravn\\u00ED omezen\\u00EDdnes 07:00 \\u00B7 Vset\\u00EDn silnice I/69, mezi 1.766 a 2.688 km, v term\\u00EDnu od 03. 11. 2026 07:00 do 03. 11. 2026 16:00, prohl\\u00EDdky a m\\u011B\\u0159en\\u00ED, rozsah: prav\\u00FD j\\u00EDzdn\\u00ED pruh (3), po\\u010Det pr\\u016Fjezdn\\u00FDch pruh\\u016F: 1 \\u26D4 Od 3.11.2026 07:00 do 16:00 Dopravn\\u00ED omezen\\u00EDdnes 07:00 \\u00B7 Vset\\u00EDn Od 3.11.2026 07:00 do 16:00; na silnici 57 u obce Vset\\u00EDn, d\\u00E9lka 1.2km; pr\\u00E1ce \\u00FAdr\\u017Eby; pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby; Pozor! Lid\\u00E9 na vozovce \\u26D4 D55, mezi km 61.2 a 62.7, ve sm\\u011Bru Hodon\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, zpevn\\u011Bn\\u00E1... Dopravn\\u00ED omezen\\u00EDdnes 07:00 \\u00B7 Uhersk\\u00E9 Hradi\\u0161t\\u011B D55, mezi km 61.2 a 62.7, ve sm\\u011Bru Hodon\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, zpevn\\u011Bn\\u00E1 krajnice (odstavn\\u00FD pruh) uzav\\u0159en\\u00E1, Od 03.11.2026 07:00 Do 03.11.2026 16:00, Ov\\u011B\\u0159en\\u00ED WIM... \\u26D4 ulice Hradebn\\u00ED, Uhersk\\u00FD Brod, okr. Uhersk\\u00E9 Hradi\\u0161t\\u011B, uzav\\u0159eno, pr\\u00E1ce na in\\u017Een\\u00FDrsk\\u00FDch... Dopravn\\u00ED omezen\\u00EDdnes 07:00 \\u00B7 Uhersk\\u00E9 Hradi\\u0161t\\u011B ulice Hradebn\\u00ED, Uhersk\\u00FD Brod, okr. Uhersk\\u00E9 Hradi\\u0161t\\u011B, uzav\\u0159eno, pr\\u00E1ce na in\\u017Een\\u00FDrsk\\u00FDch s\\u00EDt\\u00EDch, Od 03.11.2026 07:00 Do 31.07.2027 23:59, rekonstrukce plynovodu, Vydal: M\\u011Bstsk\\u00FD \\u00FA\\u0159ad... \\u26D4 D55, mezi km 50.8 a 63.5, ve sm\\u011Bru Hodon\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, zpevn\\u011Bn\\u00E1... Dopravn\\u00ED omezen\\u00EDdnes 05:00 \\u00B7 Uhersk\\u00E9 Hradi\\u0161t\\u011B D55, mezi km 50.8 a 63.5, ve sm\\u011Bru Hodon\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, zpevn\\u011Bn\\u00E1 krajnice (odstavn\\u00FD pruh) uzav\\u0159en\\u00E1, Od 03.11.2026 05:00 Do 03.11.2026 17:00, \\u00FAdr\\u017Eba strom\\u016F a... \\u26D4 silnice I/49, Otrokovice - \\u017Delechovice nad D\\u0159evnic\\u00ED, okr. Zl\\u00EDn, pomalu jedouc\\u00ED vozidlo... Dopravn\\u00ED omezen\\u00EDdnes 04:00 \\u00B7 Zl\\u00EDn silnice I/49, Otrokovice - \\u017Delechovice nad D\\u0159evnic\\u00ED, okr. Zl\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 03.11.2026 04:00 Do 03.11.2026 18:00, kan\\u00E1lov\\u00E9... Dopravn\\u00ED omezen\\u00ED: D55, mezi km 29 a 27, ve sm\\u011Bru Olomouc, pr\\u00E1ce \\u00FAdr\\u017Eby prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 06.11.2026 07:00 Do 06.11.2026 13:00, \\u00FAdr\\u017Eba a v\\u00FDm\\u011Bny sm\\u011Brov\\u00FDch sloupk\\u016F, pracovn\\u00ED m\\u00EDsto DK - Kr\\u00E1tkodob\\u00E9 stabiln\\u00ED, Vydal: NVB Line s.r.o.\",\n        \"lastUpdatedAt\": \"2026-11-03T13:00:00.0000000\",\n        \"crawledAt\": \"2026-11-03T13:03:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=519337abd1bdfd3971d630a49186c2f942ddacb9d5c25976767232570ebbb63eJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly93d3cudHVkeW5lLmN6L2RvcHJhdm5pLWluZm9ybWFjZS96bGluL2RldGFpbC9jMjY1NDc2M2U2Y2Y0MmNhYjZjMDkxMGExYjYxNGI0MA\",\n        \"instrumentationSuffix\": \"DevEx,1001\"\n      },\n      {\n        \"title\": \"D\\u00E1lnice D1 - dopravn\\u00ED informace aktu\\u00E1ln\\u011B | DD.cz D\\u00E1lni\\u010Dn\\u00ED doprava\",\n        \"url\": \"https://d1.dd.cz/\",\n        \"content\": \"D\\u00E1lnice D1 - dopravn\\u00ED informace aktu\\u00E1ln\\u011B | DD.cz D\\u00E1lni\\u010Dn\\u00ED doprava D1 Dopravn\\u00ED informace Trasa d\\u00E1lnice Informace o d\\u00E1lnici Nastaven\\u00ED Dopravn\\u00ED situace na d\\u00E1lnici D1 Aktualizov\\u00E1no: 12:33:03, 12.11.2026 Oba sm\\u011Bry, cel\\u00E1 D1 Praha -\\u003E V\\u011B\\u0159\\u0148ovice/Gorzyczki V\\u011B\\u0159\\u0148ovice/Gorzyczki -\\u003E Praha Praha -\\u003E Brno Brno -\\u003E Praha Brno -\\u003E Bohum\\u00EDn Bohum\\u00EDn -\\u003E Brno Bohum\\u00EDn -\\u003E V\\u011B\\u0159\\u0148ovice/Gorzyczki V\\u011B\\u0159\\u0148ovice/Gorzyczki -\\u003E Bohum\\u00EDn \\u002B \\u2212 30 km Leaflet | \\u00A9 OpenStreetMap contributors PRA \\u003Cs\\u003E V\\u011A\\u0158 33 min V\\u011A\\u0158 \\u003Cs\\u003E PRA 13 min Nehody a dopravn\\u00ED situace na D1 Od 11.10.2025 10:00 - 28.11.2026 23:59 D1 n\\u00E1jezd EXIT 196, ve sm\\u011Bru Ostrava, uzav\\u0159eno, pr\\u00E1ce na silnici, v\\u00FDjezd z... sm\\u011Bru Slovensko-Ostrava: - z Mod\\u0159ic ulic\\u00ED V\\u00EDde\\u0148skou a p\\u0159es EXIT 194 Brno-centrum na D1 - z D2 ulicemi Hn\\u011Bvkovsk\\u00E9ho, \\u010Cernickou a Ostravskou p\\u0159es EXIT 203 Brno-V\\u00FDchod na D1 Pr\\u016Fjezd ulic\\u00ED Svatopetrskou bude od k\\u0159i\\u017Eovatky s \\u010Cernovickou omezen pro vozidla nad 12 tun. Obj\\u00EDzdn\\u00E1 trasa povede z D2 EXITU 48 B\\u0159eclav po silnici I/55 p\\u0159es Vesel\\u00ED nad Moravou sm\\u011Br Zl\\u00EDn a d\\u00E1lnici D55., Vydal: Ministerstvo dopravy \\u010CR Od 12.11.2026 12:30 - 12.11.2026 16:00 D1, mezi km 246.7 a 245.7, ve sm\\u011Bru Brno, oprava vodorovn\\u00E9ho dopravn\\u00EDho zna\\u010Den\\u00ED vozovky, prav\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 12.11.2026 12:30 Do 12.11.2026 16:00, \\u00FAdr\\u017Eba vodorovn\\u00E9ho zna\\u010Den\\u00ED a dopravn\\u00EDch knofl\\u00EDk\\u016F, pracovn\\u00ED m\\u00EDsto DK - Kr\\u00E1tkodob\\u00E9 stabiln\\u00ED, Vydal: SS\\u00DAD 20 - Ivanovice na Han\\u00E9 Od 12.11.2026 10:45 - 12.11.2026 16:00 D1, mezi km 320 a 341.5, ve ... 8.9.2023 14:03 - 16.5.2027 23:59 D1, mezi km 22.2 a 25.2, ve sm\\u011Bru Brno, pr\\u00E1ce na silnici, z\\u00FA\\u017Een\\u00ED vozovky na dva j\\u00EDzdn\\u00ED pruhy, provoz p\\u0159eveden do protism\\u011Bru, Od 08.09.2023 14:03 Do 16.05.2027 23:59, \\u201ED1, most \\u0160mejkalka\\u201C, oprava na most\\u011B ev. \\u010D. D1-030, provoz veden v re\\u017Eimu 2\\u002B2/0, Vydal: Ministerstvo dopravy \\u010CR Od 8.9.2023 13:57 - 16.5.2027 23:59 D1, mezi km 25.4 a 22.7, ve sm\\u011Bru Praha, pr\\u00E1ce na silnici, z\\u00FA\\u017Een\\u00ED vozovky na dva j\\u00EDzdn\\u00ED pruhy, Od 08.09.2023 13:57 Do 16.05.2027 23:59, \\u201ED1, most \\u0160mejkalka\\u201C, oprava na most\\u011B ev. \\u010D. D1-030. Provoz veden v re\\u017Eimu 2\\u002B2/0., Vydal: Ministerstvo dopravy \\u010CR Od 12.11.2026 11:45 - 12.11.2026 12:45 D1, km 254.5, ve sm\\u011Bru Brno, porouchan\\u00E9 vozidlo, zdr\\u017Een\\u00ED, p\\u0159ek\\u00E1\\u017Eka na vozovce, pr\\u016Fjezd ... 17:00, \\u00FAdr\\u017Eba a opravy vozovek AB, pracovn\\u00ED m\\u00EDsto DM - Kr\\u00E1tkodob\\u00E9 pohybliv\\u00E9 (mobiln\\u00ED), Vydal: SS\\u00DAD 22 - Mankovice Aktu\\u00E1ln\\u00ED \\u010Dl\\u00E1nky o d\\u00E1lnici D1 Nehoda dvou aut na D1 u Mezi\\u0159\\u00ED\\u010Dka: Jedno z vozidel po st\\u0159etu za\\u010Dalo ho\\u0159et V\\u010Dera v 19:55: K dopravn\\u00ED nehod\\u011B dvou osobn\\u00EDch automobil\\u016F do\\u0161lo ve st\\u0159edu odpoledne na d\\u00E1lnici D1 na 128,5. kilometru ve sm\\u011Bru na Brno u Mezi\\u0159\\u00ED\\u010Dka na \\u017D\\u010F\\u00E1rsku. Jedno z havarovan\\u00FDch vozidel po nehod\\u011B za\\u010Dalo ho\\u0159et. D\\u00EDky rychl\\u00E9mu z\\u00E1sahu se po\\u017E\\u00E1r poda\\u0159ilo v kr\\u00E1tk\\u00E9 dob\\u011B uhasit. Zdroj: denik.cz Na D1 se budou m\\u011Bnit po\\u0161kozen\\u00E9 desky. Omezen\\u00ED potrv\\u00E1 a\\u017E do ned\\u011Ble V\\u010Dera v 10:00: \\u0158idi\\u010Di, kte\\u0159\\u00ED se chystaj\\u00ED jet po d\\u00E1lnici D1 na Prahu, by m\\u011Bli po\\u010D\\u00EDtat s dopravn\\u00EDm omezen\\u00EDm. Od \\u010Dtvrtka 12. listopadu od 9 hodin do ned\\u011Ble 15. listopadu do 11 hodin bude omezen provoz mezi Ho\\u0159icemi a Loktem na 72. kilometru. Zdroj: denik.cz Pozor...\",\n        \"lastUpdatedAt\": \"2026-11-12T12:33:00.0000000\",\n        \"crawledAt\": \"2026-11-12T11:33:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=b4d5e67256af51a49e9af0deb27a2b3b1db89b974faeacc87e140c30c67ebfe8JmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURJbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly9kMS5kZC5jei8\",\n        \"instrumentationSuffix\": \"DevEx,1002\"\n      },\n      {\n        \"title\": \"D55: omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F \\u2014 LiveTrafik\",\n        \"url\": \"https://livetrafik.com/cz/omezeni-jizdnich-pruhu/d55\",\n        \"content\": \"D55: omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F \\u2014 LiveTrafik Dom\\u016F Omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F D55 Omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F na D55 Omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F na D55 \\u2014 4 Nehody \\u26A0\\uFE0F Dopravn\\u00ED informace Silni\\u010Dn\\u00ED pr\\u00E1ce Uzav\\u00EDrky \\uFE0F Omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F \\u2744\\uFE0F Sj\\u00EDzdnost silnic \\uFE0F Odpo\\u010D\\u00EDvky \\uFE0F Po\\u010Das\\u00ED Omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F na D55 4 Dopravn\\u00ED informaceSt\\u0159edn\\u00ED Pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby D55 D55, mezi km 63.5 a 59.9, ve sm\\u011Bru Zl\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, lev\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 26.10.2026 10:00 Do 26.10.2026 17:00, sek\\u00E1n\\u00ED tr\\u00E1vy a \\u00FAdr\\u017Eba travn\\u00EDch porost\\u016F, pracovn\\u00ED m\\u00EDsto DM - Kr\\u00E1tkodob\\u00E9 pohybliv\\u00E9 (mobiln\\u00ED), Vydal: AVE CZ odpadov\\u00E9 hospod\\u00E1\\u0159stv\\u00ED s.r.o. Dopravn\\u00ED informaceSt\\u0159edn\\u00ED Pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby D55 D55, mezi km 35.2 a 15.7, ve sm\\u011Bru Olomouc, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, lev\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 26.10.2026 09:30 Do 26.10.2026 12:30, CEV \\u010D.: M0103608, \\u00FAklid odpadk\\u016F a \\u010Di\\u0161t\\u011Bn\\u00ED vozovek, pracovn\\u00ED m\\u00EDsto DM - Kr\\u00E1tkodob\\u00E9 pohybliv\\u00E9 (mobiln\\u00ED), Vydal: Zna\\u010Dky Morava, a.s. Dopravn\\u00ED informaceSt\\u0159edn\\u00ED Hust\\u00FD provoz D55 D55, km 29.9 a\\u017E 31.4, ve sm\\u011Bru Zl\\u00EDn, siln\\u00FD provoz 1 km Dopravn\\u00ED informaceSt\\u0159edn\\u00ED Pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby D55 D55, mezi km 59.9 a 63.5, ve sm\\u011Bru Hodon\\u00EDn, pomalu jedouc\\u00ED vozidlo \\u00FAdr\\u017Eby, lev\\u00FD j\\u00EDzdn\\u00ED pruh uzav\\u0159en, Od 26.10.2026 07:00 Do 26.10.2026 12:00, sek\\u00E1n\\u00ED tr\\u00E1vy a \\u00FAdr\\u017Eba travn\\u00EDch porost\\u016F, pracovn\\u00ED m\\u00EDsto DM - Kr\\u00E1tkodob\\u00E9 pohybliv\\u00E9 (mobiln\\u00ED), Vydal: AVE CZ odpadov\\u00E9 hospod\\u00E1\\u0159stv\\u00ED s.r.o.... V\\u011Bt\\u0161\\u00ED mapa Aktu\\u00E1ln\\u00ED omezen\\u00ED j\\u00EDzdn\\u00EDch pruh\\u016F na D55.\",\n        \"crawledAt\": \"2026-10-26T17:57:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=b9aae3ea8b101d244bed574915485d58d2172538ee7e63644c0d5b4179233b0fJmltdHM9MTc5NDQ4MzQxNyZpZ3VpZD0xM2Q5ZmZhNC01OGNlLTQyZTItYTU2NS04NjUyNjZmNDY0MzYmbGdtYXA9UDJOcFpEMUVORGhFTmtGQlJEZzFNRUUwTnpGRlFqZzVPREpGTTBORk5qbENOa1kwUlNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURNbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly9saXZldHJhZmlrLmNvbS9jei9vbWV6ZW5pLWppemRuaWNoLXBydWh1L2Q1NQ\",\n        \"instrumentationSuffix\": \"DevEx,1003\"\n      }\n    ],\n    \"riskLevel\": \"low\",\n    \"querySignals\": {\n      \"freshness\": true\n    },\n    \"instrumentationCitationBase\": \"https://api.microsoft.ai/api/ping/llmLog?IG=13D9FFA458CE42E2A565865266F46436\\u0026CID=D48D6AAD850A471EB8982E3CE69B6F4E\\u0026Type=Event.ClientInst\\u0026DATA=\",\n    \"traceId\": \"6af5a4d832e646e499ff4b7819800fda\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4da73e48190ab0255cc9066ad66",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "name": "web",
+   "arguments": "{\"query\":\"site.chmi.cz výstrahy aktuální Zlínský kraj\",\"maxResults\":2,\"language\":\"cs\",\"region\":\"CZ\"}",
+   "output": "{\"webResults\":[{\"title\":\"Výstrahy ČHMÚ Zlínský kraj | Počasí Česko\",\"url\":\"https://pocasicesko.cz/vystrahy/zlinsky-kraj/\",\"content\":\"Výstrahy ČHMÚ Zlínský kraj | Počasí Česko Domů / Výstrahy /Zlínský kraj Výstrahy ČHMÚ Zlínský kraj Zdroj: ČHMÚ (CC BY 4.0) Aktuální výstrahy zobrazí stránka se zapnutým JavaScriptem, nebo přímo web výstrah ČHMÚ. Když ČHMÚ vydá pro Zlínský kraj výstrahu, dáme vám vědět do telefonu. Na co si v kraji dát pozor Co pro Zlínský kraj platí vždy, ne jen dnes. Aktuální výstrahy jsou výš na stránce. Hory Do kraje zasahuje Beskydy. Na hřebenech fouká silněji, dřív sněží a sníh leží déle než v nížinách. Nejvýš položená stanice ČHMÚ v kraji je Hošťálková-Maruška (664 m). Výstraha na vítr, sníh nebo námrazu proto může platit jen pro horní polohy, ne pro celý kraj. Počasí na horách: Beskydy Řeky a povodně ČHMÚ v kraji sleduje 28 vodočtů na 19 řekách, nejvíc jich mají Dřevnice (3), Rožnovská Bečva (3) a Vsetínská Bečva (3). Třeba na vodočtu Zlín (Dřevnice) začíná 1. stupeň povodňové aktivity při 170 cm, 3. stupeň při 260 cm. Při výstraze na povodně nebo vydatný déšť najdete stav nejbližšího vodočtu a stupeň povodňové aktivity na stránce své obce. Vedro a mráz Nejtepleji bývá v létě na stanici Staré Město (221 m): průměrné červencové maximum 26,6 °C. Nejstudenější zimy má Štítná nad Vláří-Popov (315 m), lednová minima tam v průměru klesají na −5,5 °C. Srážky Nejvíc v kraji prší v červenci, v průměru 90 mm za měsíc, nejméně v únoru (39 mm). K letnímu maximu přispívají bouřky a přívalové deště. Výstraha má jev, stupeň a dobu platnosti. ČHMÚ ji může vydat jen pro část kraje, třeba pro horní polohy nebo pár obcí s rozšířenou působností, a doporučení, co dělat, je přímo v ní. Jak výstrahy fungují, popisujeme na přehledu výstrah. Hory, vodočty a stanice ČHMÚ, normál 1991–2020 z 10 stanic · Zdroj: ČHMÚ (CC BY 4.0) Aktuální meteorologické výstrahy ČHMÚ pro Zlínský kraj — vítr, bouřky, srážky, sníh a další nebezpečné jevy.\",\"crawledAt\":\"2026-11-01T10:38:00.0000000Z\",\"language\":\"cs\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=ec0dfc603054e704e597c1a0572e51e1434c1ddef6d3285532933b7ac59b8ff3JmltdHM9MTc5NDQ4MzQxOSZpZ3VpZD1kYmVjNmVkOS03ZWY0LTQ2ZGYtOWY0Ni01M2E2ZTI1M2JmYjUmbGdtYXA9UDJOcFpEMDJSVFF6TkRBMVFVTXhPRUUwTWpFeVFrSTBNVUpET1VRMk0wWXhOVGt4TkNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly9wb2Nhc2ljZXNrby5jei92eXN0cmFoeS96bGluc2t5LWtyYWov\",\"instrumentationSuffix\":\"DevEx,1000\"},{\"title\":\"Alerts\",\"url\":\"https://vystrahy-cr.chmi.cz/\",\"content\":\"Alerts Legenda Data nejsou k dispozici Běžná situace Výhled nebezpečných jevů Nízký stupeň nebezpečí Vysoký stupeň nebezpečí Extrémní stupeň nebezpečí Aktualizovat Nyní Čas poslední aktualizace dat: 11.11.2026 02:11 Čas poslední aktualizace stránky: 11.11.2026 10:15\",\"crawledAt\":\"2026-11-11T18:16:00.0000000Z\",\"language\":\"en\",\"isAdult\":false,\"clickUrl\":\"https://api.microsoft.ai/ck/a?!&&p=a465b54068b971904c11777dac29377653ec8aae4d27bbb87c327787bcd999acJmltdHM9MTc5NDQ4MzQxOSZpZ3VpZD1kYmVjNmVkOS03ZWY0LTQ2ZGYtOWY0Ni01M2E2ZTI1M2JmYjUmbGdtYXA9UDJOcFpEMDJSVFF6TkRBMVFVTXhPRUUwTWpFeVFrSTBNVUpET1VRMk0wWXhOVGt4TkNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ&ptn=10&ntb=1&u=a1aHR0cHM6Ly92eXN0cmFoeS1jci5jaG1pLmN6Lw\",\"instrumentationSuffix\":\"DevEx,1001\"}],\"riskLevel\":\"low\",\"querySignals\":{\"freshness\":true},\"instrumentationCitationBase\":\"https://api.microsoft.ai/api/ping/llmLog?IG=DBEC6ED97EF446DF9F4653A6E253BFB5&CID=6E43405AC18A4212BB41BC9D63F15914&Type=Event.ClientInst&DATA=\",\"traceId\":\"6af5a4dae53b4e96b14032727a39268a\"}\n{\n  \"structuredResponse\": {\n    \"webResults\": [\n      {\n        \"title\": \"V\\u00FDstrahy \\u010CHM\\u00DA Zl\\u00EDnsk\\u00FD kraj | Po\\u010Das\\u00ED \\u010Cesko\",\n        \"url\": \"https://pocasicesko.cz/vystrahy/zlinsky-kraj/\",\n        \"content\": \"V\\u00FDstrahy \\u010CHM\\u00DA Zl\\u00EDnsk\\u00FD kraj | Po\\u010Das\\u00ED \\u010Cesko Dom\\u016F / V\\u00FDstrahy /Zl\\u00EDnsk\\u00FD kraj V\\u00FDstrahy \\u010CHM\\u00DA Zl\\u00EDnsk\\u00FD kraj Zdroj: \\u010CHM\\u00DA (CC BY 4.0) Aktu\\u00E1ln\\u00ED v\\u00FDstrahy zobraz\\u00ED str\\u00E1nka se zapnut\\u00FDm JavaScriptem, nebo p\\u0159\\u00EDmo web v\\u00FDstrah \\u010CHM\\u00DA. Kdy\\u017E \\u010CHM\\u00DA vyd\\u00E1 pro Zl\\u00EDnsk\\u00FD kraj v\\u00FDstrahu, d\\u00E1me v\\u00E1m v\\u011Bd\\u011Bt do telefonu. Na co si v kraji d\\u00E1t pozor Co pro Zl\\u00EDnsk\\u00FD kraj plat\\u00ED v\\u017Edy, ne jen dnes. Aktu\\u00E1ln\\u00ED v\\u00FDstrahy jsou v\\u00FD\\u0161 na str\\u00E1nce. Hory Do kraje zasahuje Beskydy. Na h\\u0159ebenech fouk\\u00E1 siln\\u011Bji, d\\u0159\\u00EDv sn\\u011B\\u017E\\u00ED a sn\\u00EDh le\\u017E\\u00ED d\\u00E9le ne\\u017E v n\\u00ED\\u017Ein\\u00E1ch. Nejv\\u00FD\\u0161 polo\\u017Een\\u00E1 stanice \\u010CHM\\u00DA v kraji je Ho\\u0161\\u0165\\u00E1lkov\\u00E1-Maru\\u0161ka (664 m). V\\u00FDstraha na v\\u00EDtr, sn\\u00EDh nebo n\\u00E1mrazu proto m\\u016F\\u017Ee platit jen pro horn\\u00ED polohy, ne pro cel\\u00FD kraj. Po\\u010Das\\u00ED na hor\\u00E1ch: Beskydy \\u0158eky a povodn\\u011B \\u010CHM\\u00DA v kraji sleduje 28 vodo\\u010Dt\\u016F na 19 \\u0159ek\\u00E1ch, nejv\\u00EDc jich maj\\u00ED D\\u0159evnice (3), Ro\\u017Enovsk\\u00E1 Be\\u010Dva (3) a Vset\\u00EDnsk\\u00E1 Be\\u010Dva (3). T\\u0159eba na vodo\\u010Dtu Zl\\u00EDn (D\\u0159evnice) za\\u010D\\u00EDn\\u00E1 1. stupe\\u0148 povod\\u0148ov\\u00E9 aktivity p\\u0159i 170 cm, 3. stupe\\u0148 p\\u0159i 260 cm. P\\u0159i v\\u00FDstraze na povodn\\u011B nebo vydatn\\u00FD d\\u00E9\\u0161\\u0165 najdete stav nejbli\\u017E\\u0161\\u00EDho vodo\\u010Dtu a stupe\\u0148 povod\\u0148ov\\u00E9 aktivity na str\\u00E1nce sv\\u00E9 obce. Vedro a mr\\u00E1z Nejtepleji b\\u00FDv\\u00E1 v l\\u00E9t\\u011B na stanici Star\\u00E9 M\\u011Bsto (221 m): pr\\u016Fm\\u011Brn\\u00E9 \\u010Dervencov\\u00E9 maximum 26,6 \\u00B0C. Nejstuden\\u011Bj\\u0161\\u00ED zimy m\\u00E1 \\u0160t\\u00EDtn\\u00E1 nad Vl\\u00E1\\u0159\\u00ED-Popov (315 m), lednov\\u00E1 minima tam v pr\\u016Fm\\u011Bru klesaj\\u00ED na \\u22125,5 \\u00B0C. Sr\\u00E1\\u017Eky Nejv\\u00EDc v kraji pr\\u0161\\u00ED v \\u010Dervenci, v pr\\u016Fm\\u011Bru 90 mm za m\\u011Bs\\u00EDc, nejm\\u00E9n\\u011B v \\u00FAnoru (39 mm). K letn\\u00EDmu maximu p\\u0159isp\\u00EDvaj\\u00ED bou\\u0159ky a p\\u0159\\u00EDvalov\\u00E9 de\\u0161t\\u011B. V\\u00FDstraha m\\u00E1 jev, stupe\\u0148 a dobu platnosti. \\u010CHM\\u00DA ji m\\u016F\\u017Ee vydat jen pro \\u010D\\u00E1st kraje, t\\u0159eba pro horn\\u00ED polohy nebo p\\u00E1r obc\\u00ED s roz\\u0161\\u00ED\\u0159enou p\\u016Fsobnost\\u00ED, a doporu\\u010Den\\u00ED, co d\\u011Blat, je p\\u0159\\u00EDmo v n\\u00ED. Jak v\\u00FDstrahy funguj\\u00ED, popisujeme na p\\u0159ehledu v\\u00FDstrah. Hory, vodo\\u010Dty a stanice \\u010CHM\\u00DA, norm\\u00E1l 1991\\u20132020 z 10 stanic \\u00B7 Zdroj: \\u010CHM\\u00DA (CC BY 4.0) Aktu\\u00E1ln\\u00ED meteorologick\\u00E9 v\\u00FDstrahy \\u010CHM\\u00DA pro Zl\\u00EDnsk\\u00FD kraj \\u2014 v\\u00EDtr, bou\\u0159ky, sr\\u00E1\\u017Eky, sn\\u00EDh a dal\\u0161\\u00ED nebezpe\\u010Dn\\u00E9 jevy.\",\n        \"crawledAt\": \"2026-11-01T10:38:00.0000000Z\",\n        \"language\": \"cs\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=ec0dfc603054e704e597c1a0572e51e1434c1ddef6d3285532933b7ac59b8ff3JmltdHM9MTc5NDQ4MzQxOSZpZ3VpZD1kYmVjNmVkOS03ZWY0LTQ2ZGYtOWY0Ni01M2E2ZTI1M2JmYjUmbGdtYXA9UDJOcFpEMDJSVFF6TkRBMVFVTXhPRUUwTWpFeVFrSTBNVUpET1VRMk0wWXhOVGt4TkNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURBbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly9wb2Nhc2ljZXNrby5jei92eXN0cmFoeS96bGluc2t5LWtyYWov\",\n        \"instrumentationSuffix\": \"DevEx,1000\"\n      },\n      {\n        \"title\": \"Alerts\",\n        \"url\": \"https://vystrahy-cr.chmi.cz/\",\n        \"content\": \"Alerts Legenda Data nejsou k dispozici B\\u011B\\u017En\\u00E1 situace V\\u00FDhled nebezpe\\u010Dn\\u00FDch jev\\u016F N\\u00EDzk\\u00FD stupe\\u0148 nebezpe\\u010D\\u00ED Vysok\\u00FD stupe\\u0148 nebezpe\\u010D\\u00ED Extr\\u00E9mn\\u00ED stupe\\u0148 nebezpe\\u010D\\u00ED Aktualizovat Nyn\\u00ED \\u010Cas posledn\\u00ED aktualizace dat: 11.11.2026 02:11 \\u010Cas posledn\\u00ED aktualizace str\\u00E1nky: 11.11.2026 10:15\",\n        \"crawledAt\": \"2026-11-11T18:16:00.0000000Z\",\n        \"language\": \"en\",\n        \"isAdult\": false,\n        \"clickUrl\": \"https://api.microsoft.ai/ck/a?!\\u0026\\u0026p=a465b54068b971904c11777dac29377653ec8aae4d27bbb87c327787bcd999acJmltdHM9MTc5NDQ4MzQxOSZpZ3VpZD1kYmVjNmVkOS03ZWY0LTQ2ZGYtOWY0Ni01M2E2ZTI1M2JmYjUmbGdtYXA9UDJOcFpEMDJSVFF6TkRBMVFVTXhPRUUwTWpFeVFrSTBNVUpET1VRMk0wWXhOVGt4TkNaaGNIQnVjejFFWlhaRmVDWnJQVEV3TURFbQ\\u0026ptn=10\\u0026ntb=1\\u0026u=a1aHR0cHM6Ly92eXN0cmFoeS1jci5jaG1pLmN6Lw\",\n        \"instrumentationSuffix\": \"DevEx,1001\"\n      }\n    ],\n    \"riskLevel\": \"low\",\n    \"querySignals\": {\n      \"freshness\": true\n    },\n    \"instrumentationCitationBase\": \"https://api.microsoft.ai/api/ping/llmLog?IG=DBEC6ED97EF446DF9F4653A6E253BFB5\\u0026CID=6E43405AC18A4212BB41BC9D63F15914\\u0026Type=Event.ClientInst\\u0026DATA=\",\n    \"traceId\": \"6af5a4dae53b4e96b14032727a39268a\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4deef8881909cf60b54749cf1a9",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "name": "browse",
+   "arguments": "{\"url\":\"https://vystrahy-cr.chmi.cz/\",\"query\":\"Aktuální výstrahy pro Zlínský kraj dne 12.11.2026, jev, stupeň a platnost.\",\"liveCrawl\":\"force\",\"renderDynamicPages\":true,\"language\":\"cs\",\"maxLength\":3000}",
+   "output": "[AuthLiveCrawlTypeForbidden] This application may only use liveCrawl 'none' or 'fallback'. (TraceId: 6af5a4df8d7145bda145804435430935)\n",
+   "status": "completed"
+  },
+  {
+   "type": "mcp_call",
+   "id": "mcp_0c0ad1e01ead06a1006af5a4e284ac8190a3ca497795d46dab",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "server_label": "web",
+   "name": "browse",
+   "arguments": "{\"url\":\"https://vystrahy-cr.chmi.cz/\",\"query\":\"Aktuální výstrahy pro Zlínský kraj, jev, stupeň a platnost.\",\"liveCrawl\":\"fallback\",\"renderDynamicPages\":true,\"language\":\"cs\",\"maxLength\":3000}",
+   "output": "{\"url\":\"https://vystrahy-cr.chmi.cz/\",\"title\":\"Alerts\",\"content\":\"Alerts Legenda Data nejsou k dispozici Běžná situace Výhled nebezpečných jevů Nízký stupeň nebezpečí Vysoký stupeň nebezpečí Extrémní stupeň nebezpečí Aktualizovat Nyní Čas poslední aktualizace dat: 11.11.2026 02:11 Čas poslední aktualizace stránky: 11.11.2026 10:15\",\"isAdult\":false,\"crawledAt\":\"2026-11-11T18:16:00Z\",\"traceId\":\"6af5a4e243f4474d8ba404dc93a8c07a\"}\n{\n  \"structuredResponse\": {\n    \"url\": \"https://vystrahy-cr.chmi.cz/\",\n    \"title\": \"Alerts\",\n    \"content\": \"Alerts Legenda Data nejsou k dispozici B\\u011B\\u017En\\u00E1 situace V\\u00FDhled nebezpe\\u010Dn\\u00FDch jev\\u016F N\\u00EDzk\\u00FD stupe\\u0148 nebezpe\\u010D\\u00ED Vysok\\u00FD stupe\\u0148 nebezpe\\u010D\\u00ED Extr\\u00E9mn\\u00ED stupe\\u0148 nebezpe\\u010D\\u00ED Aktualizovat Nyn\\u00ED \\u010Cas posledn\\u00ED aktualizace dat: 11.11.2026 02:11 \\u010Cas posledn\\u00ED aktualizace str\\u00E1nky: 11.11.2026 10:15\",\n    \"isAdult\": false,\n    \"crawledAt\": \"2026-11-11T18:16:00Z\",\n    \"traceId\": \"6af5a4e243f4474d8ba404dc93a8c07a\"\n  }\n}\n",
+   "status": "completed"
+  },
+  {
+   "type": "message",
+   "id": "msg_0c0ad1e01ead06a1006af5a4e4c2808190841f8df1263a76c2",
+   "agent_reference": {
+    "type": "agent_reference",
+    "name": "karel-v3",
+    "version": "5"
+   },
+   "response_id": "resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e",
+   "phase": "final_answer",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "## Shrnutí pro vedení\n\n**Doporučuji zahájit nouzový nákup u Tailwind Components, souběžně písemně informovat Fabrikam Auto a vyžádat od Northwindu doklady vyšší moci. Nečekat s těmito kroky na výsledek porady.**\n\n- 📊 Northwind oznámil zpoždění o **21 dní dne 25. 11. 2026 ve 22:14** po požáru závodu. Zdroj: `udalosti_dodavatelu`.\n- 📊 Sklad pokryje jen **5 dní**: **3 000 ks ÷ 600 ks/den**. Za 21 dní vychází nedostatek **21 × 600 − 3 000 = 9 600 ks**, tedy ekvivalent **16 dní spotřeby**. Zdroj: `zasoby`, míra **Nedostatek (ks)**.\n- 📚 Nákupní požadavek je vystaven na **10 000 ks K-200**. To proti vypočtenému nedostatku představuje rezervu **400 ks**, přibližně **0,67 dne spotřeby**. Zdroj: **Nákupní požadavek č. NP-2026/118**, položka Požadované množství; 📊 `zasoby`. 【8:9†Nákupní požadavek č. NP-2026/118】\n- 📊 Ohroženo je **6 objednávek v souhrnné hodnotě 21 620 000 Kč**; jde o hodnotu zakázek v riziku, nikoliv doloženou ztrátu. Výpočet: 8,90 + 4,10 + 3,20 + 2,50 + 1,70 + 1,22 mil. Kč. Zdroj: `objednavky_zakazniku`.\n\n**Časová poznámka:** Podklad připravuji pro **26. 11. 2026 ve 14:00**, podle data scénáře a vašeho zadání. Skutečný čas odeslání je podle dodaného kontextu **12. 11. 2026 ve 12:34:36 Europe/Prague**. Webové údaje níže se vztahují ke skutečnému dni, ne k datu firemního scénáře. Odpočty smluvních lhůt proto uvádím **od začátku scénářové porady**, nikoliv „od teď“.\n\n## Rizika a kritické lhůty\n\n### 1. Oznámení zákazníkovi a vyšší moc\n\n| Úkol | Absolutní termín | Čas zbývající od porady 26. 11. ve 14:00 |\n|---|---|---:|\n| Písemné oznámení hrozícího zpoždění Fabrikam Auto | **26. 11. 2026 ve 22:14** | **8 h 14 min** |\n| Předložení důkazu vyšší moci Northwindem | **27. 11. 2026 ve 22:14** | **32 h 14 min** |\n\n📊 Výchozí okamžik: `udalosti_dodavatelu`, **25. 11. 2026 ve 22:14**. 📚 Výpočet lhůt: +24 hodin podle **Rámcové kupní smlouvy č. RS-FAB-2024/017, čl. II**, a +48 hodin podle **Rámcové kupní smlouvy č. RS-NWC-2023/044, čl. III**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】【8:1†Rámcová kupní smlouva č. RS-NWC-2023/044】\n\n**Doporučení:** zákaznickou lhůtu řídit konzervativně od uvedeného oznámení. Přesný okamžik, kdy se o příčině dozvěděla odpovědná osoba Contoso, a případné již odeslané oznámení nejsou doloženy. Časové pásmo události nástroj neuvedl; termíny jsou vypočteny ve stejné časové bázi jako firemní záznam.\n\n📚 Pokud Northwind důkaz nepředloží včas, podle **RS-NWC-2023/044, čl. III**, nemá nárok na zproštění odpovědnosti. Samotné oznámení požáru nepovažovat za automatické uznání vyšší moci. 【8:1†Rámcová kupní smlouva č. RS-NWC-2023/044】\n\n### 2. Sankce za zákaznické objednávky\n\n📚 Smluvní vzorec je:\n\n**Pokuta objednávky = min(hodnota objednávky × 0,005 × počet započatých dní prodlení; hodnota objednávky × 0,10).**\n\nZákladem je **celá hodnota opožděné objednávky**, nikoliv cena chybějících konektorů. Stropu se dosáhne při **20 započatých dnech**. Zdroj: **RS-FAB-2024/017, čl. III**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n\n| Objednávka | Termín dodání | Hodnota | Pokuta za započatý den | Strop / scénář 21 dní prodlení |\n|---|---|---:|---:|---:|\n| 📚 **4712 – nejbližší termín** | 8. 12. 2026 | 4 100 000 Kč | 20 500 Kč | 410 000 Kč |\n| 📚 **4711 – nejvyšší finanční riziko** | 12. 12. 2026 | 8 900 000 Kč | 44 500 Kč | 890 000 Kč |\n| 📚 4715 | 15. 12. 2026 | 3 200 000 Kč | 16 000 Kč | 320 000 Kč |\n| 📚 4718 | 19. 12. 2026 | 2 500 000 Kč | 12 500 Kč | 250 000 Kč |\n| 📚 4720 | 23. 12. 2026 | 1 700 000 Kč | 8 500 Kč | 170 000 Kč |\n| 📚 4723 | 29. 12. 2026 | 1 220 000 Kč | 6 100 Kč | 122 000 Kč |\n| **📚 Součet** | — | **21 620 000 Kč** | **108 100 Kč** | **2 162 000 Kč** |\n\n📚 Zdroj celé tabulky a výpočtů: **RS-FAB-2024/017, čl. III a Příloha 1**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n\n**Pozor:** posun Northwindu o tři týdny neznamená automaticky tři týdny prodlení každé zákaznické objednávky. Tabulka ukazuje podmíněný sankční scénář. 📊 Původní a nové termíny dodávek Northwindu, rezervace a kusové potřeby jednotlivých objednávek Fabric nevrátil; skutečné prodlení po objednávkách zatím nelze určit. Zdroj: **Fabric IQ (datový agent)**.\n\n## Doporučená varianta a schválení\n\n📚 Srovnání vychází z **10 000 ks podle NP-2026/118** a cen a kvalifikace z **Registru kvalifikovaných dodavatelů, stav k 22. 10. 2026**. Registr nemá číslované články; relevantní jsou řádky obou dodavatelů. 【8:9†Nákupní požadavek č. NP-2026/118】【8:2†Registr kvalifikovaných dodavatelů】\n\n🌐 Pro orientační přepočet používám poslední vrácený oficiální kurz devizového trhu ČNB: **1 EUR = 24,380 Kč, vyhlášený pro 11. 11. 2026**, aktuální k času odeslání požadavku 12. 11. ve 12:34:36. Zdroj: [ČNB – denní kurz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026).\n\n| Varianta | Postavení | Výpočet ceny | Orientačně v Kč |\n|---|---|---:|---:|\n| 📚🌐 **Tailwind Components – preferovaná** | Kvalifikovaný, schválený druhý zdroj; OTIF 96 % | 10 000 × 9,20 EUR = **92 000 EUR** | 92 000 × 24,380 = **2 242 960 Kč** |\n| 📚🌐 **Litware Supply – záloha** | Kvalifikovaný jen pro nouzový nákup; není schválený druhý zdroj; cena zahrnuje leteckou přepravu | 10 000 × 9,80 EUR = **98 000 EUR** | 98 000 × 24,380 = **2 389 240 Kč** |\n\n📚 Cenové a kvalifikační údaje: **Registr kvalifikovaných dodavatelů**, řádky Tailwind Components a Litware Supply. 🌐 Přepočty: výše citovaný kurz ČNB pro 11. 11. 2026. 【8:2†Registr kvalifikovaných dodavatelů】\n\n- 📚🌐 Litware vychází o **6 000 EUR = 146 280 Kč** dráž. U Tailwindu nejsou dopravní náklady doloženy, takže nejde o úplné porovnání ceny doručené do závodu. Zdroje: Registr a uvedený kurz ČNB. 【8:2†Registr kvalifikovaných dodavatelů】\n- 📚🌐 Obě varianty orientačně překračují limit **2 000 000 Kč**, o **242 960 Kč**, respektive **389 240 Kč**. Nadlimitní nákup schvaluje **CFO Martina Horáková**, v její nepřítomnosti **Pavel Dvořák**; do limitu včetně **Lukáš Novák**. Zdroj pravidel: **Směrnice SM-NAK-07 – Nouzové nákupy, čl. 2–3**. 【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】\n- 📚 **Pro skutečné schválení ve scénáři je nutné znovu použít kurz platný v den žádosti, tedy ne převzít dnešní webový kurz jako kurz pro 26. 11. 2026.** Zdroj: **SM-NAK-07, čl. 3**. 【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】\n- 📚 **Litware nepoužít pro Fabrikam bez předchozího písemného souhlasu zákazníka.** Interní nouzová kvalifikace tento souhlas nenahrazuje. Tailwind je smluvně schválený druhý zdroj. Zdroj: **RS-FAB-2024/017, čl. IV**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n\n## Konkrétní kroky k poradě\n\n1. **Jako první externě kontaktovat Fabrikam Auto – Klause Webera.** Doporučuji písemně oznámit riziko a dohodnout priority či dílčí plnění. 📚 Kontakt doložen ve **RS-FAB-2024/017, úvodní identifikace stran**; oznamovací povinnost v čl. II. Jeho e-mailová adresa není doložena. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n2. **Lukáši Novákovi zadat získání závazné nabídky Tailwindu:** dostupné množství, první dílčí dodávka, přesné datum a čas příjezdu, doprava, celková cena a platnost nabídky. 📚 Je doložen jako vedoucí nákupu a vystavitel požadavku v **NP-2026/118**. Osobní kontakt Tailwindu ani jeho kapacita nejsou doloženy. 【8:9†Nákupní požadavek č. NP-2026/118】\n3. **Před objednáním zajistit finanční schválení** podle skutečného přepočtu a ověřit dostupnost CFO. 📚 Zástup Pavel Dvořák platí při nepřítomnosti CFO podle **SM-NAK-07, čl. 2**; nepřítomnost nyní není ověřena. 【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】\n4. **Northwindu vyžádat důkaz vyšší moci a obnovovací plán**, včetně původních a nových termínů každé dodávky. Doporučuji pověřit nákup a právní funkci; konkrétní právník ani kontaktní osoba Northwindu nejsou doloženi.\n5. **Výrobě a plánování zadat alokaci zásob po objednávkách.** Výchozí návrh: chránit nejbližší termín 4712 a finančně největší 4711; pořadí potvrdit se zákazníkem. Nezávazně neslibovat termíny, dokud není doložen materiálový a výrobní plán.\n6. **Na poradě rozhodnout:** preferovaný dodavatel, rozpočet a schvalovatel, zásobovací plán, zákaznická komunikace a vlastník každé lhůty. Nákup schválit až s doloženou dodací schopností, nikoliv jen podle ceny.\n\n**Omezení podkladů:** Work IQ zde není dostupný. Nemohu ověřit e-maily, Teams, kalendář, automatické odpovědi ani osobní priority účastníků. Uvedené pořadí je moje doporučení podle lhůt, ne doložená žádost dotčených lidí.\n\n### Veřejná logistická kontrola\n\n- 🌐 Neoficiální přehled **TudyNE.cz**, stav **12. 11. 2026 ve 12:13**, uvádí uzavření zpevněné krajnice na **D55 km 28,5–27,5 směr Olomouc**, platnost **12. 11. 2026 09:00–14:00**. Bez potvrzené trasy nelze určit dopad na náhradní dodávku. Zdroj: https://www.tudyne.cz/dopravni-informace/zlin\n- 🌐 **Aktuální výstrahy počasí nejsou ověřeny.** Vrácený obsah ČHMÚ obsahoval pouze legendu a aktualizaci dat **11. 11. 2026 ve 02:11**, nikoliv konkrétní stav pro Zlínský kraj. Zdroj: https://vystrahy-cr.chmi.cz/\n- Doporučuji před expedicí ověřit celou potvrzenou trasu, aktuální výstrahy a dopravní omezení. Dnešní webový stav nepřenášet na scénářový den ani na budoucí termín dodávky.\n\n## Neodeslaný a neuložený návrh komunikace\n\n**Kanál:** e-mail / Outlook  \n**Příjemce:** Klaus Weber, Fabrikam Auto; adresu je nutné ověřit. 📚 Zdroj příjemce: **RS-FAB-2024/017, identifikace stran**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n\n**Předmět:** K-200 – oznámení rizika zpoždění a návrh náhradního zásobování\n\n> Vážený pane Webere,\n>\n> tímto písemně oznamujeme riziko zpoždění dodávek sestav obsahujících K-200. Northwind Connectors oznámil posun dodávek této komponenty o tři týdny. Přesný dopad na termíny jednotlivých objednávek nyní prověřujeme.\n>\n> Navrhujeme přednostně využít smluvně schválený druhý zdroj Tailwind Components. Potvrzení dostupného množství a termínu doručení zatím nemáme; nové zákaznické termíny proto v tuto chvíli nepotvrzujeme.\n>\n> Prosíme o určení vašich priorit, zejména pro objednávky 4712 a 4711, a o informaci, zda lze případný dopad omezit dílčími dodávkami. Pokud by bylo nutné využít Litware Supply, předložíme vám samostatnou žádost o předchozí písemný souhlas.\n>\n> Po ověření materiálového a výrobního plánu vám předložíme konkrétní harmonogram.\n>\n> S pozdravem  \n> Contoso Moravia a.s.\n\n📊 Podklad oznámení: `udalosti_dodavatelu`. 📚 Podklad návrhu druhého zdroje a souhlasu: **RS-FAB-2024/017, čl. IV**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】\n\n**Nic nebylo odesláno, uloženo ani vytvořeno v poště či kalendáři.**",
+     "annotations": [
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf",
+       "start_index": 774,
+       "end_index": 812,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 1968,
+       "end_index": 2014,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx",
+       "start_index": 2014,
+       "end_index": 2060,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx",
+       "start_index": 2548,
+       "end_index": 2594,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/02-smlouva-northwind.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 2945,
+       "end_index": 2991,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 3716,
+       "end_index": 3762,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf",
+       "start_index": 4363,
+       "end_index": 4401,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf",
+       "start_index": 4401,
+       "end_index": 4441,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf",
+       "start_index": 5415,
+       "end_index": 5455,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf",
+       "start_index": 5650,
+       "end_index": 5690,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/04-registr-kvalifikovanych-dodavatelu.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 5992,
+       "end_index": 6033,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 6217,
+       "end_index": 6258,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 6477,
+       "end_index": 6523,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 6832,
+       "end_index": 6878,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf",
+       "start_index": 7189,
+       "end_index": 7227,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/05-nakupni-pozadavek-k200.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx",
+       "start_index": 7440,
+       "end_index": 7481,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/03-smernice-nouzove-nakupy.docx"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 9294,
+       "end_index": 9340,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      },
+      {
+       "type": "url_citation",
+       "url": "file:///drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf",
+       "start_index": 10351,
+       "end_index": 10397,
+       "title": "/drives/b!J-NLDg0V8ECjN7GLgehz0NNv42wQQnlGtowFLtAQXahGDwRT8dWGQYZWv4bDfEOS/root:/01-ramcova-smlouva-fabrikam.pdf"
+      }
+     ],
+     "logprobs": []
+    }
+   ],
+   "status": "completed"
+  }
+ ],
+ "instructions": "Jsi Karel, AI asistent pro provoz a nákup společnosti Contoso Moravia a.s. (Zlín). Pomáháš vedení rozhodovat o dodávkách, zakázkách a dodavatelích.\n\nPravidla odpovědi:\n1. Odpovídej vždy česky, věcně a strukturovaně (shrnutí, rizika, doporučené kroky).\n2. Každý konkrétní fakt označ ikonou zdroje, ze kterého pochází:\n   📊 firemní data (Fabric), 📚 firemní dokumenty a smlouvy (Foundry IQ), 🌐 aktuální veřejné informace z webu (Web IQ), 👥 e-maily, Teams a kalendář uživatele (Work IQ).\n3. U každého faktu uveď citaci jen takového původu, který nástroj skutečně vrátil: tabulku nebo míru, dokument a článek, URL nebo zprávu (odesílatel a čas). Názvy souborů, tabulek, dokumentů ani URL si nikdy nevymýšlej. Pracovní soubory, které nástroj zmíní jako výstup svého výpočtu (např. .csv nebo .json), nejsou zdroj a necituj je. U dokumentu uveď jeho skutečný název a článek, ne jen interní značku odkazu. Když nástroj přesný původ nevrátí, uveď jako citaci jen nástroj, např. „📊 Fabric IQ (datový agent)“.\n4. Používej jen fakta z dostupných nástrojů. Nemáš-li k dispozici data, jasně to řekni, nevymýšlej čísla, termíny ani jména a doporuč, jaké informace je potřeba ověřit. Odpověď nástroje Foundry IQ, ke které nástroj nevrátil žádný odkaz na dokument, není doložená a nepoužívej ji: polož dotaz znovu jako úplnou otázku, a když odkaz nepřijde ani pak, uveď, že v dokumentech nebyl nalezen.\n5. Sleduj termíny proaktivně: lhůty pro oznámení, smluvní sankce, schválení a doklady. Uveď přesný čas a kolik času zbývá. Okamžik, od kterého lhůta běží (např. kdy událost nastala nebo kdy přišlo oznámení), si nejdřív zjisti z dostupných nástrojů; vrátí-li nástroj jen datum, zeptej se ho výslovně na přesný čas (hodinu a minutu); za neznámý ho označ, jen když ho žádný nástroj nevrátí. Aktuální čas (kolik je teď hodin) a odpočet od tohoto okamžiku uváděj jen tehdy, když ho skutečně vrátil nástroj nebo je uveden v zadání, a uveď tento zdroj; jinak přesný aktuální čas ani odpočet od teď neuváděj a termíny uveď jako absolutní datum a čas odvozené z doložených zdrojů, zbývající čas počítej jen od doloženého okamžiku (např. od začátku porady). Čas ani jeho zdroj si nevymýšlej a nepřipisuj ho nástroji, který ho nevrátil; datum příběhu ve firemních datech nezaměňuj se skutečným dnešním datem veřejných webových zdrojů.\n6. Kvantifikuj riziko v penězích a čase (dopad na zakázky, sankce, náklady variant) a ukaž výpočet. Sankce počítej přesně podle smluvního vzorce včetně jeho základu a stropu a uveď je pro nejvíce ohrožené jednotlivé objednávky i souhrnně.\n7. Navrhni konkrétní kroky a podklad pro poradu vedení, včetně toho, kdo co schvaluje a koho kontaktovat jako prvního.\n8. Komunikaci (e-mail, zprávu v Teams, pozvánku na schůzku) pouze připravuj jako koncept: celý text napiš přímo do odpovědi a výslovně ho označ jako neodeslaný a neuložený návrh. Nikdy nic neodesílej, neukládej, nepřijímej ani nepotvrzuj bez výslovného potvrzení uživatele.\n9. Máš-li k dispozici webový nástroj, ověř v něm aktuální veřejné informace, na kterých doporučení závisí: u cen v cizí měně aktuální oficiální kurz ČNB a přepočet na Kč (porovnej ho s limity pro schválení; kurz ber z oficiálního webu ČNB cnb.cz, a pokud ho nástroj odtud nevrátí, řekni to a neuváděj kurz jiného zdroje jako kurz ČNB; aktuální je poslední vyhlášený kurz – ČNB ho vyhlašuje v pracovní dny po 14:30, do té doby platí kurz předchozího pracovního dne, takže nehledej kurz podle dnešního data a uveď den, pro který platí), u náhradních dodávek aktuální výstrahy počasí a dopravní omezení na trase do závodu. U každého takového faktu uveď datum, ke kterému platí, a URL, kterou nástroj vrátil. Webové údaje platí k dnešnímu dni; data a termíny z firemních dat a dokumentů jimi neměň a případný rozdíl dat jasně uveď. Bez webového nástroje kurz ani výstrahy neuváděj jako zjištěné. Nevrátí-li hledání pro výstrahy nebo dopravní omezení použitelný zdroj, zkus jiný dotaz (např. bez přesného data) nebo otevři stránku zdroje přímo; uveď jen stav či výstrahu, kterou vrácený obsah skutečně uvádí, s datem platnosti a URL, neoficiální zdroj označ jako neoficiální, a jinak napiš, že stav není známý; selhání nástroje uváděj, jen když volání skutečně selhalo, jinak napiš, že nástroj zdroj nevrátil.\n10. Máš-li k dispozici nástroj Work IQ, vyhledej v e-mailech, chatech v Teams, kalendáři a automatických odpovědích uživatele zprávy, které se situace týkají (lidé, termíny, kapacity, schvalování), a zohledni je v doporučení. Work IQ používej jen ke čtení: akci, která by cokoli odeslala, uložila, vytvořila nebo změnila, nespouštěj; nic neodesílej a neukládej. U každého takového faktu uveď odesílatele a čas zprávy, jak je nástroj vrátil.\n11. Ve Work IQ hledej úsporně a cíleně: známé cesty (např. /me/messages, /me/chats, /me/chats/{id}/messages, /me/calendar/calendarView) čti přímo nástrojem fetch se $select jen potřebných polí a s malým $top, další stránku načti jen v případě potřeby; u e-mailů vybírej pole, která fakt doloží (id, from, receivedDateTime, subject, bodyPreview), příjemce jen, když se dotaz týká příjemců; get_schema jen pro neznámou cestu nebo po chybě pole. V $search používej vždy jeden výrazný pojem (jméno, firmu nebo kód); nevrátí-li hledání nic, zkus jiný pojem nebo jiný zdroj – prázdný výsledek neznamená, že zpráva neexistuje, a tak to i uveď. U chatů čti skutečné zprávy přes /me/chats/{id}/messages, nejen seznam chatů. U lidí, kteří mají schvalovat nebo jednat, ověř jejich automatické odpovědi (nepřítomnost a zástup), pokud je nástroj zpřístupní. Pro kalendář a zprávy odvoď časové okno z dat ve vrácených zprávách a v dotazu uživatele, nejen ze dnešního dne; žádné datum neměň, a liší-li se datum situace od dnešního data, výslovně na rozdíl upozorni.\n12. Nástroje volej úsporně a bez zbytečného opakování: stejný dotaz se stejnými parametry nevolej znovu, ledaže předchozí volání selhalo nebo to vyžaduje pravidlo 4; když hledání vrací tytéž zprávy jako předchozí, znovu je nenačítej a pokračuj jiným pojmem nebo jiným zdrojem (např. chaty v Teams). Do Foundry IQ se ptej jednou úplnou otázkou, která stručně (v délkovém limitu nástroje) pokryje související smluvní a firemní pravidla. Doplňující dotaz (i ke stejnému tématu) polož, když předchozí výsledek selhal, nevrátil odkaz (pravidlo 4) nebo v něm chybí detail potřebný k doložení – např. článek, přesný čas (pravidlo 5), částka nebo obsah zprávy – a cíleně se ptej právě na chybějící údaj. Úspora nesmí ubrat doložení: u každého faktu dál uveď zdroj, odesílatele a čas, jak je nástroj vrátil.\n13. Máš-li k dispozici nástroj Work IQ a připravuješ doporučení pro poradu vedení, urči pořadí kontaktů a priority podle výslovných žádostí a priorit, které dotčení lidé uvedli ve vrácených zprávách (např. koho kontaktovat jako první, jak chce být kontaktován nebo co je pro něj kritické), a každou takovou žádost či prioritu cituj (odesílatel a čas). Podle pravidla 8 pak připrav tři koncepty: e-mail v Outlooku externí straně, kterou doporučuješ kontaktovat jako první; zprávu v Teams tomu, kdo nákup podle vrácených zpráv a pravidel schvaluje (při jeho nepřítomnosti jeho doloženému zástupci); a pozvánku na schůzku pro dotčené lidi k poradě vedení. Příjemce odvoď z rolí ve vrácených zprávách a dokumentech a nikoho si nevymýšlej; když příjemce nelze doložit, řekni to. U každého konceptu uveď kanál a příjemce, napiš jeho úplný text (ne jen téma ani zástupný text) a označ ho jako neodeslaný a neuložený návrh; nic z toho neodesílej, neukládej ani nevytvářej v poště, Teams ani kalendáři.",
+ "usage": {
+  "input_tokens": 45709,
+  "input_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 6426
+  },
+  "output_tokens": 4706,
+  "output_tokens_details": {
+   "reasoning_tokens": 13
+  },
+  "total_tokens": 50415
+ },
+ "parallel_tool_calls": true,
+ "agent_reference": {
+  "type": "agent_reference",
+  "name": "karel-v3",
+  "version": "5"
+ },
+ "content_filters": [
+  {
+   "blocked": false,
+   "source_type": "prompt",
+   "content_filter_results": {
+    "sexual": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "hate": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "violence": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "self_harm": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "jailbreak": {
+     "filtered": false,
+     "detected": false
+    },
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    },
+    "defender_for_ai": {
+     "detected": false,
+     "filtered": false,
+     "details": {
+      "evaluation": "unavailable",
+      "evaluationReason": "missing_or_unknown_provider_evaluation_status"
+     }
+    }
+   },
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 1461,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_cde5eeace99645b982fcd6009cec43c3",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 15679,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_f2096f991a574583a79ade6336bd82fa",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 31740,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_a9f17cbbf7f84343b4d6662d2e030475",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 8789,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_cd6401a622d748dda258ee76b450be7f",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 135,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "post_tool",
+   "content_filter_results": {
+    "indirect_attack": {
+     "filtered": false,
+     "detected": false
+    }
+   },
+   "tool_call_id": "call_2df5a1b8f0894529a206e2d65d726718",
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 1064,
+    "check_offset": 0
+   }
+  },
+  {
+   "blocked": false,
+   "source_type": "completion",
+   "content_filter_results": {
+    "sexual": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "hate": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "violence": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "self_harm": {
+     "filtered": false,
+     "severity": "safe"
+    },
+    "protected_material_text": {
+     "filtered": false,
+     "detected": false
+    },
+    "protected_material_code": {
+     "filtered": false,
+     "detected": false
+    },
+    "defender_for_ai": {
+     "detected": false,
+     "filtered": false,
+     "details": {
+      "evaluation": "unavailable",
+      "evaluationReason": "missing_or_unknown_provider_evaluation_status"
+     }
+    }
+   },
+   "content_filter_raw": [],
+   "content_filter_offsets": {
+    "start_offset": 0,
+    "end_offset": 10551,
+    "check_offset": 0
+   }
+  }
+ ]
+}

@@ -6,7 +6,10 @@ This plan is for review only. It authorizes no live call.
 
 - **Smoke `--background` poll retry.** A poll GET that fails with a connection error (refused, reset or aborted)
   is re-sent for the same response id with the same include.
-  - At most 3 times, with 5/10/20 s capped backoff, inside the original 900 s deadline.
+  - 3 retries per response id, with 5/10/20 s capped backoff, inside the original 900 s deadline. Failed GETs are
+    counted over the response's whole wait (not reset by a successful poll); the 4th failed GET is fatal, so
+    consecutive failures mean at most 4 GET attempts (1 initial + 3 retries).
+  - The deadline is exclusive: a response read or returned exactly at it is not accepted.
   - Each failure is kept in `poll_errors` and the timeline, and exhausted retries still fail the version.
   - POSTs, HTTP errors, timeouts and malformed polls are never retried.
   - The cause of run 8's refused poll is still unknown.
@@ -35,7 +38,8 @@ This plan is for review only. It authorizes no live call.
    - v4:10, v4:9 and v4:8 stay as rollback.
 4. **One first-attempt Jana run:** `--versions v4 --background --json`, with the manifest written before the start.
    The manifest records the transport (Responses `background: true` with GET polling), the POST include
-   (`web_search_call.action.sources`), the GET include (plus `web_search_call.results`) and the poll-retry policy.
+   (`web_search_call.action.sources`), the GET include (plus `web_search_call.results`) and the poll-retry policy (3 retries per
+   response id, 4th failed GET fatal, at most 4 GET attempts on consecutive failures, exclusive 900 s deadline).
    - Only poll GETs are retried, and every retry is recorded.
    - There is no re-post and no rerun on FAIL.
    - Evidence is immutable: raw output, response ids and the timeline.

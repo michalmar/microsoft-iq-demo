@@ -97,8 +97,10 @@ version (no request starts or is accepted after it), every poll must return the 
 every poll repeats the create's `include` (web sources) and also asks for `web_search_call.results`, and no POST
 is ever re-sent. The POST include is unchanged. The returned search results (url, title, snippet) are saved as
 `web_results`; they are captured snippets, not page bodies, and never count as checker provenance. Only a poll GET that fails
-with a connection error (refused, reset or aborted) is re-sent for the same id, at most 3 times with capped
-backoff and inside the same deadline. Each such failure is recorded in `poll_errors` and the timeline, and
+with a connection error (refused, reset or aborted) is re-sent for the same id with capped backoff
+and inside the same deadline. The budget is 3 retries per response id: failed GETs are counted over the whole wait
+(a successful poll does not reset the count), and the 4th failed GET of that id is fatal. So consecutive failures
+mean at most 4 GET attempts (1 initial + 3 retries). Each such failure is recorded in `poll_errors` and the timeline, and
 exhausted retries still fail the version. HTTP errors, timeouts and malformed polls are never retried. Run 8 first
 saw this failure mode (one refused poll; cause unknown, see
 [run 8](docs/evidence/issue-13-run8/README.md)). Earlier analysis:

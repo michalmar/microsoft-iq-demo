@@ -626,3 +626,49 @@ class TransientPollRetryTest(unittest.TestCase):
         self.assertTrue(res.failures[0].startswith("responses-api: no response (URLError"), res.failures)
         self.assertTrue(res.poll_errors and res.poll_errors[-1]["exhausted"])
         self.assertEqual(res.response_ids, ["resp_1"])
+
+
+class DeadlineAndRetryBoundaryTest(unittest.TestCase):
+    """Reviewer controls on 0d782be: the total deadline is exclusive (a response read or returned exactly at
+    ``deadline_at`` is not accepted) and the retry budget counts every failed GET of one response id."""
+
+    def test_a_poll_read_exactly_at_the_deadline_is_not_accepted(self):
+        fc = FakeClock()
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                fc.now = 900
+                return {"id": rid, "status": "completed", "output": [ANSWER]}
+        with self.assertRaises(PollTimeout):
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900,
+                              clock=fc.clock, sleep=fc.sleep)
+
+    def test_a_create_returned_exactly_at_the_deadline_fails_the_version(self):
+        from tests.test_smoke import ORACLE
+        fc = FakeClock()
+
+        class Client:
+            def create_response(self, agent, question, **kw):
+                fc.now = 900
+                return {"id": "resp_edge", "status": "completed", "output": [ANSWER]}
+        [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=[], oracle=ORACLE, background=True,
+                          clock=fc.clock, sleep=fc.sleep)
+        self.assertFalse(res.passed)
+        self.assertTrue(res.failures[0].startswith("responses-api: no response (PollTimeout"), res.failures)
+        self.assertEqual(res.response_ids, ["resp_edge"])
+
+    def test_the_retry_budget_is_per_response_and_not_reset_by_a_successful_poll(self):
+        replies = ["refused", {"id": "r", "status": "in_progress"}, "refused", "refused"]
+
+        class Client:
+            def get_response(self, agent, rid, **kw):
+                r = replies.pop(0)
+                if r == "refused":
+                    raise refused()
+                return r
+        fc, errors = FakeClock(), []
+        with self.assertRaises(OSError):
+            wait_for_response(Client(), "a", {"id": "r", "status": "queued"}, deadline_at=900, interval=5,
+                              clock=fc.clock, sleep=fc.sleep, poll_retries=2, on_poll_error=errors.append)
+        self.assertEqual(replies, [])
+        self.assertEqual([(x["attempt"], x["exhausted"]) for x in errors], [(1, False), (2, False), (3, True)])

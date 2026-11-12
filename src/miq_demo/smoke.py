@@ -2045,9 +2045,10 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
     polls it with GETs on the same agent endpoint (the GETs add ``web_search_call.results``, kept as
     ``web_results``; never provenance). One ``RESPONSE_TIMEOUT`` covers the whole version (first
     response and every denial continuation): no request starts after it, each request is bounded by the
-    remaining budget, and a result returned after it is not accepted. A response still pending then fails the
+    remaining budget, and a result returned at or after it is not accepted. A response still pending then fails the
     version, uncancelled and not re-posted. A poll GET that fails with a connection error is re-sent (same id and
-    ``include``) up to ``BACKGROUND_POLL_RETRIES`` times with capped backoff inside the same deadline, and each
+    ``include``) with capped backoff inside the same deadline; ``BACKGROUND_POLL_RETRIES`` failed GETs per response
+    id are retried (counted over its whole wait, not reset by a successful poll) and the next one is fatal; each
     failure is kept in ``poll_errors`` and the timeline; a POST is never re-sent, and exhausted retries still fail
     the version. Every returned or polled response must carry a known status and the
     expected id. Each response id is kept as soon as it is known, also when the version fails. The timeline then
@@ -2096,9 +2097,9 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                 return r
             if isinstance(r, dict):
                 track(r)
-            if clock() > deadline_at:
+            if clock() >= deadline_at:
                 raise PollTimeout(f"response {r.get('id') if isinstance(r, dict) else None} was returned only "
-                                  "after the total deadline; not accepted")
+                                  "at or after the total deadline; not accepted")
             return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
                                      on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT,
                                      include=WEB_GET_INCLUDE if kwargs.get("include") else None, poll_retries=BACKGROUND_POLL_RETRIES,
@@ -2176,7 +2177,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--background", action="store_true",
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
                         "(same agent, tools and checks; one total deadline; no re-post; a poll GET refused or reset is "
-                        "re-sent up to 3 times, recorded in poll_errors) instead of streaming")
+                        "retried, 3 retries per response id, the 4th failure fatal; recorded in poll_errors) instead of streaming")
     p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:

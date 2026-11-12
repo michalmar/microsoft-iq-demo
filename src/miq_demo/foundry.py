@@ -241,14 +241,15 @@ def wait_for_response(client: Any, agent: str, response: dict, deadline_at: floa
     """Poll a background response until it leaves ``queued``/``in_progress``; any other status is returned as is.
 
     ``deadline_at`` is an absolute ``clock()`` time and is total: no GET starts at or after it, a GET that
-    returns after it is not accepted, and with ``request_timeout`` each GET is bounded by the remaining budget.
+    returns at or after it is not accepted, and with ``request_timeout`` each GET is bounded by the remaining budget.
     Every response must carry the polled id and a known status. Only GETs are sent: nothing is re-posted, and an
     error reading the response (e.g. 404) raises ``FoundryError`` at once.
 
     ``poll_retries`` re-sends the same idempotent GET (same id, same ``include``) after a connection failure only
     (``is_transient_connection_error``), with capped backoff and inside the same ``deadline_at``; HTTP errors,
     timeouts and malformed results are never retried. Each failed GET is reported to ``on_poll_error`` (error
-    text, attempt, ``exhausted``); once retries are exhausted the original error is raised.
+    text, attempt, ``exhausted``). Failures are counted over the whole wait for this response id (a successful poll
+    does not reset the count); failure number ``poll_retries + 1`` raises the original error.
     """
     check_response(response)
     rid = response["id"]
@@ -278,8 +279,8 @@ def wait_for_response(client: Any, agent: str, response: dict, deadline_at: floa
             interval_now = min(retry_backoff * 2 ** (failed - 1), retry_backoff_cap)
             continue
         interval_now = interval
-        if clock() > deadline_at:
-            raise PollTimeout(f"response {rid} was read only after the total deadline; not accepted")
+        if clock() >= deadline_at:
+            raise PollTimeout(f"response {rid} was read only at or after the total deadline; not accepted")
         response = check_response(polled, rid)
         on_status(response)
     return response

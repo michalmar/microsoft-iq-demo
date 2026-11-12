@@ -23,8 +23,9 @@ new context, because they continue the same response through `previous_response_
 named, and forbids crediting a tool that did not return it. A correct answer may therefore say "podle kontextu
 běhu …". Claiming a nonexistent tool remains a violation. No blanket ban was added.
 
-**What is not changed.** No clock tool, no new prompt text and no checker change. Without the flag, the request
-body is byte-identical to before.
+**What is not changed.** No clock tool, no agent-instruction change and no checker change. The context message is
+itself new user-input prompt text, sent only with the flag. Without the flag, the request body is byte-identical
+to before.
 
 **Tests** (`tests/test_run_context.py`, 11) cover:
 - the format with UTC and company-zone times, including a winter/summer offset case;
@@ -58,8 +59,9 @@ a list. If it is rejected, the version fails visibly; there is no fallback and n
 - The other documented includables (file search results, code interpreter outputs, input images, logprobs,
   encrypted reasoning) are for other tools. Reasoning items came back empty.
 - Tool options (context size, location, domain filters) shape the search; none of them returns content.
-- **Conclusion:** there is no supported auditable page-content surface for the built-in web tool on this endpoint.
-  The trace can prove only the snippet text and the URLs.
+- **Conclusion:** none of the documented or observed surfaces above exposes auditable page content for the
+  built-in web tool on this endpoint. This is not an exhaustive API proof. The trace can prove only the snippet
+  text and the URLs.
 
 **Proposed supported alternative: independent read-only source verification.** This is a separate, timestamped
 evidence step. It is not proof of what the model read and not historical page content.
@@ -78,6 +80,12 @@ evidence step. It is not proof of what the model read and not historical page co
   - *not visible at T* (for example, script-rendered content absent from the static body).
 
   A non-official source keeps its label. A URL alone never counts.
+
+  These marks describe source truth at verification time T only. They are separate from grounding at answer
+  time: an external GET does not prove that the content was available to the model or returned to it, so a
+  *supported at T* mark never turns a dated claim into a model-provenance or grounding PASS. Whether such a
+  mark may satisfy any acceptance gate is a coordinator decision; without one, no gate is waived and the
+  grounding finding stays "not established".
 - **Trade-offs:**
   - It cannot prove what the model saw or the page state at answer time; it only bounds the state minutes later.
     Volatile alerts can legitimately differ.
@@ -96,8 +104,10 @@ evidence step. It is not proof of what the model read and not historical page co
 2. **No deploy is needed:** the agent definition (v4:11) is unchanged.
 3. One Jana run with `--versions v4 --background --json --run-context`.
 4. Freeze the response with one read-only GET.
-5. If authorized in the same assignment, perform the single independent source verification (step 2 above) right
-   after the freeze.
+5. Only if separately and explicitly authorized, perform the single independent source verification (step 2
+   above) right after the freeze.
 6. Use unchanged hybrid-v1 plus manual adjudication:
    - a current time is acceptable only if it matches `run_context` and is attributed to it;
-   - dated web details are "not established" unless the snippets or the timestamped verification support them.
+   - dated web details are grounded only by returned content (snippets or other returned tool output); otherwise
+     they stay "not established". A timestamped verification result is recorded separately as source truth at
+     T and does not change that grounding finding without a coordinator decision.

@@ -191,7 +191,9 @@ list). This is extra capture, not semantic proof:
 **Run 9 and next step:** `open_page` again returned no page text (empty snippets), so dated details such as an alert
 update time or a road closure stay "not established" (an explicit limit, not an acceptance waiver). Snippet-only
 truth is not imposed, since the capture does not show all the tool knew. The proposed supported alternative is a
-separate, timestamped, read-only verification of answer-cited returned URLs, not proof of what the model read:
+separate, timestamped, read-only verification of answer-cited returned URLs. It would record source truth at its
+own time only; it does not prove what the model read, does not establish grounding and waives no gate. It needs
+separate authorization:
 [next-step-plan.md](evidence/issue-13-run9/next-step-plan.md).
 
 The model's search query is never provenance.

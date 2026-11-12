@@ -1,5 +1,7 @@
+import io
 import json
 import unittest
+from datetime import date
 
 from miq_demo.foundry import FoundryClient, FoundryError, PollError, PollTimeout, wait_for_response
 from miq_demo.scenario import load_scenario
@@ -56,6 +58,22 @@ class BackgroundClientTest(unittest.TestCase):
         self.assertEqual(sent[0][:2], ("GET", f"{EP}/agents/karel-v4/endpoint/protocols/openai/responses/resp_1"
                                               "?api-version=v1"))
         self.assertIsNone(sent[0][2])
+
+    def test_get_response_asks_for_the_same_extra_fields_as_the_create(self):
+        sent, t = recording_transport([(200, {"id": "resp_1", "status": "completed"})])
+        FoundryClient(EP, lambda: "t", t).get_response("karel-v4", "resp_1",
+                                                       include=["web_search_call.action.sources"])
+        self.assertEqual(sent[0][:2], ("GET", f"{EP}/agents/karel-v4/endpoint/protocols/openai/responses/resp_1"
+                                              "?api-version=v1&include%5B%5D=web_search_call.action.sources"))
+
+    def test_every_poll_asks_for_the_requested_extra_fields(self):
+        sent, t = recording_transport([(200, {"id": "resp_1", "status": "in_progress"}),
+                                       (200, {"id": "resp_1", "status": "completed"})])
+        fc = FakeClock()
+        wait_for_response(FoundryClient(EP, lambda: "t", t), "karel-v4", {"id": "resp_1", "status": "queued"},
+                          deadline_at=900, clock=fc.clock, sleep=fc.sleep, include=["web_search_call.action.sources"])
+        self.assertEqual(len(sent), 2)
+        self.assertTrue(all(url.endswith("&include%5B%5D=web_search_call.action.sources") for _, url, _ in sent))
 
     def test_a_missing_stored_response_fails_closed_without_retry(self):
         sent, t = recording_transport([(404, {"error": {"message": "Response with id 'resp_1' not found."}})])
@@ -182,7 +200,7 @@ class BackgroundRunSmokeTest(unittest.TestCase):
                 return {"id": "resp_2", "status": "queued"}
 
             def get_response(self, agent, rid, **kw):
-                calls.append(("get", rid))
+                calls.append(("get", rid, kw.get("include")))
                 return stored[rid].pop(0)
         fc = FakeClock()
         [res] = run_smoke(Client(), ["v4"], load_scenario(), timeline=timeline, oracle=ORACLE, background=True,
@@ -192,8 +210,9 @@ class BackgroundRunSmokeTest(unittest.TestCase):
         self.assertEqual(calls[3], ("approve", "resp_1", {"mcpr_1": False},
                                     {"background": True, "include": ["web_search_call.action.sources"],
                                      "timeout": 120}))
-        self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1"), ("get", "resp_1"),
-                                                               ("get", "resp_2")])
+        web = ["web_search_call.action.sources"]
+        self.assertEqual([c for c in calls if c[0] == "get"], [("get", "resp_1", web), ("get", "resp_1", web),
+                                                               ("get", "resp_2", web)])
         self.assertEqual(res.response_ids, ["resp_1", "resp_2"])
         self.assertEqual(res.answer, "Hotovo.")
         self.assertEqual([a["approve"] for a in res.approvals], [False])
@@ -420,17 +439,19 @@ class BackgroundDeadlineAndIdentityTest(unittest.TestCase):
 
 
 class BackgroundCliTest(unittest.TestCase):
-    def run_main(self, argv):
+    def run_main(self, argv, env=None):
         from unittest import mock
         from miq_demo import smoke
         seen = {}
 
         def fake_run_smoke(client, versions, scenario, report, timeline, oracle, **kw):
-            seen.update(kw, versions=versions, transport=client._transport)
+            seen.update(kw, versions=versions, transport=client._transport, demo_date=scenario.demo_date)
+            report(smoke.SmokeResult(versions[0], "", []))
             return []
         settings = mock.Mock(project_endpoint=EP, azure_config_dir=None)
         with mock.patch.object(smoke, "load_settings", return_value=settings), \
-                mock.patch.object(smoke, "load_environment"), \
+                mock.patch.object(smoke, "load_environment", return_value=env or {}), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out, \
                 mock.patch.object(smoke, "current_account", return_value={"user": {"name": "jana"}}), \
                 mock.patch.object(smoke, "verify_target"), mock.patch.object(smoke, "fetch_cnb_eur"), \
                 mock.patch.object(smoke, "az_cli_token", return_value=lambda: "t"), \
@@ -441,6 +462,7 @@ class BackgroundCliTest(unittest.TestCase):
             seen["transport"]("POST", "u", {}, b"{}")
             if seen.get("background"):
                 seen["transport"]("GET", "u", {}, None, timeout=7)
+            seen["out"] = out.getvalue()
             return seen, plain, sse
 
     def test_background_is_opt_in_and_uses_plain_requests(self):
@@ -450,6 +472,16 @@ class BackgroundCliTest(unittest.TestCase):
         self.assertTrue(plain.called)
         self.assertFalse(sse.called)
         self.assertEqual([c.kwargs["timeout"] for c in plain.call_args_list], [120, 7])
+
+    def test_the_scenario_date_comes_from_the_flag_then_the_azd_env_then_the_scenario_default(self):
+        seen, _, _ = self.run_main(["--versions", "v4", "--json", "--date", "2027-01-26"], {"DEMO_DATE": "2026-12-01"})
+        self.assertEqual(seen["demo_date"], date(2027, 1, 26))
+        self.assertEqual(json.loads(seen["out"])["demo_date"], "2027-01-26")
+        seen, _, _ = self.run_main(["--versions", "v4"], {"DEMO_DATE": "2026-12-01"})
+        self.assertEqual(seen["demo_date"], date(2026, 12, 1))
+        self.assertIn("scenario date 2026-12-01", seen["out"])
+        seen, _, _ = self.run_main(["--versions", "v4"])
+        self.assertEqual(seen["demo_date"], date(2026, 11, 26))
 
     def test_streaming_stays_the_default(self):
         seen, plain, sse = self.run_main(["--versions", "v4"])

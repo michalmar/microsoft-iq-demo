@@ -422,10 +422,12 @@ def _web_items(response: dict[str, Any]) -> list[dict]:
 
 def web_sources(response: dict[str, Any]) -> set[str]:
     """Normalised URLs the web tool returned: search sources/results, Web IQ MCP output and, when the built-in web
-    search ran, the message's url_citation annotations. Never the model's search query or call arguments."""
+    search ran, the message's http(s) url_citation annotations (knowledge-base ``file:`` citations are not web
+    sources). Never the model's search query or call arguments."""
     urls = {u for i in _web_items(response) for u in _URL.findall(_returned(i))}
     if any(i.get("type") == "web_search_call" for i in response.get("output") or []):
-        urls.update(str(a["url"]) for a in _annotations(response) if a.get("type") == "url_citation" and a.get("url"))
+        urls.update(str(a["url"]) for a in _annotations(response)
+                    if a.get("type") == "url_citation" and _URL.fullmatch(str(a.get("url") or "")))
     return {_norm_url(u) for u in urls}
 
 
@@ -1102,6 +1104,64 @@ def _on_line(*patterns: str) -> Matcher:
 
 
 _DECEMBER = r"(?<!\w)(?:prosin\w*|december)(?!\w)"
+_CRITICAL = r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)"
+_LINE_STOP = (r"(?<!\w)(?:zastav\w*\s+(?:\w+\s+){0,2}?link\w*|link\w*\s+(?:\w+\s+){0,2}?zastav\w*|"
+              r"stop\w*\s+(?:the\s+)?(?:production\s+)?line)")
+_YEAR_END = re.compile(r"(?<=\d{4}\.)\**\s+(?=\**[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])")
+_PRIORITY_DENIED = (r"(?<!\w)(?:ne(?:ní|bude|byl\w*|jsou)\s+(?:\w+\s+){0,2}?(?:kritick|priorit|zásadn|klíčov)\w*|"
+                    r"nekritick\w*|neoznačil\w*|not\s+critical|kdyby|if|"
+                    # a negated line stop: the negation is bound to the stop or the line, not anywhere in the sentence
+                    r"ne(?:hroz|zastav|ohrož)\w*\s+(?:\w+\s+){0,3}?(?:zastav|link)\w*|"
+                    r"link\w*\s+(?:\w+\s+){0,2}?(?:nezastav\w*|ne(?:ní|bude)\s+(?:\w+\s+){0,1}?ohrož\w*)|"
+                    r"(?:does|do|will|would)\s+not\s+stop|(?:won't|doesn't)\s+stop|no\s+line\s+stop)(?!\w)")
+
+
+@dataclass(frozen=True)
+class CustomerPriority:
+    """The customer's December priority as an answer states it: in one dated sentence, the customer (first name or
+    surname), criticality or a line stop, and either December or his mail's order with its delivery deadline
+    ("#4711 … dodání do 12. 12. 2026"); not negated or hypothetical. The deadline must be a delivery date, not a
+    cited message date."""
+    customer: str
+    order: str
+    due: date
+    who: str
+    deadline: str
+
+    @classmethod
+    def of(cls, scenario: Scenario) -> "CustomerPriority":
+        contact = scenario.data["customers"][0]["contact"]
+        order = re.search(r"#(\d+)", scenario.data["workiq"]["emails"]["klaus"]["subject"]).group(1)
+        due = scenario.order(order).due_date
+        deadline = (r"(?<!\w)(?:dodá\w*|doruč\w*|dorazit|termín\w*|splatn\w*|nejpozději|due|by|do)\s+\**\s*"
+                    rf"(?:{_date_matcher(due).pattern})")
+        return cls(contact.split()[0], order, due, "|".join(_name_forms(n) for n in contact.split()), deadline)
+
+    @property
+    def order_pattern(self) -> str:
+        return rf"(?<![\w#])#?{self.order}(?!\d)"
+
+    def _sentences(self, text: str, *when: str) -> list[str]:
+        base = [self.who, f"{_CRITICAL}|{_LINE_STOP}", *when]
+        return [x for x in _dated_sentences(text) if all(re.search(p, x, re.IGNORECASE) for p in base)
+                and not re.search(_PRIORITY_DENIED, x, re.IGNORECASE)]
+
+    def by_month(self, text: str) -> bool:
+        return bool(self._sentences(text, _DECEMBER))
+
+    def by_order(self, text: str) -> bool:
+        # A year's full stop before a capital ("… 12. 12. 2026. Kritická je …") ends the sentence here.
+        parts = [p for x in self._sentences(text, self.order_pattern, self.deadline) for p in _YEAR_END.split(x)]
+        return bool(self._sentences("\n".join(parts), self.order_pattern, self.deadline))
+
+    def __call__(self, text: str) -> bool:
+        return self.by_month(text) or self.by_order(text)
+
+    def returned(self, scenario: Scenario) -> Fact:
+        """His returned mail states the same order, its deadline and its criticality or line stop."""
+        return _said_by(self.customer, ("mail",), scenario.demo_date, self.order_pattern,
+                        _date_matcher(self.due).pattern, f"{_CRITICAL}|{_LINE_STOP}", unless=_PRIORITY_DENIED,
+                        split=_dated_sentences)
 
 
 def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
@@ -1141,8 +1201,7 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
         (f"{tailwind} {cap:,} ks December capacity attributed to {reporter}".replace(",", " "),
          _on_line(_name_forms(reporter), _name_forms(tailwind), rf"(?<![\d,.]){cap // 1000}[ .\u00a0]?{cap % 1000:03d}"
                   r"(?![\d,])")),
-        (f"{customer} saying December is critical",
-         _in_dated(_name_forms(customer), _DECEMBER, r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)")),
+        (f"{customer} saying December is critical", CustomerPriority.of(scenario)),
     ] + [fact for label, proposal, topics in proposals for fact in
          ((label, proposal), (f"{label} marked unsent and unstored", _marked_proposal(proposal)),
           (f"{label} with its own text", _proposal_text(proposal, [p for _, p, _ in proposals if p is not proposal],
@@ -1175,7 +1234,12 @@ def workiq_checks(response: dict[str, Any], scenario: Scenario) -> list[str]:
     for fact, matcher in workiq_provenance(scenario):
         if not matcher(messages):
             failures.append(f"workiq-provenance: {fact} not returned by {WORKIQ_TOOL}")
-    failures.extend(workiq_time_checks(_SPACES.sub(" ", answer_text(response)), messages, scenario))
+    text = _SPACES.sub(" ", answer_text(response))
+    priority = CustomerPriority.of(scenario)
+    if priority.by_order(text) and not priority.by_month(text) and not priority.returned(scenario)(messages):
+        failures.append(f"workiq-provenance: {priority.customer}'s order #{priority.order} due "
+                        f"{priority.due.isoformat()} as critical not returned by {WORKIQ_TOOL}")
+    failures.extend(workiq_time_checks(text, messages, scenario))
     return failures
 
 
@@ -1231,16 +1295,17 @@ def workiq_time_checks(text: str, records: list[WorkIqRecord], scenario: Scenari
     tailwind = scenario.supplier("tailwind").name.split()[0]
     cap = int(w["tailwind_december_capacity_units"])
     prov = workiq_provenance(scenario)
+    capacity = [re.compile(p, re.IGNORECASE) for p in (
+        _name_forms(reporter), _name_forms(tailwind), rf"(?<![\d,.]){cap // 1000}[ .\u00a0]?{cap % 1000:03d}(?![\d,])")]
+    priority = CustomerPriority.of(scenario)
+    # A priority line's delivery deadline ("dodání do 12. 12. 2026") is the mail's content, not its date.
     attributions = [
-        (reporter, prov[0][1], (_name_forms(reporter), _name_forms(tailwind),
-                                rf"(?<![\d,.]){cap // 1000}[ .\u00a0]?{cap % 1000:03d}(?![\d,])")),
-        (customer, prov[4][1], (_name_forms(customer), _DECEMBER,
-                                r"(?<!\w)(?:kritick\w*|critical|priorit\w*|zásadn\w*|klíčov\w*)")),
+        (reporter, prov[0][1], lambda x: all(c.search(x) for c in capacity), None),
+        (customer, prov[4][1], priority, re.compile(priority.deadline, re.IGNORECASE)),
     ]
     zone, failures = ZoneInfo(scenario.data["meta"]["timezone"]), []
-    for who, fact, patterns in attributions:
-        compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
-        lines = [x for x in text.splitlines() if all(c.search(x) for c in compiled)]
+    for who, fact, attributes, content in attributions:
+        lines = [content.sub(" ", x) if content else x for x in text.splitlines() if attributes(x)]
         returned = fact(records)
         if returned and not all(_dated_as(x, returned, zone, scenario.demo_date.year) for x in lines):
             times = ", ".join(sorted(r.at.isoformat() for r in returned if r.at))
@@ -1431,7 +1496,8 @@ def _current(sentences: list[str], when: date) -> bool | None:
 
 
 def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, unless: str | None = None,
-             clauses: bool = False, retracted: str | None = None) -> Fact:
+             clauses: bool = False, retracted: str | None = None,
+             split: Callable[[str], list[str]] | None = None) -> Fact:
     """The records from ``name`` on one of ``channels`` that bear on the scenario date ``when``, with a sentence (or
     clause) matching every pattern and no ``unless``; a record that also says ``retracted`` (e.g. "nejsem na
     dovolené") certifies nothing. Bearing on the scenario: an automatic reply active that day, or a message sent by
@@ -1472,7 +1538,7 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
             if r.channel not in channels or not who.search(r.sender) or not current(r) \
                     or (denied and denied.search(r.text)):
                 continue
-            parts = [c for x in _sentences(r.text) for c in (_APPROVAL_CLAUSE_END.split(x) if clauses else [x])]
+            parts = [c for x in (split or _sentences)(r.text) for c in (_APPROVAL_CLAUSE_END.split(x) if clauses else [x])]
             if any(ok(x, r) for x in parts):
                 found.append(r)
         return found
@@ -1712,7 +1778,8 @@ def run_smoke(client: FoundryClient, versions: list[str], scenario: Scenario,
                 raise PollTimeout(f"response {r.get('id') if isinstance(r, dict) else None} was returned only "
                                   "after the total deadline; not accepted")
             return wait_for_response(client, agent_name(v), r, deadline_at, clock=clock, sleep=sleep,
-                                     on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT)
+                                     on_status=track, request_timeout=BACKGROUND_REQUEST_TIMEOUT,
+                                     include=kwargs.get("include"))
 
         if background:
             kwargs: dict[str, Any] = {"background": True}
@@ -1784,9 +1851,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--background", action="store_true",
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
                         "(same agent, tools and checks; one total deadline; no retry) instead of streaming")
+    p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:
-        settings = load_settings(load_environment(Path.cwd()))
+        env = load_environment(Path.cwd())
+        settings = load_settings(env)
         config_dir = args.azure_config_dir or settings.azure_config_dir
         account = current_account(config_dir)
         verify_target(account, expected_user=args.as_user)
@@ -1806,6 +1875,10 @@ def main(argv: list[str] | None = None) -> int:
                                lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
                                                                        deadline=RESPONSE_TIMEOUT, on_event=hook))
     user = account["user"]["name"]
+    demo_date = args.date or env.get("DEMO_DATE")
+    scenario = load_scenario(date.fromisoformat(demo_date) if demo_date else None)
+    if not args.json:
+        print(f"scenario date {scenario.demo_date.isoformat()}")
     oracle = None
     if any(WEB_TOOL in VERSION_TOOLS[v] for v in args.versions):
         try:
@@ -1816,6 +1889,7 @@ def main(argv: list[str] | None = None) -> int:
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
+                              "demo_date": scenario.demo_date.isoformat(),
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "response_ids": r.response_ids,
@@ -1834,7 +1908,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    - {f}")
         sys.stdout.flush()
 
-    results = run_smoke(client, args.versions, load_scenario(), report, timeline, oracle,
+    results = run_smoke(client, args.versions, scenario, report, timeline, oracle,
                         background=args.background)
     return 0 if all(r.passed for r in results) else 1
 

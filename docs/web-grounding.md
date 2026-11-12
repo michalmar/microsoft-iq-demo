@@ -67,6 +67,13 @@ dates from company data. The rate must come from the official ČNB site (cnb.cz)
 cnb.cz source, Karel must say so and not present another source's rate as ČNB's. This addition followed run 1,
 which presented a kurzy.cz page as the source of the ČNB rate.
 
+The current rate is the latest published fixing. ČNB publishes it on working days after 14:30; before then the
+previous working day's fixing applies. So Karel must not search for a rate by today's date, and must state the
+day the rate is valid for. This addition followed #13 run 6. That run started at 08:20 Prague time, searched cnb.cz
+for that day's date, and reported no rate. Every run that passed the rate check started after 14:30, but the
+14:00 demo meeting falls before publication. Whether the run 6 query alone caused the miss is not proven: the
+background capture had no web sources (see below).
+
 Without a web tool, Karel must not present a rate or alerts as found. The rule carries no rates, amounts or
 story values; `tests/test_agent_definition.py` asserts this.
 
@@ -76,7 +83,7 @@ Adding rule 9 changed the shared instructions, so v0–v2 got new versions with 
 
 For v3, the smoke fetches the oracle: today's ČNB fixing from
 `https://api.cnb.cz/cnbapi/exrates/daily?date=<today Prague>&lang=EN`. Before 14:30 that is the previous
-fixing. It then checks the answer, and every failure is prefixed `web-`:
+fixing; the check uses its validity date, not today's date. It then checks the answer, and every failure is prefixed `web-`:
 
 - **rate:** a line naming ČNB states the oracle fixing, with at least 2 decimals, rounded half up, as CZK per
   one euro (`24,38 Kč/€`, `Kč/EUR`, `Kč za euro`, `EUR/CZK 24,38`, `1 € = 24,38 Kč`). A bare number, `€/Kč` or
@@ -118,9 +125,16 @@ fixing. It then checks the answer, and every failure is prefixed `web-`:
 
 Returned web provenance is limited to these sources:
 
-- the `web_search_call` `action.sources` (requested via `include`);
+- the `web_search_call` `action.sources`. These are requested via `include` on the create, and with
+  `--background` also on every poll (`GET …/responses/{id}?include[]=web_search_call.action.sources`, the
+  retrieve query form the OpenAI SDK sends).
 - the Web IQ `mcp_call` output;
-- `url_citation` annotations, but only when a web search actually ran.
+- `url_citation` annotations with an http(s) URL, but only when a web search actually ran. Knowledge-base
+  `file:` citations never count as web sources.
+
+Before that poll fix, the background runs #13 run 4 and run 6 saved every `web_search_call` with empty
+`action.sources`. That only changes what is captured, not what the agent's tools return to the model. The poll
+form is not yet confirmed live.
 
 The model's search query is never provenance.
 

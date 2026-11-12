@@ -94,8 +94,12 @@ unstored proposals in the answer. Nothing is sent or stored. Details, observed t
 `--background` is an opt-in alternative to streaming. It posts with `background: true` (preview long-running
 mode) and polls the same agent endpoint. The agent, tools and checks are the same, one 900 s deadline covers each
 version (no request starts or is accepted after it), every poll must return the same id with a known status,
-and nothing is retried. It is not yet validated live; see
+every poll repeats the create's `include` (web sources), and nothing is retried. It is not yet validated live; see
 [fabric-failure-analysis.md](docs/evidence/issue-13-run3/fabric-failure-analysis.md).
+
+The smoke test checks the story for the same `DEMO_DATE` as the seed and documents: `--date YYYY-MM-DD`, else
+`DEMO_DATE` from the azd env, else the scenario default. It prints the date, and `--json` records it as
+`demo_date`. Use the date Jana's content was seeded for.
 
 ## Work IQ content seeding and reset (ticket #12)
 

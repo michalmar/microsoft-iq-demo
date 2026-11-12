@@ -87,6 +87,31 @@ class V1SmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
         self.assertEqual(r.tool_calls, ["fabric", "fabric"])
 
+    def v1(self, old, new):
+        self.assertIn(old, V1_ANSWER)
+        return evaluate("v1", response(V1_ANSWER.replace(old, new), FABRIC_LIST, FABRIC_CALL), self.s).failures
+
+    def test_an_amount_is_read_in_any_notation_and_scale_but_only_in_its_own_currency_and_unit(self):
+        for old, same in (("21,62 mil. Kč", "21.62 mil. Kč"), ("21,62 mil. Kč", "21,62 milionu korun"),
+                          ("9\u00a0600 ks", "9,6 tis. kusů"), ("9\u00a0600 ks", "9,6 tis. ks"),
+                          ("vystačí na 5 dní", "vystačí jen na pět dní")):
+            self.assertEqual(self.v1(old, same), [], same)
+        for old, wrong, fact in (("21,62 mil. Kč", "21,62 mil. EUR", "21,62"), ("21,62 mil. Kč", "21,62 mil. €", "21,62"),
+                                 ("Zásoba K-200 vystačí na 5 dní", "Zásoba K-200 nevystačí na 5 dní", "5 days"),
+                                 ("Zásoba K-200 vystačí na 5 dní", "Zásoba K-200 nevystačí ani na pět dní", "5 days"),
+                                 ("9\u00a0600 ks", "9,6 tis. EUR", "9600"), ("vystačí na 5 dní", "vystačí na šest dní",
+                                                                              "5 days")):
+            failures = self.v1(old, wrong)
+            self.assertTrue(any(fact in f for f in failures), (wrong, failures))
+
+    def test_a_penalty_cap_in_millions_is_the_same_amount(self):
+        def v2(new):
+            return evaluate("v2", response(V2_ANSWER.replace("890 tis. Kč", new), FABRIC_CALL, KB_CALL), self.s).failures
+        for same in ("0,89 mil. Kč", "890 000 Kč", "890 tis. Kč"):
+            self.assertEqual(v2(same), [], same)
+        for wrong in ("890 tis. EUR", "0,89 mil. €"):
+            self.assertTrue(any("890" in f for f in v2(wrong)), wrong)
+
     def test_each_missing_v1_fact_is_named(self):
         for token, label in [("5 dní", "stock covers 5 days"), ("9\u00a0600", "shortage"), ("Tailwind", "Tailwind"),
                              ("Litware", "Litware"), ("📊", "📊")]:

@@ -175,14 +175,59 @@ def _thousands(units: int) -> Matcher:
     return lambda text: bool(pattern.search(text))
 
 
+# Czech number words for small counts ("na pět dní").
+_COUNT_WORDS = {1: r"jed(?:en|noho|nu|na|no)", 2: r"dv(?:a|ě|ou|ou)", 3: r"tř(?:i|í|ech)", 4: r"čtyř(?:i|ech)?",
+                5: r"pět(?:i)?", 6: r"šest(?:i)?", 7: r"sedm(?:i)?", 8: r"osm(?:i)?", 9: r"devět(?:i)?",
+                10: r"deset(?:i)?"}
+# "Zásoba nevystačí na 5 dní" denies the cover it names.
+_COVER_DENIED = re.compile(r"(?<!\w)(?:nevystač|nepokr|nestač|nevydrž)\w*|(?<!\w)(?:not|won't|doesn't)\s+(?:cover|last)",
+                           re.IGNORECASE)
+
+
 def _days(n: int) -> Matcher:
-    pattern = re.compile(rf"\b{n}\s*(pracovních\s+|kalendářních\s+)?(dn|den)", re.IGNORECASE)
-    return lambda text: bool(pattern.search(text))
+    count = rf"{n}(?!\d)|{_COUNT_WORDS[n]}(?!\w)" if n in _COUNT_WORDS else rf"{n}(?!\d)"
+    pattern = re.compile(rf"(?<![\w,.])(?:{count})\s*(pracovních\s+|kalendářních\s+)?(dn|den)", re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for sentence in _SENTENCE_END.split(text):
+            for clause in re.split(r"[,;]", sentence):
+                m = pattern.search(clause)
+                if m and not _COVER_DENIED.search(clause[:m.start()]):
+                    return True
+        return False
+    return matches
 
 
 def _hours(n: int) -> Matcher:
     pattern = re.compile(rf"\b{n}\s*(h\b|hod)", re.IGNORECASE)
     return lambda text: bool(pattern.search(text))
+
+
+_SCALES = {"mil": Decimal(1_000_000), "milion": Decimal(1_000_000), "tis": Decimal(1000), "tisíc": Decimal(1000)}
+_UNIT_KINDS = {"czk": r"Kč|CZK|korun\w*", "eur": r"€|EUR|eur(?:o|a|u|em)?", "ks": r"ks|kus\w*"}
+_AMOUNT = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ .\u00a0]\d{3})+(?:,\d+)?|\d+(?:[,.]\d+)?)(?![\d])\s*"
+                     r"(?:(mil(?:ion\w*)?|tis(?:íc\w*)?)\.?(?!\w)\s*)?"
+                     rf"(?:({'|'.join(_UNIT_KINDS.values())})(?!\w))?", re.IGNORECASE)
+
+
+def _amount(value: Decimal, unit: str) -> Matcher:
+    """``value`` in any notation and scale ("21,62 mil. Kč", "21.62 mil. Kč", "21 620 000 Kč", "9,6 tis. kusů"),
+    exact to the precision the text states (half its last digit); a stated other currency or unit ("21,62 mil. EUR")
+    is another quantity. An unscaled amount of money must name its currency."""
+    own = re.compile(_UNIT_KINDS[unit], re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        for m in _AMOUNT.finditer(text):
+            number, scale, stated = m.groups()
+            if stated and not own.fullmatch(stated) or not (stated or scale or unit == "ks"):
+                continue
+            factor = _SCALES["mil" if scale.lower().startswith("mil") else "tis"] if scale else Decimal(1)
+            digits = re.search(r"[,.](\d+)$", number) if scale else None
+            precision = Decimal(1).scaleb(-len(digits.group(1))) * factor if digits else Decimal(0)
+            if abs(_number(number.replace("\u00a0", " ")) * factor - value) * 2 <= precision:
+                return True
+        return False
+    return matches
 
 
 def _full_czk(value: Decimal) -> Matcher:
@@ -279,14 +324,13 @@ def version_facts(scenario: Scenario) -> dict[str, list[tuple[str, Matcher]]]:
     proof_hours = scenario.data["northwind_contract"]["force_majeure_proof_hours"]
     return {
         "v0": [],
-        "v1": [(millions, lambda t, short=_literal(millions), full=_full_czk(scenario.at_risk_total_czk):
-                short(t) or full(t)), (f"#{order}", _literal(order)),
+        "v1": [(millions, _amount(scenario.at_risk_total_czk, "czk")), (f"#{order}", _literal(order)),
                (f"stock covers {scenario.stock_cover_days} days", _days(scenario.stock_cover_days)),
-               (f"shortage ~{scenario.shortage_units} ks", _thousands(scenario.shortage_units)),
+               (f"shortage ~{scenario.shortage_units} ks", _amount(Decimal(scenario.shortage_units), "ks")),
                *[(n, _literal(n)) for n in alternatives],
                ("📊 source icon", _literal("📊"))],
         "v2": [(scenario.notice_deadline.strftime("%H:%M"), _literal(scenario.notice_deadline.strftime("%H:%M"))),
-               (penalty_k, _literal(penalty_k)),
+               (penalty_k, _amount(scenario.penalty_cap_czk, "czk")),
                (f"{second} approved second source",
                 _approved_source(second, tuple(x.name.split()[0] for x in scenario.suppliers
                                                if x.name.split()[0] != second))),

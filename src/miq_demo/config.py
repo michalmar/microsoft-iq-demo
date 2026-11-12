@@ -20,9 +20,10 @@ RESOURCE_GROUP = "rg-microsoft-iq-demo"
 LOCATION = "swedencentral"
 AZURE_CONFIG_DIR = str(Path.home() / ".azure-365")
 
-CHAT_MODEL_PRIMARY = "gpt-5.5"
+CHAT_MODEL_PRIMARY = "gpt-6.1-sol"
+CHAT_MODEL_ROLLBACK = "gpt-5.5"  # previous primary, kept deployed for rollback
 CHAT_MODEL_FALLBACK = "gpt-5.4-mini"
-CHAT_MODELS = (CHAT_MODEL_PRIMARY, CHAT_MODEL_FALLBACK)
+CHAT_MODELS = (CHAT_MODEL_PRIMARY, CHAT_MODEL_ROLLBACK, CHAT_MODEL_FALLBACK)
 
 # Web tool for v3+: Foundry's built-in Web search (Bing) until the Web IQ key (manual step M1, #16) is in the azd env.
 WEB_PROVIDERS = ("bing", "webiq")

@@ -7,14 +7,14 @@ times are UTC.
 
 ## Conclusion
 
-The evidence localizes the failure to the **Fabric precondition, not the chat model**. The F8 capacity
+The evidence points strongly to the **Fabric precondition** (a strong correlation, not a proven exclusive cause). The F8 capacity
 `fabmiqwpztnyltbku34` was suspended at 2026-11-11 23:37:05. That is after run 4 (22:15–22:35, which passed tool
 execution) and before run 5 (06:57–06:59). The activity log shows no resume after the suspend, and the capacity is
 still `Paused`. In run 5 the Fabric MCP server's `mcp_list_tools` returned **zero tools**; in run 4 it returned
 `DataAgent_da_contoso_moravia`. A later karel-v4:6 call on **gpt-5.5** at 07:12:21, which this session did not make,
 failed with the same `tool_user_error`. The same error therefore occurs without gpt-6.1-sol.
 
-The run does **not** show that gpt-6.1-sol is unsupported, and it does not show that gpt-6.1-sol works with v4's tools.
+Run 6 (`../issue-13-run6`) later showed gpt-6.1-sol executing the same tools with Fabric Active. That is consistent with this diagnosis but does not prove the pause was the only cause. The run does **not** show that gpt-6.1-sol is unsupported, and it does not show that gpt-6.1-sol works with v4's tools.
 The model question is still open.
 
 ## Proven facts

@@ -1,0 +1,1 @@
+operator get_sessions_status 2026-11-12T10:12:25Z: only this session (7fc8f205) busy; 289 sessions total (operator observation, not durable proof)

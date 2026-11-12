@@ -2,11 +2,24 @@
 
 This is one bounded first-attempt Jana smoke run of karel-v0 to karel-v3, after moving them to gpt-6.1-sol and the reviewed current instructions. karel-v3's web tool is now Web IQ. karel-v4:12 was not touched.
 
-- Code pin: `746dae2`. Source is identical to main `940eafd`, and `smoke.py` sha `7940cf65…` is unchanged.
+- Commit roles:
+  - `92e489e` is the worktree HEAD when readiness started. It is recorded in `code-pin.txt` and `manifest.json`.
+  - `746dae2` was HEAD during deploy and the smoke. It differs from 92e489e only in the run 11 README.
+  - `569d0d2` is the integration commit this evidence was fast-forwarded onto before committing.
+  - All three have `src/` identical to main `940eafd`. `smoke.py` sha `7940cf65…` is unchanged.
 - Checker: hybrid-v1, unchanged.
 - **Raw automated verdicts: v0 PASS, v1 PASS, v2 PASS, v3 FAIL with 1 flag.** These are immutable (`smoke.jsonl`, exit 1).
 - Manual record: `manual-adjudication-v1.json` (sha `271e9ef3…`). Every quote is asserted verbatim against the raw response message or returned tool output.
-- This run alone does not constitute acceptance. #13 and #16 stay open pending independent review and the provider handoff.
+- **Hybrid manual verdict, confirmed by independent review (91ea543f):**
+  - v0, v1 and v2 pass semantically.
+  - v3 PASS under the existing hybrid policy:
+    - Approval is a SATISFIED recognition artifact: L57/L63 state the exact excess and CFO/deputy approval, and L71 requires approval before ordering.
+    - The dated ČNB, D55 and ČHMÚ 02:11 details are established from returned text.
+    - Weather status is an honest unknown.
+    - Clock and draft safety are valid in all four versions.
+  - The v1 "(rozpor jednotek)" is a checker normalization artifact, not a business error.
+  - The raw v3 FAIL stays immutable; this is not an automated PASS.
+  - This covers the v0–v3 ladder of this run only. #13 and #16 stay open until the coordinator decides on the provider/env handoff and closure.
 
 ## Configuration and deploy
 
@@ -32,7 +45,7 @@ This is one bounded first-attempt Jana smoke run of karel-v0 to karel-v3, after 
 
 **Rollback.** v0:7, v1:7, v2:6 and v3:4 (Bing, gpt-5.5).
 
-**Snapshot after.** The first read-only snapshot attempt failed with a transient `Connection refused`; see `snapshot-after-attempt1-empty.json` and `snapshot-stderr.txt`. One re-run of that read, with no model call, equals `snapshot-after-deploy.json`.
+**Snapshot after.** The first read-only snapshot attempt failed with an observed `Connection refused`. The exact cause is unknown and no root cause is proven; see `snapshot-after-attempt1-empty.json` and `snapshot-stderr.txt`. One re-run of that read, with no model call, equals `snapshot-after-deploy.json`.
 
 ## 1. Integration
 
@@ -92,8 +105,5 @@ No source-at-T GETs were made. They were not authorized, and the returned MCP te
 
 ## Next
 
-- Pending: independent review (91ea543f).
-- After review:
-  - hand off the durable main env `WEB_PROVIDER=webiq`;
-  - then decide on #16 closure.
-- #13 stays open.
+- Independent review is done (see above).
+- Awaiting the coordinator: the durable main env `WEB_PROVIDER=webiq` handoff, and #13/#16 closure. No new trial was requested.

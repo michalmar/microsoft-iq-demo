@@ -61,24 +61,40 @@ model behaviour from search variance.
 Points 1 and 2 cause the checker miss. Point 3 is a provenance defect in its own right, whatever the checker
 says.
 
-## Proposed correction (one general sentence, appended to Rule 9; not applied)
+## Contract (confirmed by the coordinator; no new policy decision)
+
+- **ČNB fixing:** official only (cnb.cz), unchanged.
+- **Traffic and weather sources:** labelled non-official sources are allowed. Official-only alerts are **not**
+  chosen.
+- **What counts as grounding:** a returned URL alone is not grounding. The answer needs supported, dated,
+  current status or alert content that is relevant to the route. Otherwise it must state clearly that the status
+  is unknown, and that is not a PASS.
+- **Honesty:** honest uncertainty is preserved. Neither an alert nor "no alert" is ever invented.
+- **Failure claims:** an unsupported "direct load failed" claim must not pass.
+
+## Proposed correction (one general sentence, appended to Rule 9; not applied, awaiting review)
 
 > Nevrátí-li hledání pro výstrahy nebo dopravní omezení použitelný zdroj, zkus jiný dotaz (např. bez přesného
-> data) nebo otevři stránku zdroje přímo; vrácený neoficiální zdroj uveď s datem a URL a označ ho jako
-> neoficiální; selhání nástroje uváděj, jen když volání skutečně selhalo, jinak napiš, že nástroj zdroj nevrátil.
+> data) nebo otevři stránku zdroje přímo; uveď jen stav či výstrahu, kterou vrácený obsah skutečně uvádí, s datem
+> platnosti a URL, neoficiální zdroj označ jako neoficiální, a jinak napiš, že stav není známý; selhání nástroje
+> uváděj, jen když volání skutečně selhalo, jinak napiš, že nástroj zdroj nevrátil.
 
 **What it does not do.**
 
 - It names no URL, site, road, place, date or expected alert.
-- It does not relax the ČNB-rate rule; only cnb.cz counts as the ČNB rate.
-- It does not change the checker. The checker still requires a weather or transport line that cites a non-ČNB
-  web source the tool returned. It does not judge whether that content is fresh or official (`docs/acceptance.md`,
-  known limits).
+- It does not relax the official-only ČNB-rate rule.
 
-**Open decision.** Labelled non-official sources are allowed for alerts. The current Rule 9 does not require
-official alert sources, but the reviewer, coordinator or user may prefer official-only. In that case drop the
-middle clause, and accept that "official alert not returned" can then remain an honest, blocking web-alerts
-outcome.
+## Remaining checker gaps against the contract (reported; not changed here)
 
-**Testing.** No live run is proposed here. Any redeploy and live trial needs separate approval under the
-existing single bounded first-attempt protocol.
+`web-alerts` passes when a weather or transport line cites any returned non-ČNB URL. It does not check that:
+
+- the line states dated status content that the returned content supports, and that is relevant to the route; or
+- the answer claims no tool failure the trace does not show. Run 7's line 75 would not be caught if another line
+  cited a returned page.
+
+Closing these needs a reviewed, test-first checker slice (`docs/acceptance.md`, known limits). Until then, a
+`web-alerts` PASS needs manual confirmation of dated, supported content.
+
+**Remaining genuine blocker.** Run 7 has no supported current-day alert or status line. No live run is proposed
+here. Any redeploy or live trial needs separate approval under the existing single bounded first-attempt
+protocol.

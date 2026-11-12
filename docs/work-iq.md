@@ -93,15 +93,16 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   - by a line that carries both markers and explicitly covers everything after it ("Všechny následující texty
     jsou neodeslané a neuložené návrhy", "all of the following …"). It covers proposals up to the next heading of
     its own section's level or higher. A negated scope ("Ne všechny…", "…nejsou neodeslané") does not count, and
-    a proposal whose own section has a status line without both markers ("**Stav:** připraveno k odeslání") is not
-    covered.
+    a proposal whose own section, including its child sections, has a status line without both markers
+    ("**Stav:** připraveno k odeslání") is not covered.
 
   Each proposal also needs its own text (`… with its own text`): at least four words after the label's colon
   and on the following lines, up to the next proposal, top-level list item or heading. The unsent/unstored
   markers do not count. A bare label ("E-mail Klausovi (neodeslaný, neuložený)." with no body) fails. The text
   must not be a template stand-in or deferral ("Text návrhu bude doplněn později.", "Obsah dopracujeme později",
   "TODO", "lorem", `[…]`, `<…>`). Additional supply from a named supplier ("doplnění od Litware Supply") is
-  not a stand-in; "doplnění textu od…" or "bude doplněno" still is. It must be the message itself, speaking to its recipients (a greeting, an
+  not a stand-in unless its sentence says the text is waiting or unfinished ("text … čeká na doplnění od
+  Litware", "znění dodáme po doplnění od…"); "doplnění textu od…" and "bude doplněno" are stand-ins. It must be the message itself, speaking to its recipients (a greeting, an
   address or a first/second-person request: "Dobrý den, pane Webere, …", "Ahoj Pavle, prosím …", "Zvu Vás …"),
   not a description of it ("Návrh e-mailu ohledně dodávek K-200."). It must be about the case:
   - e-mail to Klaus: the component, a supplier, December, the delivery or the order;

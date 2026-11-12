@@ -1034,14 +1034,22 @@ class V4WorkIqSmokeTest(unittest.TestCase):
     def test_additional_supply_from_a_named_supplier_is_not_a_placeholder(self):
         # observed in run 6: "Prověřujeme náhradní plnění od … Tailwind Components a doplnění od Litware Supply."
         body = ": Dobrý den, pane Webere, k prosincovým dodávkám K-200 Vám zavolám ještě dnes."
-        for ok in (" Prověřujeme doplnění od Litware Supply.", " Zvažujeme doplnění z Litware."):
+        for ok in (" Prověřujeme náhradní plnění od Tailwindu a doplnění od Litware Supply.",
+                   " Prověřujeme doplnění od Litware Supply.",
+                   " Navrhujeme dodávku 6 000 ks z Tailwindu i doplnění z Litware."):
             r = self.check(V4_ANSWER.replace(body, body + ok))
             self.assertTrue(r.passed, (ok, r.failures))
         for stand_in in (" Prověřujeme doplnění textu od Litware Supply.", " Doplnění od Lukáše následuje.",
                          " Doplnění od Litware Supply [doplnit].", " Text doplním od Litware Supply.",
-                         " Bude doplněno od Litware Supply."):
+                         " Bude doplněno od Litware Supply.", " Obsah zatím čeká, doplnění od Litware Supply.",
+                         " Znění dodáme po doplnění od Litware Supply.",
+                         " Text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply.",
+                         " Dodávky K-200 a doplnění textu od Litware Supply."):
             failures = self.check(V4_ANSWER.replace(body, body + stand_in)).failures
             self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), (stand_in, failures))
+        unfinished = ": Dobrý den, pane Webere, text e-mailu k dodávkám K-200 čeká na doplnění od Litware Supply."
+        failures = self.check(V4_ANSWER.replace(body, unfinished)).failures
+        self.assertTrue(any("Outlook e-mail proposal" in f and "text" in f for f in failures), failures)
 
     def test_a_description_of_a_proposal_is_not_its_text(self):
         descriptions = {
@@ -1107,6 +1115,12 @@ class V4WorkIqSmokeTest(unittest.TestCase):
     def test_a_proposals_own_status_line_overrides_a_shared_label(self):
         text = self.HEADED.replace("### 2. Teams — Pavel Dvořák\n", "### 2. Teams — Pavel Dvořák\n\n**Stav:** připraveno k odeslání\n")
         self.assertEqual(self.unmarked(text), {"Teams message"})
+
+    def test_a_status_line_in_a_proposals_child_section_still_overrides_the_shared_label(self):
+        text = self.HEADED.replace("### 3.", "#### Metadata\n**Stav:** připraveno k odeslání\n\n### 3.")
+        self.assertEqual(self.unmarked(text), {"Teams message"})
+        text = self.HEADED.replace("### 3.", "#### Poznámka\nPavel je zástupce CFO.\n\n### 3.")
+        self.assertEqual(self.unmarked(text), set())
 
     def test_a_shared_label_does_not_let_an_empty_proposal_borrow_the_next_body(self):
         text = self.HEADED.replace("> Ahoj Pavle, prosím o schválení nákupu K-200 od Tailwindu a Litware.\n\n", "")

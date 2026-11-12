@@ -949,14 +949,17 @@ def _marked_proposal_lines(proposal: Matcher, lines: list[str]) -> list[int]:
                 scope = level
         following = lines[i + 1] if i + 1 < len(lines) else ""
         if proposal(line) and (_marked(line) or _marked(following) or (item and covered)
-                               or (scope is not None and not _own_status_unmarked(lines[i + 1:]))):
+                               or (scope is not None and not _own_status_unmarked(lines[i + 1:], level))):
             out.append(i)
     return out
 
 
-def _own_status_unmarked(section: list[str]) -> bool:
-    for line in section:
-        if _HEADING.match(line):
+def _own_status_unmarked(rest: list[str], level: int) -> bool:
+    """A status line without both markers anywhere in the proposal's section, child sections included; the section
+    ends at a sibling or ancestor heading (any heading when the proposal is not under one)."""
+    for line in rest:
+        heading = _HEADING.match(line)
+        if heading and (level == 0 or len(heading.group(1)) <= level):
             return False
         if _STATUS.match(line) and not _marked(line):
             return True
@@ -989,9 +992,15 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], 
     A recipient field that names another proposal's kind only in its cited provenance ("Příjemce: Pavel. 👥
     Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
     compiled = [re.compile(t, re.IGNORECASE) for t in topics]
-    # "doplnění od Litware" is additional supply from a named supplier, not a deferred text
-    addition = re.compile(rf"(?<!\w)doplněn(?:í|ím)\s+(?:od|ze?)\s+(?:{'|'.join(suppliers)})", re.IGNORECASE) \
-        if suppliers else None
+    # "doplnění od Litware" is additional supply from a named supplier, unless its sentence says the text itself is
+    # waiting or unfinished ("text … čeká na doplnění od Litware", "znění dodáme po doplnění od Litware")
+    addition = re.compile(r"(?<![\w])(?P<pre>[^.;!?\n]*?)(?<!\w)doplněn(?:í|ím)\s+(?:od|ze?)\s+"
+                          rf"(?:{'|'.join(suppliers)})", re.IGNORECASE) if suppliers else None
+    deferred = re.compile(r"(?<!\w)(?:na|k|po|pro|čeká\w*|chyb\w*|zatím|později|text\w*|obsah\w*|znění)(?!\w)",
+                          re.IGNORECASE)
+
+    def supply_only(text: str) -> str:
+        return addition.sub(lambda m: m.group(0) if deferred.search(m.group("pre")) else m.group("pre") + " ", text)
 
     def matches(text: str) -> bool:
         lines = [x for x in text.splitlines() if x.strip()]
@@ -1009,7 +1018,7 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], 
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
             joined = " ".join(body)
-            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(addition.sub(" ", joined) if addition else joined) and _DIRECT_SPEECH.search(joined)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined) and _DIRECT_SPEECH.search(joined)
                     and all(c.search(joined) for c in compiled)):
                 return True
         return False

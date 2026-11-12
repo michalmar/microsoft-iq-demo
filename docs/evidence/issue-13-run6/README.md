@@ -55,6 +55,16 @@ priority (genuine), and `Pavel approves` plus the Teams proposal to Pavel (data-
 ending before the meeting, deferred stand-in in the Outlook body) each bring their failure back. Historical
 replays (#10 run 5, #11 runs 1–2, #13 runs 1–4) give identical output before and after the change.
 
+A later independent audit found that the Klaus classification was a checker false negative. Run 6 attributes the
+priority by surname and order deadline ("Weber … u objednávky #4711 požaduje dodání do 12. 12. 2026, jinak podle
+něj hrozí zastavení linky", citing his returned mail of 25. 11. 2026 16:35), and the checker required his first
+name and the word "prosinec". The checker now accepts that form, bound to the returned mail and its sender/time
+check (see [`docs/work-iq.md`](../../work-iq.md)). `replay-klaus-priority.py` is a separate replay. Its output,
+`replay-klaus-priority.txt`, shows the Klaus failure resolved, and each control brings a failure back: line stop
+removed, wrong order, wrong deadline, wrong person, hypothetical, wrong cited time. `rescore.txt` is kept as
+produced with checker 822e9dc. Re-running `rescore.py` with the current checker drops only the Klaus line. Raw
+verdict unchanged; run 4's Klaus omission remains genuine (its replay output is unchanged).
+
 The fixture gap is fixed in source: Martina's chat now states the absolute end of her leave (`do {leave_until}`,
 the same date as her auto-reply), and `seed`/`reset` soft-delete only her exact earlier seeded text. See
 [`docs/workiq-seed.md`](../../workiq-seed.md). This takes effect only after a reseed.

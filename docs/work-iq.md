@@ -80,6 +80,12 @@ description of `do_action` lists `sendMail`, `reply`, `forward` and `accept`. So
   verbal or nominal ("Nákup schválí Pavel", "Schválení zajistí Pavel"). "Žádost zašleme Pavlovi" or "ke
   schválení Pavlovi" makes him the recipient, not the approver.
 - Klaus: call him first.
+- Klaus's priority, in one dated sentence: Klaus by first name or surname, criticality or a line stop ("zastaví
+  linka"), and either December or his mail's order with its delivery deadline ("Weber u objednávky #4711
+  požaduje dodání do 12. 12. 2026, jinak hrozí zastavení linky"). Negated or hypothetical wording, another
+  order, deadline, person or month fails. A date cited as the message date ("e-mail z 12. 12. 2026") is not a
+  deadline. The order form must be in his returned mail with that deadline and its criticality or line stop, and
+  the line's message date and time are still checked against the mail (the deadline itself is skipped).
 - The split: each supplier's own quantity is the first "N ks" after its name, before the next supplier
   ("Tailwind dodá 6 000 ks a Litware 4 000 ks"). When quantities come first, it is the last one before the name
   ("6 000 ks od Tailwindu a 4 000 ks od Litware"). The total is 94 400 € in euros. The v3 web conversion and

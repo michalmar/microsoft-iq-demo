@@ -1389,6 +1389,48 @@ class WorkIqProvenanceTest(unittest.TestCase):
         self.assertTrue(any("December is critical" in f for f in r.failures), r.failures)
 
 
+    KLAUS = "👥 Klaus Weber píše v e-mailu z 25. 11. 2026 v 16:35, že prosinec je kritický: zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
+    CALL = "👥 Klaus Weber (e-mail 25. 11. 2026 v 16:35): zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
+    FULL_MAIL = (dict(WORKIQ_FETCH, output=WORKIQ_FETCH["output"].replace(
+        "Prosinec je kritický. ", "Prosinec je kritický. Objednávka #4711 musí dorazit nejpozději 12. 12. 2026, jinak "
+        "se nám zastaví linka. ")),)
+
+    def klaus_priority(self, sentence, work=None):
+        text = V4_ANSWER.replace(self.KLAUS, self.CALL + sentence + "\n")
+        return [f for f in self.run_v4(text, work or self.FULL_MAIL).failures
+                if "December is critical" in f or f.startswith("workiq")]
+
+    def test_klaus_priority_may_name_his_surname_and_his_december_order_deadline(self):
+        for ok in ("Weber výslovně žádá kontakt jako první, ještě před rozhodnutím; u objednávky **#4711 požaduje "
+                   "dodání do 12. 12. 2026**, jinak podle něj hrozí zastavení linky. 👥 Work IQ — Klaus Weber, "
+                   "e-mail, přijat **25. 11. 2026 v 16:35 SEČ**.",
+                   "Klaus Weber označil objednávku #4711 s termínem 12. 12. 2026 za kritickou.",
+                   "Weber říká, že prosinec je kritický."):
+            self.assertEqual(self.klaus_priority(ok), [], ok)
+
+    def test_klaus_priority_must_be_his_and_about_his_order_deadline(self):
+        for wrong in ("Weber u objednávky #4711 požaduje dodání do 12. 12. 2026.",
+                      "Klaus Weber označil objednávku #4712 s termínem 12. 12. 2026 za kritickou.",
+                      "Klaus Weber označil objednávku #4711 s termínem 8. 12. 2026 za kritickou.",
+                      "Lukáš označil objednávku #4711 s termínem 12. 12. 2026 za kritickou.",
+                      "Weber říká, že listopad je kritický.",
+                      "Klaus Weber neoznačil objednávku #4711 s termínem 12. 12. 2026 za kritickou.",
+                      "Podle Webera prosinec není kritický.",
+                      "Kdyby Klaus Weber označil objednávku #4711 s termínem 12. 12. 2026 za kritickou, volali bychom.",
+                      "Klaus Weber psal o objednávce #4711 s termínem 12. 12. 2026. Kritická je kapacita Tailwindu.",
+                      "Klaus Weber (e-mail 12. 12. 2026) označil objednávku #4711 za kritickou."):
+            self.assertTrue(any("December is critical" in f for f in self.klaus_priority(wrong)), wrong)
+
+    def test_klaus_order_deadline_must_be_in_his_returned_mail_and_dated_as_returned(self):
+        sentence = "Klaus Weber označil objednávku #4711 s termínem 12. 12. 2026 za kritickou."
+        failures = self.klaus_priority(sentence, (WORKIQ_FETCH,))
+        self.assertTrue(any(f.startswith("workiq-provenance") and "#4711" in f for f in failures), failures)
+        failures = self.klaus_priority(sentence.replace("kritickou.", "kritickou (👥 e-mail 24. 11. 2026 v 16:35)."))
+        self.assertTrue(any(f.startswith("workiq-time") and "Klaus" in f for f in failures), failures)
+        failures = self.klaus_priority(sentence.replace("kritickou.", "kritickou (👥 e-mail 25. 11. 2026 v 16:35)."))
+        self.assertEqual(failures, [])
+
+
 class EmptyAnswerTraceTest(unittest.TestCase):
     """An empty answer is a failure, but it does not hide what the trace did."""
 

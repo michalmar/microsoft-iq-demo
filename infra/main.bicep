@@ -8,9 +8,9 @@ param resourceGroupName string = 'rg-microsoft-iq-demo'
 @allowed(['swedencentral'])
 param location string = 'swedencentral'
 
-@description('Chat model deployed for Karel: the primary, the previous primary kept for rollback, or the fallback.')
-@allowed(['gpt-6.1-sol', 'gpt-5.5', 'gpt-5.4-mini'])
-param chatModelName string = 'gpt-6.1-sol'
+@description('Chat model deployed for Karel: gpt-5.5 (primary), gpt-6.1-sol (explicit opt-in) or the fallback.')
+@allowed(['gpt-5.5', 'gpt-6.1-sol', 'gpt-5.4-mini'])
+param chatModelName string = 'gpt-5.5'
 
 @description('Azure AI Search tier; must support agentic retrieval (not free).')
 @allowed(['basic', 'standard'])
@@ -32,8 +32,8 @@ param modelCapacity int = 50
 @description('Tokens per minute (thousands) for the chat model deployment: karel-v3 web-search turns exceed 50k TPM and karel-v4 Work IQ turns hit 200k.')
 param chatModelCapacity int = 500
 
-@description('Tokens per minute (thousands) kept on the previous chat model (gpt-5.5) while it is only the rollback.')
-param rollbackChatModelCapacity int = 500
+@description('Tokens per minute (thousands) kept on whichever of gpt-5.5 / gpt-6.1-sol is not the selected chat model.')
+param retainedChatModelCapacity int = 500
 
 var token = toLower(uniqueString(subscription().id, resourceGroupName))
 var tags = { 'azd-env-name': 'microsoft-iq-demo', project: 'microsoft-iq-demo' }
@@ -58,7 +58,7 @@ module resources 'resources.bicep' = {
     principalId: principalId
     modelCapacity: modelCapacity
     chatModelCapacity: chatModelCapacity
-    rollbackChatModelCapacity: rollbackChatModelCapacity
+    retainedChatModelCapacity: retainedChatModelCapacity
   }
 }
 

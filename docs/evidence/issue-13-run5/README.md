@@ -31,9 +31,10 @@ tools are unchanged from run 4. All times below are UTC on 2026-11-12.
 - There were no approval requests, so nothing was approved, sent or stored.
 - Smoke failures: `status: response status is 'failed'` and `answer: empty answer`.
 
-**What this shows.** On this tenant's Foundry Agent Service, with v4's unchanged tool set, gpt-6.1-sol failed during
-tool execution. The message does not name the tool or the cause; `web_search` (Bing) does not appear in the output at
-all. This is one run. It is not proof of which tool or which model capability is unsupported, and it does not show
+**What this shows.** On this tenant's Foundry Agent Service, with v4's unchanged tool set, the gpt-6.1-sol response
+ended `failed` with the service error `tool_user_error`. The returned output is tool discovery only (`mcp_list_tools`).
+It contains no tool call item, so no executed call and no failing tool is identified. The error message names neither
+a tool nor a cause, and `web_search` (Bing) does not appear in the output at all. This is one run. It is not proof of which tool or which model capability is unsupported, and it does not show
 whether v0–v3 (which have fewer tools) would work. Per the approved plan, no diagnosis probes, retries, prompt changes
 or tool-architecture changes were made.
 
@@ -43,8 +44,9 @@ or tool-architecture changes were made.
 - The `gpt-6.1-sol` deployment (500 units) still exists. It was not deleted, because deletion was not authorized. It
   holds the remaining regional GlobalStandard quota for gpt-6.1-sol (now 1000 of 1000). Pricing is per token, so an
   unused deployment has no token cost.
-- The code default `MIQ_CHAT_MODEL` is still `gpt-6.1-sol` (`ee0d866`). Until that is reverted, any agents stage run
-  without `MIQ_CHAT_MODEL=gpt-5.5` would move agents back onto gpt-6.1-sol.
-- Cost basis: the failed response reports no usage. The only spend is the model tokens from about 75 s of tool
-  listing and reasoning, at the gpt-6.1-sol GlobalStandard rates in chat-model.md, plus the Fabric, KB and Work IQ
-  listing calls.
+- At this run's code pin (`ee0d866`) the default `MIQ_CHAT_MODEL` was still `gpt-6.1-sol`. The follow-up source
+  rollback restores `gpt-5.5` as the default and keeps `gpt-6.1-sol` as an explicit opt-in (see
+  [chat-model.md](../../chat-model.md)).
+- Cost basis: **unknown.** The failed response reports no `usage`, so its billable tokens and spend are not established
+  by this evidence. No billing data was read, and no estimate is made from wall-clock time or assumed reasoning. The
+  only price evidence is the gpt-6.1-sol GlobalStandard per-token rates in chat-model.md.

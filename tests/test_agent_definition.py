@@ -9,7 +9,7 @@ class SharedInstructionsTest(unittest.TestCase):
     def test_v0_is_a_prompt_agent_on_the_configured_chat_model_without_tools(self):
         d = build_agent_definition("v0", load_settings({}))
         self.assertEqual(d["kind"], "prompt")
-        self.assertEqual(d["model"], "gpt-6.1-sol")
+        self.assertEqual(d["model"], "gpt-5.5")
         self.assertEqual(d["tools"], [])
         self.assertEqual(d["instructions"], instructions())
 

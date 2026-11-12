@@ -1,0 +1,9 @@
+"""Read-only: one GET of the run's response id as Jana (owner), with the web-sources include. No repost/retry/cancel."""
+import json, sys
+from pathlib import Path
+from miq_demo.config import load_environment, load_settings
+from miq_demo.foundry import FoundryClient, az_cli_token
+from miq_demo.smoke import WEB_INCLUDE
+s = load_settings(load_environment(Path.cwd()))
+c = FoundryClient(s.project_endpoint, az_cli_token(sys.argv[1]))
+print(json.dumps(c.get_response("karel-v4", sys.argv[2], timeout=120, include=WEB_INCLUDE), ensure_ascii=False, indent=1))

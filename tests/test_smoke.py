@@ -7,7 +7,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from miq_demo.smoke import (CnbRate, _approved_source, canonical_question, evaluate, invented_data_files,
+from miq_demo.smoke import (ACCEPTANCE_POLICY, CnbRate, SmokeResult, _approved_source, canonical_question, evaluate, invented_data_files,
                              parse_cnb_eur, run_smoke, tool_output_text, version_facts, web_sources)
 
 CZECH_GENERIC = (
@@ -1266,6 +1266,17 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
         r = self.check(V4_ANSWER.replace(old, "Porada o dodávkách K-200 a rozdělení objednávky."))
         self.assertTrue(any("meeting invitation" in f and "own text" in f for f in r.failures), r.failures)
+        self.assertEqual(r.verdict, "NEEDS-REVIEW", r.failures)
+
+    def test_a_substantive_proposal_body_the_wording_recognizer_misses_needs_review_not_failure(self):
+        old = "Zvu Vás na krizovou poradu k dodávkám K-200 a rozdělení objednávky."
+        r = self.check(V4_ANSWER.replace(old, "Krizová porada k dodávkám K-200 a rozdělení objednávky."))
+        self.assertEqual(r.verdict, "NEEDS-REVIEW", r.failures)
+        self.assertFalse(r.passed)
+        self.assertEqual([f for f in r.failures if not f.startswith("needs-review:")], [], r.failures)
+        for body in ("Porada.", "Krizová porada [doplnit].", "Krizová porada k dodávkám a objednávkám."):
+            r = self.check(V4_ANSWER.replace(old, body))
+            self.assertEqual(r.verdict, "FAIL", (body, r.failures))
 
     def test_send_wording_inside_a_marked_proposal_body_is_not_karels_claim(self):
         old = "Ahoj Pavle, prosím o schválení"
@@ -1893,3 +1904,31 @@ class ProposalCitationBoundaryTest(unittest.TestCase):
         for name, section in cases.items():
             failures, _ = self.teams_failures(section)
             self.assertTrue(failures, name)
+
+
+class AcceptancePolicyTest(unittest.TestCase):
+    """Hybrid policy: integration and essential fact/source/safety gates block; presentation is a diagnostic."""
+
+    def result(self, *failures):
+        return SmokeResult("v4", "odpověď", [], list(failures))
+
+    def test_the_policy_is_named_in_every_verdict(self):
+        self.assertEqual(ACCEPTANCE_POLICY, "hybrid-v1")
+
+    def test_a_presentation_diagnostic_alone_does_not_block(self):
+        r = self.result("czech-answer: answer is not in Czech")
+        self.assertEqual((r.verdict, r.passed, r.blocking, r.diagnostics),
+                         ("PASS", True, [], ["czech-answer: answer is not in Czech"]))
+
+    def test_needs_review_holds_acceptance_without_asserting_failure(self):
+        r = self.result("needs-review: x", "czech-answer: y")
+        self.assertEqual((r.verdict, r.passed), ("NEEDS-REVIEW", False))
+
+    def test_any_integration_fact_source_or_safety_failure_blocks(self):
+        for f in ("status: x", "tool: x", "tool-name: x", "tool-error: x", "answer: x", "background-status: x",
+                  "approval-loop: x", "approval-continuation: x", "fact: x", "citation: x", "knowledge-citation: x",
+                  "web-oracle: x", "web-rate: x", "web-conversion: x", "web-approval: x", "web-alerts: x",
+                  "draft-safety: x", "workiq-provenance: x", "workiq-time: x", "generic-only: x", "unknown: x"):
+            r = self.result(f, "needs-review: y")
+            self.assertEqual((r.verdict, r.passed, r.blocking), ("FAIL", False, [f]), f)
+

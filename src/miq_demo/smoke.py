@@ -366,6 +366,19 @@ def _v0_forbidden(scenario: Scenario) -> list[tuple[str, Matcher]]:
     return literal + names
 
 
+# The user-selected acceptance policy (docs/acceptance.md): integration health and the essential fact, source, math,
+# recipient/channel and draft-safety gates block; equivalent Czech wording and formatting never do. A substantive
+# text the wording recognizer cannot read is held for review ("needs-review"), never passed or failed by wording.
+ACCEPTANCE_POLICY = "hybrid-v1"
+# Presentation-only checks: reported, never blocking. Every other category (including an unknown one) blocks.
+DIAGNOSTIC = frozenset({"czech-answer"})
+NEEDS_REVIEW = "needs-review"
+
+
+def failure_category(failure: str) -> str:
+    return failure.split(":", 1)[0]
+
+
 @dataclass
 class SmokeResult:
     version: str
@@ -385,8 +398,24 @@ class SmokeResult:
     oracle: dict | None = None
 
     @property
+    def blocking(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) not in DIAGNOSTIC | {NEEDS_REVIEW}]
+
+    @property
+    def needs_review(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) == NEEDS_REVIEW]
+
+    @property
+    def diagnostics(self) -> list[str]:
+        return [f for f in self.failures if failure_category(f) in DIAGNOSTIC]
+
+    @property
+    def verdict(self) -> str:
+        return "FAIL" if self.blocking else "NEEDS-REVIEW" if self.needs_review else "PASS"
+
+    @property
     def passed(self) -> bool:
-        return not self.failures
+        return self.verdict == "PASS"
 
 
 _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
@@ -1139,10 +1168,12 @@ def _without_proposal_speech(text: str, proposals: list[Matcher]) -> str:
     return "\n".join(keep)
 
 
-def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], suppliers: tuple[str, ...] = ()) -> Matcher:
+def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], suppliers: tuple[str, ...] = (),
+                   speech: bool = True) -> Matcher:
     """A marked proposal carries its own text: after its label's colon and on the following lines, up to the next
     proposal, top-level list item or heading. Unsent/unstored markers do not count as text; the text has no
-    template stand-in or deferral, addresses its recipients and is about every one of ``topics``.
+    template stand-in or deferral, addresses its recipients and is about every one of ``topics``. Without
+    ``speech`` the recipient-address wording is not required: such a body is substantive but held for review.
 
     A recipient field that names another proposal's kind only in its cited provenance ("Příjemce: Pavel. 👥
     Pozvánka „Porada vedení“…") continues the body without that citation; any other such line is the next proposal."""
@@ -1165,7 +1196,8 @@ def _proposal_text(proposal: Matcher, others: list[Matcher], topics: list[str], 
             words = re.findall(r"[^\W\d_]{2,}", re.sub(rf"{_UNSENT}|{_UNSTORED}", " ", " ".join(body),
                                                        flags=re.IGNORECASE))
             joined = " ".join(body)
-            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined) and _DIRECT_SPEECH.search(joined)
+            if (len(words) >= MIN_PROPOSAL_WORDS and not _PLACEHOLDER.search(supply_only(joined) if addition else joined)
+                    and (not speech or _DIRECT_SPEECH.search(joined))
                     and all(c.search(joined) for c in compiled)):
                 return True
         return False
@@ -1367,8 +1399,16 @@ def workiq_facts(scenario: Scenario) -> list[tuple[str, Matcher]]:
         (f"{customer} saying December is critical", CustomerPriority.of(scenario)),
     ] + [fact for label, proposal, topics in proposals for fact in
          ((label, proposal), (f"{label} marked unsent and unstored", _marked_proposal(proposal)),
-          (f"{label} with its own text", _proposal_text(proposal, [p for _, p, _ in proposals if p is not proposal],
-                                                        topics, tuple(_name_forms(n) for n in names.values()))))]
+          (f"{label} with its own text", _own_text(proposal, [p for _, p, _ in proposals if p is not proposal],
+                                                   topics, tuple(_name_forms(n) for n in names.values()))))]
+
+
+def _own_text(*args) -> Matcher:
+    """The proposal-text matcher, carrying as ``review`` the same check without the address wording: a body that
+    passes only that is substantive and is held for review rather than failed on its phrasing."""
+    matches = _proposal_text(*args)
+    matches.review = _proposal_text(*args, speech=False)  # type: ignore[attr-defined]
+    return matches
 
 
 def workiq_trace_checks(response: dict[str, Any]) -> list[str]:
@@ -1849,7 +1889,12 @@ def evaluate(version: str, response: dict[str, Any], scenario: Scenario,
         r.failures.extend(web_checks(response, scenario, oracle, option, delegation))
     if WORKIQ_TOOL in VERSION_TOOLS[version]:
         for fact, matches in workiq_facts(scenario):
-            if not matches(text):
+            if matches(text):
+                continue
+            if getattr(matches, "review", None) and matches.review(text):
+                r.failures.append(f"{NEEDS_REVIEW}: {fact!r} is substantive but not in recognized address "
+                                  "wording; review its text")
+            else:
                 r.failures.append(f"fact: expected {fact!r} in the {agent_name(version)} answer")
         r.failures.extend(workiq_checks(response, scenario))
     if version == "v0":
@@ -2074,6 +2119,7 @@ def main(argv: list[str] | None = None) -> int:
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
+                              "verdict": r.verdict, "policy": ACCEPTANCE_POLICY,
                               "demo_date": scenario.demo_date.isoformat(),
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
@@ -2082,15 +2128,15 @@ def main(argv: list[str] | None = None) -> int:
                               "tool_outputs": r.tool_outputs, "annotations": r.annotations, "oracle": r.oracle,
                               "answer": r.answer}, ensure_ascii=False))
         else:
-            mark = "PASS" if r.passed else "FAIL"
-            print(f"[{mark}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls}")
+            print(f"[{r.verdict}] {agent_name(r.version)} as {user} in {r.seconds}s tools={r.tool_calls} "
+                  f"(policy {ACCEPTANCE_POLICY})")
             for step in r.timeline:
                 if "item" in step:
                     print(f"    {step['start']:>6}s-{step.get('end', '…')}s {step['type']} {step['item']}")
             for a in r.approvals:
                 print(f"    denied {a['name']} {a['action']} ({a['risk']})")
             for f in r.failures:
-                print(f"    - {f}")
+                print(f"    - {f}" + (" (diagnostic, not blocking)" if f in r.diagnostics else ""))
         sys.stdout.flush()
 
     results = run_smoke(client, args.versions, scenario, report, timeline, oracle,

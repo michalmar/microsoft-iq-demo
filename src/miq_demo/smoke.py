@@ -1847,9 +1847,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--background", action="store_true",
                    help="opt-in preview long-running mode: post with background=true and poll the agent endpoint "
                         "(same agent, tools and checks; one total deadline; no retry) instead of streaming")
+    p.add_argument("--date", help="DEMO_DATE the seeded story is about (default: $DEMO_DATE or the scenario default)")
     args = p.parse_args(argv)
     try:
-        settings = load_settings(load_environment(Path.cwd()))
+        env = load_environment(Path.cwd())
+        settings = load_settings(env)
         config_dir = args.azure_config_dir or settings.azure_config_dir
         account = current_account(config_dir)
         verify_target(account, expected_user=args.as_user)
@@ -1869,6 +1871,10 @@ def main(argv: list[str] | None = None) -> int:
                                lambda m, u, h, b: urllib_sse_transport(m, u, h, b, idle_timeout=STREAM_IDLE_TIMEOUT,
                                                                        deadline=RESPONSE_TIMEOUT, on_event=hook))
     user = account["user"]["name"]
+    demo_date = args.date or env.get("DEMO_DATE")
+    scenario = load_scenario(date.fromisoformat(demo_date) if demo_date else None)
+    if not args.json:
+        print(f"scenario date {scenario.demo_date.isoformat()}")
     oracle = None
     if any(WEB_TOOL in VERSION_TOOLS[v] for v in args.versions):
         try:
@@ -1879,6 +1885,7 @@ def main(argv: list[str] | None = None) -> int:
     def report(r: SmokeResult) -> None:  # printed as each version finishes, so a later crash loses nothing
         if args.json:
             print(json.dumps({"agent": agent_name(r.version), "user": user, "passed": r.passed,
+                              "demo_date": scenario.demo_date.isoformat(),
                               "transport": "background" if args.background else "stream",
                               "seconds": r.seconds, "tool_calls": r.tool_calls, "failures": r.failures,
                               "response_id": r.response_id, "response_ids": r.response_ids,
@@ -1897,7 +1904,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"    - {f}")
         sys.stdout.flush()
 
-    results = run_smoke(client, args.versions, load_scenario(), report, timeline, oracle,
+    results = run_smoke(client, args.versions, scenario, report, timeline, oracle,
                         background=args.background)
     return 0 if all(r.passed for r in results) else 1
 

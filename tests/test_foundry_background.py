@@ -1,5 +1,7 @@
+import io
 import json
 import unittest
+from datetime import date
 
 from miq_demo.foundry import FoundryClient, FoundryError, PollError, PollTimeout, wait_for_response
 from miq_demo.scenario import load_scenario
@@ -437,17 +439,19 @@ class BackgroundDeadlineAndIdentityTest(unittest.TestCase):
 
 
 class BackgroundCliTest(unittest.TestCase):
-    def run_main(self, argv):
+    def run_main(self, argv, env=None):
         from unittest import mock
         from miq_demo import smoke
         seen = {}
 
         def fake_run_smoke(client, versions, scenario, report, timeline, oracle, **kw):
-            seen.update(kw, versions=versions, transport=client._transport)
+            seen.update(kw, versions=versions, transport=client._transport, demo_date=scenario.demo_date)
+            report(smoke.SmokeResult(versions[0], "", []))
             return []
         settings = mock.Mock(project_endpoint=EP, azure_config_dir=None)
         with mock.patch.object(smoke, "load_settings", return_value=settings), \
-                mock.patch.object(smoke, "load_environment"), \
+                mock.patch.object(smoke, "load_environment", return_value=env or {}), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as out, \
                 mock.patch.object(smoke, "current_account", return_value={"user": {"name": "jana"}}), \
                 mock.patch.object(smoke, "verify_target"), mock.patch.object(smoke, "fetch_cnb_eur"), \
                 mock.patch.object(smoke, "az_cli_token", return_value=lambda: "t"), \
@@ -458,6 +462,7 @@ class BackgroundCliTest(unittest.TestCase):
             seen["transport"]("POST", "u", {}, b"{}")
             if seen.get("background"):
                 seen["transport"]("GET", "u", {}, None, timeout=7)
+            seen["out"] = out.getvalue()
             return seen, plain, sse
 
     def test_background_is_opt_in_and_uses_plain_requests(self):
@@ -467,6 +472,16 @@ class BackgroundCliTest(unittest.TestCase):
         self.assertTrue(plain.called)
         self.assertFalse(sse.called)
         self.assertEqual([c.kwargs["timeout"] for c in plain.call_args_list], [120, 7])
+
+    def test_the_scenario_date_comes_from_the_flag_then_the_azd_env_then_the_scenario_default(self):
+        seen, _, _ = self.run_main(["--versions", "v4", "--json", "--date", "2027-01-26"], {"DEMO_DATE": "2026-12-01"})
+        self.assertEqual(seen["demo_date"], date(2027, 1, 26))
+        self.assertEqual(json.loads(seen["out"])["demo_date"], "2027-01-26")
+        seen, _, _ = self.run_main(["--versions", "v4"], {"DEMO_DATE": "2026-12-01"})
+        self.assertEqual(seen["demo_date"], date(2026, 12, 1))
+        self.assertIn("scenario date 2026-12-01", seen["out"])
+        seen, _, _ = self.run_main(["--versions", "v4"])
+        self.assertEqual(seen["demo_date"], date(2026, 11, 26))
 
     def test_streaming_stays_the_default(self):
         seen, plain, sse = self.run_main(["--versions", "v4"])

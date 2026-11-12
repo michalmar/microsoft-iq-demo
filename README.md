@@ -97,6 +97,10 @@ version (no request starts or is accepted after it), every poll must return the 
 every poll repeats the create's `include` (web sources), and nothing is retried. It is not yet validated live; see
 [fabric-failure-analysis.md](docs/evidence/issue-13-run3/fabric-failure-analysis.md).
 
+The smoke test checks the story for the same `DEMO_DATE` as the seed and documents: `--date YYYY-MM-DD`, else
+`DEMO_DATE` from the azd env, else the scenario default. It prints the date, and `--json` records it as
+`demo_date`. Use the date Jana's content was seeded for.
+
 ## Work IQ content seeding and reset (ticket #12)
 
 Seed Jana's Work IQ evidence for a `DEMO_DATE` (default: scenario default or `$DEMO_DATE`), check it, or remove it:

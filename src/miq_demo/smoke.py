@@ -390,23 +390,27 @@ _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 _HEADER_UNITS = {"€": re.compile(r"€|(?<!\w)EUR(?!\w)", re.IGNORECASE),
                  "Kč": re.compile(r"(?<!\w)(?:Kč|CZK|korun\w*)(?!\w)", re.IGNORECASE),
                  "ks": re.compile(r"(?<!\w)(?:ks|kus\w*)(?!\w)", re.IGNORECASE)}
+_APPROVAL_HEAD = re.compile(r"(?<!\w)(?:schv[aá]l\w*|approv\w*)", re.IGNORECASE)
 _BARE_CELL = re.compile(r"^(\s*(?:\*\*)?\s*\d[\d \u00a0\u202f.,]*?)(\s*(?:\*\*)?\s*)$")
 
 
 def _table_lines(lines: list[str]) -> list[str]:
     """``lines`` with each bare numeric table cell given the single unit its column header names ("| Výpočet EUR |"
-    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none."""
+    over "| **94 400** |" reads "**94 400 €**"); a header naming no unit or several ("Kč / €") adds none. A cell
+    under an approval header ("Schválení", "Kdo schvaluje") reads as that approval: "schválení CFO / zástupce CFO"."""
     out, units = list(lines), None
     for i, line in enumerate(lines):
         if _TABLE_RULE.match(line) and i and "|" in lines[i - 1]:
             heads = lines[i - 1].strip().strip("|").split("|")
-            units = [next(iter(u), None) if len(u := [k for k, p in _HEADER_UNITS.items() if p.search(h)]) == 1
+            units = ["schválení" if _APPROVAL_HEAD.search(h) else
+                     next(iter(u), None) if len(u := [k for k, p in _HEADER_UNITS.items() if p.search(h)]) == 1
                      else None for h in heads]
         elif units is not None and "|" in line:
             lead = line[:len(line) - len(line.lstrip())]
             cells = line.strip().strip("|").split("|")
-            cells = [_BARE_CELL.sub(rf"\1 {u}\2", c) if u and j < len(cells) else c
-                     for j, (c, u) in enumerate(zip(cells, units + [None] * len(cells)))]
+            cells = [(f" schválení {c.strip()} " if re.search(r"[^\W\d_]", c) else c) if u == "schválení" else
+                     _BARE_CELL.sub(rf"\1 {u}\2", c) if u else c
+                     for c, u in zip(cells, units + [None] * len(cells))]
             out[i] = f"{lead}|{'|'.join(cells)}|"
         elif not _TABLE_RULE.match(line):
             units = None

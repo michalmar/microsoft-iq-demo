@@ -996,6 +996,18 @@ class V4WorkIqSmokeTest(unittest.TestCase):
                       "A.\nB.\nC.\nCestovní příkaz musí schválit CFO.\n"):
             self.assertTrue(any("web-approval" in f for f in check(after)), after)
 
+    def test_an_approval_column_names_who_approves_the_row(self):
+        conv = "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
+        def check(header, cell):
+            table = (f"| Varianta | Cena | Přepočet | {header} |\n|---|---:|---:|---|\n"
+                     f"| Tailwind + Litware | 94 400 € | **2 301 472 Kč** | {cell} |\n")
+            return [f for f in self.check(V4_ANSWER.replace(conv, table)).failures if "web-approval" in f]
+        for header in ("Schválení", "Schvaluje", "Kdo schvaluje"):
+            self.assertEqual(check(header, "CFO / zástupce CFO"), [], header)
+        for header, cell in (("Schválení", "—"), ("Schválení", "CEO"), ("Poznámka", "CFO / zástupce CFO"),
+                             ("Schválení", "není nutné (CFO)")):
+            self.assertTrue(check(header, cell), (header, cell))
+
     def test_routing_the_purchase_to_the_deputy_for_approval_names_the_approver(self):
         def facts(new):
             return self.check(V4_ANSWER.replace("Nákup schválí Pavel jako zástupce CFO.", new)).failures

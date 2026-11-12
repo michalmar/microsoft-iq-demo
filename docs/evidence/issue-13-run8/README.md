@@ -32,17 +32,19 @@ At 09:42:20Z the GET succeeded (exit 0). Status was still **`in_progress`**: no 
 `v4-response-postfailure.json`, `postfailure-get-*.txt`. As instructed, no further retrieval was made. The first attempt's
 transport FAIL stays unchanged; this retrieval cannot relabel it.
 
-## Retained service trace (read-only App Insights summary)
+## Retained service trace (read-only App Insights summary; not response-correlated)
 
 One read-only Log Analytics query over 09:38–09:50Z: `appinsights-query.kql`, `appinsights-summary.json`, `appinsights-query-started.txt`.
-It made no Karel or model call. It shows the service kept executing the response after the client failure:
+It made no Karel or model call. The query is workspace-wide and groups by span name and time only. It has no filter on
+operation, response or request id, so its aggregate counts cannot be attributed to this run's response. The window
+contains these matching spans, which is consistent with continued activity. They are not tied to the response:
 
-- Fabric data agent: `execute_tool`/`invoke_agent` from 09:39:19, with ontology and semantic-model steps until 09:42:49.
-- Foundry IQ `knowledge_base_retrieve` at 09:41:52.
-- Work IQ: `fetch` ×3 (09:42:06–09:42:22) and `get_schema` ×1 (09:42:27). No `do_action` appeared in this window.
-
-The summary carries span names and times only, no arguments or results. Ingestion may lag, so it may be incomplete.
-It cannot replace the unobserved answer.
+- Fabric data agent: `execute_tool`/`invoke_agent` and ontology or semantic-model spans, with records timestamped
+  09:39:19 through 09:42:49. A timestamp is a record time, not a span end or duration.
+- Foundry IQ `knowledge_base_retrieve`, one record at 09:41:52.
+- Work IQ: `fetch` ×3 (records 09:42:06–09:42:22) and `get_schema` ×1 (09:42:27).
+- No `do_action` record was among the ingested rows. Because of ingestion lag and the lack of correlation, this does not
+  prove the response had no `do_action`. The recovered response below is the per-response record.
 
 ## State and next decision (not taken)
 

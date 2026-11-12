@@ -1,0 +1,79 @@
+{
+ "run": "issue-13-run12",
+ "purpose": "v0-v3 validation on gpt-6.1-sol with Web IQ for v3 (provider override only; durable env WEB_PROVIDER unchanged); v4:12 untouched",
+ "code_pin": "92e489ec6469e55f82588b0d266b096746008f6a",
+ "agents": {
+  "karel-v0": {
+   "version": "8",
+   "model": "gpt-6.1-sol",
+   "definition_sha256": "358e5e6bda81f558af223f8a8202cfb57ce15fff7dbe2d767a5e79a7bc0fc2c7",
+   "tools": []
+  },
+  "karel-v1": {
+   "version": "8",
+   "model": "gpt-6.1-sol",
+   "definition_sha256": "67405b91a8f2dbb0b4f195f6e7e6be685cd5067dc7fde7c134e962b18d646301",
+   "tools": [
+    "fabric"
+   ]
+  },
+  "karel-v2": {
+   "version": "7",
+   "model": "gpt-6.1-sol",
+   "definition_sha256": "0b3baeaa443ea47782dda9745dbaee08b9cb489749414735a1bfd884192c06df",
+   "tools": [
+    "fabric",
+    "foundry_iq"
+   ]
+  },
+  "karel-v3": {
+   "version": "5",
+   "model": "gpt-6.1-sol",
+   "definition_sha256": "f4e5d7d64c38737c174f78d45fa71a90096937d2170c8ab4439437e26ab4cdcc",
+   "tools": [
+    "fabric",
+    "foundry_iq",
+    "web"
+   ]
+  },
+  "karel-v4": {
+   "version": "12",
+   "model": "gpt-6.1-sol",
+   "definition_sha256": "dbb3e7955f0f938a3da93716338616622f8491787e6ff907c695508ff4399504",
+   "tools": [
+    "fabric",
+    "foundry_iq",
+    "web",
+    "work_iq"
+   ]
+  }
+ },
+ "deploy": "WEB_PROVIDER=webiq MIQ_CHAT_MODEL=gpt-6.1-sol agents --versions v0 v1 v2 v3: model gpt-5.5->gpt-6.1-sol and reviewed current instructions (byte-identical to karel-v4:12) for all; v3 tool index 2 web_search->Web IQ MCP (identical to v4:12 web tool); see plan-diff-before-deploy.json",
+ "rollback": {
+  "karel-v0": "7",
+  "karel-v1": "7",
+  "karel-v2": "6",
+  "karel-v3": "4 (Bing, gpt-5.5)"
+ },
+ "command": "python3 -m miq_demo.smoke --versions v0 v1 v2 v3 --json --background --run-context --azure-config-dir $HOME/.azure-365-jana --as-user jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "transport": "Responses API background=true; GET polling (smoke --background); not SSE",
+ "poll_retry_policy": "connection errors only; 3 retries per response id, not reset; capped backoff 5/10/20 s; inside the original exclusive 900 s per-version deadline; failures in poll_errors",
+ "never_retried": [
+  "POST create",
+  "POST approval continuation",
+  "tool actions",
+  "HTTP errors",
+  "timeouts",
+  "malformed polls"
+ ],
+ "prompt_input": "two user messages on the first POST only: run_context then the unchanged canonical question (smoke --run-context)",
+ "attempts": 1,
+ "rerun_on_fail": false,
+ "fallback_on_failure": false,
+ "user": "jana.kralova@MngEnvMCAP372348.onmicrosoft.com",
+ "checker_policy": "hybrid-v1 (unchanged)",
+ "smoke_sha256": "7940cf65fce1c55e4fcb503c2cc0f3d38abaac093d883ad7c846507bc5bd037d",
+ "foundry_sha256": "4f37458d5eadf441c90b0e5b0f7b93e5d6a17b129b58a4f8a7b73fef17f64286",
+ "review": "independent review by 91ea543f: semantic business/clock/safety, dated v3 web claims vs returned Web IQ MCP text; no exact Czech wording gates",
+ "written_utc": "2026-11-12T11:24:03Z"
+}

@@ -1627,6 +1627,16 @@ def _context_dates(text: str) -> set[date]:
 
 # A validity statement ("nabídka platí pouze do 31. 12. 2025", "valid until …").
 _VALIDITY = re.compile(r"(?<!\w)(?:plat[íin]\w*|valid\w*|expir\w*|until)(?!\w)", re.IGNORECASE)
+# An explicit period end ("do 20. 11. 2026 jsem na dovolené", "until …"): what it bounds is over after that day.
+_PERIOD_END = re.compile(r"(?<!\w)(?:do|until|till)\s+(?=\d)", re.IGNORECASE)
+
+
+def _ended(sentences: list[str], when: date) -> bool | None:
+    """Whether an explicit period end in ``sentences`` passed before ``when`` (None if they state none)."""
+    ends = set().union(*(_context_dates(x[m.end():m.end() + 16]) for x in sentences for m in _PERIOD_END.finditer(x)))
+    return min(ends) < when if ends else None
+
+
 # A sentence opening with a demonstrative ("Tato nabídka …", "This offer …") is about the sentence before it.
 _ANAPHOR = re.compile(r"^\W*(?:tato|tento|toto|tyto|ta|ten|to|this|that|these|it)(?!\w)", re.IGNORECASE)
 
@@ -1678,7 +1688,8 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
     sentences that govern it (see ``_governing``: same subject or a back-reference, else its own paragraph), which
     must all still be current on the scenario day (e.g. an order due "16. 1. 2027" for a 2026-12-31 scenario);
     with no governing date, it is about the year it was sent in. A governing validity statement ("Tato nabídka
-    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not."""
+    platí pouze do …") that has expired by the scenario day voids it; an unrelated one does not. So does an explicit
+    period end that has passed ("do 20. 11. 2026 jsem na dovolené" for 26 Nov) in the part or what governs it."""
     who = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE)
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
     veto = re.compile(unless, re.IGNORECASE) if unless else None
@@ -1696,6 +1707,8 @@ def _said_by(name: str, channels: tuple[str, ...], when: date, *patterns: str, u
             return False
         bound, paragraph = _governing(part, r.text)
         if not r.active and _current([x for x in bound if _VALIDITY.search(x)], when) is False:
+            return False
+        if not r.active and _ended([part, *bound], when):
             return False
         if years := _YEAR.findall(part):
             return all(y == str(when.year) for y in years)

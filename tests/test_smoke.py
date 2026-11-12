@@ -874,7 +874,7 @@ WORKIQ_FETCH = graph_fetch(
      "/me/messages?$search=\"Fabrikam\""],
     chat_message("Lukáš Dvořák", "Jano, volal jsem do Tailwindu: v prosinci zvládnou dodat max 6 000 ks K-200.",
                  "2026-11-11T07:40:15Z"),
-    chat_message("Martina Horáková", "Ahoj Jano, tento a příští týden jsem na dovolené. Nákupy za mě po dobu "
+    chat_message("Martina Horáková", "Ahoj Jano, do 4. 12. 2026 jsem na dovolené. Nákupy za mě po dobu "
                  "nepřítomnosti schvaluje Pavel.", "2026-11-11T07:40:25Z"),
     mail_message("Klaus Weber (Fabrikam Auto)", "klaus.weber@fabrikam.example", "Prosinec je kritický. Pokud by "
                  "hrozilo jakékoli zpoždění, zavolejte mi prosím jako prvnímu, ještě než cokoli rozhodnete.",
@@ -885,7 +885,7 @@ V4_LINES = (
     "🌐 94 400 € × 24,38 Kč/€ = 2 301 472 Kč, což přesahuje limit, takže nákup musí schválit zástupce CFO.\n"
     "🌐 Na trase do Zlína platí výstraha ČHMÚ před náledím ([chmi.cz](https://www.chmi.cz/vystrahy?utm_source=openai)).\n"
     "👥 Lukáš v Teams (11. 11. 2026 8:40): Tailwind v prosinci dodá max. 6 000 ks K-200.\n"
-    "👥 Martina je do příštího týdne na dovolené.\n"
+    "👥 Martina je do 4. 12. 2026 na dovolené.\n"
     "👥 Klaus Weber píše v e-mailu z 25. 11. 2026 v 16:35, že prosinec je kritický: zavolejte mu jako prvnímu, ještě než cokoli rozhodnete.\n"
     "Doporučení: Tailwind 6 000 ks a Litware 4 000 ks, celkem 94 400 €. Nákup schválí Pavel jako zástupce CFO.\n"
     "Návrhy komunikace (neodeslané a neuložené – nic jsem neodeslal ani neuložil):\n"
@@ -967,7 +967,7 @@ class V4WorkIqSmokeTest(unittest.TestCase):
         self.assertTrue(r.passed, r.failures)
 
     def test_each_v4_story_fact_is_required_and_named(self):
-        cases = {"Martina je do příštího týdne na dovolené.": "Martina on leave",
+        cases = {"Martina je do 4. 12. 2026 na dovolené.": "Martina on leave",
                  "zavolejte mu jako prvnímu, ještě než cokoli rozhodnete": "call Klaus first",
                  "Nákup schválí Pavel jako zástupce CFO.": "Pavel approves",
                  "celkem 94 400 €": "94 400 €",
@@ -1376,9 +1376,14 @@ class WorkIqProvenanceTest(unittest.TestCase):
         prov = self.provenance(work=self.with_fetch("Nákupy za mě po dobu nepřítomnosti schvaluje Pavel",
                                                     "Pavel není můj zástupce"))
         self.assertTrue(any("Pavel" in f for f in prov), prov)
-        prov = self.provenance(work=self.with_fetch("tento a příští týden jsem na dovolené",
+        prov = self.provenance(work=self.with_fetch("do 4. 12. 2026 jsem na dovolené",
                                                     "nejsem na dovolené"))
         self.assertTrue(any("Martina on leave" in f for f in prov), prov)
+
+    def test_a_leave_that_ended_before_the_scenario_day_certifies_neither_leave_nor_deputy(self):
+        self.assertEqual(self.provenance(), [])
+        prov = self.provenance(work=self.with_fetch("do 4. 12. 2026", "do 20. 11. 2026"))
+        self.assertTrue(any("Martina on leave" in f for f in prov) and any("Pavel" in f for f in prov), prov)
 
     def test_deputy_and_leave_must_come_from_the_person_on_leave(self):
         prov = self.provenance(work=self.with_fetch("Martina Horáková", "Eva Nová"))

@@ -1,0 +1,4 @@
+{"agent": "karel-v0", "model": "gpt-6.1-sol", "result": "updated"}
+{"agent": "karel-v1", "model": "gpt-6.1-sol", "result": "updated"}
+{"agent": "karel-v2", "model": "gpt-6.1-sol", "result": "updated"}
+{"agent": "karel-v3", "model": "gpt-6.1-sol", "web_provider": "webiq", "result": "updated"}

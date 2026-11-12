@@ -1,0 +1,1 @@
+{"name": "fabmiqwpztnyltbku34", "state": "Active", "sku": "F8"}

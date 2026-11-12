@@ -1,0 +1,4 @@
+2026-11-12T11:23:53Z busy: fc491647-21a7-4c01-800d-ab1254e36f14 Analýza retirement notice e-mailu [michalmar/azure-bits]
+2026-11-12T11:23:53Z busy: 7fc8f205-ecc7-471e-a2f6-1e9f7f3bf523 #13 Karel v4 Work IQ [michalmar/microsoft-iq-demo]
+2026-11-12T11:23:53Z busy: 91ea543f-5414-48d8-8d8f-45a9243d6adb Microsoft IQ spec implementation [michalmar/microsoft-iq-demo]
+Operator observation, not durable proof. Reviewer 91ea543f stated by message: no live Karel traffic, offline review/git merge only. Fabric writer dd938d12 not busy.

@@ -72,3 +72,7 @@ Open the printed URL, enter the code, and sign in **as the named persona**. Comp
 token for any other account is rejected: the token's `upn` must be the persona. The sender's directory id is resolved
 with the app token, because the delegated scopes are Chat-only and `/me` is denied. `verify` then requires each
 message's `from.user.id` to equal that id. After that, `seed`/`reset` run unattended from the cached refresh token.
+
+`--non-interactive` also applies to `auth`: it checks cached/ROPC sender authentication without starting a device-code
+flow, and fails with the required human action when sign-in is blocked. Demo-day preparation uses this before reset;
+the normal `auth lukas martina` command above remains interactive.

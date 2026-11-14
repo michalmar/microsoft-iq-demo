@@ -538,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     users, apps = SecretFile(root / ".env.users"), SecretFile(root / ".env.apps")
     tokens = SecretFile(root / ".env.seed-tokens")
     auth = DelegatedAuth(TENANT_ID, env["MIQ_SEEDER_APP_ID"], users, tokens,
-                         interactive=args.command == "auth" or not args.non_interactive)
+                         interactive=not args.non_interactive)
     live = SeedTransport(TENANT_ID, settings.azure_config_dir,
                          lambda: (env["MIQ_SEEDER_APP_ID"], apps["MIQ_SEEDER_CLIENT_SECRET"]), auth)
     http = scoped(live, content)

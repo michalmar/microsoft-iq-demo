@@ -20,20 +20,19 @@ Všech pět scénických ilustrací bylo vytvořeno originálně přímo pro ten
 
 ## 2. Datově vázané diagramy a grafy (inline `<svg>`)
 
-Osm vysvětlujících diagramů a datově ukotvených grafů (`S02` tok závislosti, `S03` vrstvy `v0`–`v4`, `S05` horizontální graf 6 ohrožených zakázek za `21,62 mil. Kč`, `S06` časová osa lhůt `24 h / 48 h`, `S07` měnová osa `92 000 EUR` vs. limit `2,00 mil. Kč`, `S08` kontrolní brána před `v4`, `S10` srovnávací rozpad `92 000 EUR` vs. split `60/40 = 94 400 EUR` + penalizace `#4711`, `S11` bezpečnostní brána `do_action = 0×` a `S12` matice `Traces`) je generováno skriptem `build_deck.py` přímo z kanonického modelu `src/miq_demo/scenario.toml` a využívá CSS proměnné motivu (`var(--text)`, `var(--accent)`, `var(--surface)`), takže automaticky reaguje na přepnutí `Dark` / `Light` režimu i tisk do PDF.
+Osm vysvětlujících diagramů a datově ukotvených grafů (`S03` stupňovité vrstvy `karel-v0` až `karel-v4`, `S05` horizontální sloupcový graf 6 ohrožených zakázek za `21,62 mil. Kč`, `S06` časová osa smluvních lhůt `24 h / 48 h`, `S07` rozklad nákupního požadavku `9 600 + 400 = 10 000 ks`, `S08` prahové měřidlo `92 000 EUR` vůči limitu `2M Kč` při kurzu ČNB, `S10` dva oddělené grafy kapacity v `ks` a nákladů v `EUR` mezi `v3` a `v4`, `S11` bezpečnostní brána `do_action: 0×` se 4krokovým plánem na `14:00` a `S12` 8blokové architektonické schéma identit, konektorů a `Foundry Traces`) je generováno skriptem `build_deck.py` přímo z kanonického modelu `src/miq_demo/scenario.toml` a využívá CSS proměnné motivu (`var(--text)`, `var(--accent)`, `var(--surface-2)`), takže automaticky reaguje na přepnutí `Dark` / `Light` režimu i tisk do PDF.
 
 ---
 
-## 3. Prezentační runtime a sestavovací skripty (`html-docs`)
+## 3. Prezentační runtime (`html-docs`)
 
-Následující soubory pocházejí ze šablony prezentačního systému `html-docs` (Copyright (c) 2026 Functional Software, Inc., MIT License — plné znění v `presentations/microsoft-iq-demo/LICENSE` i v hlavičce HTML souboru):
+Následující soubory pocházejí z prezentačního systému `html-docs` (`Copyright (c) 2026 Tomáš Kubica`, MIT License — plné znění licence a výluky záruk v `presentations/microsoft-iq-demo/LICENSE` i v komentářové hlavičce HTML souborů):
 
 - `assets/appearance.js` — synchronní volba barevného motivu (`dark`/`light`) a akcentu bez probliknutí
 - `assets/tokens.css` — typografické a barevné proměnné s kontrastem testovaným pro projekci
-- `assets/deck.css` — pevné plátno `1280 × 720` (`16:9`) škálované přes `--scale`, pravidla `@media print` a `prefers-reduced-motion`
-- `assets/compositions.css` — kompoziční třídy pro snímky s plnoplošnými scénami (`photo-hero`, `split-photo`, `photo-band`)
-- `assets/deck.js` — ovládání klávesnicí, krokování `.frag`, přehled snímků (`O`), celá obrazovka (`F`) a kontrola čitelnosti (`--fit >= 0.85`)
-- `assets/sync-head.js`, `assets/bundle.js`, `assets/validate.js`, `assets/export-pdf.js` — nástroje pro kontrolu hlavičky, zabalení do jednoho souboru, Playwright validaci a export `16:9` PDF
+- `assets/deck.css` — pevné plátno `1280 × 720` (`16:9`) škálované přes `--deck-scale`, pravidla `@media print` a `prefers-reduced-motion`
+- `assets/compositions.css` — kompoziční třídy pro snímky s plnoplošnými scénami (`composition--hero`, `composition--split`, `composition-media--diagonal`)
+- `assets/deck.js` — ovládání klávesnicí, krokování `.frag`, přehled snímků (`O`), přepínač animací (`A`), celá obrazovka (`F`), tisk (`PDF`) a kontrola čitelnosti (`--fit >= 0.85`)
 
 ---
 

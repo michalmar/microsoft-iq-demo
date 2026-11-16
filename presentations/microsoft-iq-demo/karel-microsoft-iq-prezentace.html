@@ -2,9 +2,29 @@
 <!--
   Microsoft IQ Demo Presentation — "Karel a dodávka, která nedorazí"
   Scenario facts derived from src/miq_demo/scenario.toml.
-  Presentation runtime & design tokens adapted from html-docs (MIT License, see presentations/microsoft-iq-demo/LICENSE):
-  Copyright (c) Microsoft Corporation / html-docs contributors. Permission is hereby granted, free of charge,
-  to deal in the Software without restriction under the MIT License.
+  Presentation runtime & design tokens from html-docs:
+
+  MIT License
+
+  Copyright (c) 2026 Tomáš Kubica
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 -->
 <html lang="cs" data-default-accent="blue" data-default-theme="dark">
 <head>
@@ -1371,7 +1391,7 @@ th {
         <div class="composition-copy">
           <ol class="steps">
             <li>
-              <h3>25. 11. večer · Výpadek dodavatele</h3>
+              <h3>25.11. večer · Výpadek dodavatele</h3>
               <p>Požár linky posouvá dodávky K-200 o 21 dní.</p>
             </li>
             <li>
@@ -1438,15 +1458,15 @@ th {
   <section class="slide" id="S04">
     <div class="slide-head">
       <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
-      <h2 class="slide-title">Výmluvná slepota: uhlazený sloh bez jediného faktu</h2>
+      <h2 class="slide-title">Poctivé přiznání slepoty, nulový podklad pro poradu</h2>
     </div>
     <div class="slide-body">
       <div class="composition composition--split">
         <div class="composition-copy">
+          <p><em>„Nemám k dispozici Fabric, Foundry IQ, Work IQ ani webové nástroje…“</em> (Run 12)</p>
           <ul class="arrow-list">
-            <li>Neví, kolik kusů K-200 leží ve skladu ani dokdy vydrží.</li>
-            <li>Nezná ohrožené zakázky, penále ani interní limity.</li>
-            <li>Nevidí ranní e-maily, chaty v Teams ani kalendář.</li>
+            <li>Neví stav skladu K-200 ani ohrožené zakázky.</li>
+            <li>Nezná smluvní lhůty, penále ani schvalovací limity.</li>
           </ul>
           <p class="demo-cue">DEMO: karel-v1 (Fabric IQ)</p>
         </div>
@@ -1518,11 +1538,11 @@ th {
   <!-- S06: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
   <section class="slide" id="S06">
     <div class="slide-head">
-      <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ — smlouvy)</p>
+      <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ)</p>
       <h2 class="slide-title">Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 180" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu 25. 11. 22:14">
+      <svg class="diagram-svg" viewBox="0 0 1136 180" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu">
         <line x1="70" y1="84" x2="1066" y2="84" stroke="var(--border-strong)" stroke-width="4"/>
         <line x1="70" y1="84" x2="660" y2="84" stroke="var(--accent)" stroke-width="5"/>
 
@@ -1562,7 +1582,7 @@ th {
       <h2 class="slide-title">Požadavek NP-2026/118: 10 000 ks; nad 2M Kč schvaluje CFO</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 145" role="img" aria-label="Složení nákupního požadavku 9 600 ks čistý schodek plus 400 ks provozní rezerva rovná se 10 000 ks">
+      <svg class="diagram-svg" viewBox="0 0 1136 145" role="img" aria-label="Složení nákupního požadavku čistý schodek plus provozní rezerva">
         <rect x="0" y="34" width="768" height="54" rx="6" fill="var(--accent)" opacity="0.88"/>
         <text x="22" y="68" fill="var(--bg)" font-size="19" font-weight="700">9 600 ks čistý schodek</text>
         <rect x="774" y="34" width="126" height="54" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
@@ -1593,7 +1613,7 @@ th {
     <div class="slide-body">
       <div class="two-col two-col--wide-left">
         <div>
-          <svg class="diagram-svg" viewBox="0 0 650 300" role="img" aria-label="Porovnání prahového kurzu 21,7 Kč/EUR a kurzu ČNB 24,380 Kč/EUR pro nákup 92 000 EUR">
+          <svg class="diagram-svg" viewBox="0 0 650 300" role="img" aria-label="Porovnání prahového kurzu a kurzu ČNB pro nákup 92 000 EUR">
             <text x="0" y="28" fill="var(--text-muted)" font-size="18" font-weight="600">92 000 EUR vůči limitu 2M Kč</text>
             <rect x="0" y="64" width="620" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
             <rect x="0" y="64" width="380" height="44" rx="8" fill="var(--surface-3)"/>
@@ -1686,11 +1706,11 @@ th {
       </svg>
       <div class="two-col" style="margin-top:14px">
         <div class="summary-item frag">
-          <span class="summary-label">ČNB 11.11. (+2 400 EUR)</span>
+          <span class="summary-label">ČNB 11.11.2026 (24,380 Kč/EUR)</span>
           <strong>2 301 472 Kč</strong>; chrání <strong>8,90M Kč</strong>.
         </div>
         <div class="summary-item frag">
-          <span class="summary-label">Podmínky (21,19)</span>
+          <span class="summary-label">Práh CFO (21,19 Kč/EUR)</span>
           <strong>Pavel</strong> + souhlas Fabrikamu.
         </div>
       </div>
@@ -1700,37 +1720,40 @@ th {
   <!-- S11: Governance & Unsent Drafts -->
   <section class="slide" id="S11">
     <div class="slide-head">
-      <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval: always)</p>
-      <h2 class="slide-title">Tři neodeslané návrhy v odpovědi, 0× zápis do M365</h2>
+      <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval)</p>
+      <h2 class="slide-title">Tři neodeslané návrhy, 0× zápis do M365</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 225" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
-        <rect x="0" y="56" width="250" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="22" y="98" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
-        <text x="22" y="128" fill="var(--text)" font-size="19" font-weight="600">do_action: 0×</text>
-        <text x="22" y="154" fill="var(--text-muted)" font-size="17">Čistý text</text>
+      <svg class="diagram-svg" viewBox="0 0 1136 250" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
+        <rect x="0" y="42" width="250" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="22" y="84" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
+        <text x="22" y="114" fill="var(--text)" font-size="19" font-weight="600">do_action: 0×</text>
+        <text x="22" y="140" fill="var(--text-muted)" font-size="17">Čistý text</text>
 
-        <line x1="250" y1="113" x2="368" y2="113" stroke="var(--accent)" stroke-width="3"/>
-        <rect x="368" y="34" width="236" height="158" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
-        <text x="390" y="76" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
-        <text x="390" y="108" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
-        <text x="390" y="138" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
-        <text x="390" y="164" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
+        <line x1="250" y1="99" x2="368" y2="99" stroke="var(--accent)" stroke-width="3"/>
+        <rect x="368" y="20" width="236" height="158" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="390" y="62" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
+        <text x="390" y="94" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
+        <text x="390" y="124" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
+        <text x="390" y="150" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
 
-        <line x1="604" y1="113" x2="684" y2="50" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="604" y1="113" x2="684" y2="113" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="604" y1="113" x2="684" y2="176" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="99" x2="684" y2="36" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="99" x2="684" y2="99" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="99" x2="684" y2="162" stroke="var(--border-strong)" stroke-width="2"/>
 
-        <rect x="684" y="18" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="704" y="53" fill="var(--text)" font-size="19">1. E-mail Klausovi (telefonát + Litware)</text>
+        <rect x="684" y="6" width="452" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="39" fill="var(--text)" font-size="19">1. E-mail Klausovi (telefonát + Litware)</text>
 
-        <rect x="684" y="85" width="452" height="56" fill="var(--surface-2)" rx="6" stroke="var(--border)"/>
-        <text x="704" y="120" fill="var(--text)" font-size="19">2. Teams Pavlovi (schválení 94 400 EUR)</text>
+        <rect x="684" y="72" width="452" height="54" fill="var(--surface-2)" rx="6" stroke="var(--border)"/>
+        <text x="704" y="105" fill="var(--text)" font-size="19">2. Teams Pavlovi (schválení 94 400 EUR)</text>
 
-        <rect x="684" y="152" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="704" y="187" fill="var(--text)" font-size="19">3. Podklad pro existující Poradu 14:00</text>
+        <rect x="684" y="138" width="452" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="171" fill="var(--text)" font-size="19">3. Podklad pro existující Poradu 14:00</text>
+
+        <rect x="0" y="206" width="1136" height="40" rx="6" fill="var(--surface-3)"/>
+        <text x="20" y="232" fill="var(--text)" font-size="17" font-weight="600">Plán 14:00: 1) Volat Klausovi, 2) Schválení Pavla, 3) Nákup 6k+4k, 4) Důkaz 48h</text>
       </svg>
-      <p class="demo-cue">DEMO: Tab 7 — Microsoft Foundry Traces</p>
+      <p class="demo-cue">DEMO: Foundry Traces</p>
     </div>
   </section>
 
@@ -1789,15 +1812,15 @@ th {
     <div class="slide-body">
       <div class="composition composition--hero">
         <div class="composition-media">
-          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczEzLWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MiUiIHN0b3AtY29sb3I9IiMxMDFjMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWEyZTQ3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMTMtZGF5bGlnaHQiIGN4PSIwLjgyIiBjeT0iMC4zNCIgcj0iMC41MiI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzOGJkZjgiIHN0b3Atb3BhY2l0eT0iMC4zNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzAyODRjNyIgc3RvcC1vcGFjaXR5PSIwLjE0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA5MGUxNyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzMTMtdGFibGUiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFlMjkzYiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzE2MjIzNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjczEzLWJnKSIvPgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtZGF5bGlnaHQpIi8+CgogIDwhLS0gUGFub3JhbWljIFpsaW4gYm9hcmRyb29tIHdpbmRvd3Mgb24gdGhlIHJpZ2h0IC0tPgogIDxnIG9wYWNpdHk9IjAuNjgiPgogICAgPHJlY3QgeD0iODYwIiB5PSI3MCIgd2lkdGg9IjY3MCIgaGVpZ2h0PSIzOTAiIHJ4PSI4IiBmaWxsPSIjMGYyMTM3IiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPGxpbmUgeDE9IjEwODMiIHkxPSI3MCIgeDI9IjEwODMiIHkyPSI0NjAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgIDxsaW5lIHgxPSIxMzA2IiB5MT0iNzAiIHgyPSIxMzA2IiB5Mj0iNDYwIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8bGluZSB4MT0iODYwIiB5MT0iMjY1IiB4Mj0iMTUzMCIgeTI9IjI2NSIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDwvZz4KCiAgPCEtLSBGb3VyIGNvbnZlcmdlZCBJUSBsaWdodCBzdHJlYW1zIHVuaXRpbmcgYWJvdmUgdGhlIGV4ZWN1dGl2ZSBicmllZmluZyB0YWJsZSAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik04NDUgMjE1IEM5NjUgMjQ1IDEwNjAgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiMzOGJkZjgiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik05MjUgMTY1IEMxMDI1IDIyNSAxMTAwIDMzNSAxMTc1IDQ5NSIgc3Ryb2tlPSIjNjBhNWZhIiBvcGFjaXR5PSIwLjgwIi8+CiAgICA8cGF0aCBkPSJNMTM4NSAxNzAgQzEyOTUgMjM1IDEyMzUgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiNmYmJmMjQiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik0xNDY1IDIzNSBDMTM1NSAyODUgMTI2NSAzNjUgMTE3NSA0OTUiIHN0cm9rZT0iIzM0ZDM5OSIgb3BhY2l0eT0iMC44MCIvPgogIDwvZz4KCiAgPCEtLSBQZXJzcGVjdGl2ZSBleGVjdXRpdmUgY29uZmVyZW5jZSB0YWJsZSAtLT4KICA8cG9seWdvbiBwb2ludHM9IjczNSw2OTAgMTExMCw1MDUgMTU3NSw1NjUgMTM1NSw4NDUiIGZpbGw9InVybCgjczEzLXRhYmxlKSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjIuMiIvPgogIDxwb2x5Z29uIHBvaW50cz0iNzM1LDY5MCAxMzU1LDg0NSAxMzU1LDg3NSA3MzUsNzE2IiBmaWxsPSIjMGIxMzIwIi8+CgogIDwhLS0gVGhyZWUgcHJlcGFyZWQgZXhlY3V0aXZlIGRlY2lzaW9uIGZvbGlvcyBvbiB0aGUgdGFibGUgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTU1LDU4NSkiPgogICAgPHBvbHlnb24gcG9pbnRzPSIwLDM0IDg4LDYgMTM4LDI0IDUwLDUyIiBmaWxsPSIjZTJlOGYwIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8cG9seWdvbiBwb2ludHM9IjEwOCw0OCAxOTYsMjAgMjQ2LDM4IDE1OCw2NiIgZmlsbD0iI2UyZThmMCIgb3BhY2l0eT0iMC45MiIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIyMTYsNjIgMzA0LDM0IDM1NCw1MiAyNjYsODAiIGZpbGw9IiNmZGU2OGEiIG9wYWNpdHk9IjAuOTUiLz4KICA8L2c+CgogIDwhLS0gQ2VudHJhbCBkZWNpc2lvbiBiZWFjb24gLS0+CiAgPGNpcmNsZSBjeD0iMTE3NSIgY3k9IjQ5NSIgcj0iMzYiIGZpbGw9IiMzOGJkZjgiIG9wYWNpdHk9IjAuMjQiLz4KICA8Y2lyY2xlIGN4PSIxMTc1IiBjeT0iNDk1IiByPSIxMSIgZmlsbD0iI2Y4ZmFmYyIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjMiLz4KCiAgPCEtLSBMZWZ0IG1hc2sgZm9yIGNsZWFuIGNsb3NpbmcgdHlwb2dyYXBoeSAtLT4KICA8bGluZWFyR3JhZGllbnQgaWQ9InMxMy1sZWZ0LW1hc2siIHgxPSIwIiB5MT0iMCIgeDI9IjAuNjIiIHkyPSIwIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC45NSIvPgogICAgPHN0b3Agb2Zmc2V0PSI2OCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC43MiIvPgogICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDkwZTE3IiBzdG9wLW9wYWNpdHk9IjAiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxyZWN0IHdpZHRoPSIxMDIwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtbGVmdC1tYXNrKSIvPgo8L3N2Zz4K" alt="Zasedací místnost ve Zlíně připravená na poradu vedení ve 14:00 se třemi podklady rozhodnutí." width="1600" height="900">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczEzLWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MiUiIHN0b3AtY29sb3I9IiMxMDFjMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWEyZTQ3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMTMtZGF5bGlnaHQiIGN4PSIwLjgyIiBjeT0iMC4zNCIgcj0iMC41MiI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzOGJkZjgiIHN0b3Atb3BhY2l0eT0iMC4zNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzAyODRjNyIgc3RvcC1vcGFjaXR5PSIwLjE0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA5MGUxNyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzMTMtdGFibGUiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFlMjkzYiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzE2MjIzNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjczEzLWJnKSIvPgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtZGF5bGlnaHQpIi8+CgogIDwhLS0gUGFub3JhbWljIFpsaW4gYm9hcmRyb29tIHdpbmRvd3Mgb24gdGhlIHJpZ2h0IC0tPgogIDxnIG9wYWNpdHk9IjAuNjgiPgogICAgPHJlY3QgeD0iODYwIiB5PSI3MCIgd2lkdGg9IjY3MCIgaGVpZ2h0PSIzOTAiIHJ4PSI4IiBmaWxsPSIjMGYyMTM3IiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPGxpbmUgeDE9IjEwODMiIHkxPSI3MCIgeDI9IjEwODMiIHkyPSI0NjAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgIDxsaW5lIHgxPSIxMzA2IiB5MT0iNzAiIHgyPSIxMzA2IiB5Mj0iNDYwIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8bGluZSB4MT0iODYwIiB5MT0iMjY1IiB4Mj0iMTUzMCIgeTI9IjI2NSIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDwvZz4KCiAgPCEtLSBGb3VyIGNvbnZlcmdlZCBJUSBsaWdodCBzdHJlYW1zIHVuaXRpbmcgYWJvdmUgdGhlIGV4ZWN1dGl2ZSBicmllZmluZyB0YWJsZSAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik04NDUgMjE1IEM5NjUgMjQ1IDEwNjAgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiMzOGJkZjgiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik05MjUgMTY1IEMxMDI1IDIyNSAxMTAwIDMzNSAxMTc1IDQ5NSIgc3Ryb2tlPSIjNjBhNWZhIiBvcGFjaXR5PSIwLjgwIi8+CiAgICA8cGF0aCBkPSJNMTM4NSAxNzAgQzEyOTUgMjM1IDEyMzUgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiNmYmJmMjQiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik0xNDY1IDIzNSBDMTM1NSAyODUgMTI2NSAzNjUgMTE3NSA0OTUiIHN0cm9rZT0iIzM0ZDM5OSIgb3BhY2l0eT0iMC44MCIvPgogIDwvZz4KCiAgPCEtLSBQZXJzcGVjdGl2ZSBleGVjdXRpdmUgY29uZmVyZW5jZSB0YWJsZSAtLT4KICA8cG9seWdvbiBwb2ludHM9IjczNSw2OTAgMTExMCw1MDUgMTU3NSw1NjUgMTM1NSw4NDUiIGZpbGw9InVybCgjczEzLXRhYmxlKSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjIuMiIvPgogIDxwb2x5Z29uIHBvaW50cz0iNzM1LDY5MCAxMzU1LDg0NSAxMzU1LDg3NSA3MzUsNzE2IiBmaWxsPSIjMGIxMzIwIi8+CgogIDwhLS0gVGhyZWUgcHJlcGFyZWQgZXhlY3V0aXZlIGRlY2lzaW9uIGZvbGlvcyBvbiB0aGUgdGFibGUgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTU1LDU4NSkiPgogICAgPHBvbHlnb24gcG9pbnRzPSIwLDM0IDg4LDYgMTM4LDI0IDUwLDUyIiBmaWxsPSIjZTJlOGYwIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8cG9seWdvbiBwb2ludHM9IjEwOCw0OCAxOTYsMjAgMjQ2LDM4IDE1OCw2NiIgZmlsbD0iI2UyZThmMCIgb3BhY2l0eT0iMC45MiIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIyMTYsNjIgMzA0LDM0IDM1NCw1MiAyNjYsODAiIGZpbGw9IiNmZGU2OGEiIG9wYWNpdHk9IjAuOTUiLz4KICA8L2c+CgogIDwhLS0gQ2VudHJhbCBkZWNpc2lvbiBiZWFjb24gLS0+CiAgPGNpcmNsZSBjeD0iMTE3NSIgY3k9IjQ5NSIgcj0iMzYiIGZpbGw9IiMzOGJkZjgiIG9wYWNpdHk9IjAuMjQiLz4KICA8Y2lyY2xlIGN4PSIxMTc1IiBjeT0iNDk1IiByPSIxMSIgZmlsbD0iI2Y4ZmFmYyIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjMiLz4KCiAgPCEtLSBMZWZ0IG1hc2sgZm9yIGNsZWFuIGNsb3NpbmcgdHlwb2dyYXBoeSAtLT4KICA8bGluZWFyR3JhZGllbnQgaWQ9InMxMy1sZWZ0LW1hc2siIHgxPSIwIiB5MT0iMCIgeDI9IjAuNjIiIHkyPSIwIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC45NSIvPgogICAgPHN0b3Agb2Zmc2V0PSI2OCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC43MiIvPgogICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDkwZTE3IiBzdG9wLW9wYWNpdHk9IjAiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxyZWN0IHdpZHRoPSIxMDIwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtbGVmdC1tYXNrKSIvPgo8L3N2Zz4K" alt="Zasedací místnost ve Zlíně připravená na poradu vedení se třemi podklady rozhodnutí." width="1600" height="900">
         </div>
         <div class="composition-copy">
           <p class="slide-eyebrow">Microsoft IQ · Závěr a diskuse</p>
           <h2 class="slide-title">Model píše česky už ve v0. Rozhodnutí přináší až kontext.</h2>
           <ul class="arrow-list">
-            <li><strong>Fabric + Foundry IQ:</strong> přesná čísla skladu a smluv.</li>
-            <li><strong>Web + Work IQ:</strong> kurz trhu, kapacity a zástupy lidí.</li>
-            <li><strong>Člověk v řízení:</strong> návrhy ke schválení, plná stopa.</li>
+            <li><strong>v0 → v1–v2:</strong> od slepoty ke skladu (Fabric) a smlouvám (Foundry).</li>
+            <li><strong>v3–v4:</strong> datovaný kurz (Web) a živé kapacity s lidmi (Work).</li>
+            <li><strong>Člověk v řízení:</strong> návrhy ke schválení, plná stopa v Traces.</li>
           </ul>
         </div>
       </div>

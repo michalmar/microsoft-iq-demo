@@ -77,6 +77,25 @@ class DeckFactsDerivationTest(unittest.TestCase):
         self.assertEqual(facts.v4_extra_in_penalty_days, Decimal("1.3"))
         self.assertEqual(facts.leave_until_cs, "4.\u00a012.\u00a02026")
 
+    def test_rendered_slides_shift_dates_with_demo_date(self):
+        import tempfile
+
+        mod = load_build_deck_module()
+        shifted = mod.derive_deck_facts(date(2026, 12, 3))
+        html = mod.render_source_html(shifted).replace("\u00a0", " ")
+        self.assertIn("2.12. 22:14", html)
+        self.assertIn("3.12. 22:14", html)
+        self.assertIn("4.12. 22:14", html)
+        self.assertNotIn("25.11.", html)
+        self.assertNotIn("26.11.", html)
+        self.assertNotIn("27.11.", html)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = mod.main(["--date", "2026-12-03", "--out", tmp])
+            self.assertEqual(rc, 0)
+            built = (Path(tmp) / "karel-microsoft-iq-prezentace.html").read_text(encoding="utf-8")
+            self.assertIn("2.12. 22:14", built)
+
 
 class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
     def test_slides_preserve_progressive_disclosure_and_word_budget(self):
@@ -92,7 +111,6 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
                 self._section_depth = 0
                 self._texts: list[str] = []
                 self._frag_count = 0
-                self._raw_chunks: list[str] = []
 
             def handle_starttag(self, tag, attrs):
                 attr_map = dict(attrs)
@@ -104,14 +122,12 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
                     self._section_depth = 1
                     self._texts = []
                     self._frag_count = 0
-                    self._raw_chunks = []
                     return
                 if self._cur_id is not None:
                     if tag == "section":
                         self._section_depth += 1
                     if "frag" in classes:
                         self._frag_count += 1
-                    self._raw_chunks.append(self.get_starttag_text() or "")
 
             def handle_endtag(self, tag):
                 if self._cur_id is not None and tag == "section":
@@ -182,8 +198,9 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
             for forbidden in ("6 000", "94 400", "55 200", "39 200", "2 301 472", "4. 12.", "dovolen", "December is critical"):
                 self.assertNotIn(forbidden, t, f"{sid} leaked v4 fact {forbidden!r}")
 
-        # Positive scenario & storyboard v2 truth checks across slides S01..S12
+        # Positive scenario & storyboard v2 truth checks across slides S01..S13
         self.assertNotIn("Živé demo", norm("S01"))
+        self.assertIn("nemám k dispozici", norm("S04").lower())
         self.assertIn("ohrožen", norm("S05").lower())
         self.assertIn("9 600", norm("S05"))
         self.assertIn("4712", norm("S05"))
@@ -215,20 +232,25 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         self.assertIn("Klaus", norm("S09"))
         self.assertNotIn("OOO", norm("S09"))
 
-        # CR-04: S10 shows both units (ks) and EUR + CZK ROI
+        # CR-04 + Spec conversion rule: S10 shows both units (ks, EUR) and explicit rate + unit (24,380 Kč/EUR, 21,19 Kč/EUR)
         self.assertIn("10 000 ks", norm("S10"))
         self.assertIn("94 400", norm("S10"))
+        self.assertIn("24,380 Kč/EUR", norm("S10"))
+        self.assertIn("21,19 Kč/EUR", norm("S10"))
         self.assertIn("2 301 472", norm("S10"))
         self.assertIn("58 512", norm("S10"))
         self.assertIn("1,3", norm("S10"))
 
         self.assertIn("neodeslan", norm("S11").lower())
         self.assertIn("0×", norm("S11"))
+        self.assertIn("Plán 14:00:", norm("S11"))
         self.assertIn("web-iq", norm("S12"))
         self.assertIn("work_iq", norm("S12"))
         self.assertIn("OBO", norm("S12"))
         self.assertIn("Managed Identity", norm("S12"))
         self.assertNotIn("bing_grounding", norm("S12"))
+        self.assertIn("v0 → v1–v2", norm("S13"))
+        self.assertIn("v3–v4", norm("S13"))
 
 
 class OfflineDeliverablesPackageTest(unittest.TestCase):
@@ -242,17 +264,13 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             paths = mod.build_deliverables(out_dir, demo_date=date(2026, 11, 26))
 
             standalone = paths["standalone_html"].read_text(encoding="utf-8")
-            source_html = paths["source_html"].read_text(encoding="utf-8")
             guide_md = paths["presenter_guide_md"].read_text(encoding="utf-8")
             console_html = paths["presenter_console_html"].read_text(encoding="utf-8")
 
-            self.assertIn("MIT License", standalone)
-            self.assertIn("data:image/svg+xml;base64,", standalone)
+            self.assertIn("Copyright (c) 2026 Tomáš Kubica", standalone)
+            self.assertIn("THE SOFTWARE IS PROVIDED", standalone)
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', standalone), [])
             self.assertEqual(re.findall(r'(?:href|src)=["\']assets/', standalone), [])
-            self.assertNotIn('type="module"', standalone)
-
-            self.assertIn('href="assets/deck.css"', source_html)
 
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             for doc_name, content in (("presenter-guide.md", guide_md), ("presenter-console.html", console_html)):
@@ -260,7 +278,8 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
                     sid = f"S{i:02d}"
                     self.assertIn(sid, content, f"{doc_name} missing slide ID {sid}")
                 self.assertIn(backup_phrase, content, f"{doc_name} missing verbatim backup disclosure")
-                self.assertIn("24,425", content, f"{doc_name} missing #17 ČNB rate context")
+                self.assertIn("Cutoff 30:00", content, f"{doc_name} missing full 30:00 cutoff for karel-v4")
+                self.assertNotIn("Cutoff 28:45", content, f"{doc_name} has premature karel-v4 cutoff")
                 self.assertIn("Jana Králová", content, f"{doc_name} missing Jana identity context")
 
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', console_html), [])

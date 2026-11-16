@@ -36,8 +36,8 @@ open presentations/microsoft-iq-demo/presenter-console.html
 ```
 Nabízí odpočet celkové stopáže **35:00**, jedním kliknutím zkopíruje kanonickou otázku pro `karel-v0` až `karel-v4`, zobrazuje poznámky a hranice kontextu pro `S01`–`S13` i nouzovou oporu s povinnou větou pro záložní běhy. Stejný obsah v čistém Markdownu najdete v [`presenter-guide.md`](presenter-guide.md).
 
-### 3. Statický PDF export (`16:9`, 13 stran)
-Pro sdílení e-mailem nebo záložní zobrazení bez prohlížeče je připraven soubor [`karel-microsoft-iq-prezentace.pdf`](karel-microsoft-iq-prezentace.pdf).
+### 3. Tisk / uložení do PDF (`16:9`, 13 stran)
+Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (13 stran `16:9` ve světlém tiskovém motivu se všemi kroky `.frag` rozbalenými), klikněte v horní liště prezentace na tlačítko **`PDF`** (nebo stiskněte `Cmd+P` / `Ctrl+P` → *Uložit jako PDF*).
 
 ---
 
@@ -46,13 +46,12 @@ Pro sdílení e-mailem nebo záložní zobrazení bez prohlížeče je připrave
 | Cesta | Účel |
 |---|---|
 | `karel-microsoft-iq-prezentace.html` | **Hlavní samonosná prezentace** (offline single-file HTML5 deck) |
-| `karel-microsoft-iq-prezentace.pdf` | Statický export `16:9` (13 stran ve světlém tiskovém motivu) |
 | `karel-microsoft-iq-prezentace.source.html` | Čitelný zdrojový HTML soubor s oddělenými odkazy na `assets/` |
-| `build_deck.py` | Zdrojový generátor v Pythonu 3.11+ (stdlib) napojený na `src/miq_demo/scenario.toml` |
+| `build_deck.py` | Zdrojový generátor v Pythonu 3.11+ (stdlib) napojený na `src/miq_demo/scenario.toml` (`--date` / `DEMO_DATE`) |
 | `presenter-guide.md` | Řečnické poznámky, 35minutový harmonogram, rozložení 7 záložek Jany Králové a záložní věta |
 | `presenter-console.html` | Offline řečnický pult do druhého okna na notebooku prezentujícího |
-| `ASSETS.md` + `LICENSE` | Původ a licence všech scénických SVG ilustrací, písem a prezentačního runtime |
-| `assets/` | 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný runtime `html-docs` |
+| `ASSETS.md` + `LICENSE` | Původ a licence všech scénických SVG ilustrací, písem a prezentačního runtime (`Copyright (c) 2026 Tomáš Kubica`, MIT) |
+| `assets/` | 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný prezentační runtime `html-docs` |
 | `process/01-storyboard-v1.md` | Zachovaný první návrh storyboardu před kritickou revizí |
 | `process/02-critical-review.md` | Samostatná nezávislá kritická revize prvního storyboardu (`CR-01`–`CR-14`) |
 | `process/03-storyboard-v2-and-dispositions.md` | Upravený storyboard (`v2`), vypořádání všech 14 připomínek a zdůvodnění formátu |
@@ -62,10 +61,12 @@ Pro sdílení e-mailem nebo záložní zobrazení bez prohlížeče je připrave
 
 ## Úprava a znovuzkompilování ze zdroje
 
-Chcete-li upravit data, texty nebo grafy, upravte `presentations/microsoft-iq-demo/build_deck.py` (případně scénické ilustrace `assets/scene-*.svg`) a spusťte z kořene repozitáře:
+Chcete-li upravit data, texty, grafy nebo posunout datum příběhu (`DEMO_DATE`), upravte `presentations/microsoft-iq-demo/build_deck.py` (případně scénické ilustrace `assets/scene-*.svg`) a spusťte z kořene repozitáře:
 
 ```bash
 PYTHONPATH=src python3 presentations/microsoft-iq-demo/build_deck.py
+# volitelně pro jiné datum příběhu:
+# PYTHONPATH=src python3 presentations/microsoft-iq-demo/build_deck.py --date 2026-12-03
 PYTHONPATH=src python3 -m unittest tests.test_presentation_deck
 ```
 

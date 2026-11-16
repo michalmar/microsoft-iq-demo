@@ -368,10 +368,12 @@
     gap: 10px;
     margin-bottom: 8px;
   }
-  .iq-pillar-name {
+  .iq-pillar-name,
+  .agent365-pillar-name {
     margin: 0;
     font-size: 25px;
     font-weight: 720;
+    line-height: 1.15;
     color: var(--text);
   }
   .iq-status-pill {
@@ -391,6 +393,66 @@
     font-size: 20px;
     line-height: 1.4;
     color: var(--text-muted);
+  }
+  .agent365-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .agent365-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 22px 20px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .agent365-medallion {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 28%, var(--surface)), color-mix(in srgb, var(--accent) 14%, var(--surface)));
+    border: 1.8px solid var(--accent);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .agent365-pillar-sub {
+    display: block;
+    margin: 4px 0 10px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .agent365-pillar-desc {
+    margin: 0;
+    max-width: 320px;
+    font-size: 19px;
+    line-height: 1.38;
+    color: var(--text-muted);
+  }
+  .agent365-trust-bar {
+    margin: 18px 0 0;
+    padding: 14px 24px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    text-align: center;
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--text);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 </style>
 <script src="assets/deck.js" defer></script>
@@ -958,7 +1020,7 @@
     </div>
   </section>
 
-  <!-- S15: Closing Anchor -->
+  <!-- S15: Case Study Summary -->
   <section class="slide" id="S15">
     <div class="slide-body">
       <div class="composition composition--hero">
@@ -966,7 +1028,7 @@
           <img src="assets/scene-s13-boardroom-ready.svg" alt="Zasedací místnost ve Zlíně připravená na poradu vedení se třemi podklady rozhodnutí." width="1600" height="900">
         </div>
         <div class="composition-copy">
-          <p class="slide-eyebrow">Microsoft IQ · Závěr a diskuse</p>
+          <p class="slide-eyebrow">Microsoft IQ · Shrnutí případu Karel</p>
           <h2 class="slide-title">Model píše česky už ve v0. Rozhodnutí přináší až kontext.</h2>
           <ul class="arrow-list">
             <li><strong>v0 → v1–v2:</strong> od slepoty ke skladu (Fabric) a smlouvám (Foundry).</li>
@@ -974,6 +1036,46 @@
             <li><strong>Člověk v řízení:</strong> návrhy ke schválení, plná stopa v Traces.</li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S16: Platform Governance & Security Closing (Microsoft Agent 365) -->
+  <section class="slide" id="S16">
+    <div class="slide-head" style="margin-bottom:18px">
+      <p class="slide-eyebrow">Cílová řídicí rovina Agent 365</p>
+      <h2 class="slide-title" style="font-size:44px;margin-bottom:6px">Agent 365 mění rozmach agentů v provozní model</h2>
+      <p class="slide-lead" style="margin:0;font-size:21px;color:var(--text-muted)">Od pilota Karel k flotile: IQ dodává kontext, Agent 365 bezpečné řízení.</p>
+    </div>
+    <div class="slide-body">
+      <div class="agent365-grid">
+        <div class="agent365-card">
+          <div class="agent365-medallion">
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7h16a5 5 0 0 1 5 5v2.5H7V12a5 5 0 0 1 5-5Z" fill="var(--text)"/><path d="M7 17.5h7v15.5h-2a5 5 0 0 1-5-5V17.5Z" fill="var(--accent)"/><rect x="16.5" y="17.5" width="7" height="15.5" rx="1" fill="var(--text)"/><path d="M26 17.5h7V28a5 5 0 0 1-5 5h-2V17.5Z" fill="var(--text)"/></svg>
+          </div>
+          <h3 class="agent365-pillar-name">Dohled</h3>
+          <span class="agent365-pillar-sub">Observe</span>
+          <p class="agent365-pillar-desc">Přehled o každém agentovi, vlastníkovi, využití, chování, propojeních.</p>
+        </div>
+        <div class="agent365-card">
+          <div class="agent365-medallion">
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7h3v26h-3a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z" fill="var(--text)"/><path d="M17.5 7H28a5 5 0 0 1 5 5v3H17.5V7Z" fill="var(--text)"/><path fill-rule="evenodd" d="M31.32,24.04L33.61,24.30L33.61,26.70L31.32,26.96L30.65,28.58L32.09,30.38L30.38,32.09L28.58,30.65L26.96,31.32L26.70,33.61L24.30,33.61L24.04,31.32L22.42,30.65L20.62,32.09L18.91,30.38L20.35,28.58L19.68,26.96L17.39,26.70L17.39,24.30L19.68,24.04L20.35,22.42L18.91,20.62L20.62,18.91L22.42,20.35L24.04,19.68L24.30,17.39L26.70,17.39L26.96,19.68L28.58,20.35L30.38,18.91L32.09,20.62L30.65,22.42Z M28.30,25.50A2.80,2.80 0 1 0 22.70,25.50A2.80,2.80 0 1 0 28.30,25.50Z" fill="var(--accent)"/></svg>
+          </div>
+          <h3 class="agent365-pillar-name">Správa</h3>
+          <span class="agent365-pillar-sub">Govern</span>
+          <p class="agent365-pillar-desc">Onboarding, přístupy, pravidla, audit, životní cyklus.</p>
+        </div>
+        <div class="agent365-card">
+          <div class="agent365-medallion">
+            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M6.00,20.00L13.00,7.88L21.46,7.88L10.23,27.32Z" fill="var(--text)"/><path d="M24.46,7.88L27.00,7.88L28.27,10.08L15.54,32.12L13.00,32.12L11.73,29.92Z" fill="var(--accent)"/><path d="M29.77,12.68L34.00,20.00L27.00,32.12L18.54,32.12Z" fill="var(--text)"/></svg>
+          </div>
+          <h3 class="agent365-pillar-name">Zabezpečení</h3>
+          <span class="agent365-pillar-sub">Secure</span>
+          <p class="agent365-pillar-desc">Ochrana identit a dat, detekce rizik, vyšetřování hrozeb.</p>
+        </div>
+      </div>
+      <div class="agent365-trust-bar">
+        Každý agent viditelný. Každý agent odpovědný. Každý agent připravený získat důvěru.
       </div>
     </div>
   </section>

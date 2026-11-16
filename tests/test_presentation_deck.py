@@ -153,7 +153,7 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         parser = SlideExtractor()
         parser.feed(html)
 
-        expected_ids = [f"S{i:02d}" for i in range(1, 16)]
+        expected_ids = [f"S{i:02d}" for i in range(1, 17)]
         self.assertEqual(list(parser.slides.keys()), expected_ids)
         self.assertEqual(parser.h1_count, 1)
 
@@ -269,8 +269,26 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         self.assertIn("OBO", norm("S14"))
         self.assertIn("Managed Identity", norm("S14"))
         self.assertNotIn("bing_grounding", norm("S14"))
+        self.assertIn("Shrnutí případu Karel", norm("S15"))
+        self.assertNotIn("Závěr a diskuse", norm("S15"))
         self.assertIn("v0 → v1–v2", norm("S15"))
         self.assertIn("v3–v4", norm("S15"))
+
+        # S16: Platform governance & security closing (Microsoft Agent 365)
+        self.assertIn("Cílová řídicí rovina", norm("S16"))
+        self.assertIn("Agent 365", norm("S16"))
+        self.assertIn("Od pilota Karel k flotile", norm("S16"))
+        self.assertIn("IQ dodává kontext", norm("S16"))
+        for pillar in ("Dohled", "Observe", "Správa", "Govern", "Zabezpečení", "Secure"):
+            self.assertIn(pillar, norm("S16"))
+        self.assertIn("Přehled o každém agentovi", norm("S16"))
+        self.assertIn("vlastníkovi", norm("S16"))
+        self.assertIn("vyšetřování hrozeb", norm("S16"))
+        self.assertIn("Každý agent viditelný.", norm("S16"))
+        self.assertIn("Každý agent odpovědný.", norm("S16"))
+        self.assertIn("Každý agent připravený získat důvěru.", norm("S16"))
+        for unrelated in ("Carlos", "Caldova"):
+            self.assertNotIn(unrelated, norm("S16"))
 
 
 class OfflineDeliverablesPackageTest(unittest.TestCase):
@@ -293,12 +311,17 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', standalone), [])
             self.assertEqual(re.findall(r'(?:href|src)=["\']assets/', standalone), [])
             self.assertNotIn("assets/icon-", standalone)
+            self.assertNotIn("var(--radius-md)", standalone)
 
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             for doc_name, content in (("presenter-guide.md", guide_md), ("presenter-console.html", console_html)):
-                for i in range(1, 16):
+                for i in range(1, 17):
                     sid = f"S{i:02d}"
                     self.assertIn(sid, content, f"{doc_name} missing slide ID {sid}")
+                for stale in ("S01–S15", "S01`–`S15", "S01 až S15", "15 snímků", "15 stran"):
+                    self.assertNotIn(stale, content, f"{doc_name} still contains stale slide count '{stale}'")
+                for unrelated in ("Carlos", "Caldova"):
+                    self.assertNotIn(unrelated, content, f"{doc_name} mentions unrelated reference persona '{unrelated}'")
                 self.assertIn(backup_phrase, content, f"{doc_name} missing verbatim backup disclosure")
                 self.assertIn("Cutoff 30:00", content, f"{doc_name} missing full 30:00 cutoff for karel-v4")
                 self.assertNotIn("Cutoff 28:45", content, f"{doc_name} has premature karel-v4 cutoff")
@@ -311,6 +334,15 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             self.assertIn("<table", console_html, "presenter-console.html missing L200 vs demo comparison table")
             notes_by_id = {n.id: n for n in mod._slide_presenter_notes(mod.derive_deck_facts(date(2026, 11, 26)))}
             self.assertIn("Fabric → Foundry → Web → Work", notes_by_id["S02"].cue)
+            self.assertIn("S16", notes_by_id["S02"].cue)
+            self.assertEqual(notes_by_id["S15"].window, "32:00–32:45")
+            self.assertEqual(notes_by_id["S15"].short_label, "Karel závěr")
+            self.assertEqual(notes_by_id["S16"].window, "32:45–35:00")
+            self.assertEqual(notes_by_id["S16"].short_label, "Agent 365")
+            for token in ("Observe", "Govern", "Secure", "Purview", "Entra", "Defender"):
+                self.assertIn(token, notes_by_id["S16"].cue)
+            self.assertIn("miq-demo", notes_by_id["S16"].guardrail)
+            self.assertIn("20 s", notes_by_id["S16"].backup)
 
             from dataclasses import replace
 

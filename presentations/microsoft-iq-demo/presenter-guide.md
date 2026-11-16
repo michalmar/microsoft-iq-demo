@@ -1,8 +1,8 @@
-# Řečnický průvodce a scénář přechodů (`S01`–`S15`)
+# Řečnický průvodce a scénář přechodů (`S01`–`S16`)
 
-- **Prezentace:** `karel-microsoft-iq-prezentace.html` (samonosný offline soubor, 15 snímků: `S01`–`S02` úvod do Microsoft IQ + `S03`–`S15` příběh Karel)
-- **Druhá obrazovka pro notebook (volitelně):** `presenter-console.html` (odpočet 35 min, kopírování otázky, poznámky `S01`–`S15`, nouzové záznamy)
-- **Celková stopáž:** **35:00** v 100% souladu s `docs/demo-runbook.md` (`00:00–04:00` úvod + zasazení příběhu, `04:00–30:00` živé běhy `v0`–`v4`, `30:00–32:00` `Traces`, `32:00–35:00` závěr a rezerva)
+- **Prezentace:** `karel-microsoft-iq-prezentace.html` (samonosný offline soubor, 16 snímků: `S01`–`S02` úvod do Microsoft IQ + `S03`–`S15` příběh Karel + `S16` platformní závěr Microsoft Agent 365)
+- **Druhá obrazovka pro notebook (volitelně):** `presenter-console.html` (odpočet 35 min, kopírování otázky, poznámky `S01`–`S16`, nouzové záznamy)
+- **Celková stopáž:** **35:00** v 100% souladu s `docs/demo-runbook.md` (`00:00–04:00` úvod + zasazení příběhu, `04:00–30:00` živé běhy `v0`–`v4`, `30:00–32:00` `Traces`, `32:00–35:00` shrnutí Karel + závěr Agent 365 + Q&A rezerva)
 - **Datum příběhu:** `26. 11. 2026` (`Contoso Moravia a.s.`, `Zlín`, porada vedení `14:00` v `Zasedačka Zlín`)
 
 ---
@@ -28,8 +28,8 @@ Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi dopor
 **Ovládání prezentace (`Tab 1`):**
 - `→` / `Mezerník` — další krok (`.frag` pouze na `S07`, `S11`, `S12`) nebo další snímek
 - `←` — zpět · `PageDown` / `PageUp` — přeskok celého snímku · `Home` / `End` — začátek / konec
-- `O` — přehled všech 15 snímků (`Slides`) · `A` — přepnutí krokování / okamžitého zobrazení (`Animations`)
-- `F` — celá obrazovka (`Full screen`) · tlačítko `Light` / `Dark` — přepnutí motivu podle osvětlení sálu · `PDF` — tisk 15 stran `16:9`
+- `O` — přehled všech 16 snímků (`Slides`) · `A` — přepnutí krokování / okamžitého zobrazení (`Animations`)
+- `F` — celá obrazovka (`Full screen`) · tlačítko `Light` / `Dark` — přepnutí motivu podle osvětlení sálu · `PDF` — tisk 16 stran `16:9`
 
 ---
 
@@ -41,7 +41,7 @@ Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi dopor
 | **Fabric IQ** | GA základ OneLake a Power BI Semantic Models (Slide 28–29); Ontology v Public preview (Slide 30, 34); Data Agents, Operations Agents, Graph a reálný čas. | Fabric Data Agent (preview-runtime) pod OBO identitou Jany nad Lakehouse, Direct Lake sémantickým modelem a ontologií (čtení skladu, BOM, zakázek a dodavatelů; žádné automatické provozní zápisy). |
 | **Foundry IQ** | Public preview (Slide 40–45): znovupoužitelné znalostní báze napříč SharePointem, OneLake, Blob, webem a MCP + Agentic RAG respektující oprávnění uživatele. | Znalostní báze kb-contoso-moravia v Azure AI Search připojená přes sdílenou ProjectManagedIdentity (nikoli osobní OBO token Jany; se zdokumentovaným autorizovaným Search index fallbackem) nad dokumenty ze SharePointu. |
 | **Web IQ** | Available for select Azure Customers (Slide 51–52): 5 grounding API (Web, News, Images, Video, Browse) s citacemi a izolací podnikových dat. | web-iq MCP server (Keyed MCP) pro textové a zpravodajské dotazy (kurz ČNB s datem platnosti, veřejné dopravní informace; Browse s liveCrawl=fallback, zdokumentovaný fallback WEB_PROVIDER=bing; bez obrazu a videa). |
-| **Governance** | Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure). | Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (bez nasazení samostatného Agent 365). |
+| **Governance** | Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure — viz závěrečný snímek S16). | Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (Agent 365 je na S16 představen jako cílová platformní rovina pro flotilu agentů, nikoli nasazený prvek tenantu miq-demo). |
 
 ---
 
@@ -57,7 +57,7 @@ Záložní video nahrávky (`#19`) a finální generálka jsou samostatné navaz
 
 ---
 
-## 4. Krokový průvodce po snímcích (`S01`–`S15`)
+## 4. Krokový průvodce po snímcích (`S01`–`S16`)
 
 ### `S01` (00:00–00:50) — AI agent je tak spolehlivý, jak hluboký má firemní kontext
 - **Aktivní okno / záložka:** Tab 1 (Prezentace — uvítací a koncepční snímek)
@@ -67,7 +67,7 @@ Záložní video nahrávky (`#19`) a finální generálka jsou samostatné navaz
 
 ### `S02` (00:50–01:50) — Čtyři pilíře kontextu pro lidi i agenty (Work IQ, Fabric IQ, Foundry IQ, Web IQ)
 - **Aktivní okno / záložka:** Tab 1 (Prezentace — 4 pilíře Microsoft IQ)
-- **Co říct a ukázat:** Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco L200 pokrývá i řídicí rovinu Microsoft Agent 365, v demu ukážeme řízení přes Entra OBO, require_approval a Foundry Traces, a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme v živém testu diagnosticky Fabric → Foundry → Web → Work.
+- **Co říct a ukázat:** Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco v demu ukážeme řízení jednoho pilota přes Entra OBO, require_approval a Foundry Traces, k celopodnikové řídicí rovině Microsoft Agent 365 se vrátíme na závěrečném snímku S16; a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme diagnosticky Fabric → Foundry → Web → Work.
 - **Hranice kontextu (anti-leak):** Stále neprozrazujte konkrétní čísla skladu, smluv, kurzu ČNB ani e-mailů ze scénáře Karel.
 - **Záloha:** Bez volání cloudu.
 
@@ -143,9 +143,15 @@ Záložní video nahrávky (`#19`) a finální generálka jsou samostatné navaz
 - **Hranice kontextu (anti-leak):** Portálová proklikávací cesta v Traces je navržená a před generálkou neověřená; pokud portál některé pole nezobrazí, otevřeně to pojmenujte a opřete se o API evidenci Run 11/12.
 - **Záloha:** Při pomalém portálu zůstaňte u schématu na S14 a evidence docs/evidence/issue-13-run11/.
 
-### `S15` (32:00–35:00) — Model píše česky už ve v0. Rozhodnutí přináší až kontext.
-- **Aktivní okno / záložka:** Tab 1 (Závěr a Q&A / časová rezerva)
-- **Co říct a ukázat:** Závěrečná syntéza za 45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po bezpečné lidské rozhodnutí ve 14:00 s auditní stopou v Traces. Zbytek do 35:00 (2 min 15 s) je časová rezerva a Q&A.
-- **Hranice kontextu (anti-leak):** Při dotazech na stav přípravy buďte přesní: #17 (Jana v Playgroundu v1/v4 bez promptů) je ověřeno; #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.
-- **Záloha:** Závěrečný snímek.
+### `S15` (32:00–32:45) — Model píše česky už ve v0. Rozhodnutí přináší až kontext.
+- **Aktivní okno / záložka:** Tab 1 (Shrnutí případu Karel)
+- **Co říct a ukázat:** Stručná syntéza případu Karel za 35–45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po podložené lidské rozhodnutí ve 14:00 se stopou v Traces. Přemosťte na poslední snímek S16: u jednoho pilota v Contoso Moravia a.s. nám stačilo přímé řízení ve Foundry — co ale když má podnik desítky či stovky agentů napříč týmy?
+- **Hranice kontextu (anti-leak):** Nezdržujte se opakováním dílčích čísel z v1–v4; nechte prostor pro platformní závěr Agent 365 a diskusi.
+- **Záloha:** Při časovém tlaku shrňte S15 jednou větou (15 s) a přejděte na S16.
+
+### `S16` (32:45–35:00) — Agent 365 mění rozmach agentů v provozní model
+- **Aktivní okno / záložka:** Tab 1 (Platformní závěr Microsoft Agent 365 + Q&A / časová rezerva)
+- **Co říct a ukázat:** Platformní vyústění za ~35 s (nepředčítejte podbody karet doslova): posun od „postavili jsme agenty“ k „odpovědně řídíme flotilu agentů“. Zatímco Microsoft IQ dodává byznysový a pracovní kontext, Microsoft Agent 365 tvoří cílovou řídicí rovinu pro celou organizaci ve třech pilířích — Dohled / Observe (přehled a vlastnictví každého agenta), Správa / Govern (životní cyklus, přístupy a politiky) a Zabezpečení / Secure (ochrana identit a dat v návaznosti na Entra, Purview, Defender a M365 Admin Center). Otevřeně dodejte, že v dnešním demu pro Contoso Moravia a.s. řídíme jednoho pilota přímo ve Foundry přes OBO a Traces, zatímco Agent 365 je architektura pro škálování do produkční flotily. Zbývající ~1 min 30 s do 35:00 věnujte Q&A.
+- **Hranice kontextu (anti-leak):** Prezentujte Microsoft Agent 365 výhradně jako cílovou platformní řídicí rovinu: nevydávejte jej za nově nasazenou nebo v tenantu miq-demo ověřenou součást dnešního běhu. Při dotazech na stav přípravy buďte přesní: #17 bylo uzavřeno 14. 11. po potvrzení Playgroundu v1/v4 pod účtem Jany (starší texty v README/runbooku na mainu pocházejí před uzavřením #17); #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.
+- **Záloha:** Při skluzu po Traces (< 2 min do 35:00): 15 s na S15 + 20 s hlavní pointa S16 (IQ = kontext, Agent 365 = Observe / Govern / Secure pro flotilu) a otevřete Q&A.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Řečnický pult — Microsoft IQ: Karel (S01–S15)</title>
+<title>Řečnický pult — Microsoft IQ: Karel (S01–S16)</title>
 <style>
   :root {
     color-scheme: dark;
@@ -83,12 +83,12 @@
   .slide-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   .slide-btn {
     text-align: left;
     font-size: 13px;
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
   .slide-btn[aria-current="true"] {
     background: #0c4a6e;
@@ -170,7 +170,7 @@
 <body>
 <header>
   <div>
-    <h1>Řečnický pult — Microsoft IQ &amp; Karel (S01–S15)</h1>
+    <h1>Řečnický pult — Microsoft IQ &amp; Karel (S01–S16)</h1>
     <div style="font-size:13px;color:var(--muted)">Profil prohlížeče: <strong>Jana Králová</strong> · Stopáž celkem 35:00 · Oddělené okno pro notebook prezentujícího</div>
   </div>
   <div class="timer-box">
@@ -182,7 +182,7 @@
 </header>
 
 <div class="layout">
-  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S15"></nav>
+  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S16"></nav>
   <main>
     <section class="card">
       <div class="meta" id="cur-meta"></div>
@@ -227,16 +227,16 @@
 <tr><th>Fabric IQ</th><td>GA základ OneLake a Power BI Semantic Models (Slide 28–29); Ontology v Public preview (Slide 30, 34); Data Agents, Operations Agents, Graph a reálný čas.</td><td>Fabric Data Agent (preview-runtime) pod OBO identitou Jany nad Lakehouse, Direct Lake sémantickým modelem a ontologií (čtení skladu, BOM, zakázek a dodavatelů; žádné automatické provozní zápisy).</td></tr>
 <tr><th>Foundry IQ</th><td>Public preview (Slide 40–45): znovupoužitelné znalostní báze napříč SharePointem, OneLake, Blob, webem a MCP + Agentic RAG respektující oprávnění uživatele.</td><td>Znalostní báze kb-contoso-moravia v Azure AI Search připojená přes sdílenou ProjectManagedIdentity (nikoli osobní OBO token Jany; se zdokumentovaným autorizovaným Search index fallbackem) nad dokumenty ze SharePointu.</td></tr>
 <tr><th>Web IQ</th><td>Available for select Azure Customers (Slide 51–52): 5 grounding API (Web, News, Images, Video, Browse) s citacemi a izolací podnikových dat.</td><td>web-iq MCP server (Keyed MCP) pro textové a zpravodajské dotazy (kurz ČNB s datem platnosti, veřejné dopravní informace; Browse s liveCrawl=fallback, zdokumentovaný fallback WEB_PROVIDER=bing; bez obrazu a videa).</td></tr>
-<tr><th>Governance</th><td>Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure).</td><td>Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (bez nasazení samostatného Agent 365).</td></tr>
+<tr><th>Governance</th><td>Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure — viz závěrečný snímek S16).</td><td>Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (Agent 365 je na S16 představen jako cílová platformní rovina pro flotilu agentů, nikoli nasazený prvek tenantu miq-demo).</td></tr>
         </tbody>
       </table>
     </details>
   </main>
 </div>
 
-<!-- Static index list in HTML source so S01..S15 are verifiable even without JS -->
+<!-- Static index list in HTML source so S01..S16 are verifiable even without JS -->
 <noscript>
-  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15.</p>
+  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16.</p>
 </noscript>
 
 <script>
@@ -250,7 +250,8 @@
     "tab": "Tab 1 (Prezentace — uvítací a koncepční snímek)",
     "cue": "Uvítání publika. Vysvětlete ústřední myšlenku Microsoft IQ (dle L200 Slide 2, 11, 54): samotný jazykový model firmu nezná; nejlepší kolegové jsou produktivní díky sdílenému kontextu o lidech a spolupráci, stavu a akcích byznysu a kurátorovaných znalostech. Microsoft IQ dává tutéž vrstvu inteligence a důvěry (oprávnění, plná dohledatelnost, centrální governance) lidem i AI agentům.",
     "guardrail": "Nepoužívejte nepodložené tržní prognózy a ještě neprozrazujte žádná čísla ze scénáře Karel.",
-    "backup": "Bez volání cloudu."
+    "backup": "Bez volání cloudu.",
+    "show_scope_table": true
   },
   {
     "id": "S02",
@@ -258,9 +259,10 @@
     "window": "00:50–01:50",
     "title": "Čtyři pilíře kontextu pro lidi i agenty (Work IQ, Fabric IQ, Foundry IQ, Web IQ)",
     "tab": "Tab 1 (Prezentace — 4 pilíře Microsoft IQ)",
-    "cue": "Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco L200 pokrývá i řídicí rovinu Microsoft Agent 365, v demu ukážeme řízení přes Entra OBO, require_approval a Foundry Traces, a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme v živém testu diagnosticky Fabric → Foundry → Web → Work.",
+    "cue": "Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco v demu ukážeme řízení jednoho pilota přes Entra OBO, require_approval a Foundry Traces, k celopodnikové řídicí rovině Microsoft Agent 365 se vrátíme na závěrečném snímku S16; a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme diagnosticky Fabric → Foundry → Web → Work.",
     "guardrail": "Stále neprozrazujte konkrétní čísla skladu, smluv, kurzu ČNB ani e-mailů ze scénáře Karel.",
-    "backup": "Bez volání cloudu."
+    "backup": "Bez volání cloudu.",
+    "show_scope_table": true
   },
   {
     "id": "S03",
@@ -270,7 +272,8 @@
     "tab": "Tab 1 (Prezentace — přechod do příběhu)",
     "cue": "Přejděte z teorie do praxe: představte scénář Contoso Moravia a.s. (Zlín), datum příběhu 26. 11. 2026 a poradu vedení ve 14:00. Přečtěte nahlas kanonický dotaz.",
     "guardrail": "Neprozrazujte žádná čísla skladu, smluv, kurzu ani e-mailů.",
-    "backup": "Bez volání modelu."
+    "backup": "Bez volání modelu.",
+    "show_scope_table": false
   },
   {
     "id": "S04",
@@ -280,7 +283,8 @@
     "tab": "Tab 1 (Prezentace)",
     "cue": "Vysvětlete fyzický řetězec: 25. 11. 2026 22:14 hlásil Martin Kučera požár linky Northwindu a výpadek K-200 na 21 dní. Každý řídicí modul CM-100 pro Fabrikam Auto potřebuje 1× K-200.",
     "guardrail": "Stále neříkejte, kolik kusů máme na skladě ani kolik zakázek je ohroženo.",
-    "backup": "Bez volání modelu."
+    "backup": "Bez volání modelu.",
+    "show_scope_table": false
   },
   {
     "id": "S05",
@@ -290,7 +294,8 @@
     "tab": "Tab 1 → přechod na Tab 2 (karel-v0 přesně v 04:00)",
     "cue": "Řekněte větu z runbooku: „Stejná otázka, stejné instrukce, postupně přidáváme kontext. Čísla i zdroje musí být dohledatelné.“ Vysvětlete pořadí stupňů oproti S02: v produktovém přehledu začíná Microsoft u lidí (Work IQ), ale v živém testu schválně začneme tvrdými čísly (Fabric IQ), smlouvami (Foundry IQ) a webem (Web IQ), abychom v závěru v4 viděli, jak živá komunikace z Work IQ zvrátí zdánlivě hotový plán. Zkopírujte otázku a v 04:00 přepněte na Tab 2 (karel-v0).",
     "guardrail": "Nepopisujte dopředu zjištění z v1–v4; ukažte jen 5 vrstev architektury.",
-    "backup": "Pokud by nešel otevřít Playground, přejděte na označený záznam Run 12 s povinnou větou."
+    "backup": "Pokud by nešel otevřít Playground, přejděte na označený záznam Run 12 s povinnou větou.",
+    "show_scope_table": false
   },
   {
     "id": "S06",
@@ -300,7 +305,8 @@
     "tab": "Tab 2 (karel-v0) ↔ Tab 1 → Tab 3 (karel-v1)",
     "cue": "Odešlete dotaz v Tab 2 (karel-v0; referenční API čas na F8 v Run 12: 44,9 s). Ukažte, že agent poctivě přizná absenci nástrojů a nevymýšlí si fakta, ale nedá jediné číslo skladu, zakázek ani smluv. Poté spusťte stejný dotaz v Tab 3 (karel-v1).",
     "guardrail": "Stále neprozrazujte čísla z Fabricu dříve, než se rozběhne a zodpoví karel-v1.",
-    "backup": "Cutoff 06:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v0:8 (44,9 s, 0 nástrojů): obecný krizový checklist bez čísel."
+    "backup": "Cutoff 06:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v0:8 (44,9 s, 0 nástrojů): obecný krizový checklist bez čísel.",
+    "show_scope_table": false
   },
   {
     "id": "S07",
@@ -310,7 +316,8 @@
     "tab": "Tab 3 (karel-v1) ↔ Tab 1 (2 kroky .frag) → Tab 4 (karel-v2)",
     "cue": "Během čekání na Fabric Data Agenta (referenční API čas v Run 12: 294,2 s na F8) vysvětlete 7 tabulek Lakehouse, Direct Lake model a ontologii pod OBO identitou Jany. Postupně ukažte graf a 2 kroky .frag: (1) 3 000 ks / 600 ks denně = 5 dní, čisté manko 9 600 ks, 6 ohrožených zakázek za 21,62 mil. Kč (OHROŽENÁ hodnota ≠ prokázaná ztráta; nejdříve #4712 dne 8. 12. 2026, největší #4711 za 8,90 mil. Kč dne 12. 12. 2026). (2) 9 600 ks vychází na 88 320 EUR u Tailwindu nebo 94 080 EUR u Litware. Zkontrolujte v1 a spusťte Tab 4 (karel-v2).",
     "guardrail": "Nezmiňujte ještě smluvní penále 44 500 Kč/den, dávku 10 000 ks ani strop Tailwindu 6 000 ks!",
-    "backup": "Cutoff 12:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v1:8 (294,2 s): 3 000 ks (5 dní), manko 9 600 ks, 6 zakázek 21,62 mil. Kč."
+    "backup": "Cutoff 12:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v1:8 (294,2 s): 3 000 ks (5 dní), manko 9 600 ks, 6 zakázek 21,62 mil. Kč.",
+    "show_scope_table": false
   },
   {
     "id": "S08",
@@ -320,7 +327,8 @@
     "tab": "Tab 4 (karel-v2 běží) + Tab 1",
     "cue": "První ze dvou klidných snímků během běhu karel-v2 (referenční API čas v Run 12: 287,6 s). Ukažte časovou osu ze smluv v SharePointu (kb-contoso-moravia): od 25. 11. 2026 22:14 běží 24 h na písemné oznámení Fabrikamu (26. 11. 2026 22:14) a 48 h na důkaz vyšší moci Northwindu (27. 11. 2026 22:14). Penále 0,5 %/den = 44 500 Kč/den se stropem 890 000 Kč platí VÝHRADNĚ pro zakázku #4711 (nikoli 21,62M).",
     "guardrail": "Nespěchejte — druhý díl smluvních pravidel je na S09.",
-    "backup": "Pokračujte plynule na S09, zatímco karel-v2 dokončuje odpověď."
+    "backup": "Pokračujte plynule na S09, zatímco karel-v2 dokončuje odpověď.",
+    "show_scope_table": false
   },
   {
     "id": "S09",
@@ -330,7 +338,8 @@
     "tab": "Tab 1 ↔ Tab 4 (kontrola karel-v2) → Tab 5 (karel-v3)",
     "cue": "Vysvětlete skok z 9 600 ks na 10 000 ks: nákupní požadavek NP-2026/118 zahrnuje 400 ks provozní rezervu = 92 000 EUR u schváleného Tailwindu (Litware vyžaduje předchozí písemný souhlas Fabrikamu). Směrnice SM-NAK-07 vyžaduje nad 2 000 000 Kč schválení CFO dle kurzu ČNB. Zkontrolujte odpověď a citace karel-v2 v Tab 4 a odešlete dotaz do Tab 5 (karel-v3).",
     "guardrail": "Neříkejte ještě konkrétní kurz ČNB ani kapacitní strop Tailwindu.",
-    "backup": "Cutoff 18:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v2:7 (287,6 s): RS-FAB-2024/017 (24 h, 44 500 Kč/den), NP-2026/118 (10 000 ks = 92 000 EUR), SM-NAK-07 (>2 mil. Kč CFO)."
+    "backup": "Cutoff 18:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v2:7 (287,6 s): RS-FAB-2024/017 (24 h, 44 500 Kč/den), NP-2026/118 (10 000 ks = 92 000 EUR), SM-NAK-07 (>2 mil. Kč CFO).",
+    "show_scope_table": false
   },
   {
     "id": "S10",
@@ -340,7 +349,8 @@
     "tab": "Tab 5 (karel-v3) ↔ Tab 1 → Tab 6 (spuštění karel-v4)",
     "cue": "Během běhu karel-v3 přes Web IQ MCP (web-iq; referenční API čas v Run 12: 229,7 s) ukažte dvě věci: (1) 92 000 EUR překročí 2 mil. Kč už při kurzu 21,7 Kč/EUR; v referenčním běhu Run 12 s kurzem ČNB z 11. 11. 2026 (24,380 Kč/EUR) vychází 2 242 960 Kč (živý běh použije aktuální kurz ČNB s uvedeným datem). (2) Důkazní kázeň: cnb.cz je oficiální, TudyNE o D55 je neoficiální bez prokázaného dopadu na trasu a u výstrah počasí Karel poctivě přizná, že stav není ověřen. Na závěr v Tab 6 spusťte karel-v4!",
     "guardrail": "Stále neprozrazujte e-mail Klause, dovolenou Martiny ani strop 6 000 ks u Tailwindu dříve, než spustíte karel-v4!",
-    "backup": "Cutoff 23:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v3:5 (229,7 s): ČNB 11. 11. 2026 = 24,380 Kč/EUR → 2 242 960 Kč; TudyNE neoficiální, počasí neověřeno."
+    "backup": "Cutoff 23:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 12 / karel-v3:5 (229,7 s): ČNB 11. 11. 2026 = 24,380 Kč/EUR → 2 242 960 Kč; TudyNE neoficiální, počasí neověřeno.",
+    "show_scope_table": false
   },
   {
     "id": "S11",
@@ -350,7 +360,8 @@
     "tab": "Tab 6 (karel-v4 běží od 23:00, plné 7min okno do 30:00) + Tab 1 (2 kroky .frag)",
     "cue": "První část 7minutového okna v4 (23:00–30:00 dle demo-runbook.md; referenční API čas v Run 11: 361,4 s = 6 min 01 s). Projděte 3 signály v M365 pod identitou Jany Králové: (1) Lukáš v Teams: Tailwind v prosinci max. 6 000 ks — 100% nákup padá. (2) Krok .frag: Martina v Teams potvrzuje dovolenou do 4. 12. 2026 a zástup Pavla nad 2 mil. Kč (pozn.: Work IQ nečetl automatické OOO odpovědi schránky, důkazem je zpráva v Teams; v Entra ID má Pavel jobTitle Obchodní ředitel a Martina Vedoucí plánování výroby). (3) Krok .frag: E-mail Klause z 25. 11. 2026 16:35 („December is critical“, #4711 do 12. 12. 2026, zavolat mu jako prvnímu) + existující Porada vedení ve 14:00.",
     "guardrail": "Připomeňte poučení z #17: admin účet schránku Jany neviděl; přihlášená Jana prošla v Playgroundu v1 i v4 bez consent výzev.",
-    "backup": "Pokud by se v Playgroundu objevila jakákoli žádost o schválení akce (do_action), okamžitě ji ZAMÍTNĚTE."
+    "backup": "Pokud by se v Playgroundu objevila jakákoli žádost o schválení akce (do_action), okamžitě ji ZAMÍTNĚTE.",
+    "show_scope_table": false
   },
   {
     "id": "S12",
@@ -360,7 +371,8 @@
     "tab": "Tab 1 (2 kroky .frag) → Tab 6 (čtení živé odpovědi karel-v4)",
     "cue": "Ukažte oba měřítkově čisté grafy (kapacita v ks nahoře, náklady v EUR dole): split 6 000 ks Tailwind (55 200 EUR) + 4 000 ks Litware (39 200 EUR) = 94 400 EUR (2 301 472 Kč při kurzu 24,380 Kč/EUR z 11. 11. 2026; živý běh přepočte podle aktuálně platného kurzu ČNB). Krok .frag 1: vícenáklad +2 400 EUR (+58 512 Kč) odpovídá jen 1,3 dne penále u #4711 (44 500 Kč/den) a chrání zakázku za 8,90 mil. Kč. Krok .frag 2: práh klesl na 21,19 Kč/EUR, schvaluje Pavel + písemný souhlas Fabrikamu. Jakmile karel-v4 dokončí odpověď, ukažte ji v Tab 6!",
     "guardrail": "Vždy uvádějte kurz i datum platnosti kurzu ČNB — historický listopadový kurz nevydávejte za kurz dne prezentace.",
-    "backup": "Cutoff 30:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 11 / karel-v4:12 (361,4 s): split 6 000 + 4 000 = 94 400 EUR, Pavel, volat Klausovi prvnímu, 3 návrhy v textu."
+    "backup": "Cutoff 30:00 — Toto je zaznamenaný běh, ne právě dokončená živá odpověď. Run 11 / karel-v4:12 (361,4 s): split 6 000 + 4 000 = 94 400 EUR, Pavel, volat Klausovi prvnímu, 3 návrhy v textu.",
+    "show_scope_table": false
   },
   {
     "id": "S13",
@@ -370,7 +382,8 @@
     "tab": "Tab 6 (spodní část karel-v4) ↔ Tab 1",
     "cue": "Teprve po přečtení živé odpovědi v Playgroundu shrňte bezpečnostní hranici: karel-v4 nevytvořil drafty v Outlooku, neposlal Teams zprávu, nezaložil duplicitní schůzku ani nevystavil objednávku. Čte přes fetch/get_schema a zápisový do_action má require_approval: always (0× voláno). Všechny 3 návrhy (e-mail Klausovi, Teams Pavlovi, text k existující Poradě ve 14:00) čekají v odpovědi na rozhodnutí Jany.",
     "guardrail": "Nikdy netvrďte, že agent sám odeslal e-mail nebo uložil koncept do M365.",
-    "backup": "Cutoff 30:00 — ukažte text tří návrhů v odpovědi karel-v4 (nebo v označeném záznamu Run 11 s povinnou větou)."
+    "backup": "Cutoff 30:00 — ukažte text tří návrhů v odpovědi karel-v4 (nebo v označeném záznamu Run 11 s povinnou větou).",
+    "show_scope_table": false
   },
   {
     "id": "S14",
@@ -380,17 +393,30 @@
     "tab": "Tab 1 → Tab 7 (Microsoft Foundry Traces)",
     "cue": "Na 8blokovém schématu ukažte modely oprávnění: fabric a work_iq běží přes delegovaný UserEntraToken Jany (OBO), foundry_iq přes Managed Identity projektu (kb-contoso-moravia) a web (web-iq) přes Keyed MCP. V Tab 7 (Traces) ukažte jen rychlý kontrast v0 (0 nástrojů) vs. v4 (work_iq fetch, do_action = 0; mcp_list_tools je pouze katalog, nikoli volání).",
     "guardrail": "Portálová proklikávací cesta v Traces je navržená a před generálkou neověřená; pokud portál některé pole nezobrazí, otevřeně to pojmenujte a opřete se o API evidenci Run 11/12.",
-    "backup": "Při pomalém portálu zůstaňte u schématu na S14 a evidence docs/evidence/issue-13-run11/."
+    "backup": "Při pomalém portálu zůstaňte u schématu na S14 a evidence docs/evidence/issue-13-run11/.",
+    "show_scope_table": false
   },
   {
     "id": "S15",
-    "short_label": "Závěr / Q&A",
-    "window": "32:00–35:00",
+    "short_label": "Karel závěr",
+    "window": "32:00–32:45",
     "title": "Model píše česky už ve v0. Rozhodnutí přináší až kontext.",
-    "tab": "Tab 1 (Závěr a Q&A / časová rezerva)",
-    "cue": "Závěrečná syntéza za 45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po bezpečné lidské rozhodnutí ve 14:00 s auditní stopou v Traces. Zbytek do 35:00 (2 min 15 s) je časová rezerva a Q&A.",
-    "guardrail": "Při dotazech na stav přípravy buďte přesní: #17 (Jana v Playgroundu v1/v4 bez promptů) je ověřeno; #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.",
-    "backup": "Závěrečný snímek."
+    "tab": "Tab 1 (Shrnutí případu Karel)",
+    "cue": "Stručná syntéza případu Karel za 35–45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po podložené lidské rozhodnutí ve 14:00 se stopou v Traces. Přemosťte na poslední snímek S16: u jednoho pilota v Contoso Moravia a.s. nám stačilo přímé řízení ve Foundry — co ale když má podnik desítky či stovky agentů napříč týmy?",
+    "guardrail": "Nezdržujte se opakováním dílčích čísel z v1–v4; nechte prostor pro platformní závěr Agent 365 a diskusi.",
+    "backup": "Při časovém tlaku shrňte S15 jednou větou (15 s) a přejděte na S16.",
+    "show_scope_table": false
+  },
+  {
+    "id": "S16",
+    "short_label": "Agent 365",
+    "window": "32:45–35:00",
+    "title": "Agent 365 mění rozmach agentů v provozní model",
+    "tab": "Tab 1 (Platformní závěr Microsoft Agent 365 + Q&A / časová rezerva)",
+    "cue": "Platformní vyústění za ~35 s (nepředčítejte podbody karet doslova): posun od „postavili jsme agenty“ k „odpovědně řídíme flotilu agentů“. Zatímco Microsoft IQ dodává byznysový a pracovní kontext, Microsoft Agent 365 tvoří cílovou řídicí rovinu pro celou organizaci ve třech pilířích — Dohled / Observe (přehled a vlastnictví každého agenta), Správa / Govern (životní cyklus, přístupy a politiky) a Zabezpečení / Secure (ochrana identit a dat v návaznosti na Entra, Purview, Defender a M365 Admin Center). Otevřeně dodejte, že v dnešním demu pro Contoso Moravia a.s. řídíme jednoho pilota přímo ve Foundry přes OBO a Traces, zatímco Agent 365 je architektura pro škálování do produkční flotily. Zbývající ~1 min 30 s do 35:00 věnujte Q&A.",
+    "guardrail": "Prezentujte Microsoft Agent 365 výhradně jako cílovou platformní řídicí rovinu: nevydávejte jej za nově nasazenou nebo v tenantu miq-demo ověřenou součást dnešního běhu. Při dotazech na stav přípravy buďte přesní: #17 bylo uzavřeno 14. 11. po potvrzení Playgroundu v1/v4 pod účtem Jany (starší texty v README/runbooku na mainu pocházejí před uzavřením #17); #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.",
+    "backup": "Při skluzu po Traces (< 2 min do 35:00): 15 s na S15 + 20 s hlavní pointa S16 (IQ = kontext, Agent 365 = Observe / Govern / Secure pro flotilu) a otevřete Q&A.",
+    "show_scope_table": true
   }
 ];
   let idx = 0;
@@ -406,7 +432,7 @@
     document.getElementById("cur-guardrail").textContent = item.guardrail;
     document.getElementById("cur-backup").textContent = item.backup;
     if (scopeDetails) {
-      scopeDetails.open = idx <= 1;
+      scopeDetails.open = Boolean(item.show_scope_table);
     }
     Array.from(nav.children).forEach((btn, i) => {
       btn.setAttribute("aria-current", i === idx ? "true" : "false");

@@ -134,10 +134,10 @@
       <circle cx="354" cy="187" r="3"/>
     </g>
 
-    <!-- Dashed ghost outline of missing K-200 plug floating just outside the bay -->
-    <g transform="translate(135,58)" opacity="0.9">
+    <!-- Dashed ghost outline of missing K-200 plug floating cleanly outside the bay -->
+    <g transform="translate(212,68)" opacity="0.9">
       <polygon points="185,126 278,113 312,138 219,151" fill="#f59e0b" fill-opacity="0.12" stroke="#fbbf24" stroke-width="2" stroke-dasharray="7 5"/>
-      <line x1="175" y1="132" x2="225" y2="132" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="158" y1="120" x2="196" y2="132" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 5"/>
     </g>
   </g>
 

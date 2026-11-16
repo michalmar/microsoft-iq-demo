@@ -25,6 +25,12 @@
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
+
+  Brand & Icon Notice:
+  The extracted Microsoft IQ pillar icons (Work IQ, Fabric IQ, Foundry IQ, Web IQ)
+  originate from "Microsoft IQ - Customer Pitch Deck (L200).PPTX" and remain
+  proprietary trademarks and brand assets of Microsoft Corporation. They are used
+  solely to illustrate Microsoft IQ capabilities and are excluded from the MIT license.
 -->
 <html lang="cs" data-default-accent="blue" data-default-theme="dark">
 <head>
@@ -248,23 +254,258 @@
     font-size: 18px;
     color: var(--text);
   }
+  .iq-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: #DCE6F2;
+    border: 1.5px solid #94A3B8;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .iq-icon-badge--sm {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+  .iq-icon-badge img {
+    display: block;
+    object-fit: contain;
+  }
+  .miq-arch-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .miq-arch-flow {
+    display: block;
+    width: 100%;
+    height: 18px;
+  }
+  .miq-arch-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    padding: 15px 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 21px;
+    font-weight: 650;
+  }
+  .miq-arch-spine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+  }
+  .miq-arch-spine-title {
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .miq-arch-icons {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .miq-arch-domains {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .miq-domain-card {
+    padding: 18px 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: 21px;
+    font-weight: 650;
+    color: var(--text);
+    text-align: center;
+  }
+  .miq-arch-trust {
+    padding: 15px 24px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--text);
+    text-align: center;
+  }
+  .iq-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 18px;
+  }
+  .iq-pillar-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 26px 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+  .iq-pillar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .iq-pillar-name {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 720;
+    color: var(--text);
+  }
+  .iq-status-pill {
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--accent-border);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--accent);
+  }
+  .iq-pillar-desc {
+    margin: 0;
+    max-width: 340px;
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
 </style>
 <script src="assets/deck.js" defer></script>
 </head>
 <body>
 <main class="deck-stage">
 
-  <!-- S01: Hero Title -->
+  <!-- S01: Microsoft IQ Concept & Welcome Title -->
   <section class="slide" id="S01">
+    <div class="slide-head">
+      <p class="slide-eyebrow">Microsoft IQ · Komentovaná ukázka s agentem Karlem</p>
+      <h1 class="hero-h1" style="font-size:44px;margin-bottom:6px">AI agent je tak spolehlivý, jak hluboký má firemní kontext</h1>
+      <p class="slide-lead" style="margin:0;font-size:21px;color:var(--text-muted)">Jednotná inteligence pro vaše lidi i AI agenty.</p>
+    </div>
+    <div class="slide-body">
+      <div class="miq-arch-stack">
+        <div class="miq-arch-top">
+          <span>Vaši lidé</span>
+          <span style="color:var(--text-muted)">·</span>
+          <span style="color:var(--accent)">Interaktivní kopiloti ↔ Autonomní agenti</span>
+        </div>
+        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
+          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+        </svg>
+        <div class="miq-arch-spine">
+          <span class="miq-arch-spine-title">Microsoft IQ</span>
+          <div class="miq-arch-icons">
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-work-iq.png" alt="Originální ikona Microsoft Work IQ" width="29" height="32"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-fabric-iq.svg" alt="Originální ikona Microsoft Fabric IQ" width="32" height="32"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-foundry-iq.png" alt="Originální ikona Microsoft Foundry IQ" width="37" height="37"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-web-iq.svg" alt="Originální ikona Microsoft Web IQ" width="26" height="26"></span>
+          </div>
+        </div>
+        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
+          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+        </svg>
+        <div class="miq-arch-domains">
+          <div class="miq-domain-card">Lidé, role a spolupráce</div>
+          <div class="miq-domain-card">Stav a akce byznysu</div>
+          <div class="miq-domain-card">Kurátorované znalosti + web</div>
+        </div>
+        <div class="miq-arch-trust">
+          Důvěra: oprávnění · dohledatelnost · centrální governance
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S02: Four Pillars of Microsoft IQ with Authentic L200 Icons -->
+  <section class="slide" id="S02">
+    <div class="slide-head">
+      <p class="slide-eyebrow">Platforma Microsoft IQ · Pilíře</p>
+      <h2 class="slide-title">Čtyři pilíře kontextu pro lidi i agenty</h2>
+    </div>
+    <div class="slide-body">
+      <div class="iq-pillars-grid">
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="46" height="51"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Work IQ</h3>
+              <span class="iq-status-pill">GA</span>
+            </div>
+            <p class="iq-pillar-desc">Lidé, e-maily, schůzky a spolupráce v M365.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-fabric-iq.svg" alt="Originální ikona pilíře Fabric IQ" width="50" height="50"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Fabric IQ</h3>
+              <span class="iq-status-pill">GA základ · Ontologie Preview</span>
+            </div>
+            <p class="iq-pillar-desc">OneLake, sémantické modely, ontologie a stav byznysu.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-foundry-iq.png" alt="Originální ikona pilíře Foundry IQ" width="58" height="58"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Foundry IQ</h3>
+              <span class="iq-status-pill">Preview</span>
+            </div>
+            <p class="iq-pillar-desc">Znalostní báze a agentní hledání v dokumentech.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-web-iq.svg" alt="Originální ikona pilíře Web IQ" width="40" height="40"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Web IQ</h3>
+              <span class="iq-status-pill">Vybraní zákazníci</span>
+            </div>
+            <p class="iq-pillar-desc">Citovatelný web, zprávy a izolované prohlížení.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- S03: Karel Case Study Hero -->
+  <section class="slide" id="S03">
     <div class="slide-body">
       <div class="composition composition--hero">
         <div class="composition-media">
           <img src="assets/scene-s01-zlin-halt.svg" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
         </div>
         <div class="composition-copy">
-          <p class="slide-eyebrow">Contoso Moravia (Zlín) · 26. 11. 2026 · Komentovaná ukázka (35 min)</p>
-          <h1 class="hero-h1">Karel a dodávka, která nedorazí</h1>
-          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před poradou ve 14:00.</p>
+          <p class="slide-eyebrow">Contoso Moravia (Zlín) · 26. 11. 2026 · Komentovaná ukázka (35 min)</p>
+          <h2 class="hero-h1">Karel a dodávka, která nedorazí</h2>
+          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před poradou ve 14:00.</p>
           <div class="callout callout--verdict">
             <p class="callout-label">Kanonický dotaz pro v0–v4</p>
             <p>„Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.“</p>
@@ -274,8 +515,8 @@
     </div>
   </section>
 
-  <!-- S02: Operational Shock -->
-  <section class="slide" id="S02">
+  <!-- S04: Operational Shock -->
+  <section class="slide" id="S04">
     <div class="slide-head">
       <p class="slide-eyebrow">01 · Výchozí situace · Contoso Moravia a.s. (Zlín)</p>
       <h2 class="slide-title">Požár u Northwindu zastavuje klíčový konektor K-200</h2>
@@ -305,8 +546,8 @@
     </div>
   </section>
 
-  <!-- S03: 5-step Architecture Ladder -->
-  <section class="slide" id="S03">
+  <!-- S05: 5-step Architecture Ladder -->
+  <section class="slide" id="S05">
     <div class="slide-head">
       <p class="slide-eyebrow">02 — Architektura experimentu</p>
       <h2 class="slide-title">Stejný model i dotaz. Roste pouze kontext Microsoft IQ.</h2>
@@ -323,24 +564,32 @@
           <text x="18" y="254" fill="var(--text-muted)" font-size="18">Obecný model</text>
 
           <rect x="232" y="118" width="208" height="166" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="250" y="154" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
-          <text x="250" y="186" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
-          <text x="250" y="218" fill="var(--text-muted)" font-size="18">Sklad, zakázky</text>
+          <rect x="386" y="132" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-fabric-iq.svg" x="391.5" y="137.5" width="27" height="27"/>
+          <text x="250" y="156" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
+          <text x="250" y="192" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
+          <text x="250" y="222" fill="var(--text-muted)" font-size="17.5">Sklad, zakázky</text>
 
           <rect x="464" y="80" width="208" height="204" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="482" y="116" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
-          <text x="482" y="148" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
-          <text x="482" y="180" fill="var(--text-muted)" font-size="18">Smlouvy, limity</text>
+          <rect x="618" y="94" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-foundry-iq.png" x="621" y="97" width="32" height="32"/>
+          <text x="482" y="118" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
+          <text x="482" y="154" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
+          <text x="482" y="184" fill="var(--text-muted)" font-size="17.5">Smlouvy, limity</text>
 
           <rect x="696" y="42" width="208" height="242" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="714" y="78" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
-          <text x="714" y="110" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
-          <text x="714" y="142" fill="var(--text-muted)" font-size="18">Kurz ČNB, trasa</text>
+          <rect x="850" y="56" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-web-iq.svg" x="858" y="64" width="22" height="22"/>
+          <text x="714" y="80" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
+          <text x="714" y="116" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
+          <text x="714" y="146" fill="var(--text-muted)" font-size="17.5">Kurz ČNB, trasa</text>
 
           <rect x="928" y="4" width="208" height="280" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
-          <text x="946" y="42" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
-          <text x="946" y="74" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
-          <text x="946" y="106" fill="var(--text)" font-size="18">Maily, Teams, kalendář</text>
+          <rect x="1082" y="18" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-work-iq.png" x="1088.5" y="23" width="25" height="28"/>
+          <text x="946" y="44" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
+          <text x="946" y="80" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
+          <text x="946" y="110" fill="var(--text)" font-size="17.5">Maily, Teams, kalendář</text>
           <text x="946" y="256" fill="var(--accent)" font-size="18" font-weight="650">3 návrhy textů</text>
         </g>
       </svg>
@@ -348,8 +597,8 @@
     </div>
   </section>
 
-  <!-- S04: v0 Blind Baseline -->
-  <section class="slide" id="S04">
+  <!-- S06: v0 Blind Baseline -->
+  <section class="slide" id="S06">
     <div class="slide-head">
       <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
       <h2 class="slide-title">Poctivé přiznání slepoty, nulový podklad pro poradu</h2>
@@ -371,8 +620,8 @@
     </div>
   </section>
 
-  <!-- S05: v1 Fabric IQ (Chart #1 + 2 fragments) -->
-  <section class="slide" id="S05">
+  <!-- S07: v1 Fabric IQ (Chart #1 + 2 fragments) -->
+  <section class="slide" id="S07">
     <div class="slide-head">
       <p class="slide-eyebrow">04 — Stupeň v1 (Fabric IQ)</p>
       <h2 class="slide-title">Zásoba 5 dní, manko 9 600 ks, 6 ohrožených zakázek</h2>
@@ -429,8 +678,8 @@
     </div>
   </section>
 
-  <!-- S06: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
-  <section class="slide" id="S06">
+  <!-- S08: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
+  <section class="slide" id="S08">
     <div class="slide-head">
       <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ)</p>
       <h2 class="slide-title">Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711</h2>
@@ -469,8 +718,8 @@
     </div>
   </section>
 
-  <!-- S07: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
-  <section class="slide" id="S07">
+  <!-- S09: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
+  <section class="slide" id="S09">
     <div class="slide-head">
       <p class="slide-eyebrow">06 — Stupeň v2, 2/2 (Foundry IQ)</p>
       <h2 class="slide-title">Požadavek NP-2026/118: 10 000 ks; nad 2M Kč schvaluje CFO</h2>
@@ -498,8 +747,8 @@
     </div>
   </section>
 
-  <!-- S08: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
-  <section class="slide" id="S08">
+  <!-- S10: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
+  <section class="slide" id="S10">
     <div class="slide-head">
       <p class="slide-eyebrow">07 — Stupeň v3 (Web IQ)</p>
       <h2 class="slide-title">Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí</h2>
@@ -535,8 +784,8 @@
     </div>
   </section>
 
-  <!-- S09: v4 Work IQ Twist (Scene + 2 fragments) -->
-  <section class="slide" id="S09">
+  <!-- S11: v4 Work IQ Twist (Scene + 2 fragments) -->
+  <section class="slide" id="S11">
     <div class="slide-head">
       <p class="slide-eyebrow">08 — Stupeň v4, 1/2 (Work IQ)</p>
       <h2 class="slide-title">Tři živé signály z M365 mění celý plán</h2>
@@ -564,8 +813,8 @@
     </div>
   </section>
 
-  <!-- S10: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
-  <section class="slide" id="S10">
+  <!-- S12: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
+  <section class="slide" id="S12">
     <div class="slide-head">
       <p class="slide-eyebrow">09 — Ekonomika v4</p>
       <h2 class="slide-title">Příplatek +58 512 Kč (1,3 dne penále #4711)</h2>
@@ -611,8 +860,8 @@
     </div>
   </section>
 
-  <!-- S11: Governance & Unsent Drafts -->
-  <section class="slide" id="S11">
+  <!-- S13: Governance & Unsent Drafts -->
+  <section class="slide" id="S13">
     <div class="slide-head">
       <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval)</p>
       <h2 class="slide-title">Tři neodeslané návrhy, 0× zápis do M365</h2>
@@ -651,58 +900,66 @@
     </div>
   </section>
 
-  <!-- S12: Architecture & Foundry Traces Auditability -->
-  <section class="slide" id="S12">
+  <!-- S14: Architecture & Foundry Traces Auditability -->
+  <section class="slide" id="S14">
     <div class="slide-head">
       <p class="slide-eyebrow">11 — Architektura a stopy v Microsoft Foundry</p>
       <h2 class="slide-title">Čtyři řízené konektory a ověřitelná stopa v Traces</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 335" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
-        <rect x="0" y="88" width="184" height="106" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
-        <text x="18" y="128" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
-        <text x="18" y="158" fill="var(--text-muted)" font-size="17">Entra ID</text>
+      <svg class="diagram-svg" viewBox="0 0 1136 392" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
+        <rect x="0" y="106" width="184" height="114" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <text x="18" y="150" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
+        <text x="18" y="182" fill="var(--text-muted)" font-size="17">Entra ID</text>
 
-        <line x1="184" y1="141" x2="232" y2="141" stroke="var(--accent)" stroke-width="3"/>
+        <line x1="184" y1="163" x2="232" y2="163" stroke="var(--accent)" stroke-width="3"/>
 
-        <rect x="232" y="72" width="224" height="138" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
-        <text x="250" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
-        <text x="250" y="142" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
-        <text x="250" y="172" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
+        <rect x="232" y="88" width="220" height="150" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="250" y="130" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
+        <text x="250" y="164" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
+        <text x="250" y="196" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
 
-        <line x1="456" y1="141" x2="516" y2="34" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="104" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="174" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="244" stroke="var(--accent)" stroke-width="2.5"/>
+        <line x1="452" y1="133" x2="508" y2="39" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="153" x2="508" y2="119" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="173" x2="508" y2="199" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="193" x2="508" y2="279" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
 
-        <rect x="516" y="8" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="40" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
-        <text x="680" y="40" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
-        <text x="915" y="40" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
+        <rect x="508" y="10" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="21" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-fabric-iq.svg" x="525.5" y="26.5" width="25" height="25"/>
+        <text x="568" y="45" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
+        <text x="734" y="45" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
+        <text x="942" y="45" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
 
-        <rect x="516" y="78" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
-        <text x="680" y="110" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
-        <text x="915" y="110" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
+        <rect x="508" y="90" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="101" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-foundry-iq.png" x="523" y="104" width="30" height="30"/>
+        <text x="568" y="125" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
+        <text x="734" y="125" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
+        <text x="942" y="125" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
 
-        <rect x="516" y="148" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="180" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
-        <text x="680" y="180" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
-        <text x="915" y="180" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
+        <rect x="508" y="170" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="181" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-web-iq.svg" x="527.5" y="188.5" width="21" height="21"/>
+        <text x="568" y="205" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
+        <text x="734" y="205" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
+        <text x="942" y="205" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
 
-        <rect x="516" y="218" width="620" height="52" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
-        <text x="534" y="250" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
-        <text x="680" y="250" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
-        <text x="915" y="250" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+        <rect x="508" y="250" width="628" height="58" rx="7" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+        <rect x="520" y="261" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-work-iq.png" x="526.5" y="266" width="23" height="26"/>
+        <text x="568" y="285" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
+        <text x="734" y="285" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
+        <text x="942" y="285" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
 
-        <rect x="0" y="286" width="1136" height="44" rx="6" fill="var(--surface-3)"/>
-        <text x="20" y="314" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
+        <rect x="0" y="334" width="1136" height="48" rx="7" fill="var(--surface-3)" stroke="var(--border)"/>
+        <text x="22" y="364" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
       </svg>
     </div>
   </section>
 
-  <!-- S13: Closing Anchor -->
-  <section class="slide" id="S13">
+  <!-- S15: Closing Anchor -->
+  <section class="slide" id="S15">
     <div class="slide-body">
       <div class="composition composition--hero">
         <div class="composition-media">

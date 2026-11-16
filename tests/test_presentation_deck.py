@@ -153,7 +153,7 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         parser = SlideExtractor()
         parser.feed(html)
 
-        expected_ids = [f"S{i:02d}" for i in range(1, 14)]
+        expected_ids = [f"S{i:02d}" for i in range(1, 16)]
         self.assertEqual(list(parser.slides.keys()), expected_ids)
         self.assertEqual(parser.h1_count, 1)
 
@@ -165,7 +165,7 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
             )
 
         frag_by_slide = {sid: info["frag_count"] for sid, info in parser.slides.items() if info["frag_count"]}
-        self.assertEqual(frag_by_slide, {"S05": 2, "S09": 2, "S10": 2})
+        self.assertEqual(frag_by_slide, {"S07": 2, "S11": 2, "S12": 2})
 
         def norm(sid: str) -> str:
             return str(parser.slides[sid]["text"]).replace("\u00a0", " ")
@@ -174,83 +174,103 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         for sid in expected_ids:
             self.assertNotIn("€", norm(sid), f"{sid} used € instead of EUR")
 
-        # Anti-leak: S01..S04 cannot reveal Fabric IQ (v1) numbers
-        for sid in ("S01", "S02", "S03", "S04"):
+        # Anti-leak: S01..S06 cannot reveal Fabric IQ (v1) numbers
+        for sid in ("S01", "S02", "S03", "S04", "S05", "S06"):
             t = norm(sid)
             for forbidden in ("3 000", "9 600", "21,62", "88 320", "94 080", "4711"):
                 self.assertNotIn(forbidden, t, f"{sid} leaked v1+ fact {forbidden!r}")
 
-        # Anti-leak: S01..S05 cannot reveal Foundry IQ (v2) clauses/batches
-        for sid in ("S01", "S02", "S03", "S04", "S05"):
+        # Anti-leak: S01..S07 cannot reveal Foundry IQ (v2) clauses/batches
+        for sid in ("S01", "S02", "S03", "S04", "S05", "S06", "S07"):
             t = norm(sid)
             for forbidden in ("22:14", "44 500", "890 000", "10 000", "92 000", "SM-NAK-07", "NP-2026/118"):
                 self.assertNotIn(forbidden, t, f"{sid} leaked v2+ fact {forbidden!r}")
 
-        # Anti-leak: S01..S07 cannot reveal Web IQ (v3) exchange rate or traffic
-        for sid in ("S01", "S02", "S03", "S04", "S05", "S06", "S07"):
+        # Anti-leak: S01..S09 cannot reveal Web IQ (v3) exchange rate or traffic
+        for sid in ("S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09"):
             t = norm(sid)
             for forbidden in ("24,380", "2 242 960", "D55", "TudyNE"):
                 self.assertNotIn(forbidden, t, f"{sid} leaked v3+ fact {forbidden!r}")
 
-        # Anti-leak: S01..S08 cannot reveal Work IQ (v4) capacity cap, split, or Martina's leave
-        for sid in ("S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08"):
+        # Anti-leak: S01..S10 cannot reveal Work IQ (v4) capacity cap, split, or Martina's leave
+        for sid in ("S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10"):
             t = norm(sid)
             for forbidden in ("6 000", "94 400", "55 200", "39 200", "2 301 472", "4. 12.", "dovolen", "December is critical"):
                 self.assertNotIn(forbidden, t, f"{sid} leaked v4 fact {forbidden!r}")
 
-        # Positive scenario & storyboard v2 truth checks across slides S01..S13
-        self.assertNotIn("Živé demo", norm("S01"))
-        self.assertIn("nemám k dispozici", norm("S04").lower())
-        self.assertIn("ohrožen", norm("S05").lower())
-        self.assertIn("9 600", norm("S05"))
-        self.assertIn("4712", norm("S05"))
-        self.assertIn("88 320", norm("S05"))
+        # Intro slides S01..S02: Microsoft IQ concept, 4 pillars, L200 status labels, and authentic icons
+        self.assertIn("Microsoft IQ", norm("S01"))
+        self.assertIn("oprávnění", norm("S01").lower())
+        self.assertIn("dohledatelnost", norm("S01").lower())
+        self.assertIn("governance", norm("S01").lower())
 
-        # CR-03: v2 split cleanly across S06 (deadlines + #4711 penalty) and S07 (10 000 batch + CFO limit)
-        self.assertIn("22:14", norm("S06"))
-        self.assertIn("44 500", norm("S06"))
-        self.assertIn("890 000", norm("S06"))
-        self.assertNotIn("92 000", norm("S06"))
+        for pillar in ("Work IQ", "Fabric IQ", "Foundry IQ", "Web IQ"):
+            self.assertIn(pillar, norm("S02"))
+        self.assertIn("GA základ · Ontologie Preview", norm("S02"))
+        self.assertIn("Vybraní zákazníci", norm("S02"))
+        self.assertLessEqual(parser.slides["S02"]["word_count"], 56)
+        for icon_asset in (
+            "assets/icon-work-iq.png",
+            "assets/icon-fabric-iq.svg",
+            "assets/icon-foundry-iq.png",
+            "assets/icon-web-iq.svg",
+        ):
+            self.assertIn(icon_asset, html, f"Source HTML missing authentic IQ icon {icon_asset}")
 
+        # Positive scenario & storyboard v2/v3 truth checks across Karel arc S03..S15
+        self.assertNotIn("Živé demo", norm("S03"))
+        self.assertIn("Karel", norm("S03"))
+        self.assertIn("nemám k dispozici", norm("S06").lower())
+        self.assertIn("ohrožen", norm("S07").lower())
         self.assertIn("9 600", norm("S07"))
-        self.assertIn("10 000", norm("S07"))
-        self.assertIn("92 000", norm("S07"))
-        self.assertIn("NP-2026/118", norm("S07"))
-        self.assertIn("SM-NAK-07", norm("S07"))
+        self.assertIn("4712", norm("S07"))
+        self.assertIn("88 320", norm("S07"))
 
-        # S08 = v3 Web IQ
-        self.assertIn("21,7", norm("S08"))
-        self.assertIn("11. 11. 2026", norm("S08"))
-        self.assertIn("24,380", norm("S08"))
-        self.assertIn("2 242 960", norm("S08"))
-        self.assertIn("TudyNE", norm("S08"))
-        self.assertIn("počasí", norm("S08").lower())
+        # CR-03: v2 split cleanly across S08 (deadlines + #4711 penalty) and S09 (10 000 batch + CFO limit)
+        self.assertIn("22:14", norm("S08"))
+        self.assertIn("44 500", norm("S08"))
+        self.assertIn("890 000", norm("S08"))
+        self.assertNotIn("92 000", norm("S08"))
 
-        self.assertIn("6 000", norm("S09"))
-        self.assertIn("4. 12. 2026", norm("S09"))
-        self.assertIn("Pavel", norm("S09"))
-        self.assertIn("Klaus", norm("S09"))
-        self.assertNotIn("OOO", norm("S09"))
+        self.assertIn("9 600", norm("S09"))
+        self.assertIn("10 000", norm("S09"))
+        self.assertIn("92 000", norm("S09"))
+        self.assertIn("NP-2026/118", norm("S09"))
+        self.assertIn("SM-NAK-07", norm("S09"))
 
-        # CR-04 + Spec conversion rule: S10 shows both units (ks, EUR) and explicit rate + unit (24,380 Kč/EUR, 21,19 Kč/EUR)
-        self.assertIn("10 000 ks", norm("S10"))
-        self.assertIn("94 400", norm("S10"))
-        self.assertIn("24,380 Kč/EUR", norm("S10"))
-        self.assertIn("21,19 Kč/EUR", norm("S10"))
-        self.assertIn("2 301 472", norm("S10"))
-        self.assertIn("58 512", norm("S10"))
-        self.assertIn("1,3", norm("S10"))
+        # S10 = v3 Web IQ
+        self.assertIn("21,7", norm("S10"))
+        self.assertIn("11. 11. 2026", norm("S10"))
+        self.assertIn("24,380", norm("S10"))
+        self.assertIn("2 242 960", norm("S10"))
+        self.assertIn("TudyNE", norm("S10"))
+        self.assertIn("počasí", norm("S10").lower())
 
-        self.assertIn("neodeslan", norm("S11").lower())
-        self.assertIn("0×", norm("S11"))
-        self.assertIn("Plán 14:00:", norm("S11"))
-        self.assertIn("web-iq", norm("S12"))
-        self.assertIn("work_iq", norm("S12"))
-        self.assertIn("OBO", norm("S12"))
-        self.assertIn("Managed Identity", norm("S12"))
-        self.assertNotIn("bing_grounding", norm("S12"))
-        self.assertIn("v0 → v1–v2", norm("S13"))
-        self.assertIn("v3–v4", norm("S13"))
+        self.assertIn("6 000", norm("S11"))
+        self.assertIn("4. 12. 2026", norm("S11"))
+        self.assertIn("Pavel", norm("S11"))
+        self.assertIn("Klaus", norm("S11"))
+        self.assertNotIn("OOO", norm("S11"))
+
+        # CR-04 + Spec conversion rule: S12 shows both units (ks, EUR) and explicit rate + unit (24,380 Kč/EUR, 21,19 Kč/EUR)
+        self.assertIn("10 000 ks", norm("S12"))
+        self.assertIn("94 400", norm("S12"))
+        self.assertIn("24,380 Kč/EUR", norm("S12"))
+        self.assertIn("21,19 Kč/EUR", norm("S12"))
+        self.assertIn("2 301 472", norm("S12"))
+        self.assertIn("58 512", norm("S12"))
+        self.assertIn("1,3", norm("S12"))
+
+        self.assertIn("neodeslan", norm("S13").lower())
+        self.assertIn("0×", norm("S13"))
+        self.assertIn("Plán 14:00:", norm("S13"))
+        self.assertIn("web-iq", norm("S14"))
+        self.assertIn("work_iq", norm("S14"))
+        self.assertIn("OBO", norm("S14"))
+        self.assertIn("Managed Identity", norm("S14"))
+        self.assertNotIn("bing_grounding", norm("S14"))
+        self.assertIn("v0 → v1–v2", norm("S15"))
+        self.assertIn("v3–v4", norm("S15"))
 
 
 class OfflineDeliverablesPackageTest(unittest.TestCase):
@@ -269,18 +289,39 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
 
             self.assertIn("Copyright (c) 2026 Tomáš Kubica", standalone)
             self.assertIn("THE SOFTWARE IS PROVIDED", standalone)
+            self.assertIn("Microsoft Corporation", standalone)
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', standalone), [])
             self.assertEqual(re.findall(r'(?:href|src)=["\']assets/', standalone), [])
+            self.assertNotIn("assets/icon-", standalone)
 
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             for doc_name, content in (("presenter-guide.md", guide_md), ("presenter-console.html", console_html)):
-                for i in range(1, 14):
+                for i in range(1, 16):
                     sid = f"S{i:02d}"
                     self.assertIn(sid, content, f"{doc_name} missing slide ID {sid}")
                 self.assertIn(backup_phrase, content, f"{doc_name} missing verbatim backup disclosure")
                 self.assertIn("Cutoff 30:00", content, f"{doc_name} missing full 30:00 cutoff for karel-v4")
                 self.assertNotIn("Cutoff 28:45", content, f"{doc_name} has premature karel-v4 cutoff")
                 self.assertIn("Jana Králová", content, f"{doc_name} missing Jana identity context")
+                self.assertIn("Agent 365", content, f"{doc_name} missing L200 vs demo scope boundary")
+                self.assertIn("Managed Identity", content, f"{doc_name} missing Foundry IQ auth boundary")
+                self.assertIn("Oficiální tvrzení v L200 Customer Pitch Deck", content, f"{doc_name} missing L200 comparison table")
+                self.assertIn("ProjectManagedIdentity", content, f"{doc_name} missing ProjectManagedIdentity table detail")
+
+            self.assertIn("<table", console_html, "presenter-console.html missing L200 vs demo comparison table")
+            notes_by_id = {n.id: n for n in mod._slide_presenter_notes(mod.derive_deck_facts(date(2026, 11, 26)))}
+            self.assertIn("Fabric → Foundry → Web → Work", notes_by_id["S02"].cue)
+
+            from dataclasses import replace
+
+            base_facts = mod.derive_deck_facts(date(2026, 11, 26))
+            shifted_facts = replace(
+                base_facts,
+                meeting_time="15:30",
+                question=base_facts.question.replace("14:00", "15:30"),
+            )
+            self.assertNotIn("ve 14:00", mod.render_presenter_guide(shifted_facts))
+            self.assertNotIn("ve 14:00", mod.render_presenter_console(shifted_facts))
 
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', console_html), [])
 

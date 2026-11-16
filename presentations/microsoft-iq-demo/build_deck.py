@@ -114,6 +114,7 @@ class DeckFacts:
 @dataclass(frozen=True)
 class PresenterNote:
     id: str
+    short_label: str
     window: str
     title: str
     tab: str
@@ -246,7 +247,12 @@ def _mit_html_banner() -> str:
         '  Microsoft IQ Demo Presentation — "Karel a dodávka, která nedorazí"\n'
         "  Scenario facts derived from src/miq_demo/scenario.toml.\n"
         "  Presentation runtime & design tokens from html-docs:\n\n"
-        f"{indented}\n"
+        f"{indented}\n\n"
+        "  Brand & Icon Notice:\n"
+        "  The extracted Microsoft IQ pillar icons (Work IQ, Fabric IQ, Foundry IQ, Web IQ)\n"
+        '  originate from "Microsoft IQ - Customer Pitch Deck (L200).PPTX" and remain\n'
+        "  proprietary trademarks and brand assets of Microsoft Corporation. They are used\n"
+        "  solely to illustrate Microsoft IQ capabilities and are excluded from the MIT license.\n"
         "-->"
     )
 
@@ -382,23 +388,258 @@ def render_source_html(facts: DeckFacts) -> str:
     font-size: 18px;
     color: var(--text);
   }}
+  .iq-icon-badge {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: #DCE6F2;
+    border: 1.5px solid #94A3B8;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }}
+  .iq-icon-badge--sm {{
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }}
+  .iq-icon-badge img {{
+    display: block;
+    object-fit: contain;
+  }}
+  .miq-arch-stack {{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }}
+  .miq-arch-flow {{
+    display: block;
+    width: 100%;
+    height: 18px;
+  }}
+  .miq-arch-top {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    padding: 15px 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 21px;
+    font-weight: 650;
+  }}
+  .miq-arch-spine {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+  }}
+  .miq-arch-spine-title {{
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }}
+  .miq-arch-icons {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }}
+  .miq-arch-domains {{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }}
+  .miq-domain-card {{
+    padding: 18px 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: 21px;
+    font-weight: 650;
+    color: var(--text);
+    text-align: center;
+  }}
+  .miq-arch-trust {{
+    padding: 15px 24px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--text);
+    text-align: center;
+  }}
+  .iq-pillars-grid {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 18px;
+  }}
+  .iq-pillar-card {{
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 26px 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }}
+  .iq-pillar-head {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }}
+  .iq-pillar-name {{
+    margin: 0;
+    font-size: 25px;
+    font-weight: 720;
+    color: var(--text);
+  }}
+  .iq-status-pill {{
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--accent-border);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--accent);
+  }}
+  .iq-pillar-desc {{
+    margin: 0;
+    max-width: 340px;
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }}
 </style>
 <script src="assets/deck.js" defer></script>
 </head>
 <body>
 <main class="deck-stage">
 
-  <!-- S01: Hero Title -->
+  <!-- S01: Microsoft IQ Concept & Welcome Title -->
   <section class="slide" id="S01">
+    <div class="slide-head">
+      <p class="slide-eyebrow">Microsoft IQ · Komentovaná ukázka s{NBSP}agentem Karlem</p>
+      <h1 class="hero-h1" style="font-size:44px;margin-bottom:6px">AI agent je tak spolehlivý, jak hluboký má firemní kontext</h1>
+      <p class="slide-lead" style="margin:0;font-size:21px;color:var(--text-muted)">Jednotná inteligence pro vaše lidi i{NBSP}AI agenty.</p>
+    </div>
+    <div class="slide-body">
+      <div class="miq-arch-stack">
+        <div class="miq-arch-top">
+          <span>Vaši lidé</span>
+          <span style="color:var(--text-muted)">·</span>
+          <span style="color:var(--accent)">Interaktivní kopiloti ↔ Autonomní agenti</span>
+        </div>
+        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
+          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
+        </svg>
+        <div class="miq-arch-spine">
+          <span class="miq-arch-spine-title">Microsoft IQ</span>
+          <div class="miq-arch-icons">
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-work-iq.png" alt="Originální ikona Microsoft Work IQ" width="29" height="32"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-fabric-iq.svg" alt="Originální ikona Microsoft Fabric IQ" width="32" height="32"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-foundry-iq.png" alt="Originální ikona Microsoft Foundry IQ" width="37" height="37"></span>
+            <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-web-iq.svg" alt="Originální ikona Microsoft Web IQ" width="26" height="26"></span>
+          </div>
+        </div>
+        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
+          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
+        </svg>
+        <div class="miq-arch-domains">
+          <div class="miq-domain-card">Lidé, role a{NBSP}spolupráce</div>
+          <div class="miq-domain-card">Stav a{NBSP}akce byznysu</div>
+          <div class="miq-domain-card">Kurátorované znalosti + web</div>
+        </div>
+        <div class="miq-arch-trust">
+          Důvěra: oprávnění · dohledatelnost · centrální governance
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S02: Four Pillars of Microsoft IQ with Authentic L200 Icons -->
+  <section class="slide" id="S02">
+    <div class="slide-head">
+      <p class="slide-eyebrow">Platforma Microsoft IQ · Pilíře</p>
+      <h2 class="slide-title">Čtyři pilíře kontextu pro lidi i{NBSP}agenty</h2>
+    </div>
+    <div class="slide-body">
+      <div class="iq-pillars-grid">
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="46" height="51"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Work IQ</h3>
+              <span class="iq-status-pill">GA</span>
+            </div>
+            <p class="iq-pillar-desc">Lidé, e-maily, schůzky a{NBSP}spolupráce v{NBSP}M365.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-fabric-iq.svg" alt="Originální ikona pilíře Fabric IQ" width="50" height="50"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Fabric IQ</h3>
+              <span class="iq-status-pill">GA základ · Ontologie Preview</span>
+            </div>
+            <p class="iq-pillar-desc">OneLake, sémantické modely, ontologie a{NBSP}stav{NBSP}byznysu.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-foundry-iq.png" alt="Originální ikona pilíře Foundry IQ" width="58" height="58"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Foundry IQ</h3>
+              <span class="iq-status-pill">Preview</span>
+            </div>
+            <p class="iq-pillar-desc">Znalostní báze a{NBSP}agentní hledání v{NBSP}dokumentech.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card">
+          <span class="iq-icon-badge"><img src="assets/icon-web-iq.svg" alt="Originální ikona pilíře Web IQ" width="40" height="40"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Web IQ</h3>
+              <span class="iq-status-pill">Vybraní zákazníci</span>
+            </div>
+            <p class="iq-pillar-desc">Citovatelný web, zprávy a{NBSP}izolované prohlížení.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- S03: Karel Case Study Hero -->
+  <section class="slide" id="S03">
     <div class="slide-body">
       <div class="composition composition--hero">
         <div class="composition-media">
           <img src="assets/scene-s01-zlin-halt.svg" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
         </div>
         <div class="composition-copy">
-          <p class="slide-eyebrow">Contoso Moravia ({facts.company_city}) · {facts.demo_date_cs} · Komentovaná ukázka (35{NBSP}min)</p>
-          <h1 class="hero-h1">Karel a{NBSP}dodávka, která nedorazí</h1>
-          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před poradou ve{NBSP}{facts.meeting_time}.</p>
+          <p class="slide-eyebrow">Contoso Moravia ({facts.company_city}) · {facts.demo_date_cs}{NBSP}· Komentovaná{NBSP}ukázka (35{NBSP}min)</p>
+          <h2 class="hero-h1">Karel a{NBSP}dodávka, která nedorazí</h2>
+          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před{NBSP}poradou ve{NBSP}{facts.meeting_time}.</p>
           <div class="callout callout--verdict">
             <p class="callout-label">Kanonický dotaz pro v0–v4</p>
             <p>„{facts.question}“</p>
@@ -408,8 +649,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S02: Operational Shock -->
-  <section class="slide" id="S02">
+  <!-- S04: Operational Shock -->
+  <section class="slide" id="S04">
     <div class="slide-head">
       <p class="slide-eyebrow">01 · Výchozí situace · {facts.company_name} ({facts.company_city})</p>
       <h2 class="slide-title">Požár u{NBSP}Northwindu zastavuje klíčový konektor {facts.component_code}</h2>
@@ -439,8 +680,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S03: 5-step Architecture Ladder -->
-  <section class="slide" id="S03">
+  <!-- S05: 5-step Architecture Ladder -->
+  <section class="slide" id="S05">
     <div class="slide-head">
       <p class="slide-eyebrow">02 — Architektura experimentu</p>
       <h2 class="slide-title">Stejný model i{NBSP}dotaz. Roste pouze kontext Microsoft IQ.</h2>
@@ -457,24 +698,32 @@ def render_source_html(facts: DeckFacts) -> str:
           <text x="18" y="254" fill="var(--text-muted)" font-size="18">Obecný model</text>
 
           <rect x="232" y="118" width="208" height="166" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="250" y="154" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
-          <text x="250" y="186" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
-          <text x="250" y="218" fill="var(--text-muted)" font-size="18">Sklad, zakázky</text>
+          <rect x="386" y="132" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-fabric-iq.svg" x="391.5" y="137.5" width="27" height="27"/>
+          <text x="250" y="156" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
+          <text x="250" y="192" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
+          <text x="250" y="222" fill="var(--text-muted)" font-size="17.5">Sklad, zakázky</text>
 
           <rect x="464" y="80" width="208" height="204" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="482" y="116" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
-          <text x="482" y="148" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
-          <text x="482" y="180" fill="var(--text-muted)" font-size="18">Smlouvy, limity</text>
+          <rect x="618" y="94" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-foundry-iq.png" x="621" y="97" width="32" height="32"/>
+          <text x="482" y="118" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
+          <text x="482" y="154" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
+          <text x="482" y="184" fill="var(--text-muted)" font-size="17.5">Smlouvy, limity</text>
 
           <rect x="696" y="42" width="208" height="242" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <text x="714" y="78" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
-          <text x="714" y="110" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
-          <text x="714" y="142" fill="var(--text-muted)" font-size="18">Kurz ČNB, trasa</text>
+          <rect x="850" y="56" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-web-iq.svg" x="858" y="64" width="22" height="22"/>
+          <text x="714" y="80" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
+          <text x="714" y="116" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
+          <text x="714" y="146" fill="var(--text-muted)" font-size="17.5">Kurz ČNB, trasa</text>
 
           <rect x="928" y="4" width="208" height="280" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
-          <text x="946" y="42" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
-          <text x="946" y="74" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
-          <text x="946" y="106" fill="var(--text)" font-size="18">Maily, Teams, kalendář</text>
+          <rect x="1082" y="18" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+          <image href="assets/icon-work-iq.png" x="1088.5" y="23" width="25" height="28"/>
+          <text x="946" y="44" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
+          <text x="946" y="80" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
+          <text x="946" y="110" fill="var(--text)" font-size="17.5">Maily, Teams, kalendář</text>
           <text x="946" y="256" fill="var(--accent)" font-size="18" font-weight="650">3 návrhy textů</text>
         </g>
       </svg>
@@ -482,8 +731,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S04: v0 Blind Baseline -->
-  <section class="slide" id="S04">
+  <!-- S06: v0 Blind Baseline -->
+  <section class="slide" id="S06">
     <div class="slide-head">
       <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
       <h2 class="slide-title">Poctivé přiznání slepoty, nulový podklad pro poradu</h2>
@@ -505,8 +754,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S05: v1 Fabric IQ (Chart #1 + 2 fragments) -->
-  <section class="slide" id="S05">
+  <!-- S07: v1 Fabric IQ (Chart #1 + 2 fragments) -->
+  <section class="slide" id="S07">
     <div class="slide-head">
       <p class="slide-eyebrow">04 — Stupeň v1 (Fabric IQ)</p>
       <h2 class="slide-title">Zásoba {facts.stock_cover_days}{NBSP}dní, manko {shortage_cs}{NBSP}ks, {len(facts.orders)}{NBSP}ohrožených zakázek</h2>
@@ -534,8 +783,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S06: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
-  <section class="slide" id="S06">
+  <!-- S08: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
+  <section class="slide" id="S08">
     <div class="slide-head">
       <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ)</p>
       <h2 class="slide-title">Dvě smluvní uzávěrky do 48{NBSP}h a{NBSP}pokuta jen u{NBSP}#4711</h2>
@@ -574,8 +823,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S07: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
-  <section class="slide" id="S07">
+  <!-- S09: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
+  <section class="slide" id="S09">
     <div class="slide-head">
       <p class="slide-eyebrow">06 — Stupeň v2, 2/2 (Foundry IQ)</p>
       <h2 class="slide-title">Požadavek {facts.purchase_requisition_number}: {req_qty_cs}{NBSP}ks; nad 2M{NBSP}Kč schvaluje CFO</h2>
@@ -603,8 +852,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S08: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
-  <section class="slide" id="S08">
+  <!-- S10: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
+  <section class="slide" id="S10">
     <div class="slide-head">
       <p class="slide-eyebrow">07 — Stupeň v3 (Web IQ)</p>
       <h2 class="slide-title">Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí</h2>
@@ -640,8 +889,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S09: v4 Work IQ Twist (Scene + 2 fragments) -->
-  <section class="slide" id="S09">
+  <!-- S11: v4 Work IQ Twist (Scene + 2 fragments) -->
+  <section class="slide" id="S11">
     <div class="slide-head">
       <p class="slide-eyebrow">08 — Stupeň v4, 1/2 (Work IQ)</p>
       <h2 class="slide-title">Tři živé signály z{NBSP}M365 mění celý plán</h2>
@@ -669,8 +918,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S10: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
-  <section class="slide" id="S10">
+  <!-- S12: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
+  <section class="slide" id="S12">
     <div class="slide-head">
       <p class="slide-eyebrow">09 — Ekonomika v4</p>
       <h2 class="slide-title">Příplatek +{v4_extra_czk}{NBSP}Kč ({v4_pen_days}{NBSP}dne penále #4711)</h2>
@@ -716,8 +965,8 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S11: Governance & Unsent Drafts -->
-  <section class="slide" id="S11">
+  <!-- S13: Governance & Unsent Drafts -->
+  <section class="slide" id="S13">
     <div class="slide-head">
       <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval)</p>
       <h2 class="slide-title">Tři neodeslané návrhy, 0× zápis do M365</h2>
@@ -756,58 +1005,66 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S12: Architecture & Foundry Traces Auditability -->
-  <section class="slide" id="S12">
+  <!-- S14: Architecture & Foundry Traces Auditability -->
+  <section class="slide" id="S14">
     <div class="slide-head">
       <p class="slide-eyebrow">11 — Architektura a{NBSP}stopy v{NBSP}Microsoft Foundry</p>
       <h2 class="slide-title">Čtyři řízené konektory a{NBSP}ověřitelná stopa v{NBSP}Traces</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 335" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
-        <rect x="0" y="88" width="184" height="106" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
-        <text x="18" y="128" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
-        <text x="18" y="158" fill="var(--text-muted)" font-size="17">Entra ID</text>
+      <svg class="diagram-svg" viewBox="0 0 1136 392" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
+        <rect x="0" y="106" width="184" height="114" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <text x="18" y="150" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
+        <text x="18" y="182" fill="var(--text-muted)" font-size="17">Entra ID</text>
 
-        <line x1="184" y1="141" x2="232" y2="141" stroke="var(--accent)" stroke-width="3"/>
+        <line x1="184" y1="163" x2="232" y2="163" stroke="var(--accent)" stroke-width="3"/>
 
-        <rect x="232" y="72" width="224" height="138" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
-        <text x="250" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
-        <text x="250" y="142" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
-        <text x="250" y="172" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
+        <rect x="232" y="88" width="220" height="150" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="250" y="130" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
+        <text x="250" y="164" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
+        <text x="250" y="196" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
 
-        <line x1="456" y1="141" x2="516" y2="34" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="104" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="174" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="456" y1="141" x2="516" y2="244" stroke="var(--accent)" stroke-width="2.5"/>
+        <line x1="452" y1="133" x2="508" y2="39" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="153" x2="508" y2="119" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="173" x2="508" y2="199" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="452" y1="193" x2="508" y2="279" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
 
-        <rect x="516" y="8" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="40" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
-        <text x="680" y="40" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
-        <text x="915" y="40" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
+        <rect x="508" y="10" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="21" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-fabric-iq.svg" x="525.5" y="26.5" width="25" height="25"/>
+        <text x="568" y="45" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
+        <text x="734" y="45" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
+        <text x="942" y="45" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
 
-        <rect x="516" y="78" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
-        <text x="680" y="110" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
-        <text x="915" y="110" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
+        <rect x="508" y="90" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="101" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-foundry-iq.png" x="523" y="104" width="30" height="30"/>
+        <text x="568" y="125" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
+        <text x="734" y="125" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
+        <text x="942" y="125" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
 
-        <rect x="516" y="148" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="534" y="180" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
-        <text x="680" y="180" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
-        <text x="915" y="180" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
+        <rect x="508" y="170" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <rect x="520" y="181" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-web-iq.svg" x="527.5" y="188.5" width="21" height="21"/>
+        <text x="568" y="205" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
+        <text x="734" y="205" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
+        <text x="942" y="205" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
 
-        <rect x="516" y="218" width="620" height="52" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
-        <text x="534" y="250" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
-        <text x="680" y="250" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
-        <text x="915" y="250" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+        <rect x="508" y="250" width="628" height="58" rx="7" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+        <rect x="520" y="261" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
+        <image href="assets/icon-work-iq.png" x="526.5" y="266" width="23" height="26"/>
+        <text x="568" y="285" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
+        <text x="734" y="285" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
+        <text x="942" y="285" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
 
-        <rect x="0" y="286" width="1136" height="44" rx="6" fill="var(--surface-3)"/>
-        <text x="20" y="314" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
+        <rect x="0" y="334" width="1136" height="48" rx="7" fill="var(--surface-3)" stroke="var(--border)"/>
+        <text x="22" y="364" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
       </svg>
     </div>
   </section>
 
-  <!-- S13: Closing Anchor -->
-  <section class="slide" id="S13">
+  <!-- S15: Closing Anchor -->
+  <section class="slide" id="S15">
     <div class="slide-body">
       <div class="composition composition--hero">
         <div class="composition-media">
@@ -852,19 +1109,53 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
     return [
         PresenterNote(
             id="S01",
-            window="00:00–01:15",
-            title="Karel a dodávka, která nedorazí",
-            tab="Tab 1 (Prezentace)",
+            short_label="Co je IQ",
+            window="00:00–00:50",
+            title="AI agent je tak spolehlivý, jak hluboký má firemní kontext",
+            tab="Tab 1 (Prezentace — uvítací a koncepční snímek)",
             cue=(
-                f"Uvítání publika. Představte scénář {facts.company_name} ve Zlíně, datum příběhu "
+                "Uvítání publika. Vysvětlete ústřední myšlenku Microsoft IQ (dle L200 Slide 2, 11, 54): samotný jazykový model firmu nezná; "
+                "nejlepší kolegové jsou produktivní díky sdílenému kontextu o lidech a spolupráci, stavu a akcích byznysu a kurátorovaných znalostech. "
+                "Microsoft IQ dává tutéž vrstvu inteligence a důvěry (oprávnění, plná dohledatelnost, centrální governance) lidem i AI agentům."
+            ),
+            guardrail="Nepoužívejte nepodložené tržní prognózy a ještě neprozrazujte žádná čísla ze scénáře Karel.",
+            backup="Bez volání cloudu.",
+        ),
+        PresenterNote(
+            id="S02",
+            short_label="4 pilíře IQ",
+            window="00:50–01:50",
+            title="Čtyři pilíře kontextu pro lidi i agenty (Work IQ, Fabric IQ, Foundry IQ, Web IQ)",
+            tab="Tab 1 (Prezentace — 4 pilíře Microsoft IQ)",
+            cue=(
+                "Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: "
+                "(1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). "
+                "(2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. "
+                "(3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. "
+                "(4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). "
+                "Poznamenejte, že zatímco L200 pokrývá i řídicí rovinu Microsoft Agent 365, v demu ukážeme řízení přes Entra OBO, require_approval a Foundry Traces, "
+                "a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme v živém testu diagnosticky Fabric → Foundry → Web → Work."
+            ),
+            guardrail="Stále neprozrazujte konkrétní čísla skladu, smluv, kurzu ČNB ani e-mailů ze scénáře Karel.",
+            backup="Bez volání cloudu.",
+        ),
+        PresenterNote(
+            id="S03",
+            short_label="Úvod Karel",
+            window="01:50–02:35",
+            title="Karel a dodávka, která nedorazí",
+            tab="Tab 1 (Prezentace — přechod do příběhu)",
+            cue=(
+                f"Přejděte z teorie do praxe: představte scénář {facts.company_name} ({facts.company_city}), datum příběhu "
                 f"{demo_plain} a poradu vedení ve {facts.meeting_time}. Přečtěte nahlas kanonický dotaz."
             ),
             guardrail="Neprozrazujte žádná čísla skladu, smluv, kurzu ani e-mailů.",
             backup="Bez volání modelu.",
         ),
         PresenterNote(
-            id="S02",
-            window="01:15–02:30",
+            id="S04",
+            short_label="Požár K-200",
+            window="02:35–03:15",
             title=f"Požár u Northwindu zastavuje klíčový konektor {facts.component_code}",
             tab="Tab 1 (Prezentace)",
             cue=(
@@ -876,20 +1167,23 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup="Bez volání modelu.",
         ),
         PresenterNote(
-            id="S03",
-            window="02:30–04:00",
+            id="S05",
+            short_label="Žebřík v0–v4",
+            window="03:15–04:00",
             title="Stejný model i dotaz. Roste pouze kontext Microsoft IQ.",
-            tab="Tab 1 → přechod na Tab 2 (karel-v0)",
+            tab="Tab 1 → přechod na Tab 2 (karel-v0 přesně v 04:00)",
             cue=(
                 "Řekněte větu z runbooku: „Stejná otázka, stejné instrukce, postupně přidáváme kontext. Čísla i zdroje musí být dohledatelné.“ "
-                "Upozorněte, že Karel na vstupu dostává jen tuto holou dvouvětou otázku pod přihlášenou identitou Jany Králové. "
-                "Zkopírujte otázku a přepněte na Tab 2 (karel-v0)."
+                "Vysvětlete pořadí stupňů oproti S02: v produktovém přehledu začíná Microsoft u lidí (Work IQ), ale v živém testu schválně začneme "
+                "tvrdými čísly (Fabric IQ), smlouvami (Foundry IQ) a webem (Web IQ), abychom v závěru v4 viděli, jak živá komunikace z Work IQ "
+                "zvrátí zdánlivě hotový plán. Zkopírujte otázku a v 04:00 přepněte na Tab 2 (karel-v0)."
             ),
             guardrail="Nepopisujte dopředu zjištění z v1–v4; ukažte jen 5 vrstev architektury.",
             backup="Pokud by nešel otevřít Playground, přejděte na označený záznam Run 12 s povinnou větou.",
         ),
         PresenterNote(
-            id="S04",
+            id="S06",
+            short_label="v0 Slepý",
             window="04:00–06:00",
             title="Poctivé přiznání slepoty, nulový podklad pro poradu (v0)",
             tab="Tab 2 (karel-v0) ↔ Tab 1 → Tab 3 (karel-v1)",
@@ -901,7 +1195,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup=f"Cutoff 06:00 — {VERBATIM_BACKUP_DISCLOSURE} Run 12 / karel-v0:8 (44,9 s, 0 nástrojů): obecný krizový checklist bez čísel.",
         ),
         PresenterNote(
-            id="S05",
+            id="S07",
+            short_label="v1 Fabric IQ",
             window="06:00–12:00",
             title="Zásoba 5 dní, manko 9 600 ks, 6 ohrožených zakázek (v1 — Fabric IQ)",
             tab="Tab 3 (karel-v1) ↔ Tab 1 (2 kroky .frag) → Tab 4 (karel-v2)",
@@ -916,7 +1211,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup=f"Cutoff 12:00 — {VERBATIM_BACKUP_DISCLOSURE} Run 12 / karel-v1:8 (294,2 s): 3 000 ks (5 dní), manko 9 600 ks, 6 zakázek 21,62 mil. Kč.",
         ),
         PresenterNote(
-            id="S06",
+            id="S08",
+            short_label="v2 Lhůty",
             window="12:00–15:00",
             title="Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711 (v2, 1/2 — Foundry IQ)",
             tab="Tab 4 (karel-v2 běží) + Tab 1",
@@ -925,11 +1221,12 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
                 f"(kb-contoso-moravia): od {notice_sent_plain} běží 24 h na písemné oznámení Fabrikamu ({notice_dead_plain}) a 48 h na důkaz vyšší moci "
                 f"Northwindu ({fm_dead_plain}). Penále 0,5 %/den = 44 500 Kč/den se stropem 890 000 Kč platí VÝHRADNĚ pro zakázku #4711 (nikoli 21,62M)."
             ),
-            guardrail="Nespěchejte — druhý díl smluvních pravidel je na S07.",
-            backup="Pokračujte plynule na S07, zatímco karel-v2 dokončuje odpověď.",
+            guardrail="Nespěchejte — druhý díl smluvních pravidel je na S09.",
+            backup="Pokračujte plynule na S09, zatímco karel-v2 dokončuje odpověď.",
         ),
         PresenterNote(
-            id="S07",
+            id="S09",
+            short_label="v2 Dávka/CFO",
             window="15:00–18:00",
             title=f"Požadavek {facts.purchase_requisition_number}: 10 000 ks; nad 2M Kč schvaluje CFO (v2, 2/2)",
             tab="Tab 1 ↔ Tab 4 (kontrola karel-v2) → Tab 5 (karel-v3)",
@@ -942,7 +1239,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup=f"Cutoff 18:00 — {VERBATIM_BACKUP_DISCLOSURE} Run 12 / karel-v2:7 (287,6 s): {facts.fabrikam_contract_number} (24 h, 44 500 Kč/den), {facts.purchase_requisition_number} (10 000 ks = 92 000 EUR), {facts.directive_number} (>2 mil. Kč CFO).",
         ),
         PresenterNote(
-            id="S08",
+            id="S10",
+            short_label="v3 Web IQ",
             window="18:00–23:00",
             title="Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí (v3 — Web IQ)",
             tab="Tab 5 (karel-v3) ↔ Tab 1 → Tab 6 (spuštění karel-v4)",
@@ -956,7 +1254,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup=f"Cutoff 23:00 — {VERBATIM_BACKUP_DISCLOSURE} Run 12 / karel-v3:5 (229,7 s): ČNB {cnb_date_plain} = {cnb_rate_cs} Kč/EUR → {v3_czk} Kč; TudyNE neoficiální, počasí neověřeno.",
         ),
         PresenterNote(
-            id="S09",
+            id="S11",
+            short_label="v4 Signály",
             window="23:00–25:30",
             title="Tři živé signály z M365 mění celý plán (v4, 1/2 — Work IQ)",
             tab="Tab 6 (karel-v4 běží od 23:00, plné 7min okno do 30:00) + Tab 1 (2 kroky .frag)",
@@ -971,7 +1270,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup="Pokud by se v Playgroundu objevila jakákoli žádost o schválení akce (do_action), okamžitě ji ZAMÍTNĚTE.",
         ),
         PresenterNote(
-            id="S10",
+            id="S12",
+            short_label="v4 Ekonomika",
             window="25:30–29:15",
             title="Příplatek +58 512 Kč (1,3 dne penále #4711) (v4, 2/2)",
             tab="Tab 1 (2 kroky .frag) → Tab 6 (čtení živé odpovědi karel-v4)",
@@ -985,7 +1285,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup=f"Cutoff 30:00 — {VERBATIM_BACKUP_DISCLOSURE} Run 11 / karel-v4:12 (361,4 s): split 6 000 + 4 000 = 94 400 EUR, Pavel, volat Klausovi prvnímu, 3 návrhy v textu.",
         ),
         PresenterNote(
-            id="S11",
+            id="S13",
+            short_label="v4 3 návrhy",
             window="29:15–30:00",
             title="Tři neodeslané návrhy v odpovědi, 0× zápis do M365",
             tab="Tab 6 (spodní část karel-v4) ↔ Tab 1",
@@ -998,7 +1299,8 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
             backup="Cutoff 30:00 — ukažte text tří návrhů v odpovědi karel-v4 (nebo v označeném záznamu Run 11 s povinnou větou).",
         ),
         PresenterNote(
-            id="S12",
+            id="S14",
+            short_label="Traces",
             window="30:00–32:00",
             title="Čtyři řízené konektory a ověřitelná stopa v Traces",
             tab="Tab 1 → Tab 7 (Microsoft Foundry Traces)",
@@ -1008,21 +1310,52 @@ def _slide_presenter_notes(facts: DeckFacts) -> list[PresenterNote]:
                 "(work_iq fetch, do_action = 0; mcp_list_tools je pouze katalog, nikoli volání)."
             ),
             guardrail="Portálová proklikávací cesta v Traces je navržená a před generálkou neověřená; pokud portál některé pole nezobrazí, otevřeně to pojmenujte a opřete se o API evidenci Run 11/12.",
-            backup="Při pomalém portálu zůstaňte u schématu na S12 a evidence docs/evidence/issue-13-run11/.",
+            backup="Při pomalém portálu zůstaňte u schématu na S14 a evidence docs/evidence/issue-13-run11/.",
         ),
         PresenterNote(
-            id="S13",
+            id="S15",
+            short_label="Závěr / Q&A",
             window="32:00–35:00",
             title="Model píše česky už ve v0. Rozhodnutí přináší až kontext.",
             tab="Tab 1 (Závěr a Q&A / časová rezerva)",
             cue=(
-                "Závěrečná syntéza za 45 s: model píše česky už v bodě nula, ale obhajitelné rozhodnutí dává až spojení provozních čísel (Fabric IQ), "
-                "smluv (Foundry IQ), datovaného webu (Web IQ) a živé komunikace lidí (Work IQ) s člověkem v řízení. Zbytek do 35:00 je rezerva a Q&A."
+                "Závěrečná syntéza za 45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) "
+                f"až po bezpečné lidské rozhodnutí ve {facts.meeting_time} s auditní stopou v Traces. Zbytek do 35:00 (2 min 15 s) je časová rezerva a Q&A."
             ),
             guardrail="Při dotazech na stav přípravy buďte přesní: #17 (Jana v Playgroundu v1/v4 bez promptů) je ověřeno; #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.",
             backup="Závěrečný snímek.",
         ),
     ]
+
+
+def _l200_vs_demo_rows(facts: DeckFacts) -> tuple[tuple[str, str, str], ...]:
+    return (
+        (
+            "Work IQ",
+            "Generally available (Slide 15, 18, 23): signály z e-mailů, schůzek, chatů, dokumentů a procesů v M365; rozhraní Chat, Context, Tools, Workspaces přes A2A, MCP, REST.",
+            "Work IQ MCP server pod delegovanou identitou Jany (UserEntraToken / OBO): čtení e-mailů, Teams a kalendáře (fetch, get_schema); zápisový do_action je uzamčen require_approval = \"always\" (0× voláno). Pozn.: automatické OOO odpovědi (automaticRepliesSetting) Work IQ v tenantu nečetl — dovolená Martiny je doložena v Teams.",
+        ),
+        (
+            "Fabric IQ",
+            "GA základ OneLake a Power BI Semantic Models (Slide 28–29); Ontology v Public preview (Slide 30, 34); Data Agents, Operations Agents, Graph a reálný čas.",
+            "Fabric Data Agent (preview-runtime) pod OBO identitou Jany nad Lakehouse, Direct Lake sémantickým modelem a ontologií (čtení skladu, BOM, zakázek a dodavatelů; žádné automatické provozní zápisy).",
+        ),
+        (
+            "Foundry IQ",
+            "Public preview (Slide 40–45): znovupoužitelné znalostní báze napříč SharePointem, OneLake, Blob, webem a MCP + Agentic RAG respektující oprávnění uživatele.",
+            "Znalostní báze kb-contoso-moravia v Azure AI Search připojená přes sdílenou ProjectManagedIdentity (nikoli osobní OBO token Jany; se zdokumentovaným autorizovaným Search index fallbackem) nad dokumenty ze SharePointu.",
+        ),
+        (
+            "Web IQ",
+            "Available for select Azure Customers (Slide 51–52): 5 grounding API (Web, News, Images, Video, Browse) s citacemi a izolací podnikových dat.",
+            "web-iq MCP server (Keyed MCP) pro textové a zpravodajské dotazy (kurz ČNB s datem platnosti, veřejné dopravní informace; Browse s liveCrawl=fallback, zdokumentovaný fallback WEB_PROVIDER=bing; bez obrazu a videa).",
+        ),
+        (
+            "Governance",
+            "Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure).",
+            f"Řízení v Microsoft Foundry pro {facts.company_name}: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (bez nasazení samostatného Agent 365).",
+        ),
+    )
 
 
 def render_presenter_guide(facts: DeckFacts) -> str:
@@ -1037,15 +1370,19 @@ def render_presenter_guide(facts: DeckFacts) -> str:
             f"- **Záloha:** {n.backup}\n"
         )
     joined_sections = "\n".join(sections)
+    scope_rows_md = "\n".join(
+        f"| **{area}** | {l200_claim} | {demo_used} |"
+        for area, l200_claim, demo_used in _l200_vs_demo_rows(facts)
+    )
     v3_czk = num(facts.v3_cost_czk_at_historical_rate, 0).replace(NBSP, " ")
     v4_czk = num(facts.v4_cost_czk_at_historical_rate, 0).replace(NBSP, " ")
     cnb_rate_cs = num(facts.historical_cnb_rate, 3)
 
-    return f"""# Řečnický průvodce a scénář přechodů (`S01`–`S13`)
+    return f"""# Řečnický průvodce a scénář přechodů (`S01`–`S15`)
 
-- **Prezentace:** `karel-microsoft-iq-prezentace.html` (samonosný offline soubor)
-- **Druhá obrazovka pro notebook (volitelně):** `presenter-console.html` (odpočet 35 min, kopírování otázky, poznámky `S01`–`S13`, nouzové záznamy)
-- **Celková stopáž:** **35:00** včetně živých ukázek v Microsoft Foundry, čekání na nástroje, kontroly `Traces` a rezervy
+- **Prezentace:** `karel-microsoft-iq-prezentace.html` (samonosný offline soubor, 15 snímků: `S01`–`S02` úvod do Microsoft IQ + `S03`–`S15` příběh Karel)
+- **Druhá obrazovka pro notebook (volitelně):** `presenter-console.html` (odpočet 35 min, kopírování otázky, poznámky `S01`–`S15`, nouzové záznamy)
+- **Celková stopáž:** **35:00** v 100% souladu s `docs/demo-runbook.md` (`00:00–04:00` úvod + zasazení příběhu, `04:00–30:00` živé běhy `v0`–`v4`, `30:00–32:00` `Traces`, `32:00–35:00` závěr a rezerva)
 - **Datum příběhu:** `{facts.demo_date_cs.replace(NBSP, " ")}` (`{facts.company_name}`, `{facts.company_city}`, porada vedení `{facts.meeting_time}` v `{facts.meeting_location}`)
 
 ---
@@ -1055,7 +1392,7 @@ def render_presenter_guide(facts: DeckFacts) -> str:
 > **Kritické pravidlo identity (`#17`):** Celý prohlížeč s Foundry Playgroundem musí být přihlášen jako **Jana Králová (`jana.kralova@...`)**, nikoli jako admin tenantu. Při testu 14. 11. admin účet oprávněně neviděl Janinu schránku ani Teams ve `Work IQ`, zatímco pod účtem Jany prošly v Playgroundu `karel-v1` i `karel-v4` bez dodatečných přihlašovacích či souhlasových výzev.
 
 Otevřete v profilu Jany Králové **7 záložek v pevném pořadí**:
-1. **Tab 1:** `karel-microsoft-iq-prezentace.html` (projekční plátno `16:9`)
+1. **Tab 1:** `karel-microsoft-iq-prezentace.html` (projekční plátno `16:9`, před příchodem publika svítí `S01`)
 2. **Tab 2:** Foundry Playground — `karel-v0`
 3. **Tab 3:** Foundry Playground — `karel-v1`
 4. **Tab 4:** Foundry Playground — `karel-v2`
@@ -1069,14 +1406,22 @@ Otevřete v profilu Jany Králové **7 záložek v pevném pořadí**:
 ```
 
 **Ovládání prezentace (`Tab 1`):**
-- `→` / `Mezerník` — další krok (`.frag` pouze na `S05`, `S09`, `S10`) nebo další snímek
+- `→` / `Mezerník` — další krok (`.frag` pouze na `S07`, `S11`, `S12`) nebo další snímek
 - `←` — zpět · `PageDown` / `PageUp` — přeskok celého snímku · `Home` / `End` — začátek / konec
-- `O` — přehled všech 13 snímků (`Slides`) · `A` — přepnutí krokování / okamžitého zobrazení (`Animations`)
-- `F` — celá obrazovka (`Full screen`) · tlačítko `Light` / `Dark` — přepnutí motivu podle osvětlení sálu · `PDF` — tisk 13 stran `16:9`
+- `O` — přehled všech 15 snímků (`Slides`) · `A` — přepnutí krokování / okamžitého zobrazení (`Animations`)
+- `F` — celá obrazovka (`Full screen`) · tlačítko `Light` / `Dark` — přepnutí motivu podle osvětlení sálu · `PDF` — tisk 15 stran `16:9`
 
 ---
 
-## 2. Pravidlo pro nouzový záložní režim
+## 2. Oficiální šíře platformy Microsoft IQ (L200) vs. co reálně běží v demu Karel
+
+| Oblast | Oficiální tvrzení v L200 Customer Pitch Deck | Co je skutečně použito v našem demu Karel (`{facts.company_name}`) |
+|---|---|---|
+{scope_rows_md}
+
+---
+
+## 3. Pravidlo pro nouzový záložní režim
 
 Záložní video nahrávky (`#19`) a finální generálka jsou samostatné navazující úkoly mimo tuto prezentaci. Pokud během živého vystoupení selže síť nebo služba a použijete uložený výstup z kvalifikovaných běhů (`docs/evidence/issue-13-run12/` pro `v0`–`v3`, `docs/evidence/issue-13-run11/` pro `v4`, případně budoucí nahrávku z `#19`), **řekněte publiku doslova**:
 
@@ -1088,7 +1433,7 @@ Záložní video nahrávky (`#19`) a finální generálka jsou samostatné navaz
 
 ---
 
-## 3. Krokový průvodce po snímcích (`S01`–`S13`)
+## 4. Krokový průvodce po snímcích (`S01`–`S15`)
 
 {joined_sections}
 """
@@ -1102,6 +1447,11 @@ def render_presenter_console(facts: DeckFacts) -> str:
     notes_json = json.dumps(notes, ensure_ascii=False, indent=2)
     question_escaped = html_mod.escape(facts.question)
     disclosure_escaped = html_mod.escape(VERBATIM_BACKUP_DISCLOSURE)
+    company_escaped = html_mod.escape(facts.company_name)
+    scope_rows_html = "\n".join(
+        f"<tr><th>{html_mod.escape(area)}</th><td>{html_mod.escape(l200_claim)}</td><td>{html_mod.escape(demo_used)}</td></tr>"
+        for area, l200_claim, demo_used in _l200_vs_demo_rows(facts)
+    )
     cnb_rate_cs = num(facts.historical_cnb_rate, 3)
     v4_czk = num(facts.v4_cost_czk_at_historical_rate, 0).replace(NBSP, " ")
 
@@ -1110,7 +1460,7 @@ def render_presenter_console(facts: DeckFacts) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Řečnický pult — Microsoft IQ: Karel (S01–S13)</title>
+<title>Řečnický pult — Microsoft IQ: Karel (S01–S15)</title>
 <style>
   :root {{
     color-scheme: dark;
@@ -1140,9 +1490,10 @@ def render_presenter_console(facts: DeckFacts) -> str:
     gap: 16px;
     align-items: center;
     justify-content: space-between;
+    max-width: 1120px;
+    margin: 0 auto 20px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 20px;
   }}
   h1 {{ margin: 0; font-size: 20px; }}
   .timer-box {{
@@ -1175,8 +1526,16 @@ def render_presenter_console(facts: DeckFacts) -> str:
   button:hover {{ border-color: var(--accent); }}
   .layout {{
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 24px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }}
+  .measure {{
+    display: block;
+    max-width: 66ch;
+    font-size: 16px;
+    line-height: 1.55;
   }}
   .slide-list {{
     display: flex;
@@ -1231,15 +1590,44 @@ def render_presenter_console(facts: DeckFacts) -> str:
   code {{
     font-family: var(--font-mono);
     background: var(--panel-2);
+    border: 1px solid var(--border);
     padding: 2px 6px;
     border-radius: 4px;
+  }}
+  details.card summary {{
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--accent);
+  }}
+  .scope-table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }}
+  .scope-table th,
+  .scope-table td {{
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    vertical-align: top;
+    text-align: left;
+  }}
+  .scope-table thead th {{
+    background: var(--panel-2);
+    color: var(--text);
+  }}
+  .scope-table tbody th {{
+    width: 112px;
+    color: var(--accent);
+    white-space: nowrap;
   }}
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>Řečnický pult — Karel a dodávka, která nedorazí (S01–S13)</h1>
+    <h1>Řečnický pult — Microsoft IQ &amp; Karel (S01–S15)</h1>
     <div style="font-size:13px;color:var(--muted)">Profil prohlížeče: <strong>Jana Králová</strong> · Stopáž celkem 35:00 · Oddělené okno pro notebook prezentujícího</div>
   </div>
   <div class="timer-box">
@@ -1251,16 +1639,16 @@ def render_presenter_console(facts: DeckFacts) -> str:
 </header>
 
 <div class="layout">
-  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S13"></nav>
+  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S15"></nav>
   <main>
     <section class="card">
       <div class="meta" id="cur-meta"></div>
       <h2 style="margin:0 0 12px;font-size:24px" id="cur-title"></h2>
-      <p><span class="label">Aktivní záložka / přechod</span><span id="cur-tab"></span></p>
-      <p><span class="label">Co říct a ukázat</span><span id="cur-cue"></span></p>
+      <p><span class="label">Aktivní záložka / přechod</span><span class="measure" id="cur-tab"></span></p>
+      <p><span class="label">Co říct a ukázat</span><span class="measure" id="cur-cue"></span></p>
       <div class="guardrail">
         <span class="label" style="color:var(--warn)">Hranice kontextu (neprozradit dříve)</span>
-        <div id="cur-guardrail"></div>
+        <div class="measure" id="cur-guardrail"></div>
       </div>
     </section>
 
@@ -1280,12 +1668,28 @@ def render_presenter_console(facts: DeckFacts) -> str:
         živý běh použije aktuálně vyhlášený kurz ČNB s uvedeným datem platnosti.
       </p>
     </section>
+
+    <details class="card" id="l200-scope-details">
+      <summary>Oficiální šíře platformy Microsoft IQ (L200) vs. co reálně běží v demu Karel</summary>
+      <table class="scope-table">
+        <thead>
+          <tr>
+            <th>Oblast</th>
+            <th>Oficiální tvrzení v L200 Customer Pitch Deck</th>
+            <th>Co je skutečně použito v našem demu Karel ({company_escaped})</th>
+          </tr>
+        </thead>
+        <tbody>
+          {scope_rows_html}
+        </tbody>
+      </table>
+    </details>
   </main>
 </div>
 
-<!-- Static index list in HTML source so S01..S13 are verifiable even without JS -->
+<!-- Static index list in HTML source so S01..S15 are verifiable even without JS -->
 <noscript>
-  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13.</p>
+  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15.</p>
 </noscript>
 
 <script>
@@ -1293,6 +1697,7 @@ def render_presenter_console(facts: DeckFacts) -> str:
   const NOTES = {notes_json};
   let idx = 0;
   const nav = document.getElementById("slide-nav");
+  const scopeDetails = document.getElementById("l200-scope-details");
 
   function render() {{
     const item = NOTES[idx];
@@ -1302,6 +1707,9 @@ def render_presenter_console(facts: DeckFacts) -> str:
     document.getElementById("cur-cue").textContent = item.cue;
     document.getElementById("cur-guardrail").textContent = item.guardrail;
     document.getElementById("cur-backup").textContent = item.backup;
+    if (scopeDetails) {{
+      scopeDetails.open = idx <= 1;
+    }}
     Array.from(nav.children).forEach((btn, i) => {{
       btn.setAttribute("aria-current", i === idx ? "true" : "false");
     }});
@@ -1311,7 +1719,7 @@ def render_presenter_console(facts: DeckFacts) -> str:
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "slide-btn";
-    btn.textContent = n.id + " (" + n.window + ")";
+    btn.textContent = n.id + " · " + (n.short_label || "") + " (" + n.window + ")";
     btn.addEventListener("click", () => {{ idx = i; render(); }});
     nav.appendChild(btn);
   }});

@@ -1,8 +1,8 @@
 # Prezentace dema — Microsoft IQ: Karel a dodávka, která nedorazí
 
-Vizuální projekční prezentace (`16:9`, 13 snímků `S01`–`S13`) a řečnický pult pro 35minutové živé vystoupení **„Microsoft IQ: Karel a dodávka, která nedorazí“** (`Contoso Moravia a.s.`, příběhové datum `26. 11. 2026`).
+Vizuální projekční prezentace (`16:9`, 15 snímků `S01`–`S15`: `2` úvodní snímky k platformě Microsoft IQ a jejím 4 pilířům s originálními ikonami z L200 decku + `13` snímků příběhu Karel) a řečnický pult pro 35minutové živé vystoupení **„Microsoft IQ: Karel a dodávka, která nedorazí“** (`Contoso Moravia a.s.`, příběhové datum `26. 11. 2026`).
 
-Všechna čísla, termíny a citace v prezentaci jsou programově odvozeny z kanonického modelu scénáře (`src/miq_demo/scenario.toml`) a sladěny s `docs/demo-runbook.md`.
+Úvodní část (`S01`–`S02`) srozumitelně představuje posluchačům vizi Microsoft IQ a účel pilířů `Work IQ`, `Fabric IQ`, `Foundry IQ` a `Web IQ` podle `Microsoft IQ - Customer Pitch Deck (L200).PPTX` a v řečnickém průvodci přesně odlišuje plnou produktovou šíři platformy od schopností skutečně použitých v našem demu. Všechna čísla, termíny a citace příběhu Karel (`S03`–`S15`) jsou programově odvozeny z kanonického modelu scénáře (`src/miq_demo/scenario.toml`) a sladěny s 35minutovým harmonogramem `docs/demo-runbook.md`.
 
 ---
 
@@ -19,13 +19,13 @@ open presentations/microsoft-iq-demo/karel-microsoft-iq-prezentace.html
 Start-Process presentations\microsoft-iq-demo\karel-microsoft-iq-prezentace.html
 ```
 
-Soubor `karel-microsoft-iq-prezentace.html` je **100 % samonosný**: obsahuje vložené styly, skripty i všech 5 scénických SVG ilustrací a 8 datových diagramů/grafů. Funguje přes `file://` bez přístupu k internetu.
+Soubor `karel-microsoft-iq-prezentace.html` je **100 % samonosný**: obsahuje vložené styly, skripty, 4 originální ikony pilířů Microsoft IQ, 5 autorských scénických SVG ilustrací i všechny datové diagramy a grafy. Funguje přes `file://` bez přístupu k internetu.
 
 - **Klávesnice při prezentaci:**
-  - `→` nebo `Mezerník` — další krok (postupné odhalení `.frag` na snímcích `S05`, `S09`, `S10`) nebo další snímek
+  - `→` nebo `Mezerník` — další krok (postupné odhalení `.frag` na snímcích `S07`, `S11`, `S12`) nebo další snímek
   - `←` — předchozí krok / snímek
   - `PageDown` / `PageUp` — přeskok o celý snímek · `Home` / `End` — první / poslední snímek
-  - `O` — přehled všech 13 snímků (`Slides`)
+  - `O` — přehled všech 15 snímků (`Slides`)
   - `A` — přepnutí mezi krokováním bodů a zobrazením celých snímků najednou (`Animations`)
   - `F` — režim celé obrazovky (`Full screen`)
   - Horní lišta (zobrazí se při pohybu myší u horního okraje): `Dark/Light` motiv podle osvětlení sálu, `Accent`, `PDF`
@@ -34,10 +34,10 @@ Soubor `karel-microsoft-iq-prezentace.html` je **100 % samonosný**: obsahuje vl
 ```bash
 open presentations/microsoft-iq-demo/presenter-console.html
 ```
-Nabízí odpočet celkové stopáže **35:00**, jedním kliknutím zkopíruje kanonickou otázku pro `karel-v0` až `karel-v4`, zobrazuje poznámky a hranice kontextu pro `S01`–`S13` i nouzovou oporu s povinnou větou pro záložní běhy. Stejný obsah v čistém Markdownu najdete v [`presenter-guide.md`](presenter-guide.md).
+Nabízí odpočet celkové stopáže **35:00**, jedním kliknutím zkopíruje kanonickou otázku pro `karel-v0` až `karel-v4`, zobrazuje poznámky a hranice kontextu pro `S01`–`S15` i nouzovou oporu s povinnou větou pro záložní běhy. Stejný obsah v čistém Markdownu včetně srovnávací tabulky **L200 vs. demo Karel** najdete v [`presenter-guide.md`](presenter-guide.md).
 
-### 3. Tisk / uložení do PDF (`16:9`, 13 stran)
-Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (13 stran `16:9` ve světlém tiskovém motivu se všemi kroky `.frag` rozbalenými), klikněte v horní liště prezentace na tlačítko **`PDF`** (nebo stiskněte `Cmd+P` / `Ctrl+P` → *Uložit jako PDF*).
+### 3. Tisk / uložení do PDF (`16:9`, 15 stran)
+Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (15 stran `16:9` ve světlém tiskovém motivu se všemi kroky `.frag` rozbalenými a zachovaným kontrastním podkladem ikon), klikněte v horní liště prezentace na tlačítko **`PDF`** (nebo stiskněte `Cmd+P` / `Ctrl+P` → *Uložit jako PDF*).
 
 ---
 
@@ -45,17 +45,18 @@ Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (13 stran 
 
 | Cesta | Účel |
 |---|---|
-| `karel-microsoft-iq-prezentace.html` | **Hlavní samonosná prezentace** (offline single-file HTML5 deck) |
+| `karel-microsoft-iq-prezentace.html` | **Hlavní samonosná prezentace** (offline single-file HTML5 deck, 15 snímků `S01`–`S15`) |
 | `karel-microsoft-iq-prezentace.source.html` | Čitelný zdrojový HTML soubor s oddělenými odkazy na `assets/` |
 | `build_deck.py` | Zdrojový generátor v Pythonu 3.11+ (stdlib) napojený na `src/miq_demo/scenario.toml` (`--date` / `DEMO_DATE`) |
-| `presenter-guide.md` | Řečnické poznámky, 35minutový harmonogram, rozložení 7 záložek Jany Králové a záložní věta |
-| `presenter-console.html` | Offline řečnický pult do druhého okna na notebooku prezentujícího |
-| `ASSETS.md` + `LICENSE` | Původ a licence všech scénických SVG ilustrací, písem a prezentačního runtime (`Copyright (c) 2026 Tomáš Kubica`, MIT) |
-| `assets/` | 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný prezentační runtime `html-docs` |
-| `process/01-storyboard-v1.md` | Zachovaný první návrh storyboardu před kritickou revizí |
-| `process/02-critical-review.md` | Samostatná nezávislá kritická revize prvního storyboardu (`CR-01`–`CR-14`) |
-| `process/03-storyboard-v2-and-dispositions.md` | Upravený storyboard (`v2`), vypořádání všech 14 připomínek a zdůvodnění formátu |
-| `process/04-presentation-mode-verification.md` | Záznam koncového ověření celé prezentace ve skutečném prezentačním režimu |
+| `presenter-guide.md` | Řečnické poznámky `S01`–`S15`, srovnání L200 vs. demo Karel, 35min harmonogram, 7 záložek Jany a záložní věta |
+| `presenter-console.html` | Offline řečnický pult do druhého okna na notebooku prezentujícího (`S01`–`S15`) |
+| `ASSETS.md` + `LICENSE` | Původ všech podkladů: MIT pro autorský kód/SVG a runtime `html-docs` (`Copyright (c) 2026 Tomáš Kubica`) + známkoprávní výhrada `Microsoft Corporation` pro 4 extrahované ikony IQ |
+| `assets/` | 4 extrahované ikony pilířů (`icon-*-iq.*`), 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný prezentační runtime `html-docs` |
+| `process/01-storyboard-v1.md` .. `04-presentation-mode-verification.md` | Původní zamražené procesní artefakty první verze prezentace (`13` snímků) |
+| `process/05-intro-storyboard-v1.md` | Zachovaný první návrh storyboardu pro úvodní část Microsoft IQ |
+| `process/06-intro-critical-review.md` | Samostatná nezávislá kritická revize úvodního storyboardu (`ICR-01`–`ICR-11`) |
+| `process/07-storyboard-v3-and-dispositions.md` | Revidovaný storyboard `v3` (`15` snímků `S01`–`S15`) a vypořádání všech 11 zjištění |
+| `process/08-extended-presentation-verification.md` | Záznam koncového ověření celé rozšířené 15snímkové prezentace v prezentačním režimu |
 
 ---
 

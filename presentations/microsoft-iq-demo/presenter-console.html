@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Řečnický pult — Microsoft IQ: Karel (S01–S16)</title>
+<title>Řečnický pult — Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ) (S01–S17)</title>
 <style>
   :root {
     color-scheme: dark;
@@ -170,8 +170,8 @@
 <body>
 <header>
   <div>
-    <h1>Řečnický pult — Microsoft IQ &amp; Karel (S01–S16)</h1>
-    <div style="font-size:13px;color:var(--muted)">Profil prohlížeče: <strong>Jana Králová</strong> · Stopáž celkem 35:00 · Oddělené okno pro notebook prezentujícího</div>
+    <h1>Řečnický pult — Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ) (S01–S17)</h1>
+    <div style="font-size:13px;color:var(--muted)">Akce: <strong>Frontier Transformation day (26. 11. 2026)</strong> · Profil prohlížeče: <strong>Jana Králová</strong> · Stopáž 35:00</div>
   </div>
   <div class="timer-box">
     <span class="timer-readout" id="timer">00:00 / 35:00</span>
@@ -182,7 +182,7 @@
 </header>
 
 <div class="layout">
-  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S16"></nav>
+  <nav class="slide-list" id="slide-nav" aria-label="Snímky S01 až S17"></nav>
   <main>
     <section class="card">
       <div class="meta" id="cur-meta"></div>
@@ -227,16 +227,16 @@
 <tr><th>Fabric IQ</th><td>GA základ OneLake a Power BI Semantic Models (Slide 28–29); Ontology v Public preview (Slide 30, 34); Data Agents, Operations Agents, Graph a reálný čas.</td><td>Fabric Data Agent (preview-runtime) pod OBO identitou Jany nad Lakehouse, Direct Lake sémantickým modelem a ontologií (čtení skladu, BOM, zakázek a dodavatelů; žádné automatické provozní zápisy).</td></tr>
 <tr><th>Foundry IQ</th><td>Public preview (Slide 40–45): znovupoužitelné znalostní báze napříč SharePointem, OneLake, Blob, webem a MCP + Agentic RAG respektující oprávnění uživatele.</td><td>Znalostní báze kb-contoso-moravia v Azure AI Search připojená přes sdílenou ProjectManagedIdentity (nikoli osobní OBO token Jany; se zdokumentovaným autorizovaným Search index fallbackem) nad dokumenty ze SharePointu.</td></tr>
 <tr><th>Web IQ</th><td>Available for select Azure Customers (Slide 51–52): 5 grounding API (Web, News, Images, Video, Browse) s citacemi a izolací podnikových dat.</td><td>web-iq MCP server (Keyed MCP) pro textové a zpravodajské dotazy (kurz ČNB s datem platnosti, veřejné dopravní informace; Browse s liveCrawl=fallback, zdokumentovaný fallback WEB_PROVIDER=bing; bez obrazu a videa).</td></tr>
-<tr><th>Governance</th><td>Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure — viz závěrečný snímek S16).</td><td>Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (Agent 365 je na S16 představen jako cílová platformní rovina pro flotilu agentů, nikoli nasazený prvek tenantu miq-demo).</td></tr>
+<tr><th>Governance</th><td>Trust is the foundation (Slide 54) + řídicí rovina Microsoft Agent 365 (Slide 56–63: Observe / Govern / Secure — viz závěrečný snímek S17).</td><td>Řízení v Microsoft Foundry pro Contoso Moravia a.s.: delegovaná identita Entra (OBO), schvalovací brána require_approval: always (0× zápis) a auditní stopa volání v Foundry Traces (Agent 365 je na S17 představen jako cílová platformní rovina pro flotilu agentů, nikoli nasazený prvek tenantu miq-demo).</td></tr>
         </tbody>
       </table>
     </details>
   </main>
 </div>
 
-<!-- Static index list in HTML source so S01..S16 are verifiable even without JS -->
+<!-- Static index list in HTML source so S01..S17 are verifiable even without JS -->
 <noscript>
-  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16.</p>
+  <p>Snímky v průvodci: S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16, S17.</p>
 </noscript>
 
 <script>
@@ -244,30 +244,41 @@
   const NOTES = [
   {
     "id": "S01",
+    "short_label": "Titulní",
+    "window": "00:00–00:20",
+    "title": "Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)",
+    "tab": "Tab 1 (Titulní snímek — Frontier Transformation day, promítáno před zahájením)",
+    "cue": "Uvítání publika na akci Frontier Transformation day (26. 11. 2026). Představte hlavní téma vystoupení: posun od jednoho izolovaného agenta k řízenému podnikovému prostředí nad čtyřmi pilíři kontextu (Work IQ, Fabric IQ, Foundry IQ a Web IQ) s přesahem do cílové řídicí roviny Microsoft Agent 365.",
+    "guardrail": "Neprozrazujte dopředu žádná čísla ze scénáře Karel ani nepoužívejte nepodložené tržní prognózy.",
+    "backup": "Bez volání cloudu.",
+    "show_scope_table": false
+  },
+  {
+    "id": "S02",
     "short_label": "Co je IQ",
-    "window": "00:00–00:50",
+    "window": "00:20–01:05",
     "title": "AI agent je tak spolehlivý, jak hluboký má firemní kontext",
-    "tab": "Tab 1 (Prezentace — uvítací a koncepční snímek)",
-    "cue": "Uvítání publika. Vysvětlete ústřední myšlenku Microsoft IQ (dle L200 Slide 2, 11, 54): samotný jazykový model firmu nezná; nejlepší kolegové jsou produktivní díky sdílenému kontextu o lidech a spolupráci, stavu a akcích byznysu a kurátorovaných znalostech. Microsoft IQ dává tutéž vrstvu inteligence a důvěry (oprávnění, plná dohledatelnost, centrální governance) lidem i AI agentům.",
+    "tab": "Tab 1 (Prezentace — koncepční snímek Microsoft IQ)",
+    "cue": "Vysvětlete ústřední myšlenku Microsoft IQ (dle L200 Slide 2, 11, 54): samotný jazykový model firmu nezná; nejlepší kolegové jsou produktivní díky sdílenému kontextu o lidech a spolupráci, stavu a akcích byznysu a kurátorovaných znalostech. Microsoft IQ dává tutéž vrstvu inteligence a důvěry (oprávnění, plná dohledatelnost, centrální governance) lidem i AI agentům.",
     "guardrail": "Nepoužívejte nepodložené tržní prognózy a ještě neprozrazujte žádná čísla ze scénáře Karel.",
     "backup": "Bez volání cloudu.",
     "show_scope_table": true
   },
   {
-    "id": "S02",
+    "id": "S03",
     "short_label": "4 pilíře IQ",
-    "window": "00:50–01:50",
+    "window": "01:05–02:00",
     "title": "Čtyři pilíře kontextu pro lidi i agenty (Work IQ, Fabric IQ, Foundry IQ, Web IQ)",
     "tab": "Tab 1 (Prezentace — 4 pilíře Microsoft IQ)",
-    "cue": "Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco v demu ukážeme řízení jednoho pilota přes Entra OBO, require_approval a Foundry Traces, k celopodnikové řídicí rovině Microsoft Agent 365 se vrátíme na závěrečném snímku S16; a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme diagnosticky Fabric → Foundry → Web → Work.",
+    "cue": "Představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA: Chat, Context, Tools, Workspaces přes A2A/MCP/REST) — v demu čteme M365 pod OBO identitou Jany a zápisový do_action držíme pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Public preview) — v demu běží Fabric Data Agent (preview-runtime) nad Lakehouse, Direct Lake modelem a ontologií. (3) Foundry IQ (Preview: znalostní báze a Agentic RAG s oprávněními) — v demu čte kb-contoso-moravia přes sdílenou Managed Identity projektu. (4) Web IQ (pro vybrané zákazníky Azure: Web, News, Images, Video, Browse) — v demu MCP web-iq pro datovaný kurz ČNB a dopravu (liveCrawl=fallback). Poznamenejte, že zatímco v demu ukážeme řízení jednoho pilota přes Entra OBO, require_approval a Foundry Traces, k celopodnikové řídicí rovině Microsoft Agent 365 se vrátíme na závěrečném snímku S17; a že oproti produktovému pořadí Work → Fabric → Foundry → Web půjdeme diagnosticky Fabric → Foundry → Web → Work.",
     "guardrail": "Stále neprozrazujte konkrétní čísla skladu, smluv, kurzu ČNB ani e-mailů ze scénáře Karel.",
     "backup": "Bez volání cloudu.",
     "show_scope_table": true
   },
   {
-    "id": "S03",
+    "id": "S04",
     "short_label": "Úvod Karel",
-    "window": "01:50–02:35",
+    "window": "02:00–02:40",
     "title": "Karel a dodávka, která nedorazí",
     "tab": "Tab 1 (Prezentace — přechod do příběhu)",
     "cue": "Přejděte z teorie do praxe: představte scénář Contoso Moravia a.s. (Zlín), datum příběhu 26. 11. 2026 a poradu vedení ve 14:00. Přečtěte nahlas kanonický dotaz.",
@@ -276,9 +287,9 @@
     "show_scope_table": false
   },
   {
-    "id": "S04",
+    "id": "S05",
     "short_label": "Požár K-200",
-    "window": "02:35–03:15",
+    "window": "02:40–03:20",
     "title": "Požár u Northwindu zastavuje klíčový konektor K-200",
     "tab": "Tab 1 (Prezentace)",
     "cue": "Vysvětlete fyzický řetězec: 25. 11. 2026 22:14 hlásil Martin Kučera požár linky Northwindu a výpadek K-200 na 21 dní. Každý řídicí modul CM-100 pro Fabrikam Auto potřebuje 1× K-200.",
@@ -287,18 +298,18 @@
     "show_scope_table": false
   },
   {
-    "id": "S05",
+    "id": "S06",
     "short_label": "Žebřík v0–v4",
-    "window": "03:15–04:00",
+    "window": "03:20–04:00",
     "title": "Stejný model i dotaz. Roste pouze kontext Microsoft IQ.",
     "tab": "Tab 1 → přechod na Tab 2 (karel-v0 přesně v 04:00)",
-    "cue": "Řekněte větu z runbooku: „Stejná otázka, stejné instrukce, postupně přidáváme kontext. Čísla i zdroje musí být dohledatelné.“ Vysvětlete pořadí stupňů oproti S02: v produktovém přehledu začíná Microsoft u lidí (Work IQ), ale v živém testu schválně začneme tvrdými čísly (Fabric IQ), smlouvami (Foundry IQ) a webem (Web IQ), abychom v závěru v4 viděli, jak živá komunikace z Work IQ zvrátí zdánlivě hotový plán. Zkopírujte otázku a v 04:00 přepněte na Tab 2 (karel-v0).",
+    "cue": "Řekněte větu z runbooku: „Stejná otázka, stejné instrukce, postupně přidáváme kontext. Čísla i zdroje musí být dohledatelné.“ Vysvětlete pořadí stupňů oproti S03: v produktovém přehledu začíná Microsoft u lidí (Work IQ), ale v živém testu schválně začneme tvrdými čísly (Fabric IQ), smlouvami (Foundry IQ) a webem (Web IQ), abychom v závěru v4 viděli, jak živá komunikace z Work IQ zvrátí zdánlivě hotový plán. Zkopírujte otázku a v 04:00 přepněte na Tab 2 (karel-v0).",
     "guardrail": "Nepopisujte dopředu zjištění z v1–v4; ukažte jen 5 vrstev architektury.",
     "backup": "Pokud by nešel otevřít Playground, přejděte na označený záznam Run 12 s povinnou větou.",
     "show_scope_table": false
   },
   {
-    "id": "S06",
+    "id": "S07",
     "short_label": "v0 Slepý",
     "window": "04:00–06:00",
     "title": "Poctivé přiznání slepoty, nulový podklad pro poradu (v0)",
@@ -309,7 +320,7 @@
     "show_scope_table": false
   },
   {
-    "id": "S07",
+    "id": "S08",
     "short_label": "v1 Fabric IQ",
     "window": "06:00–12:00",
     "title": "Zásoba 5 dní, manko 9 600 ks, 6 ohrožených zakázek (v1 — Fabric IQ)",
@@ -320,18 +331,18 @@
     "show_scope_table": false
   },
   {
-    "id": "S08",
+    "id": "S09",
     "short_label": "v2 Lhůty",
     "window": "12:00–15:00",
     "title": "Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711 (v2, 1/2 — Foundry IQ)",
     "tab": "Tab 4 (karel-v2 běží) + Tab 1",
     "cue": "První ze dvou klidných snímků během běhu karel-v2 (referenční API čas v Run 12: 287,6 s). Ukažte časovou osu ze smluv v SharePointu (kb-contoso-moravia): od 25. 11. 2026 22:14 běží 24 h na písemné oznámení Fabrikamu (26. 11. 2026 22:14) a 48 h na důkaz vyšší moci Northwindu (27. 11. 2026 22:14). Penále 0,5 %/den = 44 500 Kč/den se stropem 890 000 Kč platí VÝHRADNĚ pro zakázku #4711 (nikoli 21,62M).",
-    "guardrail": "Nespěchejte — druhý díl smluvních pravidel je na S09.",
-    "backup": "Pokračujte plynule na S09, zatímco karel-v2 dokončuje odpověď.",
+    "guardrail": "Nespěchejte — druhý díl smluvních pravidel je na S10.",
+    "backup": "Pokračujte plynule na S10, zatímco karel-v2 dokončuje odpověď.",
     "show_scope_table": false
   },
   {
-    "id": "S09",
+    "id": "S10",
     "short_label": "v2 Dávka/CFO",
     "window": "15:00–18:00",
     "title": "Požadavek NP-2026/118: 10 000 ks; nad 2M Kč schvaluje CFO (v2, 2/2)",
@@ -342,7 +353,7 @@
     "show_scope_table": false
   },
   {
-    "id": "S10",
+    "id": "S11",
     "short_label": "v3 Web IQ",
     "window": "18:00–23:00",
     "title": "Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí (v3 — Web IQ)",
@@ -353,7 +364,7 @@
     "show_scope_table": false
   },
   {
-    "id": "S11",
+    "id": "S12",
     "short_label": "v4 Signály",
     "window": "23:00–25:30",
     "title": "Tři živé signály z M365 mění celý plán (v4, 1/2 — Work IQ)",
@@ -364,7 +375,7 @@
     "show_scope_table": false
   },
   {
-    "id": "S12",
+    "id": "S13",
     "short_label": "v4 Ekonomika",
     "window": "25:30–29:15",
     "title": "Příplatek +58 512 Kč (1,3 dne penále #4711) (v4, 2/2)",
@@ -375,7 +386,7 @@
     "show_scope_table": false
   },
   {
-    "id": "S13",
+    "id": "S14",
     "short_label": "v4 3 návrhy",
     "window": "29:15–30:00",
     "title": "Tři neodeslané návrhy v odpovědi, 0× zápis do M365",
@@ -386,36 +397,36 @@
     "show_scope_table": false
   },
   {
-    "id": "S14",
+    "id": "S15",
     "short_label": "Traces",
     "window": "30:00–32:00",
     "title": "Čtyři řízené konektory a ověřitelná stopa v Traces",
     "tab": "Tab 1 → Tab 7 (Microsoft Foundry Traces)",
     "cue": "Na 8blokovém schématu ukažte modely oprávnění: fabric a work_iq běží přes delegovaný UserEntraToken Jany (OBO), foundry_iq přes Managed Identity projektu (kb-contoso-moravia) a web (web-iq) přes Keyed MCP. V Tab 7 (Traces) ukažte jen rychlý kontrast v0 (0 nástrojů) vs. v4 (work_iq fetch, do_action = 0; mcp_list_tools je pouze katalog, nikoli volání).",
     "guardrail": "Portálová proklikávací cesta v Traces je navržená a před generálkou neověřená; pokud portál některé pole nezobrazí, otevřeně to pojmenujte a opřete se o API evidenci Run 11/12.",
-    "backup": "Při pomalém portálu zůstaňte u schématu na S14 a evidence docs/evidence/issue-13-run11/.",
-    "show_scope_table": false
-  },
-  {
-    "id": "S15",
-    "short_label": "Karel závěr",
-    "window": "32:00–32:45",
-    "title": "Model píše česky už ve v0. Rozhodnutí přináší až kontext.",
-    "tab": "Tab 1 (Shrnutí případu Karel)",
-    "cue": "Stručná syntéza případu Karel za 35–45 s: oblouk od vize Microsoft IQ (S01–S02) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po podložené lidské rozhodnutí ve 14:00 se stopou v Traces. Přemosťte na poslední snímek S16: u jednoho pilota v Contoso Moravia a.s. nám stačilo přímé řízení ve Foundry — co ale když má podnik desítky či stovky agentů napříč týmy?",
-    "guardrail": "Nezdržujte se opakováním dílčích čísel z v1–v4; nechte prostor pro platformní závěr Agent 365 a diskusi.",
-    "backup": "Při časovém tlaku shrňte S15 jednou větou (15 s) a přejděte na S16.",
+    "backup": "Při pomalém portálu zůstaňte u schématu na S15 a evidence docs/evidence/issue-13-run11/.",
     "show_scope_table": false
   },
   {
     "id": "S16",
+    "short_label": "Karel závěr",
+    "window": "32:00–32:45",
+    "title": "Model píše česky už ve v0. Rozhodnutí přináší až kontext.",
+    "tab": "Tab 1 (Shrnutí případu Karel)",
+    "cue": "Stručná syntéza případu Karel za 35–45 s: oblouk od titulní otázky (S01) a pilířů Microsoft IQ (S02–S03) přes 5 stupňů kontextu (Fabric IQ, Foundry IQ, Web IQ, Work IQ) až po podložené lidské rozhodnutí ve 14:00 se stopou v Traces. Přemosťte na poslední snímek S17: u jednoho pilota v Contoso Moravia a.s. nám stačilo přímé řízení ve Foundry — co ale když má podnik desítky či stovky agentů napříč týmy?",
+    "guardrail": "Nezdržujte se opakováním dílčích čísel z v1–v4; nechte prostor pro platformní závěr Agent 365 a diskusi.",
+    "backup": "Při časovém tlaku shrňte S16 jednou větou (15 s) a přejděte na S17.",
+    "show_scope_table": false
+  },
+  {
+    "id": "S17",
     "short_label": "Agent 365",
     "window": "32:45–35:00",
-    "title": "Agent 365 mění rozmach agentů v provozní model",
+    "title": "Agent 365 - od jednoho agenta k řízenému prostředí",
     "tab": "Tab 1 (Platformní závěr Microsoft Agent 365 + Q&A / časová rezerva)",
-    "cue": "Platformní vyústění za ~35 s (nepředčítejte podbody karet doslova): posun od „postavili jsme agenty“ k „odpovědně řídíme flotilu agentů“. Zatímco Microsoft IQ dodává byznysový a pracovní kontext, Microsoft Agent 365 tvoří cílovou řídicí rovinu pro celou organizaci ve třech pilířích — Dohled / Observe (přehled a vlastnictví každého agenta), Správa / Govern (životní cyklus, přístupy a politiky) a Zabezpečení / Secure (ochrana identit a dat v návaznosti na Entra, Purview, Defender a M365 Admin Center). Otevřeně dodejte, že v dnešním demu pro Contoso Moravia a.s. řídíme jednoho pilota přímo ve Foundry přes OBO a Traces, zatímco Agent 365 je architektura pro škálování do produkční flotily. Zbývající ~1 min 30 s do 35:00 věnujte Q&A.",
+    "cue": "Platformní vyústění za ~35 s uzavírající oblouk z titulního snímku S01 („Od jednoho agenta k řízenému prostředí“; nepředčítejte podbody karet doslova): zatímco Microsoft IQ dodává byznysový a pracovní kontext, Microsoft Agent 365 dává organizaci cílový provozní model pro řízené prostředí agentů ve třech pilířích — Dohled / Observe (přehled a vlastnictví každého agenta), Správa / Govern (životní cyklus, přístupy a politiky) a Zabezpečení / Secure (ochrana identit a dat v návaznosti na Entra, Purview, Defender a M365 Admin Center). Otevřeně dodejte, že v dnešním demu pro Contoso Moravia a.s. řídíme jednoho pilota přímo ve Foundry přes OBO a Traces, zatímco Agent 365 je architektura pro škálování do produkční flotily. Zbývající ~1 min 30 s do 35:00 věnujte Q&A.",
     "guardrail": "Prezentujte Microsoft Agent 365 výhradně jako cílovou platformní řídicí rovinu: nevydávejte jej za nově nasazenou nebo v tenantu miq-demo ověřenou součást dnešního běhu. Při dotazech na stav přípravy buďte přesní: #17 bylo uzavřeno 14. 11. po potvrzení Playgroundu v1/v4 pod účtem Jany (starší texty v README/runbooku na mainu pocházejí před uzavřením #17); #14 (živý běh demo_day ze zastavené kapacity, drží NEEDS-REVIEW a nesmí běžet v T-10) a #19 (záložní nahrávky + generálka) zatím hotové nejsou.",
-    "backup": "Při skluzu po Traces (< 2 min do 35:00): 15 s na S15 + 20 s hlavní pointa S16 (IQ = kontext, Agent 365 = Observe / Govern / Secure pro flotilu) a otevřete Q&A.",
+    "backup": "Při skluzu po Traces (< 2 min do 35:00): 15 s na S16 + 20 s hlavní pointa S17 (IQ = kontext, Agent 365 = Observe / Govern / Secure pro flotilu) a otevřete Q&A.",
     "show_scope_table": true
   }
 ];

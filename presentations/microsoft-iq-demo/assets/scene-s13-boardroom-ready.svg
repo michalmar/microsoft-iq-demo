@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s13-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090e17"/>
+      <stop offset="52%" stop-color="#101c2e"/>
+      <stop offset="100%" stop-color="#1a2e47"/>
+    </linearGradient>
+    <radialGradient id="s13-daylight" cx="0.82" cy="0.34" r="0.52">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.36"/>
+      <stop offset="55%" stop-color="#0284c7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090e17" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s13-table" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="55%" stop-color="#162235"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s13-bg)"/>
+  <rect width="1600" height="900" fill="url(#s13-daylight)"/>
+
+  <!-- Panoramic Zlin boardroom windows on the right -->
+  <g opacity="0.68">
+    <rect x="860" y="70" width="670" height="390" rx="8" fill="#0f2137" stroke="#334155" stroke-width="2"/>
+    <line x1="1083" y1="70" x2="1083" y2="460" stroke="#475569" stroke-width="2.5"/>
+    <line x1="1306" y1="70" x2="1306" y2="460" stroke="#475569" stroke-width="2.5"/>
+    <line x1="860" y1="265" x2="1530" y2="265" stroke="#334155" stroke-width="1.8"/>
+  </g>
+
+  <!-- Four converged IQ light streams uniting above the executive briefing table -->
+  <g fill="none" stroke-width="3.5" stroke-linecap="round">
+    <path d="M845 215 C965 245 1060 345 1175 495" stroke="#38bdf8" opacity="0.85"/>
+    <path d="M925 165 C1025 225 1100 335 1175 495" stroke="#60a5fa" opacity="0.80"/>
+    <path d="M1385 170 C1295 235 1235 345 1175 495" stroke="#fbbf24" opacity="0.85"/>
+    <path d="M1465 235 C1355 285 1265 365 1175 495" stroke="#34d399" opacity="0.80"/>
+  </g>
+
+  <!-- Perspective executive conference table -->
+  <polygon points="735,690 1110,505 1575,565 1355,845" fill="url(#s13-table)" stroke="#64748b" stroke-width="2.2"/>
+  <polygon points="735,690 1355,845 1355,875 735,716" fill="#0b1320"/>
+
+  <!-- Three prepared executive decision folios on the table -->
+  <g transform="translate(955,585)">
+    <polygon points="0,34 88,6 138,24 50,52" fill="#e2e8f0" opacity="0.92"/>
+    <polygon points="108,48 196,20 246,38 158,66" fill="#e2e8f0" opacity="0.92"/>
+    <polygon points="216,62 304,34 354,52 266,80" fill="#fde68a" opacity="0.95"/>
+  </g>
+
+  <!-- Central decision beacon -->
+  <circle cx="1175" cy="495" r="36" fill="#38bdf8" opacity="0.24"/>
+  <circle cx="1175" cy="495" r="11" fill="#f8fafc" stroke="#38bdf8" stroke-width="3"/>
+
+  <!-- Left mask for clean closing typography -->
+  <linearGradient id="s13-left-mask" x1="0" y1="0" x2="0.62" y2="0">
+    <stop offset="0%" stop-color="#090e17" stop-opacity="0.95"/>
+    <stop offset="68%" stop-color="#090e17" stop-opacity="0.72"/>
+    <stop offset="100%" stop-color="#090e17" stop-opacity="0"/>
+  </linearGradient>
+  <rect width="1020" height="900" fill="url(#s13-left-mask)"/>
+</svg>

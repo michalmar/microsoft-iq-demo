@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s02-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="55%" stop-color="#182234"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="s02-ember" cx="0.22" cy="0.26" r="0.34">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#f97316" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#111827" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s02-focus" cx="0.54" cy="0.52" r="0.36">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#111827" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s02-housing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="s02-gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s02-bg)"/>
+  <rect width="1600" height="900" fill="url(#s02-ember)"/>
+  <rect width="1600" height="900" fill="url(#s02-focus)"/>
+
+  <!-- Subtle technical blueprint grid -->
+  <g stroke="#334155" stroke-width="1" opacity="0.28">
+    <line x1="0" y1="180" x2="1600" y2="180"/>
+    <line x1="0" y1="360" x2="1600" y2="360"/>
+    <line x1="0" y1="540" x2="1600" y2="540"/>
+    <line x1="0" y1="720" x2="1600" y2="720"/>
+    <line x1="320" y1="0" x2="320" y2="900"/>
+    <line x1="640" y1="0" x2="640" y2="900"/>
+    <line x1="960" y1="0" x2="960" y2="900"/>
+    <line x1="1280" y1="0" x2="1280" y2="900"/>
+  </g>
+
+  <!-- Node 1 (Upper-left): Disrupted Northwind supplier plant with fire glow -->
+  <g transform="translate(310,125)">
+    <polygon points="0,145 120,85 250,145 130,205" fill="#1e293b" stroke="#f97316" stroke-width="2"/>
+    <polygon points="0,145 130,205 130,285 0,225" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+    <polygon points="130,205 250,145 250,225 130,285" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+    <!-- Sawtooth factory roof & hazard beacon -->
+    <polygon points="35,128 75,92 115,112 155,76 195,100" fill="none" stroke="#fb923c" stroke-width="3"/>
+    <circle cx="155" cy="68" r="24" fill="#ef4444" opacity="0.32"/>
+    <path d="M155 42 C170 62 174 78 155 92 C136 78 140 62 155 42 Z" fill="#fb923c"/>
+    <path d="M155 56 C163 68 164 78 155 86 C146 78 147 68 155 56 Z" fill="#fef08a"/>
+  </g>
+
+  <!-- Broken supply trajectory from Northwind to K-200 -->
+  <path d="M555 295 C600 330 630 370 665 410" fill="none" stroke="#f97316" stroke-width="5" stroke-dasharray="14 12"/>
+  <g transform="translate(612,354)">
+    <circle r="24" fill="#1e293b" stroke="#ef4444" stroke-width="3"/>
+    <line x1="-9" y1="-9" x2="9" y2="9" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="9" y1="-9" x2="-9" y2="9" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Central hero object: K-200 precision automotive multi-pin connector -->
+  <g transform="translate(600,320)">
+    <ellipse cx="215" cy="235" rx="185" ry="42" fill="#050811" opacity="0.65"/>
+    <!-- Connector main body -->
+    <polygon points="40,95 245,35 375,105 170,165" fill="url(#s02-housing)" stroke="#94a3b8" stroke-width="2.5"/>
+    <polygon points="40,95 170,165 170,255 40,185" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <polygon points="170,165 375,105 375,195 170,255" fill="#283548" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Automotive locking latch -->
+    <polygon points="118,58 212,30 248,48 154,76" fill="#38bdf8" fill-opacity="0.28" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Exposed gold/copper contact pins -->
+    <g stroke="url(#s02-gold)" stroke-width="6" stroke-linecap="round">
+      <line x1="255" y1="162" x2="322" y2="196"/>
+      <line x1="280" y1="154" x2="347" y2="188"/>
+      <line x1="305" y1="146" x2="372" y2="180"/>
+      <line x1="330" y1="138" x2="397" y2="172"/>
+      <line x1="255" y1="184" x2="322" y2="218"/>
+      <line x1="280" y1="176" x2="347" y2="210"/>
+      <line x1="305" y1="168" x2="372" y2="202"/>
+      <line x1="330" y1="160" x2="397" y2="194"/>
+    </g>
+  </g>
+
+  <!-- Trajectory from Zlin CM-100 to Fabrikam Auto assembly -->
+  <path d="M1000 535 C1045 570 1075 600 1110 630" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 8"/>
+
+  <!-- Node 3 (Lower-right): Waiting automotive chassis & 14:00 executive clock -->
+  <g transform="translate(955,565)">
+    <polygon points="20,120 215,65 335,125 140,180" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <!-- Stylized automotive body silhouette -->
+    <path d="M75 112 L122 76 L218 66 L272 92 L296 112 L92 142 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+    <circle cx="132" cy="136" r="16" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="248" cy="118" r="16" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+  </g>
+
+  <!-- 14:00 Boardroom clock dial in upper-right -->
+  <g transform="translate(1175,195)">
+    <circle r="76" fill="#0f172a" stroke="#475569" stroke-width="3"/>
+    <circle r="66" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 10"/>
+    <!-- Hour ticks -->
+    <g stroke="#94a3b8" stroke-width="2.5">
+      <line x1="0" y1="-58" x2="0" y2="-48"/>
+      <line x1="58" y1="0" x2="48" y2="0"/>
+      <line x1="0" y1="58" x2="0" y2="48"/>
+      <line x1="-58" y1="0" x2="-48" y2="0"/>
+      <line x1="50" y1="-29" x2="42" y2="-24"/>
+    </g>
+    <!-- Hands set to 14:00 (2 o'clock) -->
+    <line x1="0" y1="0" x2="0" y2="-44" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="32" y2="-19" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+    <circle r="5" fill="#fbbf24"/>
+  </g>
+</svg>

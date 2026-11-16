@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<!--
+  Microsoft IQ Demo Presentation — "Karel a dodávka, která nedorazí"
+  Scenario facts derived from src/miq_demo/scenario.toml.
+  Presentation runtime & design tokens adapted from html-docs (MIT License, see presentations/microsoft-iq-demo/LICENSE):
+  Copyright (c) Microsoft Corporation / html-docs contributors. Permission is hereby granted, free of charge,
+  to deal in the Software without restriction under the MIT License.
+-->
+<html lang="cs" data-default-accent="blue" data-default-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="doc-id" content="microsoft-iq-karel-demo">
+<title>Microsoft IQ: Karel a dodávka, která nedorazí</title>
+<meta name="description" content="Prezentace 35minutového živého dema Microsoft IQ (Fabric IQ, Foundry IQ, Web IQ, Work IQ) pro scénář Contoso Moravia a.s.">
+<script data-doc-bootstrap>
+/* Inline in the head before styles with sync-head.js. No deferred bootstrap. */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const id = document.querySelector('meta[name="doc-id"]')?.content ||
+    location.pathname.replace(/\.standalone(?=\.html$)/i, "");
+  const prefix = "html-docs:" + id + ":";
+  const choices = { theme: ["light", "dark"], accent: ["blue", "red", "green", "yellow"] };
+  const read = (name) => {
+    try { return localStorage.getItem(prefix + name); }
+    catch { return null; /* Storage may be unavailable for local files. */ }
+  };
+  const write = (name, value) => {
+    try { localStorage.setItem(prefix + name, value); }
+    catch { /* The current view still works without persistence. */ }
+  };
+  function refresh() {
+    for (const name of Object.keys(choices)) {
+      const current = root.getAttribute("data-" + name);
+      const next = choices[name][(choices[name].indexOf(current) + 1) % choices[name].length];
+      document.querySelectorAll('[data-action="toggle-' + name + '"]').forEach(button => {
+        button.textContent = name === "theme" ? (next === "dark" ? "Dark" : "Light") :
+          "Accent: " + current[0].toUpperCase() + current.slice(1);
+        button.setAttribute("aria-label", name === "theme" ? "Switch to " + next + " theme" :
+          "Accent: " + current + ". Switch to " + next);
+      });
+    }
+  }
+  for (const [name, values] of Object.entries(choices)) {
+    const fallback = name === "theme" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : values[0];
+    const value = [params.get(name), read(name), root.getAttribute("data-default-" + name), fallback]
+      .map(candidate => name === "accent" && candidate === "orange" ? "red" : candidate)
+      .find(candidate => values.includes(candidate));
+    root.setAttribute("data-" + name, value);
+  }
+  root.classList.add("js");
+  if (["slides", "sheet"].includes(params.get("view"))) root.setAttribute("data-view", params.get("view"));
+
+  // Print what is on screen. data-print selects the matching print stylesheet.
+  const printTarget = () => {
+    if (document.querySelector(".deck-stage")) return "slides";
+    const view = root.getAttribute("data-view");
+    if (view === "slides" || (view === "sheet" && document.querySelector(".sheet"))) return view;
+    return document.querySelector(".doc") || !document.querySelector(".sheet") ? "read" : "sheet";
+  };
+  let printing = null;
+  addEventListener("beforeprint", () => {
+    if (root.hasAttribute("data-print")) return; // Set by an automated export.
+    const target = printTarget();
+    printing = document.title;
+    root.setAttribute("data-print", target);
+    // The browser proposes the title as the PDF file name.
+    if (target !== "read" && document.querySelector(".doc")) {
+      document.title += target === "slides" ? " - Slides" : " - Sheet";
+    }
+  });
+  addEventListener("afterprint", () => {
+    if (printing === null) return;
+    root.removeAttribute("data-print");
+    document.title = printing;
+    printing = null;
+  });
+
+  // Keep the display awake while presenting, like presentation software does.
+  let lock = null;
+  let awake = false;
+  async function holdScreen() {
+    if (!awake || lock || document.visibilityState !== "visible" || !navigator.wakeLock) return;
+    try {
+      const sentinel = await navigator.wakeLock.request("screen");
+      if (!awake || lock) { sentinel.release(); return; }
+      lock = sentinel;
+      root.setAttribute("data-awake", "");
+      sentinel.addEventListener("release", () => {
+        if (lock !== sentinel) return;
+        lock = null;
+        root.removeAttribute("data-awake");
+      });
+    } catch { /* Denied by battery saver or an embedding policy; retried on input. */ }
+  }
+  function keepAwake(on) {
+    awake = !!on;
+    if (awake) holdScreen();
+    else if (lock) lock.release();
+  }
+  // The browser drops the lock when the tab is hidden; some require a gesture.
+  document.addEventListener("visibilitychange", holdScreen);
+  document.addEventListener("pointerdown", holdScreen);
+  document.addEventListener("keydown", holdScreen);
+
+  window.HtmlDocs = { read, write, refresh, keepAwake };
+  document.addEventListener("DOMContentLoaded", refresh);
+  document.addEventListener("click", event => {
+    if (event.target.closest('[data-action="print"]')) window.print();
+  });
+  document.addEventListener("click", event => {
+    const button = event.target.closest('[data-action="toggle-theme"], [data-action="toggle-accent"]');
+    if (!button) return;
+    const name = button.getAttribute("data-action").slice(7);
+    const values = choices[name];
+    const next = values[(values.indexOf(root.getAttribute("data-" + name)) + 1) % values.length];
+    root.setAttribute("data-" + name, next);
+    write(name, next);
+    // Replace a URL override too, so reloading preserves a deliberate change.
+    const url = new URL(location.href);
+    if (url.searchParams.has(name)) {
+      url.searchParams.set(name, next);
+      history.replaceState(null, "", url.href);
+    }
+    refresh();
+  });
+})();
+</script>
+<style data-doc-tokens>
+/* Canonical tokens. Inline with sync-head.js; one accent family at a time. */
+:root {
+  color-scheme: light;
+  --bg: #fafafa; --surface: #ffffff; --surface-2: #f2f2f2; --surface-3: #e8e8e8;
+  --border: #dedede; --border-strong: #b8b8b8;
+  --text: #161616; --text-muted: #565656; --text-faint: #686868;
+  --accent-light: #006da0; --accent-dark: #00a4ef;
+  --accent: var(--accent-light);
+  --accent-strong: var(--accent);
+  --accent-quiet: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  --accent-border: color-mix(in srgb, var(--accent) 36%, var(--bg));
+  --warn: var(--accent); --warn-soft: var(--accent-soft); --warn-border: var(--accent-border);
+  --code-bg: var(--surface-2); --code-border: var(--border);
+  --focus: var(--accent);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-2: 0 2px 4px rgba(0,0,0,.04), 0 12px 28px rgba(0,0,0,.06);
+  --radius: 10px; --radius-sm: 6px; --canvas: 1160px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, "SF Mono", "Liberation Mono", Menlo, monospace;
+}
+/* Screen only: every PDF and printout uses the light palette. */
+@media screen {
+  [data-theme="dark"], :root:not([data-theme])[data-default-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101010; --surface: #191919; --surface-2: #232323; --surface-3: #2c2c2c;
+    --border: #363636; --border-strong: #595959;
+    --text: #f2f2f2; --text-muted: #b5b5b5; --text-faint: #a0a0a0;
+    --accent: var(--accent-dark);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.3);
+    --shadow-2: 0 2px 4px rgba(0,0,0,.3), 0 12px 28px rgba(0,0,0,.4);
+  }
+}
+[data-accent="red"], :root:not([data-accent])[data-default-accent="red"],
+[data-accent="orange"], :root:not([data-accent])[data-default-accent="orange"] {
+  --accent-light: #bc3a16; --accent-dark: #f25022;
+}
+[data-accent="green"], :root:not([data-accent])[data-default-accent="green"] {
+  --accent-light: #4c7100; --accent-dark: #7fba00;
+}
+[data-accent="yellow"], :root:not([data-accent])[data-default-accent="yellow"] {
+  --accent-light: #805b00; --accent-dark: #ffb900;
+}
+</style>
+<style>
+/* =========================================================================
+   html-docs / deck runtime
+   Shared stylesheet for standalone HTML presentations. Never edit per page.
+
+   Requires canonical tokens inline in the head, synchronized with sync-head.js.
+
+   Geometry: every slide is authored inside a fixed 1280 x 720 stage. The stage
+   is scaled to the viewport, so a slide that fits while authoring fits on any
+   projector.
+   ========================================================================= */
+
+/* ---------- base ---------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+.js body { overflow: hidden; }
+
+a { color: var(--accent); text-underline-offset: 2px; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* ---------- stage ----------------------------------------------------- */
+
+.deck-stage {
+  position: relative;
+  width: 1280px;
+  margin: 0 auto;
+  font-size: 24px;
+}
+
+.js .deck-stage {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  height: 720px;
+  margin: 0;
+  transform: translate(-50%, -50%) scale(var(--deck-scale, 1));
+  transform-origin: center center;
+}
+
+/* ---------- slide ------------------------------------------------------ */
+
+.slide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 1280px;
+  height: 720px;
+  padding: 54px 72px 62px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.js .slide { position: absolute; inset: 0; display: none; }
+.js .slide[data-current] { display: flex; }
+
+html:not(.js) .slide {
+  border: 1px solid var(--border);
+  margin: 0 0 20px;
+}
+
+.slide-title {
+  margin: 0 0 6px;
+  font-size: 44px;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+
+.slide-lead {
+  margin: 0 0 22px;
+  font-size: 24px;
+  color: var(--text-muted);
+}
+
+.slide-title + .slide-body { margin-top: 26px; }
+
+.slide-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 26px;
+}
+.slide-head .slide-title { margin: 0; }
+.slide-head .slide-lead { margin: 8px 0 0; }
+
+.slide-body {
+  flex: 1;
+  min-height: 0;
+  font-size: 26px;
+  zoom: var(--fit, 1);
+}
+
+.slide-note {
+  margin: 18px 0 0;
+  font-size: 18px;
+  color: var(--text-faint);
+}
+
+.slide-eyebrow {
+  margin: 0 0 18px;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Title, section, and closing slides center their content. */
+.slide--title, .slide--section, .slide--end { justify-content: center; }
+
+.slide--title h1 {
+  margin: 0 0 18px;
+  font-size: 68px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 680;
+}
+.slide--title .slide-sub {
+  margin: 0 0 32px;
+  max-width: 24em;
+  font-size: 28px;
+  color: var(--text-muted);
+}
+.slide--title .slide-meta {
+  margin: 0;
+  font-size: 19px;
+  color: var(--text-faint);
+}
+
+.slide--section {
+  background: var(--surface-2);
+}
+.slide--section h2 {
+  margin: 0;
+  font-size: 56px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-weight: 620;
+}
+.slide--section .slide-lead { margin-top: 16px; font-size: 26px; }
+
+.slide--end { background: var(--accent-soft); }
+.slide--end p {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.28;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  max-width: 22em;
+}
+
+/* ---------- layout helpers ---------------------------------------------- */
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.two-col--wide-left { grid-template-columns: 1.4fr 1fr; }
+.two-col--wide-right { grid-template-columns: 1fr 1.4fr; }
+
+.col-label {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.slide-body p { margin: 0 0 0.7em; }
+.slide-body p:last-child { margin-bottom: 0; }
+.slide-body ul, .slide-body ol { margin: 0 0 0.7em; padding-left: 1.2em; }
+.slide-body li { margin: 0.32em 0; }
+.slide-body h3 { margin: 0 0 10px; font-size: 27px; }
+.slide-body strong { font-weight: 650; }
+
+/* ---------- shared components -------------------------------------------- */
+
+.arrow-list { margin: 0; padding: 0; list-style: none; }
+.arrow-list > li {
+  position: relative;
+  margin: 0 0 14px;
+  padding-left: 38px;
+}
+.arrow-list > li::before {
+  content: "\2192";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.summary-item {
+  padding: 18px 20px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 23px;
+}
+.summary-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps > li {
+  position: relative;
+  counter-increment: step;
+  margin: 0 0 16px;
+  padding-left: 58px;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 50%;
+}
+.steps h3, .steps h4 { margin: 0 0 2px; font-size: 25px; }
+.steps p { font-size: 22px; color: var(--text-muted); }
+
+.sequence {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sequence > li {
+  position: relative;
+  padding: 18px 20px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-quiet);
+  border-radius: var(--radius-sm);
+}
+.sequence > li:last-child { border-left-color: var(--accent-strong); background: var(--accent-soft); }
+.sequence > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -12px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--border-strong);
+  border-top: 2px solid var(--border-strong);
+  transform: translateY(-50%) rotate(45deg);
+}
+.seq-title { display: block; font-weight: 620; font-size: 23px; margin-bottom: 4px; }
+.seq-note { display: block; font-size: 20px; color: var(--text-muted); }
+
+.callout {
+  margin: 0 0 16px;
+  padding: 16px 22px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 23px;
+}
+.callout:last-child { margin-bottom: 0; }
+.callout-label {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.callout--warning {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  border-left-color: var(--warn);
+}
+.callout--warning .callout-label { color: var(--warn); }
+.callout--verdict {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  border-left-color: var(--accent-strong);
+}
+.callout--source, .callout--author { border-left-color: var(--border-strong); }
+.callout--source .callout-label, .callout--author .callout-label { color: var(--text-muted); }
+
+/* note is the base appearance; the modifier exists so that every callout in a
+   document names its meaning explicitly */
+.callout--note { border-left-color: var(--accent); }
+.callout--rule { border-left-color: var(--text); background: var(--surface-3); }
+.callout--rule .callout-label { color: var(--text); }
+
+.code { margin: 0 0 16px; }
+.code:last-child { margin-bottom: 0; }
+.code-label {
+  display: inline-block;
+  margin: 0 0 -1px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.code pre {
+  margin: 0;
+  padding: 18px 22px;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 21px;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 2;
+}
+.code pre code { font-size: inherit; }
+.code:not(:has(.code-label)) pre { border-radius: var(--radius-sm); }
+
+:not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.06em 0.32em;
+}
+
+.figure { margin: 0; }
+.figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 470px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.figure figcaption {
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.quote {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.34;
+  font-weight: 500;
+}
+.quote-attrib {
+  display: block;
+  margin-top: 18px;
+  font-size: 20px;
+  color: var(--text-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 22px;
+}
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+th {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 620;
+}
+
+/* Backup detail kept off the slide until asked for. */
+.reveal { margin: 16px 0 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.reveal-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 18px;
+  font: inherit;
+  font-size: 21px;
+  text-align: left;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.reveal-toggle::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.reveal[data-open] > .reveal-toggle::before { transform: rotate(45deg); }
+.reveal-body { padding: 0 18px 16px 39px; font-size: 22px; }
+.js .reveal-body { display: none; }
+.js .reveal[data-open] > .reveal-body { display: block; }
+
+/* ---------- fragments ---------------------------------------------------- */
+
+.js .frag { visibility: hidden; opacity: 0; transition: opacity 0.16s ease; }
+.js .frag[data-shown] { visibility: visible; opacity: 1; }
+.slide:focus { outline: none; }
+.slide--title::before, .slide--end::before {
+  content: ""; width: 80px; height: 6px; margin-bottom: 32px; background: var(--accent); flex: none;
+}
+.slide--end { background: var(--surface); }
+.slide--title em, .slide--end em { color: var(--accent); font-style: normal; }
+
+/* ---------- chrome -------------------------------------------------------- */
+
+.deck-chrome { display: none; }
+.js .deck-chrome { display: flex; position: fixed; z-index: 30; }
+
+.deck-controls {
+  top: 14px;
+  right: 16px;
+  gap: 6px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  opacity: 0.16;
+  transition: opacity 0.35s ease;
+}
+/* Pointer movement brings the controls part-way up so they can be found
+   without knowing where to hover. Declared before the hover rule because the
+   two selectors weigh the same, and hover must always reach full opacity. */
+[data-chrome="awake"] .deck-controls { opacity: 0.75; }
+.deck-controls:hover, .deck-controls:focus-within { opacity: 1; }
+
+.deck-controls button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.deck-controls button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.deck-controls button:hover { background: var(--surface-2); color: var(--text); }
+
+.deck-progress {
+  bottom: 12px;
+  right: 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.deck-bar {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: transparent;
+  display: block !important;
+}
+.deck-bar span {
+  display: block;
+  height: 100%;
+  width: var(--deck-progress, 0%);
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+/* ---------- slide index ---------------------------------------------------- */
+
+.deck-index {
+  width: min(720px, calc(100vw - 48px));
+  max-height: calc(100vh - 96px);
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.deck-index::backdrop { background: rgba(0, 0, 0, 0.6); }
+.deck-index h2 {
+  margin: 0;
+  padding: 20px 24px 12px;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.deck-index ol {
+  margin: 0;
+  padding: 0 12px 16px;
+  list-style: none;
+  overflow: auto;
+  max-height: calc(100vh - 190px);
+}
+.deck-index button {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.deck-index button:hover { background: var(--surface-2); }
+.deck-index button[aria-current="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.deck-index .idx-num { font-family: var(--font-mono); color: var(--text-faint); }
+.deck-index .idx-kind { color: var(--text-faint); font-size: 13px; }
+
+/* ---------- motion, print --------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  .js .frag { visibility: visible; opacity: 1; }
+}
+
+@media print {
+  @page { size: 297mm 167mm; margin: 0; }
+  .js body { overflow: visible; }
+  .js .deck-stage {
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+  }
+  .js .slide, .js .slide[data-current] {
+    position: relative;
+    display: flex !important;
+    break-after: page;
+    border: 0;
+  }
+  .js .frag { visibility: visible; opacity: 1 !important; }
+  .js .reveal-body { display: block !important; }
+  .deck-chrome, .js .deck-chrome { display: none !important; }
+}
+</style>
+<style>
+/* Optional image compositions. Load after the chosen view stylesheets.
+   UI uses canonical tokens; authored image pixels retain their own colors. */
+.composition {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  margin: 24px 0;
+  color: var(--text);
+  break-inside: avoid;
+}
+.composition-media {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.composition .composition-media > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  object-fit: cover;
+  object-position: var(--image-position, 50% 50%);
+  flex: none;
+}
+.composition-copy {
+  position: relative;
+  min-width: 0;
+}
+.composition .composition-copy > :first-child { margin-top: 0; }
+.composition .composition-copy > :last-child { margin-bottom: 0; }
+.composition-caption {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: .85em;
+  line-height: 1.4;
+}
+.composition--hero {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 16 / 7;
+  padding: 32px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.composition--hero > .composition-media {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-radius: inherit;
+  z-index: -2;
+}
+/* Copy stays over the opaque half; the fade connects it to the scene. */
+.composition--hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface) 50%,
+    color-mix(in srgb, var(--surface) 70%, transparent) 66%, transparent 86%);
+}
+.composition--hero > .composition-copy { width: 44%; }
+.composition--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+.composition--split .composition-media { aspect-ratio: 4 / 3; }
+.composition--panorama .composition-media { aspect-ratio: 24 / 7; }
+.composition--split .composition-media--circle {
+  width: min(100%, 340px);
+  justify-self: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.composition--split .composition-media--oval { aspect-ratio: 4 / 3; border-radius: 50%; }
+.composition-media--diagonal { clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); }
+.composition-media--organic { border-radius: 24% 8% 26% 10% / 12% 20% 16% 24%; }
+
+/* Article presentation geometry is viewport-sized; decks use a fixed stage. */
+:is(.slide-content, .slide-body) .composition { margin: 0; }
+.slide-body .composition--hero { max-height: 390px; aspect-ratio: auto; height: 100%; }
+.slide-body .composition--split .composition-media { max-height: 340px; }
+[data-view="slides"] .slide-content .composition .slide-title {
+  font-size: clamp(28px, 3.2vw, 46px);
+  max-width: none;
+}
+[data-view="slides"] .slide-content .composition-copy {
+  font-size: clamp(22px, 2.2vw, 34px);
+  line-height: 1.35;
+}
+[data-view="slides"] .slide-content .composition-caption { font-size: clamp(16px, 1.5vw, 24px); }
+[data-view="slides"] .composition--split .composition-media { max-height: 42vh; }
+
+@media screen and (max-width: 760px) {
+  .doc .card-body .composition--split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .doc .card-body .composition--hero { aspect-ratio: auto; padding: 20px; }
+  .doc .card-body .composition--hero > .composition-copy { width: 48%; }
+}
+@media print {
+  .composition { margin: 16px 0; }
+  .composition--hero {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-print="read"] .composition--hero { min-height: 180px; }
+  [data-print="slides"] .slide-content .composition .slide-title { font-size: 36px; max-width: none; }
+  [data-print="slides"] .slide-content .composition-copy { font-size: 25px; line-height: 1.35; }
+  [data-print="slides"] .slide-content .composition-caption { font-size: 18px; }
+  [data-print="slides"] .composition--split .composition-media { max-height: 280px; }
+  [data-print="slides"] .composition--split .composition-media--circle { width: min(100%, 280px); }
+}
+</style>
+<style data-deck-layout>
+  .diagram-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 410px;
+  }
+  .slide-body .composition--hero {
+    max-height: 540px;
+    min-height: 470px;
+  }
+  .slide-body .composition--hero > .composition-copy {
+    width: 54%;
+  }
+  .hero-h1 {
+    margin: 0 0 14px;
+    font-size: 52px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-weight: 680;
+  }
+  .compact-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .compact-card {
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: 20px;
+    line-height: 1.38;
+  }
+  .compact-card .card-heading {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .slide p.demo-cue {
+    margin-top: 18px;
+    padding: 10px 16px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+  }
+</style>
+<script>
+(function () {
+  function boot() {
+/* =========================================================================
+   html-docs / deck runtime
+   Shared script for standalone HTML presentations. Never edit per page.
+
+   The deck is readable without JavaScript: every slide is present in the HTML
+   and stacks vertically. This script adds stage scaling, navigation,
+   fragments, the slide index, and the theme toggle.
+   ========================================================================= */
+
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+  const preferences = window.HtmlDocs;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const STAGE_W = 1280;
+  const STAGE_H = 720;
+  /* Below this the body text stops being readable from the back of a room.
+     A slide that still overflows here has to be split by the author. */
+  const MIN_FIT = 0.85;
+
+  const els = (sel, scope) => Array.from((scope || document).querySelectorAll(sel));
+  const el = (sel, scope) => (scope || document).querySelector(sel);
+
+  const stage = el(".deck-stage");
+  if (!stage) return;
+
+  const slides = els(".slide", stage);
+  if (!slides.length) return;
+
+  slides.forEach((slide, i) => {
+    if (!slide.id) slide.id = "slide-" + (i + 1);
+    slide.tabIndex = -1;
+    slide.setAttribute("role", "group");
+    slide.setAttribute("aria-roledescription", "slide");
+    slide.setAttribute("aria-label", `${i + 1} of ${slides.length}: ${slideLabel(slide)}`);
+  });
+
+  let index = 0;
+  let step = 0;
+  let indexDialog = null;
+  let chromeTimer = null;
+
+  /* "step" reveals fragments one at a time; "all" shows the whole slide and
+     makes one advance mean one slide. Presenters who are talking to a build
+     want the first; anyone reading or reviewing wants the second. */
+  let revealAll = preferences.read("animations") === "all";
+
+  /* ---------- chrome ------------------------------------------------- */
+
+  function buildChrome() {
+    const controls = document.createElement("div");
+    controls.className = "deck-chrome deck-controls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Presentation controls");
+    controls.innerHTML =
+      '<button type="button" data-deck="prev" aria-label="Previous slide">Prev</button>' +
+      '<button type="button" data-deck="next" aria-label="Next slide">Next</button>' +
+      '<button type="button" data-deck="index">Slides</button>' +
+      '<button type="button" data-deck="reveal" aria-pressed="true" ' +
+      'aria-label="Animate points one at a time, or show each slide whole">Animations</button>' +
+      '<button type="button" data-deck="full">Full screen</button>' +
+      '<button type="button" data-action="print" aria-label="Save as PDF or print">PDF</button>' +
+      '<button type="button" data-action="toggle-theme">Dark</button>' +
+      '<button type="button" data-action="toggle-accent">Accent: Blue</button>';
+
+    const progress = document.createElement("div");
+    progress.className = "deck-chrome deck-progress";
+    progress.setAttribute("aria-live", "polite");
+
+    const bar = document.createElement("div");
+    bar.className = "deck-chrome deck-bar";
+    bar.innerHTML = "<span></span>";
+
+    document.body.append(controls, progress, bar);
+
+    controls.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-deck]");
+      if (!button) return;
+      const kind = button.getAttribute("data-deck");
+      if (kind === "prev") back();
+      else if (kind === "next") forward();
+      else if (kind === "index") openIndex();
+      else if (kind === "reveal") setReveal(!revealAll);
+      else toggleFullscreen();
+      dropPointerFocus(event, button);
+    });
+
+    markReveal();
+    preferences.refresh();
+  }
+
+  /* ---------- reveal mode ---------------------------------------------- */
+
+  /* The label is deliberately constant. A button whose text changes with its
+     state resizes the whole pill on every press, which is more distracting
+     than the setting is important; the pressed styling carries the state. */
+  function markReveal() {
+    const button = el('[data-deck="reveal"]');
+    if (!button) return;
+    button.setAttribute("aria-pressed", revealAll || reduced.matches ? "false" : "true");
+    button.disabled = reduced.matches;
+    button.setAttribute("aria-label", reduced.matches ? "Animations off: reduced motion preference" : "Animate points one at a time");
+  }
+
+  function setReveal(next) {
+    revealAll = !!next;
+    preferences.write("animations", revealAll ? "all" : "step");
+    markReveal();
+    /* Returning to step mode restarts the build on the current slide rather
+       than leaving it half-revealed, so the presenter gets a clean run-up. */
+    step = revealAll ? fragments(slides[index]).length : 0;
+    render();
+  }
+
+  /* ---------- chrome visibility ----------------------------------------- */
+
+  /* The controls sit at 0.14 opacity so they never compete with the slide.
+     That also makes them easy to miss, so any pointer movement brings them
+     part-way up for a moment. Hovering still takes them to full strength. */
+  /* The chrome rests near-invisible so it stays out of a recording. That only
+     works if the presenter has been shown it once, so it is held up for a few
+     seconds on load and lifted again whenever the mouse moves. */
+  function wakeChrome(ms) {
+    root.setAttribute("data-chrome", "awake");
+    clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(() => root.removeAttribute("data-chrome"), ms || 2400);
+  }
+
+  /* A pointer click leaves the button focused, and :focus-within holds the
+     whole bar at full opacity for the rest of the talk. Keyboard activation
+     reports detail 0 and keeps its focus ring. */
+  function dropPointerFocus(event, node) {
+    if (event.detail > 0 && node && node.blur) node.blur();
+  }
+
+  /* ---------- scaling ------------------------------------------------- */
+
+  function scaleStage() {
+    const scale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+    stage.style.setProperty("--deck-scale", String(scale));
+  }
+
+  function fitSlide(slide) {
+    const body = el(".slide-body", slide);
+    if (!body) return;
+    body.style.setProperty("--fit", "1");
+    if (!body.clientHeight || body.scrollHeight <= body.clientHeight + 1) return;
+
+    /* Converge instead of trusting one ratio: margins between blocks and
+       sub-pixel rounding both survive the scale, so a single computed guess
+       reliably leaves a few pixels of content clipped. */
+    let fit = Math.max(MIN_FIT, (body.clientHeight / body.scrollHeight) * 0.99);
+    body.style.setProperty("--fit", String(fit));
+    let guard = 0;
+    while (body.scrollHeight > body.clientHeight + 1 && fit > MIN_FIT && guard < 20) {
+      fit = Math.max(MIN_FIT, fit - 0.02);
+      body.style.setProperty("--fit", String(fit));
+      guard += 1;
+    }
+    if (body.scrollHeight > body.clientHeight + 1) {
+      console.warn("html-docs: slide content overflows at readable size. Split this slide: #" + slide.id);
+    }
+  }
+
+  /* ---------- navigation ----------------------------------------------- */
+
+  function fragments(slide) {
+    return els(".frag", slide);
+  }
+
+  function render() {
+    slides.forEach((slide) => slide.removeAttribute("data-current"));
+    const slide = slides[index];
+    slide.setAttribute("data-current", "");
+
+    fragments(slide).forEach((frag, i) => {
+      const shown = revealAll || reduced.matches || i < step;
+      frag.setAttribute("aria-hidden", String(!shown));
+      if (shown) frag.setAttribute("data-shown", "");
+      else frag.removeAttribute("data-shown");
+    });
+
+    const progress = el(".deck-progress");
+    if (progress) progress.textContent = (index + 1) + " / " + slides.length;
+    const bar = el(".deck-bar span");
+    if (bar) bar.style.setProperty("--deck-progress", ((index + 1) / slides.length) * 100 + "%");
+
+    fitSlide(slide);
+
+    markIndex();
+
+    history.replaceState(null, "", location.pathname + location.search + "#" + slide.id);
+  }
+
+  function go(next, atEnd) {
+    index = Math.min(slides.length - 1, Math.max(0, next));
+    step = (atEnd || revealAll) ? fragments(slides[index]).length : 0;
+    render();
+    slides[index].tabIndex = -1;
+    slides[index].focus({ preventScroll: true });
+  }
+
+  function forward() {
+    const total = fragments(slides[index]).length;
+    if (!revealAll && !reduced.matches && step < total) {
+      step += 1;
+      render();
+      return;
+    }
+    if (index < slides.length - 1) go(index + 1, false);
+  }
+
+  function back() {
+    if (!revealAll && !reduced.matches && step > 0) {
+      step -= 1;
+      render();
+      return;
+    }
+    if (index > 0) go(index - 1, true);
+  }
+
+  function toggleFullscreen() {
+    const action = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+    action.catch(() => { el(".deck-progress").textContent += " | Full screen unavailable"; });
+  }
+
+  /* ---------- slide index ------------------------------------------------ */
+
+  function escapeText(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function slideLabel(slide) {
+    const title = el(".slide-title, h1, h2", slide);
+    if (title && title.textContent.trim()) {
+      const copy = title.cloneNode(true);
+      els("br", copy).forEach(br => br.replaceWith(" "));
+      return copy.textContent.trim().replace(/\s+/g, " ");
+    }
+    const text = (slide.textContent || "").replace(/\s+/g, " ").trim();
+    if (text) return text.length > 64 ? text.slice(0, 63).trimEnd() + "\u2026" : text;
+    return slide.id;
+  }
+
+  function slideKind(slide) {
+    if (slide.classList.contains("slide--title")) return "Title";
+    if (slide.classList.contains("slide--section")) return "Section";
+    if (slide.classList.contains("slide--end")) return "Closing";
+    return "";
+  }
+
+  function markIndex() {
+    if (!indexDialog) return;
+    els("button", indexDialog).forEach((button, i) =>
+      button.setAttribute("aria-current", i === index ? "true" : "false"));
+  }
+
+  function openIndex() {
+    if (!indexDialog) {
+      indexDialog = document.createElement("dialog");
+      indexDialog.className = "deck-index";
+      indexDialog.setAttribute("aria-label", "Slide index");
+      indexDialog.addEventListener("close", () => slides[index].focus({ preventScroll: true }));
+      const items = slides.map((slide, i) =>
+        '<li><button type="button" data-go="' + i + '">' +
+        '<span class="idx-num">' + (i + 1) + "</span><span>" +
+        escapeText(slideLabel(slide)) +
+        (slideKind(slide) ? ' <span class="idx-kind">' + slideKind(slide) + "</span>" : "") +
+        "</span></button></li>").join("");
+      indexDialog.innerHTML = "<h2>Slides</h2><ol>" + items + "</ol>";
+      document.body.appendChild(indexDialog);
+      indexDialog.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-go]");
+        if (!button) return;
+        go(parseInt(button.getAttribute("data-go"), 10), false);
+        indexDialog.close();
+        slides[index].focus({ preventScroll: true });
+        /* Closing returns focus to the Slides button, which would otherwise
+           keep the controls bar lit. */
+        dropPointerFocus(event, document.activeElement);
+      });
+    }
+    markIndex();
+    indexDialog.showModal();
+    const current = el('button[aria-current="true"]', indexDialog);
+    if (current) current.focus();
+  }
+
+  /* ---------- reveals ------------------------------------------------------ */
+
+  els(".reveal").forEach((reveal) => {
+    const toggle = el(":scope > .reveal-toggle", reveal);
+    const body = el(":scope > .reveal-body", reveal);
+    if (!toggle || !body) return;
+    if (!body.id) body.id = "reveal-" + Math.random().toString(36).slice(2, 8);
+    toggle.setAttribute("aria-controls", body.id);
+    toggle.setAttribute("aria-expanded", reveal.hasAttribute("data-open") ? "true" : "false");
+    toggle.addEventListener("click", () => {
+      const open = !reveal.hasAttribute("data-open");
+      if (open) reveal.setAttribute("data-open", "");
+      else reveal.removeAttribute("data-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      fitSlide(slides[index]);
+    });
+  });
+
+  /* ---------- input --------------------------------------------------------- */
+
+  document.addEventListener("keydown", (event) => {
+    if (el("dialog[open]") || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest("input, select, textarea, [contenteditable]")) return;
+    if (event.target.closest("button, a") && [" ", "Enter"].includes(event.key)) return;
+    const key = event.key;
+    if (key === "PageDown") {
+      event.preventDefault();
+      go(index + 1);
+    } else if (key === "PageUp") {
+      event.preventDefault();
+      go(index - 1, true);
+    } else if (key === "ArrowRight" || key === " " || key === "Spacebar") {
+      event.preventDefault();
+      forward();
+    } else if (key === "ArrowLeft") {
+      event.preventDefault();
+      back();
+    } else if (key === "Home") {
+      event.preventDefault();
+      go(0, false);
+    } else if (key === "End") {
+      event.preventDefault();
+      go(slides.length - 1, true);
+    } else if (key === "f" || key === "F") {
+      event.preventDefault();
+      toggleFullscreen();
+    } else if (key === "o" || key === "O") {
+      event.preventDefault();
+      openIndex();
+    } else if (key === "a" || key === "A") {
+      event.preventDefault();
+      setReveal(!revealAll);
+    }
+  });
+
+  document.addEventListener("mousemove", () => wakeChrome(2400), { passive: true });
+  reduced.addEventListener("change", () => { markReveal(); render(); });
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("button, a, input, select, textarea, dialog")) return;
+    forward();
+  });
+
+  let touchX = null;
+  document.addEventListener("touchstart", (event) => {
+    touchX = event.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener("touchend", (event) => {
+    if (touchX === null) return;
+    const delta = event.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(delta) < 45) return;
+    if (delta < 0) forward();
+    else back();
+  }, { passive: true });
+
+  window.addEventListener("resize", () => {
+    scaleStage();
+    fitSlide(slides[index]);
+  });
+
+  /* ---------- start ---------------------------------------------------------- */
+
+  buildChrome();
+  scaleStage();
+  preferences.keepAwake(true);
+
+  const wanted = slides.findIndex((slide) => "#" + slide.id === location.hash);
+  go(wanted >= 0 ? wanted : 0, false);
+  wakeChrome(4200);
+
+  window.addEventListener("hashchange", () => {
+    const target = slides.findIndex((slide) => "#" + slide.id === location.hash);
+    if (target >= 0 && target !== index) go(target, false);
+  });
+
+  window.addEventListener("load", () => {
+    scaleStage();
+    fitSlide(slides[index]);
+  });
+})();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else { boot(); }
+})();
+</script>
+</head>
+<body>
+<main class="deck-stage">
+
+  <!-- S01: Hero Title -->
+  <section class="slide" id="S01">
+    <div class="slide-body">
+      <div class="composition composition--hero">
+        <div class="composition-media">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczAxLWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwYTBmMTgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MiUiIHN0b3AtY29sb3I9IiMxMTFhMjkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWIyNjM4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDEtd2luZG93LWdsb3ciIGN4PSIwLjc4IiBjeT0iMC4yOCIgcj0iMC41MiI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzYjZlYTgiIHN0b3Atb3BhY2l0eT0iMC40MiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzFlM2E1ZiIgc3RvcC1vcGFjaXR5PSIwLjE2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzBhMGYxOCIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDEtYW1iZXItc3BvdCIgY3g9IjAuNzMiIGN5PSIwLjYyIiByPSIwLjM4Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIgc3RvcC1vcGFjaXR5PSIwLjQ2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNDglIiBzdG9wLWNvbG9yPSIjZDk3NzA2IiBzdG9wLW9wYWNpdHk9IjAuMTYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMGEwZjE4IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InMwMS1jb25lIiB4MT0iMC43MyIgeTE9IjAuMDgiIHgyPSIwLjczIiB5Mj0iMC43OCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmYmJmMjQiIHN0b3Atb3BhY2l0eT0iMC4yNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjY1JSIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIgc3RvcC1vcGFjaXR5PSIwLjA4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzMDEtbWV0YWwiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzQ3NTU2OSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ1JSIgc3RvcC1jb2xvcj0iIzMzNDE1NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxZTI5M2IiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InMwMS1jb3BwZXIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZiYmYyNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iI2Q5NzcwNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM5MjQwMGUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InMwMS1icmljayIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjM2IyMzIyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzFmMTUxOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMDEtYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwMS13aW5kb3ctZ2xvdykiLz4KCiAgPCEtLSBabGluIGZ1bmN0aW9uYWxpc3QgZmFjdG9yeSBjbGVyZXN0b3J5IGdyaWQgaW4gdXBwZXIgcmlnaHQgLS0+CiAgPGcgb3BhY2l0eT0iMC43MiI+CiAgICA8cmVjdCB4PSI3NjAiIHk9IjYwIiB3aWR0aD0iNzgwIiBoZWlnaHQ9IjMzMCIgcng9IjYiIGZpbGw9InVybCgjczAxLWJyaWNrKSIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxnIGZpbGw9IiMxNjI4NDAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyIj4KICAgICAgPHJlY3QgeD0iNzkwIiB5PSI4OCIgd2lkdGg9IjE2NSIgaGVpZ2h0PSIxMjUiLz4KICAgICAgPHJlY3QgeD0iOTc1IiB5PSI4OCIgd2lkdGg9IjE2NSIgaGVpZ2h0PSIxMjUiLz4KICAgICAgPHJlY3QgeD0iMTE2MCIgeT0iODgiIHdpZHRoPSIxNjUiIGhlaWdodD0iMTI1Ii8+CiAgICAgIDxyZWN0IHg9IjEzNDUiIHk9Ijg4IiB3aWR0aD0iMTY1IiBoZWlnaHQ9IjEyNSIvPgogICAgICA8cmVjdCB4PSI3OTAiIHk9IjIzMiIgd2lkdGg9IjE2NSIgaGVpZ2h0PSIxMjUiLz4KICAgICAgPHJlY3QgeD0iOTc1IiB5PSIyMzIiIHdpZHRoPSIxNjUiIGhlaWdodD0iMTI1Ii8+CiAgICAgIDxyZWN0IHg9IjExNjAiIHk9IjIzMiIgd2lkdGg9IjE2NSIgaGVpZ2h0PSIxMjUiLz4KICAgICAgPHJlY3QgeD0iMTM0NSIgeT0iMjMyIiB3aWR0aD0iMTY1IiBoZWlnaHQ9IjEyNSIvPgogICAgPC9nPgogICAgPCEtLSBNdWxsaW9ucyAmIHR3aWxpZ2h0IGhvcml6b24gLS0+CiAgICA8ZyBzdHJva2U9IiMyOTNkNTYiIHN0cm9rZS13aWR0aD0iMS41Ij4KICAgICAgPGxpbmUgeDE9Ijg3MiIgeTE9Ijg4IiB4Mj0iODcyIiB5Mj0iMzU3Ii8+CiAgICAgIDxsaW5lIHgxPSIxMDU3IiB5MT0iODgiIHgyPSIxMDU3IiB5Mj0iMzU3Ii8+CiAgICAgIDxsaW5lIHgxPSIxMjQyIiB5MT0iODgiIHgyPSIxMjQyIiB5Mj0iMzU3Ii8+CiAgICAgIDxsaW5lIHgxPSIxNDI3IiB5MT0iODgiIHgyPSIxNDI3IiB5Mj0iMzU3Ii8+CiAgICAgIDxsaW5lIHgxPSI3OTAiIHkxPSIxNTAiIHgyPSIxNTEwIiB5Mj0iMTUwIi8+CiAgICAgIDxsaW5lIHgxPSI3OTAiIHkxPSIyOTQiIHgyPSIxNTEwIiB5Mj0iMjk0Ii8+CiAgICA8L2c+CiAgPC9nPgoKICA8IS0tIE92ZXJoZWFkIHN0ZWVsIGdhbnRyeSAmIHBlbmRhbnQgaW5kdXN0cmlhbCBsdW1pbmFpcmUgLS0+CiAgPHBhdGggZD0iTTYyMCA0NCBMMTYwMCA0NCBMMTYwMCA2OCBMNjQwIDY4IFoiIGZpbGw9IiMxZTI5M2IiLz4KICA8bGluZSB4MT0iMTE2OCIgeTE9IjY4IiB4Mj0iMTE2OCIgeTI9IjE2MiIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8cGF0aCBkPSJNMTExNiAxNjIgTDEyMjAgMTYyIEwxMjQ2IDE5NiBMMTA5MCAxOTYgWiIgZmlsbD0iIzMzNDE1NSIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxlbGxpcHNlIGN4PSIxMTY4IiBjeT0iMTk2IiByeD0iNzYiIHJ5PSI5IiBmaWxsPSIjZmRlNjhhIiBvcGFjaXR5PSIwLjg4Ii8+CgogIDwhLS0gT3ZlcmhlYWQgdHVuZ3N0ZW4gbGlnaHQgY29uZSAtLT4KICA8cG9seWdvbiBwb2ludHM9IjEwOTIsMTk2IDEyNDQsMTk2IDE0OTAsNzcwIDg0NSw3NzAiIGZpbGw9InVybCgjczAxLWNvbmUpIi8+CiAgPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwMS1hbWJlci1zcG90KSIvPgoKICA8IS0tIEhhbHRlZCBjb252ZXlvciBkZWNrIGluIGZvcmVncm91bmQgcmlnaHQgLS0+CiAgPHBhdGggZD0iTTYyMCA3MjAgTDE2MDAgNTkwIEwxNjAwIDkwMCBMNTAwIDkwMCBaIiBmaWxsPSIjMGYxNzJhIi8+CiAgPHBhdGggZD0iTTY1MCA3MjYgTDE2MDAgNjAwIEwxNjAwIDY0MiBMNjcwIDc3MCBaIiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMS41Ii8+CgogIDwhLS0gQ29udmV5b3Igcm9sbGVycyAtLT4KICA8ZyBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSI3NDAiIHkxPSI3NDIiIHgyPSI4MTAiIHkyPSI3OTUiLz4KICAgIDxsaW5lIHgxPSI4NTAiIHkxPSI3MjYiIHgyPSI5MjUiIHkyPSI3ODIiLz4KICAgIDxsaW5lIHgxPSI5NjAiIHkxPSI3MTIiIHgyPSIxMDQwIiB5Mj0iNzY4Ii8+CiAgICA8bGluZSB4MT0iMTA3NSIgeTE9IjY5NiIgeDI9IjExNTgiIHkyPSI3NTQiLz4KICAgIDxsaW5lIHgxPSIxMTkwIiB5MT0iNjgxIiB4Mj0iMTI3NiIgeTI9Ijc0MCIvPgogICAgPGxpbmUgeDE9IjEzMTAiIHkxPSI2NjUiIHgyPSIxMzk4IiB5Mj0iNzI1Ii8+CiAgICA8bGluZSB4MT0iMTQzMCIgeTE9IjY0OSIgeDI9IjE1MjAiIHkyPSI3MTAiLz4KICA8L2c+CgogIDwhLS0gSGFsdGVkIGFtYmVyIHN0YXR1cyBiZWFjb24gb24gbGluZSBwb3N0IC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg4OCw0NzIpIj4KICAgIDxyZWN0IHg9Ii04IiB5PSI0MCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE5MCIgZmlsbD0iIzMzNDE1NSIvPgogICAgPHJlY3QgeD0iLTE4IiB5PSIxOCIgd2lkdGg9IjM2IiBoZWlnaHQ9IjI4IiByeD0iNiIgZmlsbD0iIzQ3NTU2OSIvPgogICAgPHJlY3QgeD0iLTE1IiB5PSItMTgiIHdpZHRoPSIzMCIgaGVpZ2h0PSIzOCIgcng9IjEyIiBmaWxsPSIjZjU5ZTBiIi8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iLTIiIHI9IjI2IiBmaWxsPSIjZmJiZjI0IiBvcGFjaXR5PSIwLjI4Ii8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iLTIiIHI9IjgiIGZpbGw9IiNmZWYzYzciLz4KICA8L2c+CgogIDwhLS0gUHJlY2lzaW9uIG1hY2hpbmVkIENNLTEwMCBjb250cm9sIG1vZHVsZSBhd2FpdGluZyBtaXNzaW5nIEstMjAwIGNvbm5lY3RvciAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5ODAsNDU1KSI+CiAgICA8IS0tIFNoYWRvdyAtLT4KICAgIDxwb2x5Z29uIHBvaW50cz0iMTAsMjA1IDM1NSwxNjAgNDQ1LDIyMiA5NSwyNzIiIGZpbGw9IiMwNTA4MGYiIG9wYWNpdHk9IjAuNzIiLz4KICAgIDwhLS0gTWFjaGluZWQgYWx1bWludW0gY2hhc3NpcyAtLT4KICAgIDxwb2x5Z29uIHBvaW50cz0iMzAsMTMwIDMzNSw5MCA0MjAsMTQ4IDExNSwxOTIiIGZpbGw9InVybCgjczAxLW1ldGFsKSIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxwb2x5Z29uIHBvaW50cz0iMzAsMTMwIDExNSwxOTIgMTE1LDI0NCAzMCwxODIiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDxwb2x5Z29uIHBvaW50cz0iMTE1LDE5MiA0MjAsMTQ4IDQyMCwyMDAgMTE1LDI0NCIgZmlsbD0iIzI3MzU0OSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjEuNSIvPgoKICAgIDwhLS0gQ29vbGluZyBmaW5zIG9uIENNLTEwMCAtLT4KICAgIDxnIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIwLjc1Ij4KICAgICAgPGxpbmUgeDE9Ijc4IiB5MT0iMTMyIiB4Mj0iMTQ4IiB5Mj0iMTc4Ii8+CiAgICAgIDxsaW5lIHgxPSIxMDgiIHkxPSIxMjgiIHgyPSIxNzgiIHkyPSIxNzQiLz4KICAgICAgPGxpbmUgeDE9IjEzOCIgeTE9IjEyNCIgeDI9IjIwOCIgeTI9IjE3MCIvPgogICAgICA8bGluZSB4MT0iMTY4IiB5MT0iMTIwIiB4Mj0iMjM4IiB5Mj0iMTY2Ii8+CiAgICAgIDxsaW5lIHgxPSIxOTgiIHkxPSIxMTYiIHgyPSIyNjgiIHkyPSIxNjIiLz4KICAgIDwvZz4KCiAgICA8IS0tIE9wZW4gZW1wdHkgSy0yMDAgMjQtcGluIGJheSBoaWdobGlnaHRlZCBpbiB3YXJtIGNvcHBlci9hbWJlciAtLT4KICAgIDxwb2x5Z29uIHBvaW50cz0iMjQwLDE3OCAzNjgsMTYwIDM2OCwxOTYgMjQwLDIxNCIgZmlsbD0iIzA5MGQxNiIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPGcgZmlsbD0idXJsKCNzMDEtY29wcGVyKSI+CiAgICAgIDxjaXJjbGUgY3g9IjI1OCIgY3k9IjE5MCIgcj0iMyIvPgogICAgICA8Y2lyY2xlIGN4PSIyNzQiIGN5PSIxODgiIHI9IjMiLz4KICAgICAgPGNpcmNsZSBjeD0iMjkwIiBjeT0iMTg2IiByPSIzIi8+CiAgICAgIDxjaXJjbGUgY3g9IjMwNiIgY3k9IjE4NCIgcj0iMyIvPgogICAgICA8Y2lyY2xlIGN4PSIzMjIiIGN5PSIxODEiIHI9IjMiLz4KICAgICAgPGNpcmNsZSBjeD0iMzM4IiBjeT0iMTc5IiByPSIzIi8+CiAgICAgIDxjaXJjbGUgY3g9IjM1NCIgY3k9IjE3NyIgcj0iMyIvPgogICAgICA8Y2lyY2xlIGN4PSIyNTgiIGN5PSIyMDAiIHI9IjMiLz4KICAgICAgPGNpcmNsZSBjeD0iMjc0IiBjeT0iMTk4IiByPSIzIi8+CiAgICAgIDxjaXJjbGUgY3g9IjI5MCIgY3k9IjE5NiIgcj0iMyIvPgogICAgICA8Y2lyY2xlIGN4PSIzMDYiIGN5PSIxOTQiIHI9IjMiLz4KICAgICAgPGNpcmNsZSBjeD0iMzIyIiBjeT0iMTkxIiByPSIzIi8+CiAgICAgIDxjaXJjbGUgY3g9IjMzOCIgY3k9IjE4OSIgcj0iMyIvPgogICAgICA8Y2lyY2xlIGN4PSIzNTQiIGN5PSIxODciIHI9IjMiLz4KICAgIDwvZz4KCiAgICA8IS0tIERhc2hlZCBnaG9zdCBvdXRsaW5lIG9mIG1pc3NpbmcgSy0yMDAgcGx1ZyBmbG9hdGluZyBqdXN0IG91dHNpZGUgdGhlIGJheSAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzNSw1OCkiIG9wYWNpdHk9IjAuOSI+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iMTg1LDEyNiAyNzgsMTEzIDMxMiwxMzggMjE5LDE1MSIgZmlsbD0iI2Y1OWUwYiIgZmlsbC1vcGFjaXR5PSIwLjEyIiBzdHJva2U9IiNmYmJmMjQiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNyA1Ii8+CiAgICAgIDxsaW5lIHgxPSIxNzUiIHkxPSIxMzIiIHgyPSIyMjUiIHkyPSIxMzIiIHN0cm9rZT0iI2ZiYmYyNCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI1IDUiLz4KICAgIDwvZz4KICA8L2c+CgogIDwhLS0gU3VidGxlIGxlZnQgdmlnbmV0dGUgcHJlc2VydmluZyBjcmlzcCBsZWdpYmlsaXR5IGZvciBoZXJvIHRpdGxlIC0tPgogIDxsaW5lYXJHcmFkaWVudCBpZD0iczAxLWxlZnQtbWFzayIgeDE9IjAiIHkxPSIwIiB4Mj0iMC42MiIgeTI9IjAiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzBhMGYxOCIgc3RvcC1vcGFjaXR5PSIwLjk0Ii8+CiAgICA8c3RvcCBvZmZzZXQ9IjY4JSIgc3RvcC1jb2xvcj0iIzBhMGYxOCIgc3RvcC1vcGFjaXR5PSIwLjY4Ii8+CiAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwYTBmMTgiIHN0b3Atb3BhY2l0eT0iMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPHJlY3Qgd2lkdGg9IjEwMjAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwMS1sZWZ0LW1hc2spIi8+Cjwvc3ZnPgo=" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
+        </div>
+        <div class="composition-copy">
+          <p class="slide-eyebrow">Contoso Moravia (Zlín) · 26. 11. 2026 · Komentovaná ukázka (35 min)</p>
+          <h1 class="hero-h1">Karel a dodávka, která nedorazí</h1>
+          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před poradou ve 14:00.</p>
+          <div class="callout callout--verdict">
+            <p class="callout-label">Kanonický dotaz pro v0–v4</p>
+            <p>„Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.“</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S02: Operational Shock -->
+  <section class="slide" id="S02">
+    <div class="slide-head">
+      <p class="slide-eyebrow">01 · Výchozí situace · Contoso Moravia a.s. (Zlín)</p>
+      <h2 class="slide-title">Požár u Northwindu zastavuje klíčový konektor K-200</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <ol class="steps">
+            <li>
+              <h3>25. 11. večer · Výpadek dodavatele</h3>
+              <p>Požár linky posouvá dodávky K-200 o 21 dní.</p>
+            </li>
+            <li>
+              <h3>Výroba modulu CM-100</h3>
+              <p>Každý kus pro Fabrikam Auto vyžaduje 1× K-200.</p>
+            </li>
+            <li>
+              <h3>Porada vedení dnes ve 14:00</h3>
+              <p>Jana Králová potřebuje obhajitelné rozhodnutí.</p>
+            </li>
+          </ol>
+        </div>
+        <div class="composition-media">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczAyLWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMTE4MjciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiMxODIyMzQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMGYxNzJhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDItZW1iZXIiIGN4PSIwLjIyIiBjeT0iMC4yNiIgcj0iMC4zNCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNlZjQ0NDQiIHN0b3Atb3BhY2l0eT0iMC40NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIgc3RvcC1vcGFjaXR5PSIwLjE4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzExMTgyNyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDItZm9jdXMiIGN4PSIwLjU0IiBjeT0iMC41MiIgcj0iMC4zNiI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzOGJkZjgiIHN0b3Atb3BhY2l0eT0iMC4yNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxMTE4MjciIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczAyLWhvdXNpbmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzQ3NTU2OSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3RvcC1jb2xvcj0iIzMzNDE1NSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxZTI5M2IiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InMwMi1nb2xkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZGU2OGEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiNmNTllMGIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYjQ1MzA5Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KCiAgPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwMi1iZykiLz4KICA8cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjczAyLWVtYmVyKSIvPgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMDItZm9jdXMpIi8+CgogIDwhLS0gU3VidGxlIHRlY2huaWNhbCBibHVlcHJpbnQgZ3JpZCAtLT4KICA8ZyBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC4yOCI+CiAgICA8bGluZSB4MT0iMCIgeTE9IjE4MCIgeDI9IjE2MDAiIHkyPSIxODAiLz4KICAgIDxsaW5lIHgxPSIwIiB5MT0iMzYwIiB4Mj0iMTYwMCIgeTI9IjM2MCIvPgogICAgPGxpbmUgeDE9IjAiIHkxPSI1NDAiIHgyPSIxNjAwIiB5Mj0iNTQwIi8+CiAgICA8bGluZSB4MT0iMCIgeTE9IjcyMCIgeDI9IjE2MDAiIHkyPSI3MjAiLz4KICAgIDxsaW5lIHgxPSIzMjAiIHkxPSIwIiB4Mj0iMzIwIiB5Mj0iOTAwIi8+CiAgICA8bGluZSB4MT0iNjQwIiB5MT0iMCIgeDI9IjY0MCIgeTI9IjkwMCIvPgogICAgPGxpbmUgeDE9Ijk2MCIgeTE9IjAiIHgyPSI5NjAiIHkyPSI5MDAiLz4KICAgIDxsaW5lIHgxPSIxMjgwIiB5MT0iMCIgeDI9IjEyODAiIHkyPSI5MDAiLz4KICA8L2c+CgogIDwhLS0gTm9kZSAxIChVcHBlci1sZWZ0KTogRGlzcnVwdGVkIE5vcnRod2luZCBzdXBwbGllciBwbGFudCB3aXRoIGZpcmUgZ2xvdyAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMTAsMTI1KSI+CiAgICA8cG9seWdvbiBwb2ludHM9IjAsMTQ1IDEyMCw4NSAyNTAsMTQ1IDEzMCwyMDUiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8cG9seWdvbiBwb2ludHM9IjAsMTQ1IDEzMCwyMDUgMTMwLDI4NSAwLDIyNSIgZmlsbD0iIzBmMTcyYSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIxMzAsMjA1IDI1MCwxNDUgMjUwLDIyNSAxMzAsMjg1IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8IS0tIFNhd3Rvb3RoIGZhY3Rvcnkgcm9vZiAmIGhhemFyZCBiZWFjb24gLS0+CiAgICA8cG9seWdvbiBwb2ludHM9IjM1LDEyOCA3NSw5MiAxMTUsMTEyIDE1NSw3NiAxOTUsMTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmYjkyM2MiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPGNpcmNsZSBjeD0iMTU1IiBjeT0iNjgiIHI9IjI0IiBmaWxsPSIjZWY0NDQ0IiBvcGFjaXR5PSIwLjMyIi8+CiAgICA8cGF0aCBkPSJNMTU1IDQyIEMxNzAgNjIgMTc0IDc4IDE1NSA5MiBDMTM2IDc4IDE0MCA2MiAxNTUgNDIgWiIgZmlsbD0iI2ZiOTIzYyIvPgogICAgPHBhdGggZD0iTTE1NSA1NiBDMTYzIDY4IDE2NCA3OCAxNTUgODYgQzE0NiA3OCAxNDcgNjggMTU1IDU2IFoiIGZpbGw9IiNmZWYwOGEiLz4KICA8L2c+CgogIDwhLS0gQnJva2VuIHN1cHBseSB0cmFqZWN0b3J5IGZyb20gTm9ydGh3aW5kIHRvIEstMjAwIC0tPgogIDxwYXRoIGQ9Ik01NTUgMjk1IEM2MDAgMzMwIDYzMCAzNzAgNjY1IDQxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1kYXNoYXJyYXk9IjE0IDEyIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjEyLDM1NCkiPgogICAgPGNpcmNsZSByPSIyNCIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjZWY0NDQ0IiBzdHJva2Utd2lkdGg9IjMiLz4KICAgIDxsaW5lIHgxPSItOSIgeTE9Ii05IiB4Mj0iOSIgeTI9IjkiIHN0cm9rZT0iI2Y4NzE3MSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPGxpbmUgeDE9IjkiIHkxPSItOSIgeDI9Ii05IiB5Mj0iOSIgc3Ryb2tlPSIjZjg3MTcxIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPC9nPgoKICA8IS0tIENlbnRyYWwgaGVybyBvYmplY3Q6IEstMjAwIHByZWNpc2lvbiBhdXRvbW90aXZlIG11bHRpLXBpbiBjb25uZWN0b3IgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwLDMyMCkiPgogICAgPGVsbGlwc2UgY3g9IjIxNSIgY3k9IjIzNSIgcng9IjE4NSIgcnk9IjQyIiBmaWxsPSIjMDUwODExIiBvcGFjaXR5PSIwLjY1Ii8+CiAgICA8IS0tIENvbm5lY3RvciBtYWluIGJvZHkgLS0+CiAgICA8cG9seWdvbiBwb2ludHM9IjQwLDk1IDI0NSwzNSAzNzUsMTA1IDE3MCwxNjUiIGZpbGw9InVybCgjczAyLWhvdXNpbmcpIiBzdHJva2U9IiM5NGEzYjgiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8cG9seWdvbiBwb2ludHM9IjQwLDk1IDE3MCwxNjUgMTcwLDI1NSA0MCwxODUiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8cG9seWdvbiBwb2ludHM9IjE3MCwxNjUgMzc1LDEwNSAzNzUsMTk1IDE3MCwyNTUiIGZpbGw9IiMyODM1NDgiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8IS0tIEF1dG9tb3RpdmUgbG9ja2luZyBsYXRjaCAtLT4KICAgIDxwb2x5Z29uIHBvaW50cz0iMTE4LDU4IDIxMiwzMCAyNDgsNDggMTU0LDc2IiBmaWxsPSIjMzhiZGY4IiBmaWxsLW9wYWNpdHk9IjAuMjgiIHN0cm9rZT0iIzM4YmRmOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8IS0tIEV4cG9zZWQgZ29sZC9jb3BwZXIgY29udGFjdCBwaW5zIC0tPgogICAgPGcgc3Ryb2tlPSJ1cmwoI3MwMi1nb2xkKSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICA8bGluZSB4MT0iMjU1IiB5MT0iMTYyIiB4Mj0iMzIyIiB5Mj0iMTk2Ii8+CiAgICAgIDxsaW5lIHgxPSIyODAiIHkxPSIxNTQiIHgyPSIzNDciIHkyPSIxODgiLz4KICAgICAgPGxpbmUgeDE9IjMwNSIgeTE9IjE0NiIgeDI9IjM3MiIgeTI9IjE4MCIvPgogICAgICA8bGluZSB4MT0iMzMwIiB5MT0iMTM4IiB4Mj0iMzk3IiB5Mj0iMTcyIi8+CiAgICAgIDxsaW5lIHgxPSIyNTUiIHkxPSIxODQiIHgyPSIzMjIiIHkyPSIyMTgiLz4KICAgICAgPGxpbmUgeDE9IjI4MCIgeTE9IjE3NiIgeDI9IjM0NyIgeTI9IjIxMCIvPgogICAgICA8bGluZSB4MT0iMzA1IiB5MT0iMTY4IiB4Mj0iMzcyIiB5Mj0iMjAyIi8+CiAgICAgIDxsaW5lIHgxPSIzMzAiIHkxPSIxNjAiIHgyPSIzOTciIHkyPSIxOTQiLz4KICAgIDwvZz4KICA8L2c+CgogIDwhLS0gVHJhamVjdG9yeSBmcm9tIFpsaW4gQ00tMTAwIHRvIEZhYnJpa2FtIEF1dG8gYXNzZW1ibHkgLS0+CiAgPHBhdGggZD0iTTEwMDAgNTM1IEMxMDQ1IDU3MCAxMDc1IDYwMCAxMTEwIDYzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1kYXNoYXJyYXk9IjEwIDgiLz4KCiAgPCEtLSBOb2RlIDMgKExvd2VyLXJpZ2h0KTogV2FpdGluZyBhdXRvbW90aXZlIGNoYXNzaXMgJiAxNDowMCBleGVjdXRpdmUgY2xvY2sgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTU1LDU2NSkiPgogICAgPHBvbHlnb24gcG9pbnRzPSIyMCwxMjAgMjE1LDY1IDMzNSwxMjUgMTQwLDE4MCIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDwhLS0gU3R5bGl6ZWQgYXV0b21vdGl2ZSBib2R5IHNpbGhvdWV0dGUgLS0+CiAgICA8cGF0aCBkPSJNNzUgMTEyIEwxMjIgNzYgTDIxOCA2NiBMMjcyIDkyIEwyOTYgMTEyIEw5MiAxNDIgWiIgZmlsbD0iIzBmMTcyYSIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjIuMiIvPgogICAgPGNpcmNsZSBjeD0iMTMyIiBjeT0iMTM2IiByPSIxNiIgZmlsbD0iIzMzNDE1NSIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxjaXJjbGUgY3g9IjI0OCIgY3k9IjExOCIgcj0iMTYiIGZpbGw9IiMzMzQxNTUiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPC9nPgoKICA8IS0tIDE0OjAwIEJvYXJkcm9vbSBjbG9jayBkaWFsIGluIHVwcGVyLXJpZ2h0IC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExNzUsMTk1KSI+CiAgICA8Y2lyY2xlIHI9Ijc2IiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPGNpcmNsZSByPSI2NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWRhc2hhcnJheT0iNCAxMCIvPgogICAgPCEtLSBIb3VyIHRpY2tzIC0tPgogICAgPGcgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjIuNSI+CiAgICAgIDxsaW5lIHgxPSIwIiB5MT0iLTU4IiB4Mj0iMCIgeTI9Ii00OCIvPgogICAgICA8bGluZSB4MT0iNTgiIHkxPSIwIiB4Mj0iNDgiIHkyPSIwIi8+CiAgICAgIDxsaW5lIHgxPSIwIiB5MT0iNTgiIHgyPSIwIiB5Mj0iNDgiLz4KICAgICAgPGxpbmUgeDE9Ii01OCIgeTE9IjAiIHgyPSItNDgiIHkyPSIwIi8+CiAgICAgIDxsaW5lIHgxPSI1MCIgeTE9Ii0yOSIgeDI9IjQyIiB5Mj0iLTI0Ii8+CiAgICA8L2c+CiAgICA8IS0tIEhhbmRzIHNldCB0byAxNDowMCAoMiBvJ2Nsb2NrKSAtLT4KICAgIDxsaW5lIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSItNDQiIHN0cm9rZT0iI2UyZThmMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDxsaW5lIHgxPSIwIiB5MT0iMCIgeDI9IjMyIiB5Mj0iLTE5IiBzdHJva2U9IiNmNTllMGIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8Y2lyY2xlIHI9IjUiIGZpbGw9IiNmYmJmMjQiLz4KICA8L2c+Cjwvc3ZnPgo=" alt="Schéma přerušeného dodavatelského toku konektoru K-200 mezi Northwindem, Zlínem a Fabrikam Auto." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S03: 5-step Architecture Ladder -->
+  <section class="slide" id="S03">
+    <div class="slide-head">
+      <p class="slide-eyebrow">02 — Architektura experimentu</p>
+      <h2 class="slide-title">Stejný model i dotaz. Roste pouze kontext Microsoft IQ.</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 370" role="img" aria-label="Pětistupňový žebřík agentů karel-v0 až karel-v4 v Microsoft Foundry">
+        <rect x="0" y="6" width="1136" height="46" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="24" y="35" fill="var(--text)" font-size="19" font-weight="600">Microsoft Foundry — identita Jana Králová, neměnný dotaz v0–v4</text>
+
+        <g transform="translate(0,74)">
+          <rect x="0" y="156" width="208" height="128" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="18" y="192" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v0</text>
+          <text x="18" y="224" fill="var(--text)" font-size="21" font-weight="650">Bez nástrojů</text>
+          <text x="18" y="254" fill="var(--text-muted)" font-size="18">Obecný model</text>
+
+          <rect x="232" y="118" width="208" height="166" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="250" y="154" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
+          <text x="250" y="186" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
+          <text x="250" y="218" fill="var(--text-muted)" font-size="18">Sklad, zakázky</text>
+
+          <rect x="464" y="80" width="208" height="204" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="482" y="116" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
+          <text x="482" y="148" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
+          <text x="482" y="180" fill="var(--text-muted)" font-size="18">Smlouvy, limity</text>
+
+          <rect x="696" y="42" width="208" height="242" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="714" y="78" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
+          <text x="714" y="110" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
+          <text x="714" y="142" fill="var(--text-muted)" font-size="18">Kurz ČNB, trasa</text>
+
+          <rect x="928" y="4" width="208" height="280" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="946" y="42" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
+          <text x="946" y="74" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
+          <text x="946" y="106" fill="var(--text)" font-size="18">Maily, Teams, kalendář</text>
+          <text x="946" y="256" fill="var(--accent)" font-size="18" font-weight="650">3 návrhy textů</text>
+        </g>
+      </svg>
+      <p class="demo-cue">DEMO: Foundry Playground — karel-v0</p>
+    </div>
+  </section>
+
+  <!-- S04: v0 Blind Baseline -->
+  <section class="slide" id="S04">
+    <div class="slide-head">
+      <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
+      <h2 class="slide-title">Výmluvná slepota: uhlazený sloh bez jediného faktu</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <ul class="arrow-list">
+            <li>Neví, kolik kusů K-200 leží ve skladu ani dokdy vydrží.</li>
+            <li>Nezná ohrožené zakázky, penále ani interní limity.</li>
+            <li>Nevidí ranní e-maily, chaty v Teams ani kalendář.</li>
+          </ul>
+          <p class="demo-cue">DEMO: karel-v1 (Fabric IQ)</p>
+        </div>
+        <div class="composition-media composition-media--diagonal">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczA0LWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBkMTYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiMxMTE4MjciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWUyOTNiIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDQtY29yZSIgY3g9IjAuNTYiIGN5PSIwLjUwIiByPSIwLjM0Ij4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzY0NzQ4YiIgc3RvcC1vcGFjaXR5PSIwLjM0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNjAlIiBzdG9wLWNvbG9yPSIjMzM0MTU1IiBzdG9wLW9wYWNpdHk9IjAuMTAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDkwZDE2IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjczA0LWJnKSIvPgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMDQtY29yZSkiLz4KCiAgPCEtLSBDb25jZW50cmljIGlzb2xhdGlvbiByaW5ncyAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMzMzQxNTUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc4MCw0NTApIj4KICAgIDxjaXJjbGUgcj0iMTY1IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1kYXNoYXJyYXk9IjggOCIvPgogICAgPGNpcmNsZSByPSIyNjAiIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIwLjY1Ii8+CiAgICA8Y2lyY2xlIHI9IjM0MCIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIwLjM4Ii8+CiAgPC9nPgoKICA8IS0tIEZvdXIgc2V2ZXJlZCBjb25kdWl0cyB0byBlbnRlcnByaXNlIGNvbnRleHQgdmF1bHRzIC0tPgogIDxnIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiPgogICAgPCEtLSBUb3AtbGVmdCBzZXZlcmVkIGNvbmR1aXQgKEVSUCAvIFdhcmVob3VzZSkgLS0+CiAgICA8cGF0aCBkPSJNNTEwIDIyNSBMNjAwIDMyNSIvPgogICAgPCEtLSBUb3AtcmlnaHQgc2V2ZXJlZCBjb25kdWl0IChDb250cmFjdHMgLyBTaGFyZVBvaW50KSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDcwIDIyNSBMOTYwIDMyNSIvPgogICAgPCEtLSBCb3R0b20tbGVmdCBzZXZlcmVkIGNvbmR1aXQgKEV4dGVybmFsIFdlYiAvIENOQikgLS0+CiAgICA8cGF0aCBkPSJNNDgwIDY3NSBMNjAwIDU3NSIvPgogICAgPCEtLSBCb3R0b20tcmlnaHQgc2V2ZXJlZCBjb25kdWl0IChNYWlsIC8gVGVhbXMgLyBDYWxlbmRhcikgLS0+CiAgICA8cGF0aCBkPSJNMTAyMCA2NzUgTDk1NSA1NzUiLz4KICA8L2c+CgogIDwhLS0gVW5wbHVnZ2VkIHNvY2tldCBnYXBzIHNob3dpbmcgaXNvbGF0aW9uIC0tPgogIDxnIGZpbGw9IiMwZjE3MmEiIHN0cm9rZT0iI2Y1OWUwYiIgc3Ryb2tlLXdpZHRoPSIyLjUiPgogICAgPGNpcmNsZSBjeD0iNjAwIiBjeT0iMzI1IiByPSIxNCIvPgogICAgPGNpcmNsZSBjeD0iOTYwIiBjeT0iMzI1IiByPSIxNCIvPgogICAgPGNpcmNsZSBjeD0iNjAwIiBjeT0iNTc1IiByPSIxNCIvPgogICAgPGNpcmNsZSBjeD0iOTU1IiBjeT0iNTc1IiByPSIxNCIvPgogIDwvZz4KCiAgPCEtLSBGb3VyIGRhcmsgbG9ja2VkIGVudGVycHJpc2UgdmF1bHRzIGFyb3VuZCB0aGUgaXNvbGF0ZWQgY29yZSAtLT4KICA8IS0tIFZhdWx0IDE6IERhdGFiYXNlIGN5bGluZGVyIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQxNSwxMzUpIiBvcGFjaXR5PSIwLjgyIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMzAiIGhlaWdodD0iMTA1IiByeD0iMTQiIGZpbGw9IiMxNTFmMzAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8ZWxsaXBzZSBjeD0iNjUiIGN5PSIzNCIgcng9IjM0IiByeT0iMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8cGF0aCBkPSJNMzEgMzQgVjcwIEMzMSA3NiA0NiA4MSA2NSA4MSBDODQgODEgOTkgNzYgOTkgNzAgVjM0IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMiIvPgogIDwvZz4KCiAgPCEtLSBWYXVsdCAyOiBDb250cmFjdCBiaW5kZXIgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA0NSwxMzUpIiBvcGFjaXR5PSIwLjgyIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMzAiIGhlaWdodD0iMTA1IiByeD0iMTQiIGZpbGw9IiMxNTFmMzAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8cmVjdCB4PSI0MCIgeT0iMjIiIHdpZHRoPSI1MCIgaGVpZ2h0PSI2MiIgcng9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8bGluZSB4MT0iNTAiIHkxPSIzOCIgeDI9IjgwIiB5Mj0iMzgiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8bGluZSB4MT0iNTAiIHkxPSI1MCIgeDI9IjgwIiB5Mj0iNTAiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8bGluZSB4MT0iNTAiIHkxPSI2MiIgeDI9IjcwIiB5Mj0iNjIiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPC9nPgoKICA8IS0tIFZhdWx0IDM6IEV4dGVybmFsIGdsb2JlIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM4MCw2NDUpIiBvcGFjaXR5PSIwLjgyIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMzAiIGhlaWdodD0iMTA1IiByeD0iMTQiIGZpbGw9IiMxNTFmMzAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8Y2lyY2xlIGN4PSI2NSIgY3k9IjUyIiByPSIyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxlbGxpcHNlIGN4PSI2NSIgY3k9IjUyIiByeD0iMTMiIHJ5PSIyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogICAgPGxpbmUgeDE9IjM3IiB5MT0iNTIiIHgyPSI5MyIgeTI9IjUyIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgPC9nPgoKICA8IS0tIFZhdWx0IDQ6IEluYm94IC8gY2hhdCBlbnZlbG9wZSAocHVsbGVkIGluc2lkZSBkaWFnb25hbCBjbGlwKSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OTAsNjQ1KSIgb3BhY2l0eT0iMC44MiI+CiAgICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTMwIiBoZWlnaHQ9IjEwNSIgcng9IjE0IiBmaWxsPSIjMTUxZjMwIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPHJlY3QgeD0iMzQiIHk9IjMwIiB3aWR0aD0iNjIiIGhlaWdodD0iNDQiIHJ4PSI1IiBmaWxsPSJub25lIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPHBvbHlsaW5lIHBvaW50cz0iMzYsMzMgNjUsNTYgOTQsMzMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPC9nPgoKICA8IS0tIENlbnRyYWwgZ2xhc3MgY2hhbWJlcjogZ2VuZXJpYyBMTE0gZ2VuZXJhdGluZyBwb2xpc2hlZCBidXQgYmxpbmQgbGluZXMgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjI1LDMzMCkiPgogICAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjMxMCIgaGVpZ2h0PSIyNDAiIHJ4PSIyMCIgZmlsbD0iIzBmMTcyYSIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMCIgcj0iNiIgZmlsbD0iIzQ3NTU2OSIvPgogICAgPGNpcmNsZSBjeD0iNTIiIGN5PSIzMCIgcj0iNiIgZmlsbD0iIzQ3NTU2OSIvPgogICAgPGNpcmNsZSBjeD0iNzIiIGN5PSIzMCIgcj0iNiIgZmlsbD0iIzQ3NTU2OSIvPgogICAgPGxpbmUgeDE9IjAiIHkxPSI1NCIgeDI9IjMxMCIgeTI9IjU0IiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8IS0tIEFic3RyYWN0IGdlbmVyaWMgdGV4dCBiYXJzIGZhZGluZyBpbnRvIHVuY2VydGFpbnR5IC0tPgogICAgPHJlY3QgeD0iMzQiIHk9IjgyIiB3aWR0aD0iMTkwIiBoZWlnaHQ9IjEyIiByeD0iNiIgZmlsbD0iIzk0YTNiOCIgb3BhY2l0eT0iMC44Ii8+CiAgICA8cmVjdCB4PSIzNCIgeT0iMTA4IiB3aWR0aD0iMjM4IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzY0NzQ4YiIgb3BhY2l0eT0iMC42NSIvPgogICAgPHJlY3QgeD0iMzQiIHk9IjEzMCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIxMCIgcng9IjUiIGZpbGw9IiM2NDc0OGIiIG9wYWNpdHk9IjAuNDgiLz4KICAgIDxyZWN0IHg9IjM0IiB5PSIxNTIiIHdpZHRoPSIxNjQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjNjQ3NDhiIiBvcGFjaXR5PSIwLjMyIi8+CiAgICA8cmVjdCB4PSIzNCIgeT0iMTgyIiB3aWR0aD0iOTYiIGhlaWdodD0iMjYiIHJ4PSIxMyIgZmlsbD0iI2Y1OWUwYiIgZmlsbC1vcGFjaXR5PSIwLjE4IiBzdHJva2U9IiNmNTllMGIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Izolovaný terminál jazykového modelu odpojený od skladu, smluv, webu a komunikace." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S05: v1 Fabric IQ (Chart #1 + 2 fragments) -->
+  <section class="slide" id="S05">
+    <div class="slide-head">
+      <p class="slide-eyebrow">04 — Stupeň v1 (Fabric IQ)</p>
+      <h2 class="slide-title">Zásoba 5 dní, manko 9 600 ks, 6 ohrožených zakázek</h2>
+    </div>
+    <div class="slide-body">
+      <div class="two-col two-col--wide-left">
+        <div>
+          <svg class="diagram-svg" viewBox="0 0 650 375" role="img" aria-label="Sloupcový graf šesti ohrožených zakázek Fabrikam Auto v celkové hodnotě 21,62 milionu Kč">
+            <text x="0" y="26" fill="var(--text-muted)" font-size="18" font-weight="600">Ohrožené zakázky: 21,62M Kč (nikoli ztráta)</text>
+          <g transform="translate(0,54)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4712 (8.12.)</text>
+            <rect x="170" y="4" width="165" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="347" y="23" fill="var(--text)" font-size="18" font-weight="500">4,10M</text>
+          </g>
+          <g transform="translate(0,104)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="700">#4711 (12.12.)</text>
+            <rect x="170" y="4" width="360" height="26" rx="4" fill="var(--accent)" stroke="var(--accent-strong)" stroke-width="1.5"/>
+            <text x="542" y="23" fill="var(--text)" font-size="18" font-weight="700">8,90M</text>
+          </g>
+          <g transform="translate(0,154)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4715 (15.12.)</text>
+            <rect x="170" y="4" width="129" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="311" y="23" fill="var(--text)" font-size="18" font-weight="500">3,20M</text>
+          </g>
+          <g transform="translate(0,204)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4718 (19.12.)</text>
+            <rect x="170" y="4" width="101" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="283" y="23" fill="var(--text)" font-size="18" font-weight="500">2,50M</text>
+          </g>
+          <g transform="translate(0,254)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4720 (23.12.)</text>
+            <rect x="170" y="4" width="68" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="250" y="23" fill="var(--text)" font-size="18" font-weight="500">1,70M</text>
+          </g>
+          <g transform="translate(0,304)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4723 (29.12.)</text>
+            <rect x="170" y="4" width="49" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="231" y="23" fill="var(--text)" font-size="18" font-weight="500">1,22M</text>
+          </g>
+          </svg>
+        </div>
+        <div>
+          <div class="summary-item frag" style="margin-bottom:16px">
+            <span class="summary-label">Sklad</span>
+            3 000 ks (600/den, ~1.12.), chybí <strong>9 600 ks</strong>.
+          </div>
+          <div class="summary-item frag">
+            <span class="summary-label">Alternativy</span>
+            Tailwind <strong>88 320 EUR</strong> (9,20; OTIF 96%), Litware <strong>94 080 EUR</strong> (9,80).
+          </div>
+          <p class="demo-cue">DEMO: karel-v2</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S06: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
+  <section class="slide" id="S06">
+    <div class="slide-head">
+      <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ — smlouvy)</p>
+      <h2 class="slide-title">Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 180" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu 25. 11. 22:14">
+        <line x1="70" y1="84" x2="1066" y2="84" stroke="var(--border-strong)" stroke-width="4"/>
+        <line x1="70" y1="84" x2="660" y2="84" stroke="var(--accent)" stroke-width="5"/>
+
+        <circle cx="70" cy="84" r="11" fill="var(--surface)" stroke="var(--text)" stroke-width="3"/>
+        <text x="70" y="42" fill="var(--text)" font-size="18" font-weight="650">25.11. 22:14</text>
+        <text x="70" y="128" fill="var(--text-muted)" font-size="17">Hlášení požáru</text>
+
+        <circle cx="360" cy="84" r="9" fill="var(--surface-3)" stroke="var(--text-muted)" stroke-width="2.5"/>
+        <text x="360" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="18" font-weight="600">26.11. 14:00</text>
+        <text x="360" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Porada vedení</text>
+
+        <circle cx="660" cy="84" r="13" fill="var(--accent)"/>
+        <text x="660" y="42" text-anchor="middle" fill="var(--accent)" font-size="19" font-weight="700">26.11. 22:14 (24h)</text>
+        <text x="660" y="128" text-anchor="middle" fill="var(--text)" font-size="17">Oznámit Fabrikamu</text>
+
+        <circle cx="1066" cy="84" r="11" fill="var(--surface-3)" stroke="var(--accent)" stroke-width="3"/>
+        <text x="1066" y="42" text-anchor="end" fill="var(--text)" font-size="18" font-weight="650">27.11. 22:14 (48h)</text>
+        <text x="1066" y="128" text-anchor="end" fill="var(--text-muted)" font-size="17">Důkaz vyšší moci</text>
+      </svg>
+      <div class="two-col" style="margin-top:18px">
+        <div class="compact-card">
+          <span class="card-heading">Smluvní pokuta (RS-FAB-2024/017)</span>
+          0,5 %/den = <strong>44 500 Kč/den</strong>, strop <strong>890 000 Kč</strong>.
+        </div>
+        <div class="compact-card">
+          <span class="card-heading">Přesný rozsah sankce</span>
+          Platí výhradně pro zakázku <strong>#4711 (8,90M Kč)</strong>, nikoli 21,62M.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S07: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
+  <section class="slide" id="S07">
+    <div class="slide-head">
+      <p class="slide-eyebrow">06 — Stupeň v2, 2/2 (Foundry IQ)</p>
+      <h2 class="slide-title">Požadavek NP-2026/118: 10 000 ks; nad 2M Kč schvaluje CFO</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 145" role="img" aria-label="Složení nákupního požadavku 9 600 ks čistý schodek plus 400 ks provozní rezerva rovná se 10 000 ks">
+        <rect x="0" y="34" width="768" height="54" rx="6" fill="var(--accent)" opacity="0.88"/>
+        <text x="22" y="68" fill="var(--bg)" font-size="19" font-weight="700">9 600 ks čistý schodek</text>
+        <rect x="774" y="34" width="126" height="54" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="837" y="68" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700">+400 rezerva</text>
+        <text x="920" y="58" fill="var(--text)" font-size="21" font-weight="700">= 10 000 ks</text>
+        <text x="920" y="86" fill="var(--accent)" font-size="18" font-weight="650">92 000 EUR (Tailwind)</text>
+      </svg>
+      <div class="two-col" style="margin-top:16px">
+        <div class="compact-card">
+          <span class="card-heading">Dodavatelé</span>
+          Tailwind schválen; Litware jen s <strong>písemným souhlasem Fabrikamu</strong>.
+        </div>
+        <div class="compact-card">
+          <span class="card-heading">Směrnice SM-NAK-07</span>
+          Nad <strong>2 000 000 Kč</strong> schvaluje CFO dle kurzu ČNB.
+        </div>
+      </div>
+      <p class="demo-cue">DEMO: karel-v3 (Web IQ)</p>
+    </div>
+  </section>
+
+  <!-- S08: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
+  <section class="slide" id="S08">
+    <div class="slide-head">
+      <p class="slide-eyebrow">07 — Stupeň v3 (Web IQ)</p>
+      <h2 class="slide-title">Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí</h2>
+    </div>
+    <div class="slide-body">
+      <div class="two-col two-col--wide-left">
+        <div>
+          <svg class="diagram-svg" viewBox="0 0 650 300" role="img" aria-label="Porovnání prahového kurzu 21,7 Kč/EUR a kurzu ČNB 24,380 Kč/EUR pro nákup 92 000 EUR">
+            <text x="0" y="28" fill="var(--text-muted)" font-size="18" font-weight="600">92 000 EUR vůči limitu 2M Kč</text>
+            <rect x="0" y="64" width="620" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
+            <rect x="0" y="64" width="380" height="44" rx="8" fill="var(--surface-3)"/>
+            <rect x="380" y="64" width="165" height="44" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="380" y1="48" x2="380" y2="128" stroke="var(--text)" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text x="380" y="152" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="650">Práh 21,7 Kč/EUR (2,00M)</text>
+
+            <circle cx="545" cy="86" r="10" fill="var(--accent)"/>
+            <line x1="545" y1="96" x2="545" y2="192" stroke="var(--accent)" stroke-width="2.5"/>
+            <rect x="190" y="194" width="430" height="86" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="210" y="228" fill="var(--accent)" font-size="19" font-weight="700">ČNB (11. 11. 2026): 24,380 Kč/EUR</text>
+            <text x="210" y="260" fill="var(--text)" font-size="21" font-weight="650">2 242 960 Kč (+242 960 nad limit)</text>
+          </svg>
+        </div>
+        <div>
+          <div class="callout callout--warning">
+            <p class="callout-label">Důkazní kázeň na webu</p>
+            <p><strong>cnb.cz:</strong> oficiální kurz s datem platnosti.</p>
+            <p><strong>D55 (TudyNE):</strong> neoficiální, dopad nepotvrzen.</p>
+            <p><strong>Počasí:</strong> stav výstrah neověřen.</p>
+          </div>
+          <p class="demo-cue">DEMO: karel-v4 (Work IQ)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S09: v4 Work IQ Twist (Scene + 2 fragments) -->
+  <section class="slide" id="S09">
+    <div class="slide-head">
+      <p class="slide-eyebrow">08 — Stupeň v4, 1/2 (Work IQ)</p>
+      <h2 class="slide-title">Tři živé signály z M365 mění celý plán</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <div class="summary-item" style="margin-bottom:14px">
+            <span class="summary-label">Lukáš Novák (Teams)</span>
+            Tailwind zvládne v prosinci <strong>max. 6 000 ks</strong> K-200.
+          </div>
+          <div class="summary-item frag" style="margin-bottom:14px">
+            <span class="summary-label">Martina Horáková (Teams)</span>
+            Dovolená do <strong>4. 12. 2026</strong>; nad 2M zastupuje <strong>Pavel</strong>.
+          </div>
+          <div class="summary-item frag">
+            <span class="summary-label">Klaus Weber (25. 11. 2026 16:35) + Porada 14:00</span>
+            „December is critical“ — #4711 do 12. 12. 2026, <strong>zavolat prvnímu</strong>.
+          </div>
+        </div>
+        <div class="composition-media">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczA5LWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwZDEzMjIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MiUiIHN0b3AtY29sb3I9IiMxNzIwMzYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWUxYjM4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMDktZ2xvdy1hIiBjeD0iMC42NCIgY3k9IjAuMjgiIHI9IjAuMzUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMzhiZGY4IiBzdG9wLW9wYWNpdHk9IjAuMzQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMGQxMzIyIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9InMwOS1nbG93LWIiIGN4PSIwLjUyIiBjeT0iMC43MiIgcj0iMC4zOCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmNTllMGIiIHN0b3Atb3BhY2l0eT0iMC4yOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZDEzMjIiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMDktYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwOS1nbG93LWEpIi8+CiAgPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI3MwOS1nbG93LWIpIi8+CgogIDwhLS0gQ29udmVyZ2luZyBNMzY1IHNpZ25hbCBhcmNzIC0tPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMyI+CiAgICA8cGF0aCBkPSJNNjIwIDIyMCBDODIwIDIyMCA5MTAgMzQwIDEwOTAgNDUwIiBzdHJva2U9IiMzOGJkZjgiIG9wYWNpdHk9IjAuNzUiLz4KICAgIDxwYXRoIGQ9Ik02MDAgNDY1IEM4MDAgNDY1IDkxMCA0NjUgMTA5MCA0NTAiIHN0cm9rZT0iI2Y1OWUwYiIgb3BhY2l0eT0iMC44NSIvPgogICAgPHBhdGggZD0iTTYzMCA3MDUgQzgzMCA3MDUgOTIwIDU2MCAxMDkwIDQ1MCIgc3Ryb2tlPSIjYTc4YmZhIiBvcGFjaXR5PSIwLjc1Ii8+CiAgPC9nPgoKICA8IS0tIFBsYW5lIDEgKFRvcCk6IFVyZ2VudCBjdXN0b21lciBlbWFpbCArIHBob25lIGNhbGwgcHJpb3JpdHkgc2lnbmFsIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMzNSwxMTUpIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0MzAiIGhlaWdodD0iMTc1IiByeD0iMjAiIGZpbGw9IiMxMzIwMzgiIGZpbGwtb3BhY2l0eT0iMC45MiIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjIuMiIvPgogICAgPCEtLSBFbnZlbG9wZSBpY29uIC0tPgogICAgPHJlY3QgeD0iMzQiIHk9IjQyIiB3aWR0aD0iODQiIGhlaWdodD0iNjAiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8cG9seWxpbmUgcG9pbnRzPSIzOCw0NiA3Niw3NiAxMTQsNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM4YmRmOCIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgIDwhLS0gQWJzdHJhY3QgdXJnZW50IHdhdmVmb3JtICYgcGhvbmUgcHJpb3JpdHkgYmFkZ2UgLS0+CiAgICA8cmVjdCB4PSIxNDQiIHk9IjQ2IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjEyIiByeD0iNiIgZmlsbD0iI2UyZThmMCIgb3BhY2l0eT0iMC45Ii8+CiAgICA8cmVjdCB4PSIxNDQiIHk9IjcyIiB3aWR0aD0iMTY1IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzk0YTNiOCIgb3BhY2l0eT0iMC43Ii8+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDQsMTA0KSI+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyNDIiIGhlaWdodD0iMzYiIHJ4PSIxOCIgZmlsbD0iI2Y1OWUwYiIgZmlsbC1vcGFjaXR5PSIwLjE4IiBzdHJva2U9IiNmYmJmMjQiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjIyIiBjeT0iMTgiIHI9IjciIGZpbGw9IiNmYmJmMjQiLz4KICAgICAgPHJlY3QgeD0iNDAiIHk9IjEzIiB3aWR0aD0iMTc1IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iI2ZkZTY4YSIgb3BhY2l0eT0iMC44NSIvPgogICAgPC9nPgogIDwvZz4KCiAgPCEtLSBQbGFuZSAyIChNaWRkbGUpOiBUZWFtcyBjaGF0IGNhcGFjaXR5IGNlaWxpbmcgYmFyICg2MCUgZmlsbGVkICsgaGFyZCBzdG9wIGdhdGUpIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMxMCwzNjgpIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0NzAiIGhlaWdodD0iMTg1IiByeD0iMjAiIGZpbGw9IiMxNzIzM2EiIGZpbGwtb3BhY2l0eT0iMC45NSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogICAgPCEtLSBDaGF0IGJ1YmJsZSBlbWJsZW0gLS0+CiAgICA8cGF0aCBkPSJNMzYgNDQgSDEwOCBBMTAgMTAgMCAwIDEgMTE4IDU0IFY5MiBBMTAgMTAgMCAwIDEgMTA4IDEwMiBINjggTDQ4IDEyMCBWMTAyIEgzNiBBMTAgMTAgMCAwIDEgMjYgOTIgVjU0IEExMCAxMCAwIDAgMSAzNiA0NCBaIiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiNmYmJmMjQiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8IS0tIENhcGFjaXR5IGJhcjogNiBvZiAxMCBzZWdtZW50cyBsaXQsIDQgYmxvY2tlZCAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0Niw1MikiPgogICAgICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMjg2IiBoZWlnaHQ9IjM2IiByeD0iOCIgZmlsbD0iIzBmMTcyYSIgc3Ryb2tlPSIjNDc1NTY5IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogICAgICA8cmVjdCB4PSI2IiB5PSI2IiB3aWR0aD0iMTY0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iI2Y1OWUwYiIvPgogICAgICA8bGluZSB4MT0iMTc0IiB5MT0iLTgiIHgyPSIxNzQiIHkyPSI0NCIgc3Ryb2tlPSIjZWY0NDQ0IiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgICA8cmVjdCB4PSIxNzgiIHk9IjYiIHdpZHRoPSIxMDIiIGhlaWdodD0iMjQiIHJ4PSI1IiBmaWxsPSIjMzM0MTU1IiBvcGFjaXR5PSIwLjU1Ii8+CiAgICA8L2c+CiAgICA8cmVjdCB4PSIxNDYiIHk9IjEwOCIgd2lkdGg9IjIzNSIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiNjYmQ1ZTEiIG9wYWNpdHk9IjAuOCIvPgogICAgPHJlY3QgeD0iMTQ2IiB5PSIxMzAiIHdpZHRoPSIxNzUiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjOTRhM2I4IiBvcGFjaXR5PSIwLjYiLz4KICA8L2c+CgogIDwhLS0gUGxhbmUgMyAoQm90dG9tKTogT3V0LW9mLW9mZmljZSBjYWxlbmRhciAmIHNpZ25pbmcgYXV0aG9yaXR5IGRlbGVnYXRpb24gLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzQwLDYxNSkiPgogICAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjQzMCIgaGVpZ2h0PSIxNzUiIHJ4PSIyMCIgZmlsbD0iIzE2MWYzNSIgZmlsbC1vcGFjaXR5PSIwLjkyIiBzdHJva2U9IiNhNzhiZmEiIHN0cm9rZS13aWR0aD0iMi4yIi8+CiAgICA8IS0tIENhbGVuZGFyIGljb24gLS0+CiAgICA8cmVjdCB4PSIzNCIgeT0iNDIiIHdpZHRoPSI4MiIgaGVpZ2h0PSI3NiIgcng9IjEwIiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiNhNzhiZmEiIHN0cm9rZS13aWR0aD0iMi40Ii8+CiAgICA8bGluZSB4MT0iMzQiIHkxPSI2NCIgeDI9IjExNiIgeTI9IjY0IiBzdHJva2U9IiNhNzhiZmEiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPGxpbmUgeDE9IjU0IiB5MT0iMzIiIHgyPSI1NCIgeTI9IjUwIiBzdHJva2U9IiNlMmU4ZjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8bGluZSB4MT0iOTYiIHkxPSIzMiIgeDI9Ijk2IiB5Mj0iNTAiIHN0cm9rZT0iI2UyZThmMCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDwhLS0gRGVsZWdhdGlvbiBhcnJvdyBiZXR3ZWVuIHR3byBhdmF0YXJzIC0tPgogICAgPGNpcmNsZSBjeD0iMTc2IiBjeT0iODIiIHI9IjIyIiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+CiAgICA8cGF0aCBkPSJNMjEwIDgyIEwyNzQgODIiIHN0cm9rZT0iI2E3OGJmYSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBvbHlsaW5lIHBvaW50cz0iMjYyLDcxIDI3Niw4MiAyNjIsOTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E3OGJmYSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPGNpcmNsZSBjeD0iMzE0IiBjeT0iODIiIHI9IjI0IiBmaWxsPSIjMzhiZGY4IiBmaWxsLW9wYWNpdHk9IjAuMjIiIHN0cm9rZT0iIzM4YmRmOCIgc3Ryb2tlLXdpZHRoPSIyLjgiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9IjMwNCw4MiAzMTIsOTAgMzI2LDc0IiBmaWxsPSJub25lIiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPC9nPgoKICA8IS0tIFJpZ2h0IGNvbnZlcmdlbmNlIG5vZGU6IHVuaWZpZWQgb3BlcmF0aW9uYWwgc3ludGhlc2lzIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExMDUsNDUwKSI+CiAgICA8Y2lyY2xlIHI9IjEyNiIgZmlsbD0iIzBmMTcyYSIgZmlsbC1vcGFjaXR5PSIwLjcyIiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPGNpcmNsZSByPSI5MCIgZmlsbD0iIzE2Mjg0NCIgc3Ryb2tlPSIjZmJiZjI0IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIwLC00NCA0MCwtMTMgMjYsMzYgLTI2LDM2IC00MCwtMTMiIGZpbGw9IiMzOGJkZjgiIGZpbGwtb3BhY2l0eT0iMC4yNCIgc3Ryb2tlPSIjZTJlOGYwIiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPGNpcmNsZSByPSIxMyIgZmlsbD0iI2ZiYmYyNCIvPgogIDwvZz4KPC9zdmc+Cg==" alt="Vizualizace tří komunikačních signálů z Outlooku, Teams a kalendáře v Microsoft 365." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S10: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
+  <section class="slide" id="S10">
+    <div class="slide-head">
+      <p class="slide-eyebrow">09 — Ekonomika v4</p>
+      <h2 class="slide-title">Příplatek +58 512 Kč (1,3 dne penále #4711)</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 245" role="img" aria-label="Dva oddělené grafy porovnávající pokrytí v kusech a náklady v EUR mezi v3 a v4">
+        <text x="0" y="24" fill="var(--text-muted)" font-size="17" font-weight="650">Kapacita (ks)</text>
+        <text x="0" y="64" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+        <rect x="48" y="38" width="432" height="36" rx="5" fill="var(--surface-3)"/>
+        <rect x="484" y="38" width="288" height="36" rx="5" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="64" y="62" fill="var(--text)" font-size="17">6 000 TW</text>
+        <text x="502" y="62" fill="var(--text-muted)" font-size="17">4 000 chybí</text>
+
+        <text x="0" y="110" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+        <rect x="48" y="84" width="432" height="36" rx="5" fill="var(--accent)" opacity="0.88"/>
+        <rect x="484" y="84" width="288" height="36" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="64" y="108" fill="var(--bg)" font-size="17" font-weight="700">6 000 TW</text>
+        <text x="502" y="108" fill="var(--text)" font-size="17" font-weight="650">4 000 LW</text>
+        <text x="790" y="108" fill="var(--text)" font-size="19" font-weight="700">10 000 ks</text>
+
+        <text x="0" y="158" fill="var(--text-muted)" font-size="17" font-weight="650">Náklady (EUR)</text>
+        <text x="0" y="196" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+        <rect x="48" y="170" width="700" height="34" rx="5" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-dasharray="6 4"/>
+        <text x="64" y="193" fill="var(--text-muted)" font-size="17">92 000 EUR</text>
+
+        <text x="0" y="238" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+        <rect x="48" y="212" width="420" height="34" rx="5" fill="var(--accent)" opacity="0.88"/>
+        <rect x="472" y="212" width="298" height="34" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="64" y="235" fill="var(--bg)" font-size="17" font-weight="700">55 200</text>
+        <text x="488" y="235" fill="var(--text)" font-size="17" font-weight="650">39 200</text>
+        <text x="790" y="235" fill="var(--text)" font-size="19" font-weight="700">94 400 EUR</text>
+      </svg>
+      <div class="two-col" style="margin-top:14px">
+        <div class="summary-item frag">
+          <span class="summary-label">ČNB 11.11. (+2 400 EUR)</span>
+          <strong>2 301 472 Kč</strong>; chrání <strong>8,90M Kč</strong>.
+        </div>
+        <div class="summary-item frag">
+          <span class="summary-label">Podmínky (21,19)</span>
+          <strong>Pavel</strong> + souhlas Fabrikamu.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S11: Governance & Unsent Drafts -->
+  <section class="slide" id="S11">
+    <div class="slide-head">
+      <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval: always)</p>
+      <h2 class="slide-title">Tři neodeslané návrhy v odpovědi, 0× zápis do M365</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 225" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
+        <rect x="0" y="56" width="250" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="22" y="98" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
+        <text x="22" y="128" fill="var(--text)" font-size="19" font-weight="600">do_action: 0×</text>
+        <text x="22" y="154" fill="var(--text-muted)" font-size="17">Čistý text</text>
+
+        <line x1="250" y1="113" x2="368" y2="113" stroke="var(--accent)" stroke-width="3"/>
+        <rect x="368" y="34" width="236" height="158" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="390" y="76" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
+        <text x="390" y="108" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
+        <text x="390" y="138" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
+        <text x="390" y="164" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
+
+        <line x1="604" y1="113" x2="684" y2="50" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="113" x2="684" y2="113" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="113" x2="684" y2="176" stroke="var(--border-strong)" stroke-width="2"/>
+
+        <rect x="684" y="18" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="53" fill="var(--text)" font-size="19">1. E-mail Klausovi (telefonát + Litware)</text>
+
+        <rect x="684" y="85" width="452" height="56" fill="var(--surface-2)" rx="6" stroke="var(--border)"/>
+        <text x="704" y="120" fill="var(--text)" font-size="19">2. Teams Pavlovi (schválení 94 400 EUR)</text>
+
+        <rect x="684" y="152" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="187" fill="var(--text)" font-size="19">3. Podklad pro existující Poradu 14:00</text>
+      </svg>
+      <p class="demo-cue">DEMO: Tab 7 — Microsoft Foundry Traces</p>
+    </div>
+  </section>
+
+  <!-- S12: Architecture & Foundry Traces Auditability -->
+  <section class="slide" id="S12">
+    <div class="slide-head">
+      <p class="slide-eyebrow">11 — Architektura a stopy v Microsoft Foundry</p>
+      <h2 class="slide-title">Čtyři řízené konektory a ověřitelná stopa v Traces</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 335" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
+        <rect x="0" y="88" width="184" height="106" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <text x="18" y="128" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
+        <text x="18" y="158" fill="var(--text-muted)" font-size="17">Entra ID</text>
+
+        <line x1="184" y1="141" x2="232" y2="141" stroke="var(--accent)" stroke-width="3"/>
+
+        <rect x="232" y="72" width="224" height="138" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="250" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
+        <text x="250" y="142" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
+        <text x="250" y="172" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
+
+        <line x1="456" y1="141" x2="516" y2="34" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="104" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="174" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="244" stroke="var(--accent)" stroke-width="2.5"/>
+
+        <rect x="516" y="8" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="40" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
+        <text x="680" y="40" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
+        <text x="915" y="40" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
+
+        <rect x="516" y="78" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
+        <text x="680" y="110" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
+        <text x="915" y="110" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
+
+        <rect x="516" y="148" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="180" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
+        <text x="680" y="180" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
+        <text x="915" y="180" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
+
+        <rect x="516" y="218" width="620" height="52" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+        <text x="534" y="250" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
+        <text x="680" y="250" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
+        <text x="915" y="250" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+
+        <rect x="0" y="286" width="1136" height="44" rx="6" fill="var(--surface-3)"/>
+        <text x="20" y="314" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- S13: Closing Anchor -->
+  <section class="slide" id="S13">
+    <div class="slide-body">
+      <div class="composition composition--hero">
+        <div class="composition-media">
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCIgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iczEzLWJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MiUiIHN0b3AtY29sb3I9IiMxMDFjMmUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWEyZTQ3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJzMTMtZGF5bGlnaHQiIGN4PSIwLjgyIiBjeT0iMC4zNCIgcj0iMC41MiI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzOGJkZjgiIHN0b3Atb3BhY2l0eT0iMC4zNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzAyODRjNyIgc3RvcC1vcGFjaXR5PSIwLjE0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA5MGUxNyIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzMTMtdGFibGUiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFlMjkzYiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzE2MjIzNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgoKICA8cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI5MDAiIGZpbGw9InVybCgjczEzLWJnKSIvPgogIDxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtZGF5bGlnaHQpIi8+CgogIDwhLS0gUGFub3JhbWljIFpsaW4gYm9hcmRyb29tIHdpbmRvd3Mgb24gdGhlIHJpZ2h0IC0tPgogIDxnIG9wYWNpdHk9IjAuNjgiPgogICAgPHJlY3QgeD0iODYwIiB5PSI3MCIgd2lkdGg9IjY3MCIgaGVpZ2h0PSIzOTAiIHJ4PSI4IiBmaWxsPSIjMGYyMTM3IiBzdHJva2U9IiMzMzQxNTUiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPGxpbmUgeDE9IjEwODMiIHkxPSI3MCIgeDI9IjEwODMiIHkyPSI0NjAiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgIDxsaW5lIHgxPSIxMzA2IiB5MT0iNzAiIHgyPSIxMzA2IiB5Mj0iNDYwIiBzdHJva2U9IiM0NzU1NjkiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8bGluZSB4MT0iODYwIiB5MT0iMjY1IiB4Mj0iMTUzMCIgeTI9IjI2NSIgc3Ryb2tlPSIjMzM0MTU1IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDwvZz4KCiAgPCEtLSBGb3VyIGNvbnZlcmdlZCBJUSBsaWdodCBzdHJlYW1zIHVuaXRpbmcgYWJvdmUgdGhlIGV4ZWN1dGl2ZSBicmllZmluZyB0YWJsZSAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik04NDUgMjE1IEM5NjUgMjQ1IDEwNjAgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiMzOGJkZjgiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik05MjUgMTY1IEMxMDI1IDIyNSAxMTAwIDMzNSAxMTc1IDQ5NSIgc3Ryb2tlPSIjNjBhNWZhIiBvcGFjaXR5PSIwLjgwIi8+CiAgICA8cGF0aCBkPSJNMTM4NSAxNzAgQzEyOTUgMjM1IDEyMzUgMzQ1IDExNzUgNDk1IiBzdHJva2U9IiNmYmJmMjQiIG9wYWNpdHk9IjAuODUiLz4KICAgIDxwYXRoIGQ9Ik0xNDY1IDIzNSBDMTM1NSAyODUgMTI2NSAzNjUgMTE3NSA0OTUiIHN0cm9rZT0iIzM0ZDM5OSIgb3BhY2l0eT0iMC44MCIvPgogIDwvZz4KCiAgPCEtLSBQZXJzcGVjdGl2ZSBleGVjdXRpdmUgY29uZmVyZW5jZSB0YWJsZSAtLT4KICA8cG9seWdvbiBwb2ludHM9IjczNSw2OTAgMTExMCw1MDUgMTU3NSw1NjUgMTM1NSw4NDUiIGZpbGw9InVybCgjczEzLXRhYmxlKSIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjIuMiIvPgogIDxwb2x5Z29uIHBvaW50cz0iNzM1LDY5MCAxMzU1LDg0NSAxMzU1LDg3NSA3MzUsNzE2IiBmaWxsPSIjMGIxMzIwIi8+CgogIDwhLS0gVGhyZWUgcHJlcGFyZWQgZXhlY3V0aXZlIGRlY2lzaW9uIGZvbGlvcyBvbiB0aGUgdGFibGUgLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTU1LDU4NSkiPgogICAgPHBvbHlnb24gcG9pbnRzPSIwLDM0IDg4LDYgMTM4LDI0IDUwLDUyIiBmaWxsPSIjZTJlOGYwIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8cG9seWdvbiBwb2ludHM9IjEwOCw0OCAxOTYsMjAgMjQ2LDM4IDE1OCw2NiIgZmlsbD0iI2UyZThmMCIgb3BhY2l0eT0iMC45MiIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIyMTYsNjIgMzA0LDM0IDM1NCw1MiAyNjYsODAiIGZpbGw9IiNmZGU2OGEiIG9wYWNpdHk9IjAuOTUiLz4KICA8L2c+CgogIDwhLS0gQ2VudHJhbCBkZWNpc2lvbiBiZWFjb24gLS0+CiAgPGNpcmNsZSBjeD0iMTE3NSIgY3k9IjQ5NSIgcj0iMzYiIGZpbGw9IiMzOGJkZjgiIG9wYWNpdHk9IjAuMjQiLz4KICA8Y2lyY2xlIGN4PSIxMTc1IiBjeT0iNDk1IiByPSIxMSIgZmlsbD0iI2Y4ZmFmYyIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjMiLz4KCiAgPCEtLSBMZWZ0IG1hc2sgZm9yIGNsZWFuIGNsb3NpbmcgdHlwb2dyYXBoeSAtLT4KICA8bGluZWFyR3JhZGllbnQgaWQ9InMxMy1sZWZ0LW1hc2siIHgxPSIwIiB5MT0iMCIgeDI9IjAuNjIiIHkyPSIwIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC45NSIvPgogICAgPHN0b3Agb2Zmc2V0PSI2OCUiIHN0b3AtY29sb3I9IiMwOTBlMTciIHN0b3Atb3BhY2l0eT0iMC43MiIvPgogICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDkwZTE3IiBzdG9wLW9wYWNpdHk9IjAiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxyZWN0IHdpZHRoPSIxMDIwIiBoZWlnaHQ9IjkwMCIgZmlsbD0idXJsKCNzMTMtbGVmdC1tYXNrKSIvPgo8L3N2Zz4K" alt="Zasedací místnost ve Zlíně připravená na poradu vedení ve 14:00 se třemi podklady rozhodnutí." width="1600" height="900">
+        </div>
+        <div class="composition-copy">
+          <p class="slide-eyebrow">Microsoft IQ · Závěr a diskuse</p>
+          <h2 class="slide-title">Model píše česky už ve v0. Rozhodnutí přináší až kontext.</h2>
+          <ul class="arrow-list">
+            <li><strong>Fabric + Foundry IQ:</strong> přesná čísla skladu a smluv.</li>
+            <li><strong>Web + Work IQ:</strong> kurz trhu, kapacity a zástupy lidí.</li>
+            <li><strong>Člověk v řízení:</strong> návrhy ke schválení, plná stopa.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

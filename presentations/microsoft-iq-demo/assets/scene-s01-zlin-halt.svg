@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s01-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0f18"/>
+      <stop offset="52%" stop-color="#111a29"/>
+      <stop offset="100%" stop-color="#1b2638"/>
+    </linearGradient>
+    <radialGradient id="s01-window-glow" cx="0.78" cy="0.28" r="0.52">
+      <stop offset="0%" stop-color="#3b6ea8" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#1e3a5f" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0a0f18" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s01-amber-spot" cx="0.73" cy="0.62" r="0.38">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.46"/>
+      <stop offset="48%" stop-color="#d97706" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0a0f18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s01-cone" x1="0.73" y1="0.08" x2="0.73" y2="0.78">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.26"/>
+      <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="s01-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="45%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="s01-copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="55%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <linearGradient id="s01-brick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b2322"/>
+      <stop offset="100%" stop-color="#1f1518"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s01-bg)"/>
+  <rect width="1600" height="900" fill="url(#s01-window-glow)"/>
+
+  <!-- Zlin functionalist factory clerestory grid in upper right -->
+  <g opacity="0.72">
+    <rect x="760" y="60" width="780" height="330" rx="6" fill="url(#s01-brick)" stroke="#334155" stroke-width="2"/>
+    <g fill="#162840" stroke="#475569" stroke-width="2">
+      <rect x="790" y="88" width="165" height="125"/>
+      <rect x="975" y="88" width="165" height="125"/>
+      <rect x="1160" y="88" width="165" height="125"/>
+      <rect x="1345" y="88" width="165" height="125"/>
+      <rect x="790" y="232" width="165" height="125"/>
+      <rect x="975" y="232" width="165" height="125"/>
+      <rect x="1160" y="232" width="165" height="125"/>
+      <rect x="1345" y="232" width="165" height="125"/>
+    </g>
+    <!-- Mullions & twilight horizon -->
+    <g stroke="#293d56" stroke-width="1.5">
+      <line x1="872" y1="88" x2="872" y2="357"/>
+      <line x1="1057" y1="88" x2="1057" y2="357"/>
+      <line x1="1242" y1="88" x2="1242" y2="357"/>
+      <line x1="1427" y1="88" x2="1427" y2="357"/>
+      <line x1="790" y1="150" x2="1510" y2="150"/>
+      <line x1="790" y1="294" x2="1510" y2="294"/>
+    </g>
+  </g>
+
+  <!-- Overhead steel gantry & pendant industrial luminaire -->
+  <path d="M620 44 L1600 44 L1600 68 L640 68 Z" fill="#1e293b"/>
+  <line x1="1168" y1="68" x2="1168" y2="162" stroke="#64748b" stroke-width="4"/>
+  <path d="M1116 162 L1220 162 L1246 196 L1090 196 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+  <ellipse cx="1168" cy="196" rx="76" ry="9" fill="#fde68a" opacity="0.88"/>
+
+  <!-- Overhead tungsten light cone -->
+  <polygon points="1092,196 1244,196 1490,770 845,770" fill="url(#s01-cone)"/>
+  <rect width="1600" height="900" fill="url(#s01-amber-spot)"/>
+
+  <!-- Halted conveyor deck in foreground right -->
+  <path d="M620 720 L1600 590 L1600 900 L500 900 Z" fill="#0f172a"/>
+  <path d="M650 726 L1600 600 L1600 642 L670 770 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- Conveyor rollers -->
+  <g stroke="#334155" stroke-width="5" stroke-linecap="round">
+    <line x1="740" y1="742" x2="810" y2="795"/>
+    <line x1="850" y1="726" x2="925" y2="782"/>
+    <line x1="960" y1="712" x2="1040" y2="768"/>
+    <line x1="1075" y1="696" x2="1158" y2="754"/>
+    <line x1="1190" y1="681" x2="1276" y2="740"/>
+    <line x1="1310" y1="665" x2="1398" y2="725"/>
+    <line x1="1430" y1="649" x2="1520" y2="710"/>
+  </g>
+
+  <!-- Halted amber status beacon on line post -->
+  <g transform="translate(888,472)">
+    <rect x="-8" y="40" width="16" height="190" fill="#334155"/>
+    <rect x="-18" y="18" width="36" height="28" rx="6" fill="#475569"/>
+    <rect x="-15" y="-18" width="30" height="38" rx="12" fill="#f59e0b"/>
+    <circle cx="0" cy="-2" r="26" fill="#fbbf24" opacity="0.28"/>
+    <circle cx="0" cy="-2" r="8" fill="#fef3c7"/>
+  </g>
+
+  <!-- Precision machined CM-100 control module awaiting missing K-200 connector -->
+  <g transform="translate(980,455)">
+    <!-- Shadow -->
+    <polygon points="10,205 355,160 445,222 95,272" fill="#05080f" opacity="0.72"/>
+    <!-- Machined aluminum chassis -->
+    <polygon points="30,130 335,90 420,148 115,192" fill="url(#s01-metal)" stroke="#94a3b8" stroke-width="2"/>
+    <polygon points="30,130 115,192 115,244 30,182" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+    <polygon points="115,192 420,148 420,200 115,244" fill="#273549" stroke="#64748b" stroke-width="1.5"/>
+
+    <!-- Cooling fins on CM-100 -->
+    <g stroke="#64748b" stroke-width="2" opacity="0.75">
+      <line x1="78" y1="132" x2="148" y2="178"/>
+      <line x1="108" y1="128" x2="178" y2="174"/>
+      <line x1="138" y1="124" x2="208" y2="170"/>
+      <line x1="168" y1="120" x2="238" y2="166"/>
+      <line x1="198" y1="116" x2="268" y2="162"/>
+    </g>
+
+    <!-- Open empty K-200 24-pin bay highlighted in warm copper/amber -->
+    <polygon points="240,178 368,160 368,196 240,214" fill="#090d16" stroke="#f59e0b" stroke-width="2.5"/>
+    <g fill="url(#s01-copper)">
+      <circle cx="258" cy="190" r="3"/>
+      <circle cx="274" cy="188" r="3"/>
+      <circle cx="290" cy="186" r="3"/>
+      <circle cx="306" cy="184" r="3"/>
+      <circle cx="322" cy="181" r="3"/>
+      <circle cx="338" cy="179" r="3"/>
+      <circle cx="354" cy="177" r="3"/>
+      <circle cx="258" cy="200" r="3"/>
+      <circle cx="274" cy="198" r="3"/>
+      <circle cx="290" cy="196" r="3"/>
+      <circle cx="306" cy="194" r="3"/>
+      <circle cx="322" cy="191" r="3"/>
+      <circle cx="338" cy="189" r="3"/>
+      <circle cx="354" cy="187" r="3"/>
+    </g>
+
+    <!-- Dashed ghost outline of missing K-200 plug floating just outside the bay -->
+    <g transform="translate(135,58)" opacity="0.9">
+      <polygon points="185,126 278,113 312,138 219,151" fill="#f59e0b" fill-opacity="0.12" stroke="#fbbf24" stroke-width="2" stroke-dasharray="7 5"/>
+      <line x1="175" y1="132" x2="225" y2="132" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 5"/>
+    </g>
+  </g>
+
+  <!-- Subtle left vignette preserving crisp legibility for hero title -->
+  <linearGradient id="s01-left-mask" x1="0" y1="0" x2="0.62" y2="0">
+    <stop offset="0%" stop-color="#0a0f18" stop-opacity="0.94"/>
+    <stop offset="68%" stop-color="#0a0f18" stop-opacity="0.68"/>
+    <stop offset="100%" stop-color="#0a0f18" stop-opacity="0"/>
+  </linearGradient>
+  <rect width="1020" height="900" fill="url(#s01-left-mask)"/>
+</svg>

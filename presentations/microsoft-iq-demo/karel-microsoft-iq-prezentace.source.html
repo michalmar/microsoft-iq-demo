@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<!--
+  Microsoft IQ Demo Presentation — "Karel a dodávka, která nedorazí"
+  Scenario facts derived from src/miq_demo/scenario.toml.
+  Presentation runtime & design tokens adapted from html-docs (MIT License, see presentations/microsoft-iq-demo/LICENSE):
+  Copyright (c) Microsoft Corporation / html-docs contributors. Permission is hereby granted, free of charge,
+  to deal in the Software without restriction under the MIT License.
+-->
+<html lang="cs" data-default-accent="blue" data-default-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="doc-id" content="microsoft-iq-karel-demo">
+<title>Microsoft IQ: Karel a dodávka, která nedorazí</title>
+<meta name="description" content="Prezentace 35minutového živého dema Microsoft IQ (Fabric IQ, Foundry IQ, Web IQ, Work IQ) pro scénář Contoso Moravia a.s.">
+<script data-doc-bootstrap>
+/* Inline in the head before styles with sync-head.js. No deferred bootstrap. */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const id = document.querySelector('meta[name="doc-id"]')?.content ||
+    location.pathname.replace(/\.standalone(?=\.html$)/i, "");
+  const prefix = "html-docs:" + id + ":";
+  const choices = { theme: ["light", "dark"], accent: ["blue", "red", "green", "yellow"] };
+  const read = (name) => {
+    try { return localStorage.getItem(prefix + name); }
+    catch { return null; /* Storage may be unavailable for local files. */ }
+  };
+  const write = (name, value) => {
+    try { localStorage.setItem(prefix + name, value); }
+    catch { /* The current view still works without persistence. */ }
+  };
+  function refresh() {
+    for (const name of Object.keys(choices)) {
+      const current = root.getAttribute("data-" + name);
+      const next = choices[name][(choices[name].indexOf(current) + 1) % choices[name].length];
+      document.querySelectorAll('[data-action="toggle-' + name + '"]').forEach(button => {
+        button.textContent = name === "theme" ? (next === "dark" ? "Dark" : "Light") :
+          "Accent: " + current[0].toUpperCase() + current.slice(1);
+        button.setAttribute("aria-label", name === "theme" ? "Switch to " + next + " theme" :
+          "Accent: " + current + ". Switch to " + next);
+      });
+    }
+  }
+  for (const [name, values] of Object.entries(choices)) {
+    const fallback = name === "theme" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : values[0];
+    const value = [params.get(name), read(name), root.getAttribute("data-default-" + name), fallback]
+      .map(candidate => name === "accent" && candidate === "orange" ? "red" : candidate)
+      .find(candidate => values.includes(candidate));
+    root.setAttribute("data-" + name, value);
+  }
+  root.classList.add("js");
+  if (["slides", "sheet"].includes(params.get("view"))) root.setAttribute("data-view", params.get("view"));
+
+  // Print what is on screen. data-print selects the matching print stylesheet.
+  const printTarget = () => {
+    if (document.querySelector(".deck-stage")) return "slides";
+    const view = root.getAttribute("data-view");
+    if (view === "slides" || (view === "sheet" && document.querySelector(".sheet"))) return view;
+    return document.querySelector(".doc") || !document.querySelector(".sheet") ? "read" : "sheet";
+  };
+  let printing = null;
+  addEventListener("beforeprint", () => {
+    if (root.hasAttribute("data-print")) return; // Set by an automated export.
+    const target = printTarget();
+    printing = document.title;
+    root.setAttribute("data-print", target);
+    // The browser proposes the title as the PDF file name.
+    if (target !== "read" && document.querySelector(".doc")) {
+      document.title += target === "slides" ? " - Slides" : " - Sheet";
+    }
+  });
+  addEventListener("afterprint", () => {
+    if (printing === null) return;
+    root.removeAttribute("data-print");
+    document.title = printing;
+    printing = null;
+  });
+
+  // Keep the display awake while presenting, like presentation software does.
+  let lock = null;
+  let awake = false;
+  async function holdScreen() {
+    if (!awake || lock || document.visibilityState !== "visible" || !navigator.wakeLock) return;
+    try {
+      const sentinel = await navigator.wakeLock.request("screen");
+      if (!awake || lock) { sentinel.release(); return; }
+      lock = sentinel;
+      root.setAttribute("data-awake", "");
+      sentinel.addEventListener("release", () => {
+        if (lock !== sentinel) return;
+        lock = null;
+        root.removeAttribute("data-awake");
+      });
+    } catch { /* Denied by battery saver or an embedding policy; retried on input. */ }
+  }
+  function keepAwake(on) {
+    awake = !!on;
+    if (awake) holdScreen();
+    else if (lock) lock.release();
+  }
+  // The browser drops the lock when the tab is hidden; some require a gesture.
+  document.addEventListener("visibilitychange", holdScreen);
+  document.addEventListener("pointerdown", holdScreen);
+  document.addEventListener("keydown", holdScreen);
+
+  window.HtmlDocs = { read, write, refresh, keepAwake };
+  document.addEventListener("DOMContentLoaded", refresh);
+  document.addEventListener("click", event => {
+    if (event.target.closest('[data-action="print"]')) window.print();
+  });
+  document.addEventListener("click", event => {
+    const button = event.target.closest('[data-action="toggle-theme"], [data-action="toggle-accent"]');
+    if (!button) return;
+    const name = button.getAttribute("data-action").slice(7);
+    const values = choices[name];
+    const next = values[(values.indexOf(root.getAttribute("data-" + name)) + 1) % values.length];
+    root.setAttribute("data-" + name, next);
+    write(name, next);
+    // Replace a URL override too, so reloading preserves a deliberate change.
+    const url = new URL(location.href);
+    if (url.searchParams.has(name)) {
+      url.searchParams.set(name, next);
+      history.replaceState(null, "", url.href);
+    }
+    refresh();
+  });
+})();
+</script>
+<style data-doc-tokens>
+/* Canonical tokens. Inline with sync-head.js; one accent family at a time. */
+:root {
+  color-scheme: light;
+  --bg: #fafafa; --surface: #ffffff; --surface-2: #f2f2f2; --surface-3: #e8e8e8;
+  --border: #dedede; --border-strong: #b8b8b8;
+  --text: #161616; --text-muted: #565656; --text-faint: #686868;
+  --accent-light: #006da0; --accent-dark: #00a4ef;
+  --accent: var(--accent-light);
+  --accent-strong: var(--accent);
+  --accent-quiet: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  --accent-border: color-mix(in srgb, var(--accent) 36%, var(--bg));
+  --warn: var(--accent); --warn-soft: var(--accent-soft); --warn-border: var(--accent-border);
+  --code-bg: var(--surface-2); --code-border: var(--border);
+  --focus: var(--accent);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-2: 0 2px 4px rgba(0,0,0,.04), 0 12px 28px rgba(0,0,0,.06);
+  --radius: 10px; --radius-sm: 6px; --canvas: 1160px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, "SF Mono", "Liberation Mono", Menlo, monospace;
+}
+/* Screen only: every PDF and printout uses the light palette. */
+@media screen {
+  [data-theme="dark"], :root:not([data-theme])[data-default-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101010; --surface: #191919; --surface-2: #232323; --surface-3: #2c2c2c;
+    --border: #363636; --border-strong: #595959;
+    --text: #f2f2f2; --text-muted: #b5b5b5; --text-faint: #a0a0a0;
+    --accent: var(--accent-dark);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.3);
+    --shadow-2: 0 2px 4px rgba(0,0,0,.3), 0 12px 28px rgba(0,0,0,.4);
+  }
+}
+[data-accent="red"], :root:not([data-accent])[data-default-accent="red"],
+[data-accent="orange"], :root:not([data-accent])[data-default-accent="orange"] {
+  --accent-light: #bc3a16; --accent-dark: #f25022;
+}
+[data-accent="green"], :root:not([data-accent])[data-default-accent="green"] {
+  --accent-light: #4c7100; --accent-dark: #7fba00;
+}
+[data-accent="yellow"], :root:not([data-accent])[data-default-accent="yellow"] {
+  --accent-light: #805b00; --accent-dark: #ffb900;
+}
+</style>
+<link rel="stylesheet" href="assets/deck.css">
+<link rel="stylesheet" href="assets/compositions.css">
+<style data-deck-layout>
+  .diagram-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 410px;
+  }
+  .slide-body .composition--hero {
+    max-height: 540px;
+    min-height: 470px;
+  }
+  .slide-body .composition--hero > .composition-copy {
+    width: 54%;
+  }
+  .hero-h1 {
+    margin: 0 0 14px;
+    font-size: 52px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-weight: 680;
+  }
+  .compact-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .compact-card {
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: 20px;
+    line-height: 1.38;
+  }
+  .compact-card .card-heading {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .slide p.demo-cue {
+    margin-top: 18px;
+    padding: 10px 16px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+  }
+</style>
+<script src="assets/deck.js" defer></script>
+</head>
+<body>
+<main class="deck-stage">
+
+  <!-- S01: Hero Title -->
+  <section class="slide" id="S01">
+    <div class="slide-body">
+      <div class="composition composition--hero">
+        <div class="composition-media">
+          <img src="assets/scene-s01-zlin-halt.svg" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
+        </div>
+        <div class="composition-copy">
+          <p class="slide-eyebrow">Contoso Moravia (Zlín) · 26. 11. 2026 · Komentovaná ukázka (35 min)</p>
+          <h1 class="hero-h1">Karel a dodávka, která nedorazí</h1>
+          <p class="slide-lead">Jeden dotaz. Pět stupňů kontextu před poradou ve 14:00.</p>
+          <div class="callout callout--verdict">
+            <p class="callout-label">Kanonický dotaz pro v0–v4</p>
+            <p>„Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.“</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S02: Operational Shock -->
+  <section class="slide" id="S02">
+    <div class="slide-head">
+      <p class="slide-eyebrow">01 · Výchozí situace · Contoso Moravia a.s. (Zlín)</p>
+      <h2 class="slide-title">Požár u Northwindu zastavuje klíčový konektor K-200</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <ol class="steps">
+            <li>
+              <h3>25. 11. večer · Výpadek dodavatele</h3>
+              <p>Požár linky posouvá dodávky K-200 o 21 dní.</p>
+            </li>
+            <li>
+              <h3>Výroba modulu CM-100</h3>
+              <p>Každý kus pro Fabrikam Auto vyžaduje 1× K-200.</p>
+            </li>
+            <li>
+              <h3>Porada vedení dnes ve 14:00</h3>
+              <p>Jana Králová potřebuje obhajitelné rozhodnutí.</p>
+            </li>
+          </ol>
+        </div>
+        <div class="composition-media">
+          <img src="assets/scene-s02-k200-chain.svg" alt="Schéma přerušeného dodavatelského toku konektoru K-200 mezi Northwindem, Zlínem a Fabrikam Auto." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S03: 5-step Architecture Ladder -->
+  <section class="slide" id="S03">
+    <div class="slide-head">
+      <p class="slide-eyebrow">02 — Architektura experimentu</p>
+      <h2 class="slide-title">Stejný model i dotaz. Roste pouze kontext Microsoft IQ.</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 370" role="img" aria-label="Pětistupňový žebřík agentů karel-v0 až karel-v4 v Microsoft Foundry">
+        <rect x="0" y="6" width="1136" height="46" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="24" y="35" fill="var(--text)" font-size="19" font-weight="600">Microsoft Foundry — identita Jana Králová, neměnný dotaz v0–v4</text>
+
+        <g transform="translate(0,74)">
+          <rect x="0" y="156" width="208" height="128" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="18" y="192" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v0</text>
+          <text x="18" y="224" fill="var(--text)" font-size="21" font-weight="650">Bez nástrojů</text>
+          <text x="18" y="254" fill="var(--text-muted)" font-size="18">Obecný model</text>
+
+          <rect x="232" y="118" width="208" height="166" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="250" y="154" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
+          <text x="250" y="186" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
+          <text x="250" y="218" fill="var(--text-muted)" font-size="18">Sklad, zakázky</text>
+
+          <rect x="464" y="80" width="208" height="204" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="482" y="116" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
+          <text x="482" y="148" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
+          <text x="482" y="180" fill="var(--text-muted)" font-size="18">Smlouvy, limity</text>
+
+          <rect x="696" y="42" width="208" height="242" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
+          <text x="714" y="78" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
+          <text x="714" y="110" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
+          <text x="714" y="142" fill="var(--text-muted)" font-size="18">Kurz ČNB, trasa</text>
+
+          <rect x="928" y="4" width="208" height="280" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="946" y="42" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
+          <text x="946" y="74" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
+          <text x="946" y="106" fill="var(--text)" font-size="18">Maily, Teams, kalendář</text>
+          <text x="946" y="256" fill="var(--accent)" font-size="18" font-weight="650">3 návrhy textů</text>
+        </g>
+      </svg>
+      <p class="demo-cue">DEMO: Foundry Playground — karel-v0</p>
+    </div>
+  </section>
+
+  <!-- S04: v0 Blind Baseline -->
+  <section class="slide" id="S04">
+    <div class="slide-head">
+      <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
+      <h2 class="slide-title">Výmluvná slepota: uhlazený sloh bez jediného faktu</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <ul class="arrow-list">
+            <li>Neví, kolik kusů K-200 leží ve skladu ani dokdy vydrží.</li>
+            <li>Nezná ohrožené zakázky, penále ani interní limity.</li>
+            <li>Nevidí ranní e-maily, chaty v Teams ani kalendář.</li>
+          </ul>
+          <p class="demo-cue">DEMO: karel-v1 (Fabric IQ)</p>
+        </div>
+        <div class="composition-media composition-media--diagonal">
+          <img src="assets/scene-s04-blind-cockpit.svg" alt="Izolovaný terminál jazykového modelu odpojený od skladu, smluv, webu a komunikace." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S05: v1 Fabric IQ (Chart #1 + 2 fragments) -->
+  <section class="slide" id="S05">
+    <div class="slide-head">
+      <p class="slide-eyebrow">04 — Stupeň v1 (Fabric IQ)</p>
+      <h2 class="slide-title">Zásoba 5 dní, manko 9 600 ks, 6 ohrožených zakázek</h2>
+    </div>
+    <div class="slide-body">
+      <div class="two-col two-col--wide-left">
+        <div>
+          <svg class="diagram-svg" viewBox="0 0 650 375" role="img" aria-label="Sloupcový graf šesti ohrožených zakázek Fabrikam Auto v celkové hodnotě 21,62 milionu Kč">
+            <text x="0" y="26" fill="var(--text-muted)" font-size="18" font-weight="600">Ohrožené zakázky: 21,62M Kč (nikoli ztráta)</text>
+          <g transform="translate(0,54)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4712 (8.12.)</text>
+            <rect x="170" y="4" width="165" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="347" y="23" fill="var(--text)" font-size="18" font-weight="500">4,10M</text>
+          </g>
+          <g transform="translate(0,104)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="700">#4711 (12.12.)</text>
+            <rect x="170" y="4" width="360" height="26" rx="4" fill="var(--accent)" stroke="var(--accent-strong)" stroke-width="1.5"/>
+            <text x="542" y="23" fill="var(--text)" font-size="18" font-weight="700">8,90M</text>
+          </g>
+          <g transform="translate(0,154)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4715 (15.12.)</text>
+            <rect x="170" y="4" width="129" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="311" y="23" fill="var(--text)" font-size="18" font-weight="500">3,20M</text>
+          </g>
+          <g transform="translate(0,204)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4718 (19.12.)</text>
+            <rect x="170" y="4" width="101" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="283" y="23" fill="var(--text)" font-size="18" font-weight="500">2,50M</text>
+          </g>
+          <g transform="translate(0,254)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4720 (23.12.)</text>
+            <rect x="170" y="4" width="68" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="250" y="23" fill="var(--text)" font-size="18" font-weight="500">1,70M</text>
+          </g>
+          <g transform="translate(0,304)">
+            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="500">#4723 (29.12.)</text>
+            <rect x="170" y="4" width="49" height="26" rx="4" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="231" y="23" fill="var(--text)" font-size="18" font-weight="500">1,22M</text>
+          </g>
+          </svg>
+        </div>
+        <div>
+          <div class="summary-item frag" style="margin-bottom:16px">
+            <span class="summary-label">Sklad</span>
+            3 000 ks (600/den, ~1.12.), chybí <strong>9 600 ks</strong>.
+          </div>
+          <div class="summary-item frag">
+            <span class="summary-label">Alternativy</span>
+            Tailwind <strong>88 320 EUR</strong> (9,20; OTIF 96%), Litware <strong>94 080 EUR</strong> (9,80).
+          </div>
+          <p class="demo-cue">DEMO: karel-v2</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S06: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
+  <section class="slide" id="S06">
+    <div class="slide-head">
+      <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ — smlouvy)</p>
+      <h2 class="slide-title">Dvě smluvní uzávěrky do 48 h a pokuta jen u #4711</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 180" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu 25. 11. 22:14">
+        <line x1="70" y1="84" x2="1066" y2="84" stroke="var(--border-strong)" stroke-width="4"/>
+        <line x1="70" y1="84" x2="660" y2="84" stroke="var(--accent)" stroke-width="5"/>
+
+        <circle cx="70" cy="84" r="11" fill="var(--surface)" stroke="var(--text)" stroke-width="3"/>
+        <text x="70" y="42" fill="var(--text)" font-size="18" font-weight="650">25.11. 22:14</text>
+        <text x="70" y="128" fill="var(--text-muted)" font-size="17">Hlášení požáru</text>
+
+        <circle cx="360" cy="84" r="9" fill="var(--surface-3)" stroke="var(--text-muted)" stroke-width="2.5"/>
+        <text x="360" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="18" font-weight="600">26.11. 14:00</text>
+        <text x="360" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Porada vedení</text>
+
+        <circle cx="660" cy="84" r="13" fill="var(--accent)"/>
+        <text x="660" y="42" text-anchor="middle" fill="var(--accent)" font-size="19" font-weight="700">26.11. 22:14 (24h)</text>
+        <text x="660" y="128" text-anchor="middle" fill="var(--text)" font-size="17">Oznámit Fabrikamu</text>
+
+        <circle cx="1066" cy="84" r="11" fill="var(--surface-3)" stroke="var(--accent)" stroke-width="3"/>
+        <text x="1066" y="42" text-anchor="end" fill="var(--text)" font-size="18" font-weight="650">27.11. 22:14 (48h)</text>
+        <text x="1066" y="128" text-anchor="end" fill="var(--text-muted)" font-size="17">Důkaz vyšší moci</text>
+      </svg>
+      <div class="two-col" style="margin-top:18px">
+        <div class="compact-card">
+          <span class="card-heading">Smluvní pokuta (RS-FAB-2024/017)</span>
+          0,5 %/den = <strong>44 500 Kč/den</strong>, strop <strong>890 000 Kč</strong>.
+        </div>
+        <div class="compact-card">
+          <span class="card-heading">Přesný rozsah sankce</span>
+          Platí výhradně pro zakázku <strong>#4711 (8,90M Kč)</strong>, nikoli 21,62M.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S07: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
+  <section class="slide" id="S07">
+    <div class="slide-head">
+      <p class="slide-eyebrow">06 — Stupeň v2, 2/2 (Foundry IQ)</p>
+      <h2 class="slide-title">Požadavek NP-2026/118: 10 000 ks; nad 2M Kč schvaluje CFO</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 145" role="img" aria-label="Složení nákupního požadavku 9 600 ks čistý schodek plus 400 ks provozní rezerva rovná se 10 000 ks">
+        <rect x="0" y="34" width="768" height="54" rx="6" fill="var(--accent)" opacity="0.88"/>
+        <text x="22" y="68" fill="var(--bg)" font-size="19" font-weight="700">9 600 ks čistý schodek</text>
+        <rect x="774" y="34" width="126" height="54" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="837" y="68" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700">+400 rezerva</text>
+        <text x="920" y="58" fill="var(--text)" font-size="21" font-weight="700">= 10 000 ks</text>
+        <text x="920" y="86" fill="var(--accent)" font-size="18" font-weight="650">92 000 EUR (Tailwind)</text>
+      </svg>
+      <div class="two-col" style="margin-top:16px">
+        <div class="compact-card">
+          <span class="card-heading">Dodavatelé</span>
+          Tailwind schválen; Litware jen s <strong>písemným souhlasem Fabrikamu</strong>.
+        </div>
+        <div class="compact-card">
+          <span class="card-heading">Směrnice SM-NAK-07</span>
+          Nad <strong>2 000 000 Kč</strong> schvaluje CFO dle kurzu ČNB.
+        </div>
+      </div>
+      <p class="demo-cue">DEMO: karel-v3 (Web IQ)</p>
+    </div>
+  </section>
+
+  <!-- S08: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
+  <section class="slide" id="S08">
+    <div class="slide-head">
+      <p class="slide-eyebrow">07 — Stupeň v3 (Web IQ)</p>
+      <h2 class="slide-title">Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí</h2>
+    </div>
+    <div class="slide-body">
+      <div class="two-col two-col--wide-left">
+        <div>
+          <svg class="diagram-svg" viewBox="0 0 650 300" role="img" aria-label="Porovnání prahového kurzu 21,7 Kč/EUR a kurzu ČNB 24,380 Kč/EUR pro nákup 92 000 EUR">
+            <text x="0" y="28" fill="var(--text-muted)" font-size="18" font-weight="600">92 000 EUR vůči limitu 2M Kč</text>
+            <rect x="0" y="64" width="620" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
+            <rect x="0" y="64" width="380" height="44" rx="8" fill="var(--surface-3)"/>
+            <rect x="380" y="64" width="165" height="44" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="380" y1="48" x2="380" y2="128" stroke="var(--text)" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text x="380" y="152" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="650">Práh 21,7 Kč/EUR (2,00M)</text>
+
+            <circle cx="545" cy="86" r="10" fill="var(--accent)"/>
+            <line x1="545" y1="96" x2="545" y2="192" stroke="var(--accent)" stroke-width="2.5"/>
+            <rect x="190" y="194" width="430" height="86" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="210" y="228" fill="var(--accent)" font-size="19" font-weight="700">ČNB (11. 11. 2026): 24,380 Kč/EUR</text>
+            <text x="210" y="260" fill="var(--text)" font-size="21" font-weight="650">2 242 960 Kč (+242 960 nad limit)</text>
+          </svg>
+        </div>
+        <div>
+          <div class="callout callout--warning">
+            <p class="callout-label">Důkazní kázeň na webu</p>
+            <p><strong>cnb.cz:</strong> oficiální kurz s datem platnosti.</p>
+            <p><strong>D55 (TudyNE):</strong> neoficiální, dopad nepotvrzen.</p>
+            <p><strong>Počasí:</strong> stav výstrah neověřen.</p>
+          </div>
+          <p class="demo-cue">DEMO: karel-v4 (Work IQ)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S09: v4 Work IQ Twist (Scene + 2 fragments) -->
+  <section class="slide" id="S09">
+    <div class="slide-head">
+      <p class="slide-eyebrow">08 — Stupeň v4, 1/2 (Work IQ)</p>
+      <h2 class="slide-title">Tři živé signály z M365 mění celý plán</h2>
+    </div>
+    <div class="slide-body">
+      <div class="composition composition--split">
+        <div class="composition-copy">
+          <div class="summary-item" style="margin-bottom:14px">
+            <span class="summary-label">Lukáš Novák (Teams)</span>
+            Tailwind zvládne v prosinci <strong>max. 6 000 ks</strong> K-200.
+          </div>
+          <div class="summary-item frag" style="margin-bottom:14px">
+            <span class="summary-label">Martina Horáková (Teams)</span>
+            Dovolená do <strong>4. 12. 2026</strong>; nad 2M zastupuje <strong>Pavel</strong>.
+          </div>
+          <div class="summary-item frag">
+            <span class="summary-label">Klaus Weber (25. 11. 2026 16:35) + Porada 14:00</span>
+            „December is critical“ — #4711 do 12. 12. 2026, <strong>zavolat prvnímu</strong>.
+          </div>
+        </div>
+        <div class="composition-media">
+          <img src="assets/scene-s09-m365-signals.svg" alt="Vizualizace tří komunikačních signálů z Outlooku, Teams a kalendáře v Microsoft 365." width="1600" height="900">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S10: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
+  <section class="slide" id="S10">
+    <div class="slide-head">
+      <p class="slide-eyebrow">09 — Ekonomika v4</p>
+      <h2 class="slide-title">Příplatek +58 512 Kč (1,3 dne penále #4711)</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 245" role="img" aria-label="Dva oddělené grafy porovnávající pokrytí v kusech a náklady v EUR mezi v3 a v4">
+        <text x="0" y="24" fill="var(--text-muted)" font-size="17" font-weight="650">Kapacita (ks)</text>
+        <text x="0" y="64" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+        <rect x="48" y="38" width="432" height="36" rx="5" fill="var(--surface-3)"/>
+        <rect x="484" y="38" width="288" height="36" rx="5" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="64" y="62" fill="var(--text)" font-size="17">6 000 TW</text>
+        <text x="502" y="62" fill="var(--text-muted)" font-size="17">4 000 chybí</text>
+
+        <text x="0" y="110" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+        <rect x="48" y="84" width="432" height="36" rx="5" fill="var(--accent)" opacity="0.88"/>
+        <rect x="484" y="84" width="288" height="36" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="64" y="108" fill="var(--bg)" font-size="17" font-weight="700">6 000 TW</text>
+        <text x="502" y="108" fill="var(--text)" font-size="17" font-weight="650">4 000 LW</text>
+        <text x="790" y="108" fill="var(--text)" font-size="19" font-weight="700">10 000 ks</text>
+
+        <text x="0" y="158" fill="var(--text-muted)" font-size="17" font-weight="650">Náklady (EUR)</text>
+        <text x="0" y="196" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+        <rect x="48" y="170" width="700" height="34" rx="5" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-dasharray="6 4"/>
+        <text x="64" y="193" fill="var(--text-muted)" font-size="17">92 000 EUR</text>
+
+        <text x="0" y="238" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+        <rect x="48" y="212" width="420" height="34" rx="5" fill="var(--accent)" opacity="0.88"/>
+        <rect x="472" y="212" width="298" height="34" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="64" y="235" fill="var(--bg)" font-size="17" font-weight="700">55 200</text>
+        <text x="488" y="235" fill="var(--text)" font-size="17" font-weight="650">39 200</text>
+        <text x="790" y="235" fill="var(--text)" font-size="19" font-weight="700">94 400 EUR</text>
+      </svg>
+      <div class="two-col" style="margin-top:14px">
+        <div class="summary-item frag">
+          <span class="summary-label">ČNB 11.11. (+2 400 EUR)</span>
+          <strong>2 301 472 Kč</strong>; chrání <strong>8,90M Kč</strong>.
+        </div>
+        <div class="summary-item frag">
+          <span class="summary-label">Podmínky (21,19)</span>
+          <strong>Pavel</strong> + souhlas Fabrikamu.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S11: Governance & Unsent Drafts -->
+  <section class="slide" id="S11">
+    <div class="slide-head">
+      <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval: always)</p>
+      <h2 class="slide-title">Tři neodeslané návrhy v odpovědi, 0× zápis do M365</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 225" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
+        <rect x="0" y="56" width="250" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="22" y="98" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
+        <text x="22" y="128" fill="var(--text)" font-size="19" font-weight="600">do_action: 0×</text>
+        <text x="22" y="154" fill="var(--text-muted)" font-size="17">Čistý text</text>
+
+        <line x1="250" y1="113" x2="368" y2="113" stroke="var(--accent)" stroke-width="3"/>
+        <rect x="368" y="34" width="236" height="158" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="390" y="76" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
+        <text x="390" y="108" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
+        <text x="390" y="138" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
+        <text x="390" y="164" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
+
+        <line x1="604" y1="113" x2="684" y2="50" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="113" x2="684" y2="113" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="604" y1="113" x2="684" y2="176" stroke="var(--border-strong)" stroke-width="2"/>
+
+        <rect x="684" y="18" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="53" fill="var(--text)" font-size="19">1. E-mail Klausovi (telefonát + Litware)</text>
+
+        <rect x="684" y="85" width="452" height="56" fill="var(--surface-2)" rx="6" stroke="var(--border)"/>
+        <text x="704" y="120" fill="var(--text)" font-size="19">2. Teams Pavlovi (schválení 94 400 EUR)</text>
+
+        <rect x="684" y="152" width="452" height="56" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="704" y="187" fill="var(--text)" font-size="19">3. Podklad pro existující Poradu 14:00</text>
+      </svg>
+      <p class="demo-cue">DEMO: Tab 7 — Microsoft Foundry Traces</p>
+    </div>
+  </section>
+
+  <!-- S12: Architecture & Foundry Traces Auditability -->
+  <section class="slide" id="S12">
+    <div class="slide-head">
+      <p class="slide-eyebrow">11 — Architektura a stopy v Microsoft Foundry</p>
+      <h2 class="slide-title">Čtyři řízené konektory a ověřitelná stopa v Traces</h2>
+    </div>
+    <div class="slide-body">
+      <svg class="diagram-svg" viewBox="0 0 1136 335" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
+        <rect x="0" y="88" width="184" height="106" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <text x="18" y="128" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
+        <text x="18" y="158" fill="var(--text-muted)" font-size="17">Entra ID</text>
+
+        <line x1="184" y1="141" x2="232" y2="141" stroke="var(--accent)" stroke-width="3"/>
+
+        <rect x="232" y="72" width="224" height="138" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+        <text x="250" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
+        <text x="250" y="142" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
+        <text x="250" y="172" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
+
+        <line x1="456" y1="141" x2="516" y2="34" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="104" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="174" stroke="var(--border-strong)" stroke-width="2"/>
+        <line x1="456" y1="141" x2="516" y2="244" stroke="var(--accent)" stroke-width="2.5"/>
+
+        <rect x="516" y="8" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="40" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
+        <text x="680" y="40" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
+        <text x="915" y="40" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
+
+        <rect x="516" y="78" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="110" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
+        <text x="680" y="110" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
+        <text x="915" y="110" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
+
+        <rect x="516" y="148" width="620" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="534" y="180" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
+        <text x="680" y="180" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
+        <text x="915" y="180" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
+
+        <rect x="516" y="218" width="620" height="52" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+        <text x="534" y="250" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
+        <text x="680" y="250" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
+        <text x="915" y="250" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+
+        <rect x="0" y="286" width="1136" height="44" rx="6" fill="var(--surface-3)"/>
+        <text x="20" y="314" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- S13: Closing Anchor -->
+  <section class="slide" id="S13">
+    <div class="slide-body">
+      <div class="composition composition--hero">
+        <div class="composition-media">
+          <img src="assets/scene-s13-boardroom-ready.svg" alt="Zasedací místnost ve Zlíně připravená na poradu vedení ve 14:00 se třemi podklady rozhodnutí." width="1600" height="900">
+        </div>
+        <div class="composition-copy">
+          <p class="slide-eyebrow">Microsoft IQ · Závěr a diskuse</p>
+          <h2 class="slide-title">Model píše česky už ve v0. Rozhodnutí přináší až kontext.</h2>
+          <ul class="arrow-list">
+            <li><strong>Fabric + Foundry IQ:</strong> přesná čísla skladu a smluv.</li>
+            <li><strong>Web + Work IQ:</strong> kurz trhu, kapacity a zástupy lidí.</li>
+            <li><strong>Člověk v řízení:</strong> návrhy ke schválení, plná stopa.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

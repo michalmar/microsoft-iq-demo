@@ -1,8 +1,8 @@
 # Prezentace dema — Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)
 
-Vizuální projekční prezentace (`16:9`, 17 snímků `S01`–`S17`: `1` titulní snímek pro akci **Frontier Transformation day** (`26. 11. 2026`) s autentickým vektorovým logem Microsoft + `2` úvodní snímky k platformě Microsoft IQ a jejím 4 pilířům s originálními ikonami z L200 decku + `13` snímků příběhu Karel + `1` platformní závěrečný snímek **Microsoft Agent 365**) a řečnický pult pro 35minutové živé vystoupení **„Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)“** (`Contoso Moravia a.s.`, příběhové datum `26. 11. 2026`).
+Vizuální projekční prezentace ve vizuální identitě **MS Ignite FY27 (2026 Breakout Design Guide)** (`16:9`, 17 snímků `S01`–`S17`: `1` titulní snímek s originálním pozadím Pathways pro akci **Frontier Transformation day** (`26. 11. 2026`) a autentickým vektorovým logem Microsoft + `2` úvodní snímky k platformě Microsoft IQ a jejím 4 pilířům s oficiálními produktovými ikonami + `13` snímků příběhu Karel + `1` platformní závěrečný snímek **Microsoft Agent 365**) a řečnický pult pro 35minutové živé vystoupení **„Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)“** (`Contoso Moravia a.s.`, příběhové datum `26. 11. 2026`).
 
-Titulní snímek (`S01`) otevírá vystoupení v rámci `Frontier Transformation day`, navazující úvod (`S02`–`S03`) srozumitelně představuje posluchačům vizi Microsoft IQ a účel pilířů `Work IQ`, `Fabric IQ`, `Foundry IQ` a `Web IQ` podle `Microsoft IQ - Customer Pitch Deck (L200).PPTX` a závěrečný snímek (`S17`: *„Agent 365 - od jednoho agenta k řízenému prostředí“*) přirozeně uzavírá oblouk cílovou řídicí rovinou **Microsoft Agent 365** (`Observe` / `Govern` / `Secure`) pro odpovědný provoz flotily agentů, zatímco řečnický průvodce přesně odlišuje plnou produktovou šíři platformy od schopností skutečně nasazených v našem demu. Všechna čísla, termíny a citace příběhu Karel (`S04`–`S16`) jsou programově odvozeny z kanonického modelu scénáře (`src/miq_demo/scenario.toml`) a sladěny s 35minutovým harmonogramem `docs/demo-runbook.md`.
+Titulní snímek (`S01`) otevírá vystoupení v rámci `Frontier Transformation day`, navazující úvod (`S02`–`S03`) srozumitelně představuje posluchačům vizi Microsoft IQ a účel pilířů `Work IQ`, `Fabric IQ`, `Foundry IQ` a `Web IQ` (kombinace oficiálních ikon z `Ignite 2026 - Design Guide and Resources.pptx` a `Microsoft IQ - Customer Pitch Deck (L200).PPTX`) a závěrečný snímek (`S17`: *„Agent 365 - od jednoho agenta k řízenému prostředí“*) přirozeně uzavírá oblouk cílovou řídicí rovinou **Microsoft Agent 365** (`Observe` / `Govern` / `Secure` s oficiálními ikonami `Agent 365`, `Foundry Observability`, `Foundry Control Plane` a `Microsoft Defender`), zatímco řečnický průvodce přesně odlišuje plnou produktovou šíři platformy od schopností skutečně nasazených v našem demu. Všechna čísla, termíny a citace příběhu Karel (`S04`–`S16`) jsou programově odvozeny z kanonického modelu scénáře (`src/miq_demo/scenario.toml`) a sladěny s 35minutovým harmonogramem `docs/demo-runbook.md`.
 
 ---
 
@@ -19,7 +19,7 @@ open presentations/microsoft-iq-demo/karel-microsoft-iq-prezentace.html
 Start-Process presentations\microsoft-iq-demo\karel-microsoft-iq-prezentace.html
 ```
 
-Soubor `karel-microsoft-iq-prezentace.html` je **100 % samonosný**: obsahuje vložené styly, skripty, autentické vektorové logo Microsoft, 4 originální ikony pilířů Microsoft IQ, 5 autorských scénických SVG ilustrací i všechny datové diagramy a grafy. Funguje přes `file://` bez přístupu k internetu.
+Soubor `karel-microsoft-iq-prezentace.html` je **100 % samonosný**: obsahuje vložené styly, skripty, 4 oficiální rastrová pozadí Pathways z MS Ignite FY27 (`Title` + `Demo` pro `Dark` i `Light`), 12 oficiálních produktových a koncepčních ikon z `Ignite 2026 - Design Guide and Resources.pptx`, autentické vektorové logo Microsoft a ikony `Work IQ` / `Web IQ` z L200 decku, 5 autorských scénických SVG ilustrací v paletě MS Ignite i všechny datové diagramy a grafy. Funguje přes `file://` bez přístupu k internetu.
 
 - **Klávesnice při prezentaci:**
   - `→` nebo `Mezerník` — další krok (postupné odhalení `.frag` na snímcích `S08`, `S12`, `S13`) nebo další snímek
@@ -50,15 +50,16 @@ Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (17 stran 
 | `build_deck.py` | Zdrojový generátor v Pythonu 3.11+ (stdlib) napojený na `src/miq_demo/scenario.toml` (`--date` / `DEMO_DATE`) |
 | `presenter-guide.md` | Řečnické poznámky `S01`–`S17`, srovnání L200 vs. demo Karel, 35min harmonogram, 7 záložek Jany a záložní věta |
 | `presenter-console.html` | Offline řečnický pult do druhého okna na notebooku prezentujícího (`S01`–`S17`) |
-| `ASSETS.md` + `LICENSE` | Původ všech podkladů: MIT pro autorský kód/SVG a runtime `html-docs` (`Copyright (c) 2026 Tomáš Kubica`) + známkoprávní výhrada `Microsoft Corporation` pro logo Microsoft a 4 extrahované ikony IQ |
-| `assets/` | Vektorové logo Microsoft (`logo-microsoft.svg`), 4 extrahované ikony pilířů (`icon-*-iq.*`), 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný prezentační runtime `html-docs` |
+| `ASSETS.md` + `LICENSE` | Původ všech podkladů: MIT pro autorský kód/SVG a runtime `html-docs` (`Copyright (c) 2026 Tomáš Kubica`) + známkoprávní výhrada `Microsoft Corporation` pro pozadí a ikony z `Ignite 2026 - Design Guide and Resources.pptx` a L200 `.PPTX` |
+| `assets/` + `assets/ignite/` | 4 pozadí Pathways a 12 oficiálních ikon z MS Ignite FY27 (`assets/ignite/*`), vektorové logo Microsoft (`logo-microsoft.svg`), ikony `Work IQ` a `Web IQ`, 5 autorských SVG scén (`scene-s01..s13.svg`) + nemodifikovaný prezentační runtime `html-docs` |
 | `process/01-storyboard-v1.md` .. `04-presentation-mode-verification.md` | Původní zamražené procesní artefakty první verze prezentace (`13` snímků) |
 | `process/05-intro-storyboard-v1.md` .. `08-extended-presentation-verification.md` | Zamražené procesní artefakty rozšíření o úvod Microsoft IQ (`15` snímků `S01`–`S15`) |
 | `process/09-agent365-storyboard-v1.md` .. `12-agent365-presentation-verification.md` | Zamražené procesní artefakty doplnění závěru Microsoft Agent 365 (`16` snímků `S01`–`S16`) |
-| `process/13-title-and-closing-storyboard-v1.md` | Zachovaný dílčí storyboard pro titulní snímek `S01` a závěrečné přemostění `S17` |
-| `process/14-title-and-closing-critical-review.md` | Samostatná nezávislá kritická revize návrhu titulky a závěru (`TCR-01`–`TCR-08`) |
-| `process/15-storyboard-v5-and-dispositions.md` | Schválený storyboard `v5` (`17` snímků `S01`–`S17`) a vypořádání všech 8 zjištění |
-| `process/16-title-and-closing-verification.md` | Záznam koncového ověření 17snímkové prezentace včetně titulky `S01` a nadpisu `S17` |
+| `process/13-title-and-closing-storyboard-v1.md` .. `16-title-and-closing-verification.md` | Zamražené procesní artefakty doplnění titulky `S01` a závěru `S17` (`17` snímků) |
+| `process/17-ignite-fy27-visual-plan-v1.md` | Zdrojovaný vizuální plán `v1` pro aplikaci MS Ignite FY27 Design Guide na `S01`–`S17` |
+| `process/18-ignite-fy27-critical-review.md` | Samostatná nezávislá kritická revize vizuálního plánu Ignite FY27 (`IG-CRIT-01`–`IG-CRIT-11`) |
+| `process/19-ignite-fy27-visual-plan-v2-and-dispositions.md` | Revidovaný vizuální plán `v2` a explicitní vypořádání všech 11 zjištění |
+| `process/20-ignite-fy27-verification.md` | Záznam koncového renderovaného průchodu, nezávislé vizuální QA, kontrastu a typografie |
 
 ---
 

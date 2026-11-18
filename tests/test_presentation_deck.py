@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import unittest
 from datetime import date
@@ -231,11 +232,24 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         self.assertLessEqual(parser.slides["S03"]["word_count"], 56)
         for icon_asset in (
             "assets/icon-work-iq.png",
-            "assets/icon-fabric-iq.svg",
-            "assets/icon-foundry-iq.png",
+            "assets/ignite/icon-fabric-iq-ignite.png",
+            "assets/ignite/icon-foundry-iq-ignite.svg",
             "assets/icon-web-iq.svg",
+            "assets/ignite/icon-agent-365.svg",
+            "assets/ignite/icon-foundry.svg",
+            "assets/ignite/icon-entra-id.svg",
+            "assets/ignite/icon-observability.svg",
+            "assets/ignite/icon-control-plane.svg",
+            "assets/ignite/icon-defender.svg",
         ):
-            self.assertIn(icon_asset, html, f"Source HTML missing authentic IQ icon {icon_asset}")
+            self.assertIn(icon_asset, html, f"Source HTML missing official Ignite/L200 icon {icon_asset}")
+        for bg_asset in (
+            "assets/ignite/bg-dark-title.jpeg",
+            "assets/ignite/bg-light-title.jpeg",
+            "assets/ignite/bg-dark-demo.jpeg",
+            "assets/ignite/bg-light-demo.jpeg",
+        ):
+            self.assertIn(bg_asset, html, f"Source HTML missing Ignite FY27 Pathways background {bg_asset}")
 
         # Positive scenario & storyboard v2/v3 truth checks across Karel arc S04..S16
         self.assertNotIn("Živé demo", norm("S04"))
@@ -333,8 +347,31 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             self.assertIn("Microsoft Corporation", standalone)
             self.assertEqual(re.findall(r'(?:href|src)=["\']https?://', standalone), [])
             self.assertEqual(re.findall(r'(?:href|src)=["\']assets/', standalone), [])
-            self.assertNotIn("assets/icon-", standalone)
-            self.assertNotIn("var(--radius-md)", standalone)
+            self.assertEqual(re.findall(r'url\(["\']?assets/', standalone), [])
+            self.assertNotIn("assets/icon-", standalone, "standalone still has unbundled assets/icon- path")
+            self.assertNotIn("assets/ignite/", standalone, "standalone still has unbundled assets/ignite/ path")
+            self.assertIn("data:image/jpeg;base64,", standalone, "standalone missing base64 JPEG Pathways background")
+            self.assertNotIn("var(--radius-md)", standalone, "standalone contains undefined --radius-md token")
+            self.assertNotIn("var(--warning", standalone, "standalone contains legacy --warning token")
+            self.assertEqual(len(re.findall(r'<fieldset class="ig-multi-wrap"', standalone)), 5)
+            self.assertIn("ig-stagger-in", standalone)
+            self.assertIn("--ig-step-5:", standalone)
+            self.assertIn(
+                'html[data-theme="dark"][data-accent="green"] .deck-stage {\n      --accent: #8ce082;',
+                standalone,
+            )
+            self.assertIn("--ig-bar-split: #ade5f1;", standalone)
+
+            fabric_icon = mod.DECK_DIR / "assets" / "ignite" / "icon-fabric-iq-ignite.png"
+            self.assertEqual(
+                hashlib.sha256(fabric_icon.read_bytes()).hexdigest(),
+                "c8a43866fa393000eec9e744b7e26d33567d9873b56091fe56e96245bb550ff4",
+            )
+
+            sample_css = '<style>.s01 { background-image: url("assets/ignite/bg-dark-title.jpeg"); }</style>'
+            bundled_css = mod.bundle_standalone_html(sample_css, mod.DECK_DIR)
+            self.assertIn('url("data:image/jpeg;base64,', bundled_css)
+            self.assertNotIn("assets/ignite/bg-dark-title.jpeg", bundled_css)
 
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             expected_title = "Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)"

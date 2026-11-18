@@ -246,8 +246,8 @@ AGENT365_CLOSING_HEADER = "Agent 365 - od jednoho agenta k řízenému prostřed
 
 _IQ_PILLAR_ICON_SPECS: tuple[tuple[str, str], ...] = (
     ("assets/icon-work-iq.png", "Originální ikona Microsoft Work IQ"),
-    ("assets/icon-fabric-iq.svg", "Originální ikona Microsoft Fabric IQ"),
-    ("assets/icon-foundry-iq.png", "Originální ikona Microsoft Foundry IQ"),
+    ("assets/ignite/icon-fabric-iq-ignite.png", "Oficiální ikona Microsoft Fabric IQ"),
+    ("assets/ignite/icon-foundry-iq-ignite.svg", "Oficiální ikona Microsoft Foundry IQ"),
     ("assets/icon-web-iq.svg", "Originální ikona Microsoft Web IQ"),
 )
 
@@ -280,15 +280,17 @@ def _mit_html_banner() -> str:
         "<!--\n"
         f'  Microsoft IQ Demo Presentation — "{PRESENTATION_TITLE}"\n'
         f'  Event: {PRESENTATION_EVENT}\n'
+        "  Visual Identity: Adapted from MS Ignite FY27 (2026 Breakout Design Guide).\n"
         "  Scenario facts derived from src/miq_demo/scenario.toml.\n"
         "  Presentation runtime & design tokens from html-docs:\n\n"
         f"{indented}\n\n"
-        "  Brand & Icon Notice:\n"
-        "  The corporate Microsoft logo (logo-microsoft.svg, extracted from ppt/media/image16.emf)\n"
-        "  and the four Microsoft IQ pillar icons (Work IQ, Fabric IQ, Foundry IQ, Web IQ)\n"
-        '  originate from "Microsoft IQ - Customer Pitch Deck (L200).PPTX" and remain\n'
-        "  proprietary trademarks and brand assets of Microsoft Corporation. They are used\n"
-        "  solely to illustrate Microsoft IQ capabilities and are excluded from the MIT license.\n"
+        "  Brand, Icon & Ignite FY27 Media Notice:\n"
+        "  The corporate Microsoft logo (logo-microsoft.svg), the Microsoft IQ pillar icons\n"
+        '  from "Microsoft IQ - Customer Pitch Deck (L200).PPTX", and the MS Ignite FY27\n'
+        "  Pathways backgrounds and official Microsoft product/capability icons extracted from\n"
+        '  "Ignite 2026 - Design Guide and Resources.pptx" remain proprietary trademarks,\n'
+        "  artwork, and brand assets of Microsoft Corporation. They are used solely for\n"
+        "  authorized Microsoft presentation purposes and are excluded from the MIT license.\n"
         "-->"
     )
 
@@ -299,37 +301,59 @@ def _read_canonical_head_assets() -> tuple[str, str]:
     return appearance_js, tokens_css
 
 
+def _svg_harmony_defs(grad_id: str, x2: str = "1", y2: str = "1") -> str:
+    return (
+        f'          <defs>\n'
+        f'            <linearGradient id="{grad_id}" x1="0" y1="0" x2="{x2}" y2="{y2}">\n'
+        f'              <stop offset="0%" style="stop-color:var(--ig-stop-1)"/>\n'
+        f'              <stop offset="52%" style="stop-color:var(--ig-stop-2)"/>\n'
+        f'              <stop offset="100%" style="stop-color:var(--ig-stop-3)"/>\n'
+        f'            </linearGradient>\n'
+        f'          </defs>'
+    )
+
+
 def render_source_html(facts: DeckFacts) -> str:
     cover_iq_badges = _render_iq_badge_spans(
         "iq-icon-badge--cover",
-        ((34, 38), (37, 37), (43, 43), (30, 30)),
-        "        ",
+        ((34, 38), (38, 38), (38, 38), (30, 30)),
+        "          ",
     )
     arch_iq_badges = _render_iq_badge_spans(
         "iq-icon-badge--sm",
-        ((29, 32), (32, 32), (37, 37), (26, 26)),
-        "            ",
+        ((28, 31), (32, 32), (32, 32), (25, 25)),
+        "                ",
     )
 
     appearance_js, tokens_css = _read_canonical_head_assets()
+    s06_defs = _svg_harmony_defs("s06-ig-grad")
+    s11_defs = _svg_harmony_defs("s11-ig-grad", y2="0")
+    s14_defs = _svg_harmony_defs("s14-ig-grad")
+    s15_defs = _svg_harmony_defs("s15-ig-grad")
 
     orders_by_due = sorted(facts.orders, key=lambda o: o.due_date)
     order_bars_svg: list[str] = []
     max_order_val = max(o.value_czk for o in orders_by_due)
+    non_4711_step = 0
     for idx, order in enumerate(orders_by_due):
         y = 54 + idx * 50
-        width = int((order.value_czk / max_order_val) * 360)
+        width = int((order.value_czk / max_order_val) * 356)
         is_4711 = order.id == "4711"
-        fill = "var(--accent)" if is_4711 else "var(--surface-3)"
-        stroke = "var(--accent-strong)" if is_4711 else "var(--border-strong)"
+        if is_4711:
+            fill = "var(--ig-bar-fill)"
+            stroke = "var(--accent)"
+        else:
+            non_4711_step += 1
+            fill = f"var(--ig-step-{non_4711_step})"
+            stroke = "var(--ig-line-solid)"
         due_short = format_short_date_cs(order.due_date).replace(NBSP, "")
         mil = num(order.value_czk / Decimal("1000000"), 2)
         label_left = f"#{order.id} ({due_short})"
         order_bars_svg.append(
             f'          <g transform="translate(0,{y})">\n'
             f'            <text x="0" y="23" fill="var(--text)" font-size="18" font-family="var(--font-mono)" font-weight="{"700" if is_4711 else "500"}">{label_left}</text>\n'
-            f'            <rect x="170" y="4" width="{width}" height="26" rx="4" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>\n'
-            f'            <text x="{182 + width}" y="23" fill="var(--text)" font-size="18" font-weight="{"700" if is_4711 else "500"}">{mil}M</text>\n'
+            f'            <rect x="172" y="4" width="{width}" height="26" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="1.6"/>\n'
+            f'            <text x="{184 + width}" y="23" fill="{"var(--accent)" if is_4711 else "var(--text)"}" font-size="18" font-weight="{"700" if is_4711 else "500"}">{mil}M</text>\n'
             f'          </g>'
         )
     orders_svg_block = "\n".join(order_bars_svg)
@@ -339,44 +363,33 @@ def render_source_html(facts: DeckFacts) -> str:
             "Dohled",
             "Observe",
             f"Přehled o{NBSP}každém agentovi, vlastníkovi, využití, chování, propojeních.",
-            (
-                '<path d="M12 7h16a5 5 0 0 1 5 5v2.5H7V12a5 5 0 0 1 5-5Z" fill="var(--text)"/>'
-                '<path d="M7 17.5h7v15.5h-2a5 5 0 0 1-5-5V17.5Z" fill="var(--accent)"/>'
-                '<rect x="16.5" y="17.5" width="7" height="15.5" rx="1" fill="var(--text)"/>'
-                '<path d="M26 17.5h7V28a5 5 0 0 1-5 5h-2V17.5Z" fill="var(--text)"/>'
-            ),
+            "assets/ignite/icon-observability.svg",
+            "Oficiální ikona pilíře Dohled a Observability v Agent 365",
         ),
         (
             "Správa",
             "Govern",
             "Onboarding, přístupy, pravidla, audit, životní cyklus.",
-            (
-                '<path d="M12 7h3v26h-3a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z" fill="var(--text)"/>'
-                '<path d="M17.5 7H28a5 5 0 0 1 5 5v3H17.5V7Z" fill="var(--text)"/>'
-                '<path fill-rule="evenodd" d="M31.32,24.04L33.61,24.30L33.61,26.70L31.32,26.96L30.65,28.58L32.09,30.38L30.38,32.09L28.58,30.65L26.96,31.32L26.70,33.61L24.30,33.61L24.04,31.32L22.42,30.65L20.62,32.09L18.91,30.38L20.35,28.58L19.68,26.96L17.39,26.70L17.39,24.30L19.68,24.04L20.35,22.42L18.91,20.62L20.62,18.91L22.42,20.35L24.04,19.68L24.30,17.39L26.70,17.39L26.96,19.68L28.58,20.35L30.38,18.91L32.09,20.62L30.65,22.42Z M28.30,25.50A2.80,2.80 0 1 0 22.70,25.50A2.80,2.80 0 1 0 28.30,25.50Z" fill="var(--accent)"/>'
-            ),
+            "assets/ignite/icon-control-plane.svg",
+            "Oficiální ikona pilíře Správa a Control Plane v Agent 365",
         ),
         (
             "Zabezpečení",
             "Secure",
             f"Ochrana identit a{NBSP}dat, detekce rizik, vyšetřování hrozeb.",
-            (
-                '<path d="M6.00,20.00L13.00,7.88L21.46,7.88L10.23,27.32Z" fill="var(--text)"/>'
-                '<path d="M24.46,7.88L27.00,7.88L28.27,10.08L15.54,32.12L13.00,32.12L11.73,29.92Z" fill="var(--accent)"/>'
-                '<path d="M29.77,12.68L34.00,20.00L27.00,32.12L18.54,32.12Z" fill="var(--text)"/>'
-            ),
+            "assets/ignite/icon-defender.svg",
+            "Oficiální ikona pilíře Zabezpečení a ochrany v Agent 365",
         ),
     )
     agent365_cards_block = "\n".join(
-        f'        <div class="agent365-card">\n'
-        f'          <div class="agent365-medallion">\n'
-        f'            <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">{svg_inner}</svg>\n'
-        f'          </div>\n'
-        f'          <h3 class="agent365-pillar-name">{title_cs}</h3>\n'
-        f'          <span class="agent365-pillar-sub">{subtitle_en}</span>\n'
-        f'          <p class="agent365-pillar-desc">{desc_cs}</p>\n'
-        f'        </div>'
-        for title_cs, subtitle_en, desc_cs, svg_inner in agent365_pillars
+        f'          <div class="agent365-card">\n'
+        f'            <span class="iq-icon-badge agent365-medallion">'
+        f'<img src="{icon_src}" alt="{icon_alt}" width="40" height="40"></span>\n'
+        f'            <h3 class="agent365-pillar-name">{title_cs}</h3>\n'
+        f'            <span class="agent365-pillar-sub">{subtitle_en}</span>\n'
+        f'            <p class="agent365-pillar-desc">{desc_cs}</p>\n'
+        f'          </div>'
+        for title_cs, subtitle_en, desc_cs, icon_src, icon_alt in agent365_pillars
     )
 
     stock_cs = num(facts.stock_units, 0)
@@ -429,25 +442,371 @@ def render_source_html(facts: DeckFacts) -> str:
 <link rel="stylesheet" href="assets/deck.css">
 <link rel="stylesheet" href="assets/compositions.css">
 <style data-deck-layout>
+  /* MS Ignite FY27 (2026 Breakout Design Guide) visual system scoped to .deck-stage */
+  @media screen {{
+    html[data-theme="dark"] body {{
+      background: #050721;
+    }}
+    html[data-theme="light"] body {{
+      background: #e8e6df;
+    }}
+    html[data-theme="dark"] .deck-stage {{
+      --font-sans: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --bg: #050721;
+      --surface: #1b3057;
+      --surface-2: rgba(5, 7, 33, 0.56);
+      --surface-3: rgba(5, 7, 33, 0.78);
+      --border: rgba(255, 255, 255, 0.22);
+      --border-strong: rgba(173, 229, 241, 0.44);
+      --text: #ffffff;
+      --text-muted: #dbe7f6;
+      --text-faint: #b9cde6;
+      --accent: #ade5f1;
+      --accent-strong: #ffffff;
+      --accent-soft: rgba(5, 7, 33, 0.72);
+      --accent-border: rgba(173, 229, 241, 0.62);
+      --warn: #ffd34e;
+      --warn-soft: rgba(5, 7, 33, 0.68);
+      --warn-border: rgba(255, 211, 78, 0.56);
+      --ig-canvas-grad: linear-gradient(152deg, #2a446f 0%, #182b52 56%, #091330 100%);
+      --ig-stop-1: #da4494;
+      --ig-stop-2: #0078d4;
+      --ig-stop-3: #4ba647;
+      --ig-grad-harmony: linear-gradient(95deg, var(--ig-stop-1) 0%, var(--ig-stop-2) 52%, var(--ig-stop-3) 100%);
+      --ig-pill-grad: linear-gradient(95deg, #9e1b63 0%, #005ba1 52%, #1e6b24 100%);
+      --ig-subtle-bg: rgba(5, 7, 33, 0.58);
+      --ig-inset-bg: rgba(255, 255, 255, 0.085);
+      --ig-inset-border: rgba(173, 229, 241, 0.34);
+      --ig-highlight-core: #050721;
+      --ig-contrast-bg: #f4f3f5;
+      --ig-on-contrast: #050721;
+      --ig-badge-bg: #f4f3f5;
+      --ig-badge-stroke: #94a3b8;
+      --ig-wrapper-border: rgba(255, 255, 255, 0.78);
+      --ig-line-solid: #aab5c6;
+      --ig-bar-muted: #2d4b7c;
+      --ig-step-1: #4d80b8;
+      --ig-step-2: #3f6ea6;
+      --ig-step-3: #335c93;
+      --ig-step-4: #294c7f;
+      --ig-step-5: #203d6a;
+      --ig-bar-over: rgba(173, 229, 241, 0.30);
+      --ig-bar-fill: #ade5f1;
+      --ig-bar-on-fill: #050721;
+      --ig-bar-split: #8ce082;
+      --ig-bar-on-split: #050721;
+      --ig-title-bg: url("assets/ignite/bg-dark-title.jpeg");
+      --ig-demo-bg: url("assets/ignite/bg-dark-demo.jpeg");
+      --ig-title-scrim: linear-gradient(90deg, rgba(5, 7, 33, 0.84) 0%, rgba(5, 7, 33, 0.64) 50%, rgba(5, 7, 33, 0.06) 76%);
+      --ig-demo-scrim: linear-gradient(90deg, rgba(5, 7, 33, 0.95) 0%, rgba(5, 7, 33, 0.88) 54%, rgba(5, 7, 33, 0.16) 84%);
+      --ig-h1-accent: #ade5f1;
+    }}
+    html[data-theme="dark"] .deck-progress {{
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(5, 7, 33, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #dbe7f6;
+    }}
+    html[data-theme="light"] .deck-stage {{
+      --font-sans: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --bg: #e8e6df;
+      --surface: #ffffff;
+      --surface-2: rgba(5, 7, 33, 0.055);
+      --surface-3: rgba(5, 7, 33, 0.105);
+      --border: rgba(5, 7, 33, 0.16);
+      --border-strong: rgba(42, 68, 111, 0.36);
+      --text: #050721;
+      --text-muted: #243b61;
+      --text-faint: #44597d;
+      --accent: #005ba1;
+      --accent-strong: #050721;
+      --accent-soft: rgba(0, 120, 212, 0.09);
+      --accent-border: rgba(0, 91, 161, 0.48);
+      --warn: #7a5600;
+      --warn-soft: rgba(255, 185, 0, 0.14);
+      --warn-border: rgba(122, 86, 0, 0.44);
+      --ig-canvas-grad: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%);
+      --ig-stop-1: #da4494;
+      --ig-stop-2: #0078d4;
+      --ig-stop-3: #4ba647;
+      --ig-grad-harmony: linear-gradient(95deg, var(--ig-stop-1) 0%, var(--ig-stop-2) 52%, var(--ig-stop-3) 100%);
+      --ig-pill-grad: linear-gradient(95deg, #9e1b63 0%, #005ba1 52%, #1e6b24 100%);
+      --ig-subtle-bg: rgba(5, 7, 33, 0.055);
+      --ig-inset-bg: rgba(42, 68, 111, 0.09);
+      --ig-inset-border: rgba(42, 68, 111, 0.28);
+      --ig-highlight-core: #ffffff;
+      --ig-contrast-bg: #2a446f;
+      --ig-on-contrast: #ffffff;
+      --ig-badge-bg: #f4f3f5;
+      --ig-badge-stroke: #94a3b8;
+      --ig-wrapper-border: rgba(5, 7, 33, 0.68);
+      --ig-line-solid: #5a6b85;
+      --ig-bar-muted: #dce4f0;
+      --ig-step-1: #a7c8e8;
+      --ig-step-2: #bbd3ec;
+      --ig-step-3: #ccdef0;
+      --ig-step-4: #dce6f3;
+      --ig-step-5: #e8eef6;
+      --ig-bar-over: rgba(0, 91, 161, 0.18);
+      --ig-bar-fill: #005ba1;
+      --ig-bar-on-fill: #ffffff;
+      --ig-bar-split: #1e6b24;
+      --ig-bar-on-split: #ffffff;
+      --ig-title-bg: url("assets/ignite/bg-light-title.jpeg");
+      --ig-demo-bg: url("assets/ignite/bg-light-demo.jpeg");
+      --ig-title-scrim: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(255, 255, 255, 0.04) 76%);
+      --ig-demo-scrim: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.90) 54%, rgba(255, 255, 255, 0.14) 84%);
+      --ig-h1-accent: #050721;
+    }}
+    html[data-theme="light"] .deck-progress {{
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid rgba(5, 7, 33, 0.18);
+      color: #243b61;
+    }}
+    html[data-theme="dark"][data-accent="green"] .deck-stage {{
+      --accent: #8ce082;
+      --accent-border: rgba(140, 224, 130, 0.62);
+      --ig-stop-1: #0078d4;
+      --ig-stop-2: #31937d;
+      --ig-stop-3: #4ba647;
+      --ig-pill-grad: linear-gradient(95deg, #005ba1 0%, #16695c 52%, #1e6b24 100%);
+      --ig-bar-fill: #8ce082;
+      --ig-bar-split: #ade5f1;
+    }}
+    html[data-theme="light"][data-accent="green"] .deck-stage {{
+      --accent: #1e6b24;
+      --accent-border: rgba(30, 107, 36, 0.48);
+      --ig-stop-1: #0078d4;
+      --ig-stop-2: #31937d;
+      --ig-stop-3: #4ba647;
+      --ig-pill-grad: linear-gradient(95deg, #005ba1 0%, #16695c 52%, #1e6b24 100%);
+      --ig-bar-fill: #1e6b24;
+      --ig-bar-split: #005ba1;
+    }}
+    html[data-theme="dark"][data-accent="red"] .deck-stage {{
+      --accent: #f9b4ce;
+      --accent-border: rgba(249, 180, 206, 0.62);
+      --ig-stop-1: #da4494;
+      --ig-stop-2: #6d59bf;
+      --ig-stop-3: #0078d4;
+      --ig-pill-grad: linear-gradient(95deg, #9e1b63 0%, #4b3899 52%, #005ba1 100%);
+      --ig-bar-fill: #f9b4ce;
+    }}
+    html[data-theme="light"][data-accent="red"] .deck-stage {{
+      --accent: #9e1b63;
+      --accent-border: rgba(158, 27, 99, 0.48);
+      --ig-stop-1: #da4494;
+      --ig-stop-2: #6d59bf;
+      --ig-stop-3: #0078d4;
+      --ig-pill-grad: linear-gradient(95deg, #9e1b63 0%, #4b3899 52%, #005ba1 100%);
+      --ig-bar-fill: #9e1b63;
+    }}
+    html[data-theme="dark"][data-accent="yellow"] .deck-stage {{
+      --accent: #ffd34e;
+      --accent-border: rgba(255, 211, 78, 0.62);
+      --ig-stop-1: #ffb900;
+      --ig-stop-2: #0078d4;
+      --ig-stop-3: #4ba647;
+      --ig-pill-grad: linear-gradient(95deg, #7a5600 0%, #005ba1 52%, #1e6b24 100%);
+      --ig-bar-fill: #ffd34e;
+    }}
+    html[data-theme="light"][data-accent="yellow"] .deck-stage {{
+      --accent: #7a5600;
+      --accent-border: rgba(122, 86, 0, 0.48);
+      --ig-stop-1: #ffb900;
+      --ig-stop-2: #0078d4;
+      --ig-stop-3: #4ba647;
+      --ig-pill-grad: linear-gradient(95deg, #7a5600 0%, #005ba1 52%, #1e6b24 100%);
+      --ig-bar-fill: #7a5600;
+    }}
+  }}
+  @media print {{
+    .deck-stage {{
+      --font-sans: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f4f3f5;
+      --surface-3: #e7eaf0;
+      --border: #cbd5e1;
+      --border-strong: #64748b;
+      --text: #050721;
+      --text-muted: #243b61;
+      --accent: #005ba1;
+      --accent-strong: #050721;
+      --accent-soft: #eef5fc;
+      --accent-border: #005ba1;
+      --warn: #7a5600;
+      --warn-soft: #fef9e7;
+      --warn-border: #b45309;
+      --ig-stop-1: #da4494;
+      --ig-stop-2: #0078d4;
+      --ig-stop-3: #4ba647;
+      --ig-grad-harmony: linear-gradient(95deg, var(--ig-stop-1) 0%, var(--ig-stop-2) 52%, var(--ig-stop-3) 100%);
+      --ig-pill-grad: linear-gradient(95deg, #9e1b63 0%, #005ba1 52%, #1e6b24 100%);
+      --ig-subtle-bg: #f4f3f5;
+      --ig-inset-bg: #e7eaf0;
+      --ig-inset-border: #94a3b8;
+      --ig-highlight-core: #ffffff;
+      --ig-contrast-bg: #2a446f;
+      --ig-on-contrast: #ffffff;
+      --ig-badge-bg: #f4f3f5;
+      --ig-badge-stroke: #94a3b8;
+      --ig-wrapper-border: #2a446f;
+      --ig-line-solid: #475569;
+      --ig-bar-muted: #dce4f0;
+      --ig-step-1: #a7c8e8;
+      --ig-step-2: #bbd3ec;
+      --ig-step-3: #ccdef0;
+      --ig-step-4: #dce6f3;
+      --ig-step-5: #e8eef6;
+      --ig-bar-over: rgba(0, 91, 161, 0.18);
+      --ig-bar-fill: #005ba1;
+      --ig-bar-on-fill: #ffffff;
+      --ig-bar-split: #1e6b24;
+      --ig-bar-on-split: #ffffff;
+      --ig-h1-accent: #050721;
+    }}
+    .deck-stage .slide {{
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #050721 !important;
+    }}
+  }}
+  .deck-stage {{
+    font-family: var(--font-sans);
+  }}
+  .deck-stage .slide {{
+    background: var(--ig-canvas-grad, var(--surface));
+    color: var(--text);
+    font-family: var(--font-sans);
+  }}
+  .deck-stage .slide#S01 {{
+    background-image: var(--ig-title-scrim), var(--ig-title-bg);
+    background-size: cover, cover;
+    background-position: center, center right;
+    background-repeat: no-repeat;
+  }}
+  .deck-stage .slide.slide--pathways-demo {{
+    background-image: var(--ig-demo-scrim), var(--ig-demo-bg);
+    background-size: cover, cover;
+    background-position: center, center right;
+    background-repeat: no-repeat;
+  }}
+  .deck-stage .slide-eyebrow {{
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.07em;
+  }}
+  .deck-stage .slide-title {{
+    font-weight: 650;
+    line-height: 1.13;
+    letter-spacing: -0.018em;
+    color: var(--text);
+  }}
+  .deck-stage .two-col {{
+    align-items: stretch;
+  }}
+  .deck-stage .composition--split .composition-media {{
+    aspect-ratio: 16 / 9;
+  }}
+  .deck-stage .slide.slide--pathways-demo .composition--split {{
+    max-width: 944px;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    gap: 22px;
+  }}
+  .deck-stage .composition-media {{
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1.5px solid var(--border-strong);
+    box-shadow: 0 12px 30px rgba(5, 7, 33, 0.24);
+  }}
+  .deck-stage .summary-item {{
+    border-radius: 16px;
+    background: var(--ig-subtle-bg);
+    border: 0;
+  }}
+  .deck-stage .callout {{
+    border-radius: 4px 16px 16px 4px;
+    background: var(--ig-subtle-bg);
+    border: 1px solid var(--ig-inset-border);
+  }}
+  .deck-stage .callout--verdict {{
+    border-left: 4px solid var(--accent);
+  }}
+  .deck-stage .callout--warning {{
+    border-color: var(--warn-border);
+    border-left: 4px solid var(--warn);
+  }}
+  .ig-multi-wrap {{
+    margin: 0;
+    min-width: 0;
+    padding: 12px 16px 16px;
+    border-radius: 26px;
+    border: 1.5px solid var(--ig-wrapper-border);
+    background: rgba(255, 255, 255, 0.015);
+  }}
+  .ig-multi-legend {{
+    padding: 0 12px;
+    margin-left: 16px;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }}
+  @media screen and (prefers-reduced-motion: no-preference) {{
+    @keyframes ig-stagger-in {{
+      from {{ opacity: 0.28; transform: translateY(8px); }}
+      to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .steps > li, .agent365-card) {{
+      animation: ig-stagger-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .steps > li, .agent365-card):nth-child(2) {{
+      animation-delay: 0.06s;
+    }}
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .steps > li, .agent365-card):nth-child(3) {{
+      animation-delay: 0.12s;
+    }}
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .steps > li, .agent365-card):nth-child(4) {{
+      animation-delay: 0.18s;
+    }}
+  }}
+  .ig-highlight-shell {{
+    padding: 2.5px;
+    border-radius: 18px;
+    background: var(--ig-grad-harmony);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }}
+  .ig-highlight-shell--pill {{
+    border-radius: 999px;
+  }}
+  .ig-highlight-inner {{
+    border-radius: 15.5px;
+    background: var(--ig-highlight-core);
+    color: var(--text);
+  }}
+  .ig-highlight-shell--pill > .ig-highlight-inner {{
+    border-radius: 999px;
+  }}
   .diagram-svg {{
     display: block;
     width: 100%;
     height: auto;
     max-height: 410px;
-  }}
-  .slide-body .composition--hero {{
-    max-height: 540px;
-    min-height: 470px;
-  }}
-  .slide-body .composition--hero > .composition-copy {{
-    width: 54%;
+    font-family: var(--font-sans);
   }}
   .hero-h1 {{
-    margin: 0 0 14px;
-    font-size: 52px;
+    margin: 0 0 12px;
+    font-size: 46px;
     line-height: 1.08;
-    letter-spacing: -0.025em;
-    font-weight: 680;
+    letter-spacing: -0.024em;
+    font-weight: 660;
   }}
   .compact-grid-3 {{
     display: grid;
@@ -456,11 +815,10 @@ def render_source_html(facts: DeckFacts) -> str:
     margin-top: 16px;
   }}
   .compact-card {{
-    padding: 16px 18px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-top: 3px solid var(--accent);
-    border-radius: var(--radius-sm);
+    padding: 18px 20px;
+    background: var(--ig-subtle-bg);
+    border: 0;
+    border-radius: 16px;
     font-size: 20px;
     line-height: 1.38;
   }}
@@ -468,37 +826,46 @@ def render_source_html(facts: DeckFacts) -> str:
     display: block;
     margin-bottom: 6px;
     font-size: 21px;
-    font-weight: 700;
-    color: var(--text);
+    font-weight: 680;
+    color: var(--accent);
   }}
   .slide p.demo-cue {{
-    margin-top: 18px;
-    padding: 10px 16px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-border);
-    border-radius: var(--radius-sm);
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 18px;
+    background: var(--ig-pill-grad);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    border-radius: 999px;
     font-family: var(--font-mono);
-    font-size: 18px;
-    color: var(--text);
+    font-size: 17px;
+    font-weight: 650;
+    color: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }}
   .iq-icon-badge {{
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 72px;
-    height: 72px;
+    width: 68px;
+    height: 68px;
     border-radius: 16px;
-    background: #DCE6F2;
-    border: 1.5px solid #94A3B8;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    background: var(--ig-badge-bg);
+    border: 1.5px solid var(--ig-badge-stroke);
+    box-shadow: 0 4px 12px rgba(5, 7, 33, 0.18);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }}
   .iq-icon-badge--sm {{
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }}
+  .iq-icon-badge--xs {{
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
   }}
   .iq-icon-badge img {{
     display: block;
@@ -507,86 +874,87 @@ def render_source_html(facts: DeckFacts) -> str:
   .miq-arch-stack {{
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 12px;
+    gap: 7px;
   }}
   .miq-arch-flow {{
     display: block;
     width: 100%;
-    height: 18px;
+    height: 16px;
   }}
   .miq-arch-top {{
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 32px;
-    padding: 15px 26px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    font-size: 21px;
+    gap: 28px;
+    padding: 12px 24px;
+    background: var(--ig-inset-bg);
+    border: 1px solid var(--ig-inset-border);
+    border-radius: 14px;
+    font-size: 20px;
     font-weight: 650;
   }}
   .miq-arch-spine {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 28px;
-    background: var(--accent-soft);
-    border: 2px solid var(--accent);
-    border-radius: var(--radius-sm);
+    padding: 12px 24px;
   }}
   .miq-arch-spine-title {{
-    font-size: 28px;
-    font-weight: 750;
+    font-size: 27px;
+    font-weight: 720;
     letter-spacing: -0.015em;
     color: var(--text);
   }}
   .miq-arch-icons {{
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }}
   .miq-arch-domains {{
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
   }}
   .miq-domain-card {{
-    padding: 18px 20px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-top: 3px solid var(--accent);
-    border-radius: var(--radius-sm);
-    font-size: 21px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 13px 16px;
+    background: var(--ig-inset-bg);
+    border: 1px solid var(--ig-inset-border);
+    border-radius: 14px;
+    font-size: 19.5px;
     font-weight: 650;
     color: var(--text);
-    text-align: center;
+    text-align: left;
   }}
   .miq-arch-trust {{
-    padding: 15px 24px;
-    background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    font-size: 20px;
-    font-weight: 650;
-    color: var(--text);
+    margin-top: 2px;
+    padding: 12px 22px;
+    background: var(--ig-contrast-bg);
+    color: var(--ig-on-contrast);
+    border-radius: 14px;
+    font-size: 19.5px;
+    font-weight: 700;
     text-align: center;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }}
   .iq-pillars-grid {{
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    margin-top: 18px;
+    gap: 22px;
+    margin-top: 14px;
   }}
   .iq-pillar-card {{
     display: flex;
     align-items: center;
     gap: 20px;
-    padding: 26px 26px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    padding: 24px 24px;
+    background: var(--ig-subtle-bg);
+    border: 0;
+    border-radius: 18px;
   }}
   .iq-pillar-head {{
     display: flex;
@@ -598,33 +966,53 @@ def render_source_html(facts: DeckFacts) -> str:
   .iq-pillar-name,
   .agent365-pillar-name {{
     margin: 0;
-    font-size: 25px;
-    font-weight: 720;
+    font-size: 24px;
+    font-weight: 700;
     line-height: 1.15;
     color: var(--text);
   }}
   .iq-status-pill {{
     display: inline-block;
-    padding: 3px 11px;
+    padding: 3px 12px;
     border-radius: 999px;
-    background: var(--surface-3);
-    border: 1px solid var(--accent-border);
+    background: var(--ig-pill-grad);
+    border: 1px solid rgba(255, 255, 255, 0.34);
     font-family: var(--font-mono);
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 650;
-    color: var(--accent);
+    color: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }}
   .iq-pillar-desc {{
     margin: 0;
     max-width: 340px;
-    font-size: 20px;
-    line-height: 1.4;
+    font-size: 19.5px;
+    line-height: 1.38;
     color: var(--text-muted);
+  }}
+  .signal-row-head {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }}
+  .signal-row-head .summary-label {{
+    margin-bottom: 0;
+  }}
+  .s17-eyebrow-row {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }}
+  .s17-eyebrow-row .slide-eyebrow {{
+    margin: 0;
   }}
   .agent365-grid {{
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
     align-items: stretch;
   }}
   .agent365-card {{
@@ -632,27 +1020,20 @@ def render_source_html(facts: DeckFacts) -> str:
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 22px 20px;
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    padding: 20px 18px;
+    border-radius: 18px;
+    background: var(--ig-subtle-bg);
+    border: 0;
   }}
   .agent365-medallion {{
-    width: 64px;
-    height: 64px;
-    border-radius: 999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
     margin-bottom: 12px;
-    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 28%, var(--surface)), color-mix(in srgb, var(--accent) 14%, var(--surface)));
-    border: 1.8px solid var(--accent);
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }}
   .agent365-pillar-sub {{
     display: block;
-    margin: 4px 0 10px;
+    margin: 4px 0 8px;
     font-family: var(--font-mono);
     font-size: 14px;
     font-weight: 650;
@@ -662,24 +1043,21 @@ def render_source_html(facts: DeckFacts) -> str:
   }}
   .agent365-pillar-desc {{
     margin: 0;
-    max-width: 320px;
-    font-size: 19px;
-    line-height: 1.38;
+    max-width: 315px;
+    font-size: 18.5px;
+    line-height: 1.36;
     color: var(--text-muted);
   }}
   .agent365-trust-bar {{
-    margin: 18px 0 0;
-    padding: 14px 24px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    border: 2px solid var(--accent);
+    margin: 14px 0 0;
+  }}
+  .agent365-trust-inner {{
+    padding: 12px 24px;
     text-align: center;
-    font-size: 20px;
+    font-size: 19.5px;
     font-weight: 650;
     line-height: 1.35;
     color: var(--text);
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }}
   .slide--title#S01::before {{
     content: none;
@@ -688,63 +1066,66 @@ def render_source_html(facts: DeckFacts) -> str:
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    max-width: 610px;
     height: 100%;
-    padding: 12px 0 8px;
+    padding: 6px 0 4px;
   }}
   .cover-brand-row {{
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
   }}
   .ms-logo {{
     display: block;
-    height: 38px;
+    height: 36px;
     width: auto;
     flex-shrink: 0;
   }}
   .cover-event {{
     margin: 0;
-    padding: 8px 18px;
+    padding: 7px 16px;
     border-radius: 999px;
-    background: var(--surface-2);
-    border: 1px solid var(--accent-border);
-    font-size: 20px;
-    font-weight: 600;
+    background: var(--ig-pill-grad);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    font-size: 18.5px;
+    font-weight: 650;
     line-height: 1.3;
-    color: var(--text);
+    color: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }}
   .cover-event-name {{
-    color: var(--accent);
+    color: #ffffff;
     font-weight: 700;
   }}
   .cover-hero {{
     margin: auto 0;
-    padding: 16px 0;
+    padding: 14px 0;
   }}
   .slide--title h1.cover-h1 {{
     margin: 0;
-    font-size: 62px;
-    line-height: 1.08;
-    letter-spacing: -0.028em;
-    font-weight: 720;
-    color: var(--text);
+    font-size: 50px;
+    line-height: 1.09;
+    letter-spacing: -0.025em;
+    font-weight: 680;
+    color: var(--ig-h1-accent, var(--text));
   }}
   .cover-iq-sub {{
     display: block;
-    margin-top: 20px;
-    font-size: 28px;
-    line-height: 1.32;
+    margin-top: 18px;
+    font-size: 24px;
+    line-height: 1.34;
     letter-spacing: -0.01em;
-    font-weight: 520;
-    color: var(--text-muted);
+    font-weight: 560;
+    color: var(--text);
   }}
   .cover-iq-strip {{
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding-top: 22px;
-    border-top: 1px solid var(--border-strong);
+    gap: 14px;
+    padding-top: 18px;
+    border-top: 1.5px solid var(--border-strong);
   }}
   .iq-icon-badge--cover {{
     width: 54px;
@@ -757,7 +1138,7 @@ def render_source_html(facts: DeckFacts) -> str:
 <body>
 <main class="deck-stage">
 
-  <!-- S01: Presentation Cover Slide (Frontier Transformation day + Microsoft logo) -->
+  <!-- S01: Presentation Cover Slide (Frontier Transformation day + Microsoft logo + Ignite FY27 Pathways) -->
   <section class="slide slide--title" id="S01">
     <div class="slide-body cover-layout">
       <div class="cover-brand-row">
@@ -776,49 +1157,63 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S02: Microsoft IQ Concept -->
+  <!-- S02: Microsoft IQ Concept (Ignite Multi-Container + Highlight Spine + Contrast Trust Bar) -->
   <section class="slide" id="S02">
-    <div class="slide-head">
+    <div class="slide-head" style="margin-bottom:14px">
       <p class="slide-eyebrow">Microsoft IQ · Komentovaná ukázka s{NBSP}agentem Karlem</p>
-      <h2 class="slide-title hero-h1" style="font-size:44px;margin-bottom:6px">AI agent je tak spolehlivý, jak hluboký má firemní kontext</h2>
-      <p class="slide-lead" style="margin:0;font-size:21px;color:var(--text-muted)">Jednotná inteligence pro vaše lidi i{NBSP}AI agenty.</p>
+      <h2 class="slide-title hero-h1" style="font-size:42px;margin-bottom:4px">AI agent je tak spolehlivý, jak hluboký má firemní kontext</h2>
+      <p class="slide-lead" style="margin:0;font-size:20px;color:var(--text-muted)">Jednotná inteligence pro vaše lidi i{NBSP}AI agenty.</p>
     </div>
     <div class="slide-body">
-      <div class="miq-arch-stack">
-        <div class="miq-arch-top">
-          <span>Vaši lidé</span>
-          <span style="color:var(--text-muted)">·</span>
-          <span style="color:var(--accent)">Interaktivní kopiloti ↔ Autonomní agenti</span>
-        </div>
-        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
-          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
-          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
-          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--accent)" stroke-width="2.5"/>
-        </svg>
-        <div class="miq-arch-spine">
-          <span class="miq-arch-spine-title">Microsoft IQ</span>
-          <div class="miq-arch-icons">
+      <fieldset class="ig-multi-wrap">
+        <legend class="ig-multi-legend">Vrstvy IQ</legend>
+        <div class="miq-arch-stack">
+          <div class="miq-arch-top">
+            <span>Vaši lidé</span>
+            <span style="color:var(--text-muted)">·</span>
+            <span style="color:var(--accent)">Interaktivní kopiloti ↔ Autonomní agenti</span>
+          </div>
+          <svg class="miq-arch-flow" viewBox="0 0 1100 16" aria-hidden="true">
+            <line x1="184" y1="1" x2="184" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+            <line x1="550" y1="1" x2="550" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+            <line x1="916" y1="1" x2="916" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+          </svg>
+          <div class="ig-highlight-shell">
+            <div class="ig-highlight-inner miq-arch-spine">
+              <span class="miq-arch-spine-title">Microsoft IQ</span>
+              <div class="miq-arch-icons">
 {arch_iq_badges}
+              </div>
+            </div>
+          </div>
+          <svg class="miq-arch-flow" viewBox="0 0 1100 16" aria-hidden="true">
+            <line x1="184" y1="1" x2="184" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+            <line x1="550" y1="1" x2="550" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+            <line x1="916" y1="1" x2="916" y2="15" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+          </svg>
+          <div class="miq-arch-domains">
+            <div class="miq-domain-card">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-teams.svg" alt="Oficiální ikona Microsoft Teams pro spolupráci" width="22" height="22"></span>
+              <span>Lidé, role a{NBSP}spolupráce</span>
+            </div>
+            <div class="miq-domain-card">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-onelake.svg" alt="Oficiální ikona Microsoft OneLake pro stav byznysu" width="22" height="22"></span>
+              <span>Stav a{NBSP}akce byznysu</span>
+            </div>
+            <div class="miq-domain-card">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-sharepoint.svg" alt="Oficiální ikona Microsoft SharePoint pro znalosti" width="22" height="22"></span>
+              <span>Kurátorované znalosti + web</span>
+            </div>
+          </div>
+          <div class="miq-arch-trust">
+            Důvěra: oprávnění · dohledatelnost · centrální governance
           </div>
         </div>
-        <svg class="miq-arch-flow" viewBox="0 0 1136 18" aria-hidden="true">
-          <line x1="190" y1="1" x2="190" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
-          <line x1="568" y1="1" x2="568" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
-          <line x1="946" y1="1" x2="946" y2="17" stroke="var(--border-strong)" stroke-width="2"/>
-        </svg>
-        <div class="miq-arch-domains">
-          <div class="miq-domain-card">Lidé, role a{NBSP}spolupráce</div>
-          <div class="miq-domain-card">Stav a{NBSP}akce byznysu</div>
-          <div class="miq-domain-card">Kurátorované znalosti + web</div>
-        </div>
-        <div class="miq-arch-trust">
-          Důvěra: oprávnění · dohledatelnost · centrální governance
-        </div>
-      </div>
+      </fieldset>
     </div>
   </section>
 
-  <!-- S03: Four Pillars of Microsoft IQ with Authentic L200 Icons -->
+  <!-- S03: Four Pillars of Microsoft IQ with Official Icons & Ignite Status Pills -->
   <section class="slide" id="S03">
     <div class="slide-head">
       <p class="slide-eyebrow">Platforma Microsoft IQ · Pilíře</p>
@@ -827,7 +1222,7 @@ def render_source_html(facts: DeckFacts) -> str:
     <div class="slide-body">
       <div class="iq-pillars-grid">
         <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="46" height="51"></span>
+          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="44" height="49"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Work IQ</h3>
@@ -837,7 +1232,7 @@ def render_source_html(facts: DeckFacts) -> str:
           </div>
         </article>
         <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/icon-fabric-iq.svg" alt="Originální ikona pilíře Fabric IQ" width="50" height="50"></span>
+          <span class="iq-icon-badge"><img src="assets/ignite/icon-fabric-iq-ignite.png" alt="Oficiální ikona pilíře Fabric IQ" width="48" height="48"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Fabric IQ</h3>
@@ -847,7 +1242,7 @@ def render_source_html(facts: DeckFacts) -> str:
           </div>
         </article>
         <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/icon-foundry-iq.png" alt="Originální ikona pilíře Foundry IQ" width="58" height="58"></span>
+          <span class="iq-icon-badge"><img src="assets/ignite/icon-foundry-iq-ignite.svg" alt="Oficiální ikona pilíře Foundry IQ" width="48" height="48"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Foundry IQ</h3>
@@ -857,7 +1252,7 @@ def render_source_html(facts: DeckFacts) -> str:
           </div>
         </article>
         <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/icon-web-iq.svg" alt="Originální ikona pilíře Web IQ" width="40" height="40"></span>
+          <span class="iq-icon-badge"><img src="assets/icon-web-iq.svg" alt="Originální ikona pilíře Web IQ" width="38" height="38"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Web IQ</h3>
@@ -870,13 +1265,10 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S04: Karel Case Study Hero -->
-  <section class="slide" id="S04">
-    <div class="slide-body">
-      <div class="composition composition--hero">
-        <div class="composition-media">
-          <img src="assets/scene-s01-zlin-halt.svg" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
-        </div>
+  <!-- S04: Karel Case Study Opener (Ignite Demo Pathways + Rounded Media Frame) -->
+  <section class="slide slide--pathways-demo" id="S04">
+    <div class="slide-body" style="display:flex;align-items:center">
+      <div class="composition composition--split" style="width:100%;align-items:center">
         <div class="composition-copy">
           <p class="slide-eyebrow">Contoso Moravia ({facts.company_city}) · {facts.demo_date_cs}{NBSP}· Komentovaná{NBSP}ukázka (35{NBSP}min)</p>
           <h2 class="hero-h1">Karel a{NBSP}dodávka, která nedorazí</h2>
@@ -885,6 +1277,9 @@ def render_source_html(facts: DeckFacts) -> str:
             <p class="callout-label">Kanonický dotaz pro v0–v4</p>
             <p>„{facts.question}“</p>
           </div>
+        </div>
+        <div class="composition-media">
+          <img src="assets/scene-s01-zlin-halt.svg" alt="Zastavená montážní linka modulu CM-100 ve Zlíně s prázdnou paticí konektoru K-200." width="1600" height="900">
         </div>
       </div>
     </div>
@@ -923,51 +1318,61 @@ def render_source_html(facts: DeckFacts) -> str:
 
   <!-- S06: 5-step Architecture Ladder -->
   <section class="slide" id="S06">
-    <div class="slide-head">
-      <p class="slide-eyebrow">02 — Architektura experimentu</p>
+    <div class="slide-head" style="margin-bottom:12px">
+      <p class="slide-eyebrow">02 · Architektura experimentu</p>
       <h2 class="slide-title">Stejný model i{NBSP}dotaz. Roste pouze kontext Microsoft IQ.</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 370" role="img" aria-label="Pětistupňový žebřík agentů karel-v0 až karel-v4 v Microsoft Foundry">
-        <rect x="0" y="6" width="1136" height="46" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="24" y="35" fill="var(--text)" font-size="19" font-weight="600">Microsoft Foundry — identita Jana Králová, neměnný dotaz v0–v4</text>
+      <fieldset class="ig-multi-wrap" style="padding:10px 18px 14px">
+        <legend class="ig-multi-legend">Žebřík v0–v4</legend>
+        <svg class="diagram-svg" viewBox="0 0 1100 344" role="img" aria-label="Pětistupňový žebřík agentů karel-v0 až karel-v4 v Microsoft Foundry">
+{s06_defs}
+          <rect x="0" y="2" width="1100" height="48" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="12" y="9" width="34" height="34" rx="8" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-foundry.svg" x="16" y="13" width="26" height="26"/>
+          <text x="58" y="33" fill="var(--text)" font-size="19" font-weight="650">Microsoft Foundry — identita Jana Králová, neměnný dotaz v0–v4</text>
 
-        <g transform="translate(0,74)">
-          <rect x="0" y="156" width="208" height="128" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <text x="18" y="192" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v0</text>
-          <text x="18" y="224" fill="var(--text)" font-size="21" font-weight="650">Bez nástrojů</text>
-          <text x="18" y="254" fill="var(--text-muted)" font-size="18">Obecný model</text>
+          <g transform="translate(0,64)">
+            <path d="M24 118 L636 22" fill="none" stroke="var(--ig-line-solid)" stroke-width="2" stroke-dasharray="6 5"/>
+            <polyline points="625,17 639,21 629,31" fill="none" stroke="var(--ig-line-solid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="24" y="96" transform="rotate(-8.6 24 96)" fill="var(--text-muted)" font-size="15.5" font-weight="600">+ kumulativní vrstvy firemního kontextu</text>
 
-          <rect x="232" y="118" width="208" height="166" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <rect x="386" y="132" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-          <image href="assets/icon-fabric-iq.svg" x="391.5" y="137.5" width="27" height="27"/>
-          <text x="250" y="156" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v1</text>
-          <text x="250" y="192" fill="var(--text)" font-size="21" font-weight="650">Fabric IQ</text>
-          <text x="250" y="222" fill="var(--text-muted)" font-size="17.5">Sklad, zakázky</text>
+            <rect x="0" y="148" width="204" height="128" rx="14" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)" stroke-width="1.5"/>
+            <text x="18" y="184" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="19.5" font-weight="700">karel-v0</text>
+            <text x="18" y="216" fill="var(--text)" font-size="20.5" font-weight="650">Bez nástrojů</text>
+            <text x="18" y="246" fill="var(--text-muted)" font-size="17.5">Obecný model</text>
 
-          <rect x="464" y="80" width="208" height="204" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <rect x="618" y="94" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-          <image href="assets/icon-foundry-iq.png" x="621" y="97" width="32" height="32"/>
-          <text x="482" y="118" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v2</text>
-          <text x="482" y="154" fill="var(--text)" font-size="21" font-weight="650">Foundry IQ</text>
-          <text x="482" y="184" fill="var(--text-muted)" font-size="17.5">Smlouvy, limity</text>
+            <rect x="224" y="112" width="204" height="164" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
+            <rect x="374" y="126" width="38" height="38" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+            <image href="assets/ignite/icon-fabric-iq-ignite.png" x="379" y="131" width="28" height="28"/>
+            <text x="242" y="150" fill="var(--accent)" font-family="var(--font-mono)" font-size="19.5" font-weight="700">karel-v1</text>
+            <text x="242" y="186" fill="var(--text)" font-size="20.5" font-weight="650">Fabric IQ</text>
+            <text x="242" y="216" fill="var(--text-muted)" font-size="17.5">Sklad, zakázky</text>
 
-          <rect x="696" y="42" width="208" height="242" rx="8" fill="var(--surface-2)" stroke="var(--accent-border)" stroke-width="1.8"/>
-          <rect x="850" y="56" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-          <image href="assets/icon-web-iq.svg" x="858" y="64" width="22" height="22"/>
-          <text x="714" y="80" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v3</text>
-          <text x="714" y="116" fill="var(--text)" font-size="21" font-weight="650">Web IQ</text>
-          <text x="714" y="146" fill="var(--text-muted)" font-size="17.5">Kurz ČNB, trasa</text>
+            <rect x="448" y="76" width="204" height="200" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
+            <rect x="598" y="90" width="38" height="38" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+            <image href="assets/ignite/icon-foundry-iq-ignite.svg" x="603" y="95" width="28" height="28"/>
+            <text x="466" y="114" fill="var(--accent)" font-family="var(--font-mono)" font-size="19.5" font-weight="700">karel-v2</text>
+            <text x="466" y="150" fill="var(--text)" font-size="20.5" font-weight="650">Foundry IQ</text>
+            <text x="466" y="180" fill="var(--text-muted)" font-size="17.5">Smlouvy, limity</text>
 
-          <rect x="928" y="4" width="208" height="280" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
-          <rect x="1082" y="18" width="38" height="38" rx="9" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-          <image href="assets/icon-work-iq.png" x="1088.5" y="23" width="25" height="28"/>
-          <text x="946" y="44" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="700">karel-v4</text>
-          <text x="946" y="80" fill="var(--text)" font-size="21" font-weight="650">Work IQ</text>
-          <text x="946" y="110" fill="var(--text)" font-size="17.5">Maily, Teams, kalendář</text>
-          <text x="946" y="256" fill="var(--accent)" font-size="18" font-weight="650">3 návrhy textů</text>
-        </g>
-      </svg>
+            <rect x="672" y="40" width="204" height="236" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
+            <rect x="822" y="54" width="38" height="38" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+            <image href="assets/icon-web-iq.svg" x="830" y="62" width="22" height="22"/>
+            <text x="690" y="78" fill="var(--accent)" font-family="var(--font-mono)" font-size="19.5" font-weight="700">karel-v3</text>
+            <text x="690" y="114" fill="var(--text)" font-size="20.5" font-weight="650">Web IQ</text>
+            <text x="690" y="144" fill="var(--text-muted)" font-size="17.5">Kurz ČNB, trasa</text>
+
+            <rect x="896" y="4" width="204" height="272" rx="14" fill="var(--ig-highlight-core)" stroke="url(#s06-ig-grad)" stroke-width="3"/>
+            <rect x="1046" y="18" width="38" height="38" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+            <image href="assets/icon-work-iq.png" x="1052.5" y="23" width="25" height="28"/>
+            <text x="914" y="44" fill="var(--accent)" font-family="var(--font-mono)" font-size="19.5" font-weight="700">karel-v4</text>
+            <text x="914" y="80" fill="var(--text)" font-size="20.5" font-weight="650">Work IQ</text>
+            <text x="914" y="110" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+            <text x="914" y="248" fill="var(--accent)" font-size="18" font-weight="700">3 návrhy textů</text>
+          </g>
+        </svg>
+      </fieldset>
       <p class="demo-cue">DEMO: Foundry Playground — karel-v0</p>
     </div>
   </section>
@@ -975,7 +1380,7 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S07: v0 Blind Baseline -->
   <section class="slide" id="S07">
     <div class="slide-head">
-      <p class="slide-eyebrow">03 — Stupeň v0 (izolovaný model)</p>
+      <p class="slide-eyebrow">03 · Stupeň v0 (izolovaný model)</p>
       <h2 class="slide-title">Poctivé přiznání slepoty, nulový podklad pro poradu</h2>
     </div>
     <div class="slide-body">
@@ -988,7 +1393,7 @@ def render_source_html(facts: DeckFacts) -> str:
           </ul>
           <p class="demo-cue">DEMO: karel-v1 (Fabric IQ)</p>
         </div>
-        <div class="composition-media composition-media--diagonal">
+        <div class="composition-media">
           <img src="assets/scene-s04-blind-cockpit.svg" alt="Izolovaný terminál jazykového modelu odpojený od skladu, smluv, webu a komunikace." width="1600" height="900">
         </div>
       </div>
@@ -998,14 +1403,14 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S08: v1 Fabric IQ (Chart #1 + 2 fragments) -->
   <section class="slide" id="S08">
     <div class="slide-head">
-      <p class="slide-eyebrow">04 — Stupeň v1 (Fabric IQ)</p>
+      <p class="slide-eyebrow">04 · Stupeň v1 (Fabric IQ)</p>
       <h2 class="slide-title">Zásoba {facts.stock_cover_days}{NBSP}dní, manko {shortage_cs}{NBSP}ks, {len(facts.orders)}{NBSP}ohrožených zakázek</h2>
     </div>
     <div class="slide-body">
       <div class="two-col two-col--wide-left">
-        <div>
-          <svg class="diagram-svg" viewBox="0 0 650 375" role="img" aria-label="Sloupcový graf šesti ohrožených zakázek Fabrikam Auto v celkové hodnotě 21,62 milionu Kč">
-            <text x="0" y="26" fill="var(--text-muted)" font-size="18" font-weight="600">Ohrožené zakázky: {at_risk_mil}M{NBSP}Kč (nikoli ztráta)</text>
+        <div class="compact-card" style="padding:14px 18px">
+          <svg class="diagram-svg" viewBox="0 0 650 365" role="img" aria-label="Sloupcový graf šesti ohrožených zakázek Fabrikam Auto v celkové hodnotě 21,62 milionu Kč">
+            <text x="0" y="26" fill="var(--text-muted)" font-size="18" font-weight="650">Ohrožené zakázky: {at_risk_mil}M{NBSP}Kč (nikoli ztráta)</text>
 {orders_svg_block}
           </svg>
         </div>
@@ -1027,30 +1432,33 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S09: v2 Foundry IQ Part 1/2 (48h Deadlines + #4711 Penalty) -->
   <section class="slide" id="S09">
     <div class="slide-head">
-      <p class="slide-eyebrow">05 — Stupeň v2, 1/2 (Foundry IQ)</p>
+      <p class="slide-eyebrow">05 · Stupeň v2, 1/2 (Foundry IQ)</p>
       <h2 class="slide-title">Dvě smluvní uzávěrky do 48{NBSP}h a{NBSP}pokuta jen u{NBSP}#4711</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 180" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu">
-        <line x1="70" y1="84" x2="1066" y2="84" stroke="var(--border-strong)" stroke-width="4"/>
-        <line x1="70" y1="84" x2="660" y2="84" stroke="var(--accent)" stroke-width="5"/>
+      <div class="compact-card" style="padding:16px 20px">
+        <svg class="diagram-svg" viewBox="0 0 1096 172" role="img" aria-label="Časová osa smluvních lhůt od hlášení Northwindu">
+          <line x1="128" y1="84" x2="366" y2="84" stroke="var(--accent)" stroke-width="5"/>
+          <line x1="390" y1="84" x2="653" y2="84" stroke="var(--accent)" stroke-width="5"/>
+          <line x1="681" y1="84" x2="966" y2="84" stroke="var(--ig-line-solid)" stroke-width="4"/>
 
-        <circle cx="70" cy="84" r="11" fill="var(--surface)" stroke="var(--text)" stroke-width="3"/>
-        <text x="70" y="42" fill="var(--text)" font-size="18" font-weight="650">{facts.notice_sent_short_cs}</text>
-        <text x="70" y="128" fill="var(--text-muted)" font-size="17">Hlášení požáru</text>
+          <circle cx="116" cy="84" r="11" fill="var(--ig-highlight-core)" stroke="var(--text)" stroke-width="3"/>
+          <text x="116" y="42" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="650">{facts.notice_sent_short_cs}</text>
+          <text x="116" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Hlášení požáru</text>
 
-        <circle cx="360" cy="84" r="9" fill="var(--surface-3)" stroke="var(--text-muted)" stroke-width="2.5"/>
-        <text x="360" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="18" font-weight="600">{facts.demo_short_cs} {facts.meeting_time}</text>
-        <text x="360" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Porada vedení</text>
+          <circle cx="378" cy="84" r="10" fill="var(--ig-highlight-core)" stroke="var(--ig-line-solid)" stroke-width="2.5"/>
+          <text x="378" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="18" font-weight="600">{facts.demo_short_cs} {facts.meeting_time}</text>
+          <text x="378" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Porada vedení</text>
 
-        <circle cx="660" cy="84" r="13" fill="var(--accent)"/>
-        <text x="660" y="42" text-anchor="middle" fill="var(--accent)" font-size="19" font-weight="700">{facts.notice_deadline_short_cs} (24h)</text>
-        <text x="660" y="128" text-anchor="middle" fill="var(--text)" font-size="17">Oznámit Fabrikamu</text>
+          <circle cx="667" cy="84" r="13" fill="var(--ig-bar-fill)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="667" y="42" text-anchor="middle" fill="var(--accent)" font-size="19" font-weight="700">{facts.notice_deadline_short_cs} (24h)</text>
+          <text x="667" y="128" text-anchor="middle" fill="var(--text)" font-size="17">Oznámit Fabrikamu</text>
 
-        <circle cx="1066" cy="84" r="11" fill="var(--surface-3)" stroke="var(--accent)" stroke-width="3"/>
-        <text x="1066" y="42" text-anchor="end" fill="var(--text)" font-size="18" font-weight="650">{facts.force_majeure_deadline_short_cs} (48h)</text>
-        <text x="1066" y="128" text-anchor="end" fill="var(--text-muted)" font-size="17">Důkaz vyšší moci</text>
-      </svg>
+          <circle cx="978" cy="84" r="11" fill="var(--ig-highlight-core)" stroke="var(--accent)" stroke-width="3"/>
+          <text x="978" y="42" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="650">{facts.force_majeure_deadline_short_cs} (48h)</text>
+          <text x="978" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="17">Důkaz vyšší moci</text>
+        </svg>
+      </div>
       <div class="two-col" style="margin-top:18px">
         <div class="compact-card">
           <span class="card-heading">Smluvní pokuta ({facts.fabrikam_contract_number})</span>
@@ -1067,18 +1475,20 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S10: v2 Foundry IQ Part 2/2 (10 000 Batch + Supplier & CFO Governance) -->
   <section class="slide" id="S10">
     <div class="slide-head">
-      <p class="slide-eyebrow">06 — Stupeň v2, 2/2 (Foundry IQ)</p>
+      <p class="slide-eyebrow">06 · Stupeň v2, 2/2 (Foundry IQ)</p>
       <h2 class="slide-title">Požadavek {facts.purchase_requisition_number}: {req_qty_cs}{NBSP}ks; nad 2M{NBSP}Kč schvaluje CFO</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 145" role="img" aria-label="Složení nákupního požadavku čistý schodek plus provozní rezerva">
-        <rect x="0" y="34" width="768" height="54" rx="6" fill="var(--accent)" opacity="0.88"/>
-        <text x="22" y="68" fill="var(--bg)" font-size="19" font-weight="700">{shortage_cs}{NBSP}ks čistý schodek</text>
-        <rect x="774" y="34" width="126" height="54" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="837" y="68" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700">+{buffer_cs} rezerva</text>
-        <text x="920" y="58" fill="var(--text)" font-size="21" font-weight="700">= {req_qty_cs}{NBSP}ks</text>
-        <text x="920" y="86" fill="var(--accent)" font-size="18" font-weight="650">{v3_eur}{NBSP}EUR (Tailwind)</text>
-      </svg>
+      <div class="compact-card" style="padding:12px 20px">
+        <svg class="diagram-svg" viewBox="0 0 1096 126" role="img" aria-label="Složení nákupního požadavku čistý schodek plus provozní rezerva">
+          <rect x="0" y="28" width="710" height="56" rx="10" fill="var(--ig-bar-fill)"/>
+          <text x="24" y="63" fill="var(--ig-bar-on-fill)" font-size="19.5" font-weight="700">{shortage_cs}{NBSP}ks čistý schodek</text>
+          <rect x="718" y="28" width="130" height="56" rx="10" fill="var(--ig-bar-split)"/>
+          <text x="783" y="63" text-anchor="middle" fill="var(--ig-bar-on-split)" font-size="17.5" font-weight="700">+{buffer_cs} rezerva</text>
+          <text x="866" y="52" fill="var(--text)" font-size="21" font-weight="700">= {req_qty_cs}{NBSP}ks</text>
+          <text x="866" y="80" fill="var(--accent)" font-size="17.5" font-weight="650">{v3_eur}{NBSP}EUR (Tailwind)</text>
+        </svg>
+      </div>
       <div class="two-col" style="margin-top:16px">
         <div class="compact-card">
           <span class="card-heading">Dodavatelé</span>
@@ -1096,25 +1506,26 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S11: v3 Web IQ (Threshold Scale + Honest Unknowns) -->
   <section class="slide" id="S11">
     <div class="slide-head">
-      <p class="slide-eyebrow">07 — Stupeň v3 (Web IQ)</p>
+      <p class="slide-eyebrow">07 · Stupeň v3 (Web IQ)</p>
       <h2 class="slide-title">Kurz ČNB překračuje limit CFO; neověřené počasí Karel nevymýšlí</h2>
     </div>
     <div class="slide-body">
       <div class="two-col two-col--wide-left">
-        <div>
-          <svg class="diagram-svg" viewBox="0 0 650 300" role="img" aria-label="Porovnání prahového kurzu a kurzu ČNB pro nákup 92 000 EUR">
-            <text x="0" y="28" fill="var(--text-muted)" font-size="18" font-weight="600">{v3_eur}{NBSP}EUR vůči limitu 2M{NBSP}Kč</text>
-            <rect x="0" y="64" width="620" height="44" rx="8" fill="var(--surface-2)" stroke="var(--border)"/>
-            <rect x="0" y="64" width="380" height="44" rx="8" fill="var(--surface-3)"/>
-            <rect x="380" y="64" width="165" height="44" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <div class="compact-card" style="padding:14px 18px">
+          <svg class="diagram-svg" viewBox="0 0 650 296" role="img" aria-label="Porovnání prahového kurzu a kurzu ČNB pro nákup 92 000 EUR">
+{s11_defs}
+            <text x="0" y="28" fill="var(--text-muted)" font-size="18" font-weight="650">{v3_eur}{NBSP}EUR vůči limitu 2M{NBSP}Kč</text>
+            <rect x="0" y="64" width="620" height="44" rx="10" fill="var(--surface-3)" stroke="var(--ig-line-solid)" stroke-width="1.5"/>
+            <rect x="0" y="64" width="380" height="44" rx="10" fill="var(--ig-bar-muted)"/>
+            <rect x="380" y="64" width="165" height="44" rx="0" fill="var(--ig-bar-over)" stroke="var(--accent)" stroke-width="2"/>
             <line x1="380" y1="48" x2="380" y2="128" stroke="var(--text)" stroke-width="2.5" stroke-dasharray="5 4"/>
             <text x="380" y="152" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="650">Práh {v3_thr}{NBSP}Kč/EUR ({cfo_limit_mil}M)</text>
 
-            <circle cx="545" cy="86" r="10" fill="var(--accent)"/>
-            <line x1="545" y1="96" x2="545" y2="192" stroke="var(--accent)" stroke-width="2.5"/>
-            <rect x="190" y="194" width="430" height="86" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
-            <text x="210" y="228" fill="var(--accent)" font-size="19" font-weight="700">ČNB ({facts.historical_cnb_date_cs}): {cnb_rate}{NBSP}Kč/EUR</text>
-            <text x="210" y="260" fill="var(--text)" font-size="21" font-weight="650">{v3_czk}{NBSP}Kč (+{v3_over} nad limit)</text>
+            <line x1="545" y1="108" x2="545" y2="192" stroke="var(--accent)" stroke-width="2.5"/>
+            <circle cx="545" cy="86" r="9.5" fill="var(--ig-bar-fill)" stroke="var(--ig-highlight-core)" stroke-width="2.5"/>
+            <rect x="184" y="192" width="436" height="88" rx="14" fill="var(--ig-highlight-core)" stroke="url(#s11-ig-grad)" stroke-width="2.6"/>
+            <text x="206" y="228" fill="var(--accent)" font-size="19" font-weight="700">ČNB ({facts.historical_cnb_date_cs}): {cnb_rate}{NBSP}Kč/EUR</text>
+            <text x="206" y="260" fill="var(--text)" font-size="21" font-weight="650">{v3_czk}{NBSP}Kč (+{v3_over} nad limit)</text>
           </svg>
         </div>
         <div>
@@ -1130,25 +1541,34 @@ def render_source_html(facts: DeckFacts) -> str:
     </div>
   </section>
 
-  <!-- S12: v4 Work IQ Twist (Scene + 2 fragments) -->
+  <!-- S12: v4 Work IQ Twist (Official Teams/Outlook Icons + Scene + 2 fragments) -->
   <section class="slide" id="S12">
     <div class="slide-head">
-      <p class="slide-eyebrow">08 — Stupeň v4, 1/2 (Work IQ)</p>
+      <p class="slide-eyebrow">08 · Stupeň v4, 1/2 (Work IQ)</p>
       <h2 class="slide-title">Tři živé signály z{NBSP}M365 mění celý plán</h2>
     </div>
     <div class="slide-body">
       <div class="composition composition--split">
         <div class="composition-copy">
-          <div class="summary-item" style="margin-bottom:14px">
-            <span class="summary-label">Lukáš Novák (Teams)</span>
+          <div class="summary-item" style="margin-bottom:12px">
+            <div class="signal-row-head">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-teams.svg" alt="Oficiální ikona Microsoft Teams u zprávy Lukáše Nováka" width="22" height="22"></span>
+              <span class="summary-label">Lukáš Novák (Teams)</span>
+            </div>
             Tailwind zvládne v{NBSP}prosinci <strong>max. {tw_cap_cs}{NBSP}ks</strong> {facts.component_code}.
           </div>
-          <div class="summary-item frag" style="margin-bottom:14px">
-            <span class="summary-label">Martina Horáková (Teams)</span>
+          <div class="summary-item frag" style="margin-bottom:12px">
+            <div class="signal-row-head">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-teams.svg" alt="Oficiální ikona Microsoft Teams u zastupování Martiny Horákové" width="22" height="22"></span>
+              <span class="summary-label">Martina Horáková (Teams)</span>
+            </div>
             Dovolená do <strong>{facts.leave_until_cs}</strong>; nad 2M zastupuje <strong>Pavel</strong>.
           </div>
           <div class="summary-item frag">
-            <span class="summary-label">Klaus Weber ({facts.klaus_email_sent_cs}) + Porada {facts.meeting_time}</span>
+            <div class="signal-row-head">
+              <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-outlook.svg" alt="Oficiální ikona Microsoft Outlook u e-mailu Klause Webera" width="22" height="22"></span>
+              <span class="summary-label">Klaus Weber ({facts.klaus_email_sent_cs}) + Porada {facts.meeting_time}</span>
+            </div>
             „December is critical“ — #4711 do {facts.order_4711_due_cs}, <strong>zavolat prvnímu</strong>.
           </div>
         </div>
@@ -1162,37 +1582,39 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S13: Decision Economics Chart (Two unit-pure bars ks + EUR & 2 fragments) -->
   <section class="slide" id="S13">
     <div class="slide-head">
-      <p class="slide-eyebrow">09 — Ekonomika v4</p>
+      <p class="slide-eyebrow">09 · Ekonomika v4</p>
       <h2 class="slide-title">Příplatek +{v4_extra_czk}{NBSP}Kč ({v4_pen_days}{NBSP}dne penále #4711)</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 245" role="img" aria-label="Dva oddělené grafy porovnávající pokrytí v kusech a náklady v EUR mezi v3 a v4">
-        <text x="0" y="24" fill="var(--text-muted)" font-size="17" font-weight="650">Kapacita (ks)</text>
-        <text x="0" y="64" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
-        <rect x="48" y="38" width="432" height="36" rx="5" fill="var(--surface-3)"/>
-        <rect x="484" y="38" width="288" height="36" rx="5" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6 4"/>
-        <text x="64" y="62" fill="var(--text)" font-size="17">{tw_cap_cs} TW</text>
-        <text x="502" y="62" fill="var(--text-muted)" font-size="17">{lw_split_cs} chybí</text>
+      <div class="compact-card" style="padding:14px 20px">
+        <svg class="diagram-svg" viewBox="0 0 1096 248" role="img" aria-label="Dva oddělené grafy porovnávající pokrytí v kusech a náklady v EUR mezi v3 a v4">
+          <text x="0" y="24" fill="var(--text-muted)" font-size="17" font-weight="650">Kapacita (ks)</text>
+          <text x="0" y="64" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+          <rect x="48" y="38" width="432" height="36" rx="7" fill="var(--ig-bar-muted)" stroke="var(--ig-line-solid)" stroke-width="1.4"/>
+          <rect x="486" y="38" width="286" height="36" rx="7" fill="none" stroke="var(--ig-line-solid)" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="64" y="62" fill="var(--text)" font-size="17" font-weight="650">{tw_cap_cs} TW</text>
+          <text x="504" y="62" fill="var(--text-muted)" font-size="17">{lw_split_cs} chybí</text>
 
-        <text x="0" y="110" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
-        <rect x="48" y="84" width="432" height="36" rx="5" fill="var(--accent)" opacity="0.88"/>
-        <rect x="484" y="84" width="288" height="36" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="64" y="108" fill="var(--bg)" font-size="17" font-weight="700">{tw_cap_cs} TW</text>
-        <text x="502" y="108" fill="var(--text)" font-size="17" font-weight="650">{lw_split_cs} LW</text>
-        <text x="790" y="108" fill="var(--text)" font-size="19" font-weight="700">{req_qty_cs}{NBSP}ks</text>
+          <text x="0" y="110" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+          <rect x="48" y="84" width="432" height="36" rx="7" fill="var(--ig-bar-fill)"/>
+          <rect x="486" y="84" width="286" height="36" rx="7" fill="var(--ig-bar-split)"/>
+          <text x="64" y="108" fill="var(--ig-bar-on-fill)" font-size="17" font-weight="700">{tw_cap_cs} TW</text>
+          <text x="504" y="108" fill="var(--ig-bar-on-split)" font-size="17" font-weight="700">{lw_split_cs} LW</text>
+          <text x="790" y="108" fill="var(--text)" font-size="19" font-weight="700">{req_qty_cs}{NBSP}ks</text>
 
-        <text x="0" y="158" fill="var(--text-muted)" font-size="17" font-weight="650">Náklady (EUR)</text>
-        <text x="0" y="196" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
-        <rect x="48" y="170" width="700" height="34" rx="5" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-dasharray="6 4"/>
-        <text x="64" y="193" fill="var(--text-muted)" font-size="17">{v3_eur}{NBSP}EUR</text>
+          <text x="0" y="158" fill="var(--text-muted)" font-size="17" font-weight="650">Náklady (EUR)</text>
+          <text x="0" y="196" fill="var(--text-muted)" font-size="18" font-weight="600">v3</text>
+          <rect x="48" y="170" width="706" height="34" rx="7" fill="var(--ig-bar-muted)" stroke="var(--ig-line-solid)" stroke-width="1.4"/>
+          <text x="64" y="193" fill="var(--text)" font-size="17" font-weight="650">{v3_eur}{NBSP}EUR</text>
 
-        <text x="0" y="238" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
-        <rect x="48" y="212" width="420" height="34" rx="5" fill="var(--accent)" opacity="0.88"/>
-        <rect x="472" y="212" width="298" height="34" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="64" y="235" fill="var(--bg)" font-size="17" font-weight="700">{v4_tw_eur}</text>
-        <text x="488" y="235" fill="var(--text)" font-size="17" font-weight="650">{v4_lw_eur}</text>
-        <text x="790" y="235" fill="var(--text)" font-size="19" font-weight="700">{v4_eur}{NBSP}EUR</text>
-      </svg>
+          <text x="0" y="238" fill="var(--accent)" font-size="18" font-weight="700">v4</text>
+          <rect x="48" y="212" width="420" height="34" rx="7" fill="var(--ig-bar-fill)"/>
+          <rect x="474" y="212" width="296" height="34" rx="7" fill="var(--ig-bar-split)"/>
+          <text x="64" y="235" fill="var(--ig-bar-on-fill)" font-size="17" font-weight="700">{v4_tw_eur}</text>
+          <text x="490" y="235" fill="var(--ig-bar-on-split)" font-size="17" font-weight="700">{v4_lw_eur}</text>
+          <text x="790" y="235" fill="var(--text)" font-size="19" font-weight="700">{v4_eur}{NBSP}EUR</text>
+        </svg>
+      </div>
       <div class="two-col" style="margin-top:14px">
         <div class="summary-item frag">
           <span class="summary-label">ČNB {facts.historical_cnb_date_cs.replace(NBSP, "")} ({cnb_rate}{NBSP}Kč/EUR)</span>
@@ -1209,108 +1631,119 @@ def render_source_html(facts: DeckFacts) -> str:
   <!-- S14: Governance & Unsent Drafts -->
   <section class="slide" id="S14">
     <div class="slide-head">
-      <p class="slide-eyebrow">10 — Bezpečná exekutiva (require_approval)</p>
+      <p class="slide-eyebrow">10 · Bezpečná exekutiva (require_approval)</p>
       <h2 class="slide-title">Tři neodeslané návrhy, 0× zápis do M365</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 250" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
-        <rect x="0" y="42" width="250" height="114" rx="8" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
-        <text x="22" y="84" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
-        <text x="22" y="114" fill="var(--text)" font-size="19" font-weight="600">do_action: 0×</text>
-        <text x="22" y="140" fill="var(--text-muted)" font-size="17">Čistý text</text>
+      <fieldset class="ig-multi-wrap" style="padding:10px 18px 14px">
+        <legend class="ig-multi-legend">Řízený výstup</legend>
+        <svg class="diagram-svg" viewBox="0 0 1100 250" role="img" aria-label="Schéma bezpečných textových návrhů v odpovědi agenta bez automatického odeslání">
+{s14_defs}
+          <rect x="0" y="42" width="244" height="114" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="2"/>
+          <text x="22" y="82" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">karel-v4</text>
+          <text x="22" y="112" fill="var(--text)" font-size="19" font-weight="650">do_action: 0×</text>
+          <text x="22" y="138" fill="var(--text-muted)" font-size="17">Čistý text</text>
 
-        <line x1="250" y1="99" x2="368" y2="99" stroke="var(--accent)" stroke-width="3"/>
-        <rect x="368" y="20" width="236" height="158" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
-        <text x="390" y="62" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
-        <text x="390" y="94" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
-        <text x="390" y="124" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
-        <text x="390" y="150" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
+          <line x1="244" y1="99" x2="358" y2="99" stroke="var(--ig-line-solid)" stroke-width="3"/>
+          <rect x="358" y="20" width="236" height="158" rx="16" fill="var(--ig-highlight-core)" stroke="url(#s14-ig-grad)" stroke-width="3"/>
+          <text x="380" y="62" fill="var(--accent)" font-size="17" font-weight="700">SCHVÁLENÍ</text>
+          <text x="380" y="94" fill="var(--text)" font-size="20" font-weight="650">Jana Králová</text>
+          <text x="380" y="124" fill="var(--text-muted)" font-size="17">Zkontroluje texty</text>
+          <text x="380" y="150" fill="var(--text-muted)" font-size="17">Neuloženo v M365</text>
 
-        <line x1="604" y1="99" x2="684" y2="36" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="604" y1="99" x2="684" y2="99" stroke="var(--border-strong)" stroke-width="2"/>
-        <line x1="604" y1="99" x2="684" y2="162" stroke="var(--border-strong)" stroke-width="2"/>
+          <line x1="594" y1="74" x2="668" y2="33" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+          <line x1="594" y1="99" x2="668" y2="99" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
+          <line x1="594" y1="124" x2="668" y2="165" stroke="var(--ig-line-solid)" stroke-width="2.2"/>
 
-        <rect x="684" y="6" width="452" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="704" y="39" fill="var(--text)" font-size="19">1. E-mail Klausovi (telefonát + Litware)</text>
+          <rect x="668" y="6" width="432" height="54" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <text x="688" y="39" fill="var(--text)" font-size="18.5">1. E-mail Klausovi (telefonát + Litware)</text>
 
-        <rect x="684" y="72" width="452" height="54" fill="var(--surface-2)" rx="6" stroke="var(--border)"/>
-        <text x="704" y="105" fill="var(--text)" font-size="19">2. Teams Pavlovi (schválení {v4_eur}{NBSP}EUR)</text>
+          <rect x="668" y="72" width="432" height="54" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <text x="688" y="105" fill="var(--text)" font-size="18.5">2. Teams Pavlovi (schválení {v4_eur}{NBSP}EUR)</text>
 
-        <rect x="684" y="138" width="452" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
-        <text x="704" y="171" fill="var(--text)" font-size="19">3. Podklad pro existující Poradu {facts.meeting_time}</text>
+          <rect x="668" y="138" width="432" height="54" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <text x="688" y="171" fill="var(--text)" font-size="18.5">3. Podklad pro existující Poradu {facts.meeting_time}</text>
 
-        <rect x="0" y="206" width="1136" height="40" rx="6" fill="var(--surface-3)"/>
-        <text x="20" y="232" fill="var(--text)" font-size="17" font-weight="600">Plán {facts.meeting_time}: 1) Volat Klausovi, 2) Schválení Pavla, 3) Nákup 6k+4k, 4) Důkaz 48h</text>
-      </svg>
+          <rect x="0" y="206" width="1100" height="40" rx="10" fill="var(--ig-contrast-bg)"/>
+          <text x="20" y="232" fill="var(--ig-on-contrast)" font-size="17" font-weight="700">Plán {facts.meeting_time}: 1) Volat Klausovi, 2) Schválení Pavla, 3) Nákup 6k+4k, 4) Důkaz 48h</text>
+        </svg>
+      </fieldset>
       <p class="demo-cue">DEMO: Foundry Traces</p>
     </div>
   </section>
 
   <!-- S15: Architecture & Foundry Traces Auditability -->
   <section class="slide" id="S15">
-    <div class="slide-head">
-      <p class="slide-eyebrow">11 — Architektura a{NBSP}stopy v{NBSP}Microsoft Foundry</p>
+    <div class="slide-head" style="margin-bottom:12px">
+      <p class="slide-eyebrow">11 · Architektura a{NBSP}stopy v{NBSP}Microsoft Foundry</p>
       <h2 class="slide-title">Čtyři řízené konektory a{NBSP}ověřitelná stopa v{NBSP}Traces</h2>
     </div>
     <div class="slide-body">
-      <svg class="diagram-svg" viewBox="0 0 1136 392" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
-        <rect x="0" y="106" width="184" height="114" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.8"/>
-        <text x="18" y="150" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
-        <text x="18" y="182" fill="var(--text-muted)" font-size="17">Entra ID</text>
+      <fieldset class="ig-multi-wrap" style="padding:10px 18px 14px">
+        <legend class="ig-multi-legend">Runtime a stopy</legend>
+        <svg class="diagram-svg" viewBox="0 0 1100 388" role="img" aria-label="Osmiblokové architektonické schéma identit a konektorů Microsoft IQ se stopami v Traces">
+{s15_defs}
+          <rect x="0" y="96" width="188" height="132" rx="14" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)" stroke-width="1.6"/>
+          <rect x="18" y="112" width="34" height="34" rx="8" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-entra-id.svg" x="22" y="116" width="26" height="26"/>
+          <text x="18" y="176" fill="var(--text)" font-size="19" font-weight="700">Jana Králová</text>
+          <text x="18" y="204" fill="var(--text-muted)" font-size="17">Entra ID</text>
 
-        <line x1="184" y1="163" x2="232" y2="163" stroke="var(--accent)" stroke-width="3"/>
+          <line x1="188" y1="162" x2="230" y2="162" stroke="var(--ig-line-solid)" stroke-width="3"/>
 
-        <rect x="232" y="88" width="220" height="150" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
-        <text x="250" y="130" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
-        <text x="250" y="164" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
-        <text x="250" y="196" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
+          <rect x="230" y="78" width="218" height="168" rx="14" fill="var(--ig-highlight-core)" stroke="url(#s15-ig-grad)" stroke-width="2.8"/>
+          <rect x="248" y="94" width="34" height="34" rx="8" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-foundry.svg" x="252" y="98" width="26" height="26"/>
+          <text x="248" y="156" fill="var(--accent)" font-family="var(--font-mono)" font-size="18" font-weight="700">karel-v0..v4</text>
+          <text x="248" y="188" fill="var(--text)" font-size="19" font-weight="650">GPT 6.1 Sol</text>
+          <text x="248" y="218" fill="var(--text-muted)" font-size="17">Stejné instrukce</text>
 
-        <line x1="452" y1="133" x2="508" y2="39" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
-        <line x1="452" y1="153" x2="508" y2="119" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
-        <line x1="452" y1="173" x2="508" y2="199" stroke="var(--accent-border)" stroke-width="2" stroke-linecap="round"/>
-        <line x1="452" y1="193" x2="508" y2="279" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="448" y1="120" x2="500" y2="39" stroke="var(--ig-line-solid)" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="448" y1="148" x2="500" y2="119" stroke="var(--ig-line-solid)" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="448" y1="176" x2="500" y2="199" stroke="var(--ig-line-solid)" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="448" y1="204" x2="500" y2="279" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
 
-        <rect x="508" y="10" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
-        <rect x="520" y="21" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-        <image href="assets/icon-fabric-iq.svg" x="525.5" y="26.5" width="25" height="25"/>
-        <text x="568" y="45" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
-        <text x="734" y="45" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
-        <text x="942" y="45" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
+          <rect x="500" y="10" width="600" height="58" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="512" y="21" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-fabric-iq-ignite.png" x="517" y="26" width="26" height="26"/>
+          <text x="560" y="45" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">fabric</text>
+          <text x="720" y="45" fill="var(--text)" font-size="17" font-weight="600">OBO UserEntraToken</text>
+          <text x="918" y="45" fill="var(--text-muted)" font-size="17">Sklad, zakázky</text>
 
-        <rect x="508" y="90" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
-        <rect x="520" y="101" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-        <image href="assets/icon-foundry-iq.png" x="523" y="104" width="30" height="30"/>
-        <text x="568" y="125" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
-        <text x="734" y="125" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
-        <text x="942" y="125" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
+          <rect x="500" y="90" width="600" height="58" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="512" y="101" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-foundry-iq-ignite.svg" x="517" y="106" width="26" height="26"/>
+          <text x="560" y="125" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">foundry_iq</text>
+          <text x="720" y="125" fill="var(--text)" font-size="17" font-weight="600">Managed Identity</text>
+          <text x="918" y="125" fill="var(--text-muted)" font-size="17">kb-contoso-moravia</text>
 
-        <rect x="508" y="170" width="628" height="58" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)"/>
-        <rect x="520" y="181" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-        <image href="assets/icon-web-iq.svg" x="527.5" y="188.5" width="21" height="21"/>
-        <text x="568" y="205" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
-        <text x="734" y="205" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
-        <text x="942" y="205" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
+          <rect x="500" y="170" width="600" height="58" rx="12" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="512" y="181" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/icon-web-iq.svg" x="519.5" y="188.5" width="21" height="21"/>
+          <text x="560" y="205" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">web (web-iq)</text>
+          <text x="720" y="205" fill="var(--text)" font-size="17" font-weight="600">Keyed MCP</text>
+          <text x="918" y="205" fill="var(--text-muted)" font-size="17">Kurz ČNB, D55</text>
 
-        <rect x="508" y="250" width="628" height="58" rx="7" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
-        <rect x="520" y="261" width="36" height="36" rx="8" fill="#DCE6F2" stroke="#94A3B8" stroke-width="1.2"/>
-        <image href="assets/icon-work-iq.png" x="526.5" y="266" width="23" height="26"/>
-        <text x="568" y="285" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
-        <text x="734" y="285" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
-        <text x="942" y="285" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
+          <rect x="500" y="250" width="600" height="58" rx="12" fill="var(--ig-highlight-core)" stroke="url(#s15-ig-grad)" stroke-width="2.5"/>
+          <rect x="512" y="261" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/icon-work-iq.png" x="518.5" y="266" width="23" height="26"/>
+          <text x="560" y="285" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">work_iq</text>
+          <text x="720" y="285" fill="var(--text)" font-size="17" font-weight="650">OBO (do_action=0)</text>
+          <text x="918" y="285" fill="var(--text)" font-size="17">Maily, Teams, kalendář</text>
 
-        <rect x="0" y="334" width="1136" height="48" rx="7" fill="var(--surface-3)" stroke="var(--border)"/>
-        <text x="22" y="364" fill="var(--text)" font-size="18" font-weight="650">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
-      </svg>
+          <rect x="0" y="330" width="1100" height="50" rx="12" fill="var(--ig-contrast-bg)"/>
+          <rect x="14" y="340" width="30" height="30" rx="7" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)" stroke-width="1"/>
+          <image href="assets/ignite/icon-observability.svg" x="18" y="344" width="22" height="22"/>
+          <text x="56" y="361" fill="var(--ig-on-contrast)" font-size="18" font-weight="700">Foundry Traces: kontrast v0 (0 nástrojů) vs. v4 (audit čtení, 0× zápis)</text>
+        </svg>
+      </fieldset>
     </div>
   </section>
 
-  <!-- S16: Case Study Summary -->
-  <section class="slide" id="S16">
-    <div class="slide-body">
-      <div class="composition composition--hero">
-        <div class="composition-media">
-          <img src="assets/scene-s13-boardroom-ready.svg" alt="Zasedací místnost ve Zlíně připravená na poradu vedení se třemi podklady rozhodnutí." width="1600" height="900">
-        </div>
+  <!-- S16: Case Study Summary (Ignite Demo Pathways + Rounded Boardroom Media Frame) -->
+  <section class="slide slide--pathways-demo" id="S16">
+    <div class="slide-body" style="display:flex;align-items:center">
+      <div class="composition composition--split" style="width:100%;align-items:center">
         <div class="composition-copy">
           <p class="slide-eyebrow">Microsoft IQ · Shrnutí případu Karel</p>
           <h2 class="slide-title">Model píše česky už ve{NBSP}v0. Rozhodnutí přináší až kontext.</h2>
@@ -1320,24 +1753,35 @@ def render_source_html(facts: DeckFacts) -> str:
             <li><strong>Člověk v{NBSP}řízení:</strong> návrhy ke schválení, plná stopa v{NBSP}Traces.</li>
           </ul>
         </div>
+        <div class="composition-media">
+          <img src="assets/scene-s13-boardroom-ready.svg" alt="Zasedací místnost ve Zlíně připravená na poradu vedení se třemi podklady rozhodnutí." width="1600" height="900">
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- S17: Platform Governance & Security Closing (Microsoft Agent 365) -->
+  <!-- S17: Platform Governance & Security Closing (Microsoft Agent 365 in Ignite Multi-Container) -->
   <section class="slide" id="S17">
-    <div class="slide-head" style="margin-bottom:18px">
-      <p class="slide-eyebrow">Cílová řídicí rovina</p>
-      <h2 class="slide-title" style="font-size:37px;margin-bottom:6px">Agent 365 - od jednoho agenta k{NBSP}řízenému prostředí</h2>
-      <p class="slide-lead" style="margin:0;font-size:21px;color:var(--text-muted)">Od pilota Karel k{NBSP}flotile: IQ dodává kontext, Agent 365 provozní model.</p>
+    <div class="slide-head" style="margin-bottom:14px">
+      <div class="s17-eyebrow-row">
+        <span class="iq-icon-badge iq-icon-badge--xs"><img src="assets/ignite/icon-agent-365.svg" alt="Oficiální ikona Microsoft Agent 365" width="22" height="22"></span>
+        <p class="slide-eyebrow">Cílová řídicí rovina</p>
+      </div>
+      <h2 class="slide-title" style="font-size:36px;margin-bottom:5px">Agent 365 - od jednoho agenta k{NBSP}řízenému prostředí</h2>
+      <p class="slide-lead" style="margin:0;font-size:20px;color:var(--text-muted)">Od pilota Karel k{NBSP}flotile: IQ dodává kontext, Agent 365 provozní model.</p>
     </div>
     <div class="slide-body">
-      <div class="agent365-grid">
+      <fieldset class="ig-multi-wrap">
+        <legend class="ig-multi-legend">Tři pilíře</legend>
+        <div class="agent365-grid">
 {agent365_cards_block}
-      </div>
-      <div class="agent365-trust-bar">
-        Každý agent viditelný. Každý agent odpovědný. Každý agent připravený získat důvěru.
-      </div>
+        </div>
+        <div class="ig-highlight-shell ig-highlight-shell--pill agent365-trust-bar">
+          <div class="ig-highlight-inner agent365-trust-inner">
+            Každý agent viditelný. Každý agent odpovědný. Každý agent připravený získat důvěru.
+          </div>
+        </div>
+      </fieldset>
     </div>
   </section>
 
@@ -1766,15 +2210,15 @@ def render_presenter_console(facts: DeckFacts) -> str:
 <style>
   :root {{
     color-scheme: dark;
-    --bg: #10141d;
-    --panel: #182030;
-    --panel-2: #202b40;
-    --border: #334155;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --warn: #fbbf24;
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --bg: #050721;
+    --panel: #111f42;
+    --panel-2: #1d3360;
+    --border: #3d5a8c;
+    --text: #f4f3f5;
+    --muted: #b9cde6;
+    --accent: #ade5f1;
+    --warn: #ffd34e;
+    --font-sans: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
   }}
   * {{ box-sizing: border-box; }}
@@ -2114,16 +2558,25 @@ def bundle_standalone_html(source_html: str, assets_base_dir: Path = DECK_DIR) -
             )
         return f"<script>\n{code}\n</script>"
 
-    def replace_media_attr(match: re.Match[str]) -> str:
-        attr, ref = match.group(1), match.group(2)
+    def resolve_local_media_uri(ref: str) -> str | None:
         if external_re.match(ref):
-            return match.group(0)
+            return None
         clean_ref = ref.split("?")[0].split("#")[0]
         ext = Path(clean_ref).suffix.lower()
         if ext not in media_types:
-            return match.group(0)
+            return None
         media_file = (assets_base_dir / clean_ref).resolve()
-        return f'{attr}="{to_data_uri(media_file)}"'
+        return to_data_uri(media_file)
+
+    def replace_media_attr(match: re.Match[str]) -> str:
+        attr, ref = match.group(1), match.group(2)
+        uri = resolve_local_media_uri(ref)
+        return match.group(0) if uri is None else f'{attr}="{uri}"'
+
+    def replace_css_url(match: re.Match[str]) -> str:
+        ref = match.group(2).strip()
+        uri = resolve_local_media_uri(ref)
+        return match.group(0) if uri is None else f'url("{uri}")'
 
     bundled = re.sub(
         r'<link\b[^>]*\brel=["\']stylesheet["\'][^>]*\bhref=["\']([^"\']+)["\'][^>]*>',
@@ -2140,6 +2593,12 @@ def bundle_standalone_html(source_html: str, assets_base_dir: Path = DECK_DIR) -
     bundled = re.sub(
         r'\b(href|src|poster)=["\']([^"\']+)["\']',
         replace_media_attr,
+        bundled,
+        flags=re.I,
+    )
+    bundled = re.sub(
+        r'url\(\s*(["\']?)([^)"\']+)\1\s*\)',
+        replace_css_url,
         bundled,
         flags=re.I,
     )

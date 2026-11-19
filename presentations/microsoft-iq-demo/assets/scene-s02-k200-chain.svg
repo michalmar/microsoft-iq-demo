@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s02-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050721"/>
+      <stop offset="55%" stop-color="#122147"/>
+      <stop offset="100%" stop-color="#2a446f"/>
+    </linearGradient>
+    <radialGradient id="s02-ember" cx="0.24" cy="0.26" r="0.36">
+      <stop offset="0%" stop-color="#da4494" stop-opacity="0.46"/>
+      <stop offset="50%" stop-color="#ffb900" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s02-focus" cx="0.54" cy="0.52" r="0.38">
+      <stop offset="0%" stop-color="#0078d4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s02-housing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5d78a3"/>
+      <stop offset="50%" stop-color="#2a446f"/>
+      <stop offset="100%" stop-color="#132246"/>
+    </linearGradient>
+    <linearGradient id="s02-gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffd34e"/>
+      <stop offset="55%" stop-color="#ffb900"/>
+      <stop offset="100%" stop-color="#da4494"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s02-bg)"/>
+  <rect width="1600" height="900" fill="url(#s02-ember)"/>
+  <rect width="1600" height="900" fill="url(#s02-focus)"/>
+
+  <!-- Ignite architectural grid -->
+  <g stroke="#4d6b99" stroke-width="1" opacity="0.28">
+    <line x1="0" y1="180" x2="1600" y2="180"/>
+    <line x1="0" y1="360" x2="1600" y2="360"/>
+    <line x1="0" y1="540" x2="1600" y2="540"/>
+    <line x1="0" y1="720" x2="1600" y2="720"/>
+    <line x1="320" y1="0" x2="320" y2="900"/>
+    <line x1="640" y1="0" x2="640" y2="900"/>
+    <line x1="960" y1="0" x2="960" y2="900"/>
+    <line x1="1280" y1="0" x2="1280" y2="900"/>
+  </g>
+
+  <!-- Node 1 (Upper-left): Disrupted Northwind supplier plant -->
+  <g transform="translate(270,120)">
+    <polygon points="0,145 120,85 250,145 130,205" fill="#182a54" stroke="#da4494" stroke-width="2.5"/>
+    <polygon points="0,145 130,205 130,285 0,225" fill="#050721" stroke="#5d78a3" stroke-width="1.8"/>
+    <polygon points="130,205 250,145 250,225 130,285" fill="#132246" stroke="#8dc8e8" stroke-width="1.8"/>
+    <polygon points="35,128 75,92 115,112 155,76 195,100" fill="none" stroke="#ffb900" stroke-width="3.2"/>
+    <circle cx="155" cy="68" r="28" fill="#da4494" opacity="0.36"/>
+    <path d="M155 40 C172 62 176 78 155 94 C134 78 138 62 155 40 Z" fill="#da4494"/>
+    <path d="M155 56 C163 68 164 78 155 86 C146 78 147 68 155 56 Z" fill="#ffd34e"/>
+  </g>
+
+  <!-- Broken supply trajectory from Northwind to K-200 -->
+  <path d="M520 295 C575 330 615 370 655 410" fill="none" stroke="#da4494" stroke-width="5" stroke-dasharray="14 12"/>
+  <g transform="translate(590,354)">
+    <circle r="25" fill="#050721" stroke="#da4494" stroke-width="3"/>
+    <line x1="-9" y1="-9" x2="9" y2="9" stroke="#ffb900" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="9" y1="-9" x2="-9" y2="9" stroke="#ffb900" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Central hero object: K-200 precision automotive multi-pin connector -->
+  <g transform="translate(585,320)">
+    <ellipse cx="215" cy="235" rx="185" ry="42" fill="#030414" opacity="0.72"/>
+    <polygon points="40,95 245,35 375,105 170,165" fill="url(#s02-housing)" stroke="#ade5f1" stroke-width="2.5"/>
+    <polygon points="40,95 170,165 170,255 40,185" fill="#101d3d" stroke="#5d78a3" stroke-width="2"/>
+    <polygon points="170,165 375,105 375,195 170,255" fill="#1a2f5c" stroke="#8dc8e8" stroke-width="2"/>
+    <polygon points="118,58 212,30 248,48 154,76" fill="#0078d4" fill-opacity="0.38" stroke="#ade5f1" stroke-width="2.2"/>
+    <g stroke="url(#s02-gold)" stroke-width="6" stroke-linecap="round">
+      <line x1="255" y1="162" x2="322" y2="196"/>
+      <line x1="280" y1="154" x2="347" y2="188"/>
+      <line x1="305" y1="146" x2="372" y2="180"/>
+      <line x1="330" y1="138" x2="397" y2="172"/>
+      <line x1="255" y1="184" x2="322" y2="218"/>
+      <line x1="280" y1="176" x2="347" y2="210"/>
+      <line x1="305" y1="168" x2="372" y2="202"/>
+      <line x1="330" y1="160" x2="397" y2="194"/>
+    </g>
+  </g>
+
+  <!-- Trajectory from Zlin CM-100 to Fabrikam Auto assembly -->
+  <path d="M985 535 C1035 570 1070 600 1105 630" fill="none" stroke="#4ba647" stroke-width="4.5" stroke-dasharray="10 8"/>
+
+  <!-- Node 3 (Lower-right): Waiting automotive chassis -->
+  <g transform="translate(955,565)">
+    <polygon points="20,120 215,65 335,125 140,180" fill="#132246" stroke="#5d78a3" stroke-width="2"/>
+    <path d="M75 112 L122 76 L218 66 L272 92 L296 112 L92 142 Z" fill="#050721" stroke="#8dc8e8" stroke-width="2.4"/>
+    <circle cx="132" cy="136" r="16" fill="#2a446f" stroke="#ade5f1" stroke-width="2"/>
+    <circle cx="248" cy="118" r="16" fill="#2a446f" stroke="#ade5f1" stroke-width="2"/>
+  </g>
+
+  <!-- 14:00 Boardroom clock dial in upper-right -->
+  <g transform="translate(1195,195)">
+    <circle r="78" fill="#050721" stroke="#8dc8e8" stroke-width="3"/>
+    <circle r="66" fill="none" stroke="#4ba647" stroke-width="1.8" stroke-dasharray="4 10"/>
+    <g stroke="#ade5f1" stroke-width="2.5">
+      <line x1="0" y1="-58" x2="0" y2="-48"/>
+      <line x1="58" y1="0" x2="48" y2="0"/>
+      <line x1="0" y1="58" x2="0" y2="48"/>
+      <line x1="-58" y1="0" x2="-48" y2="0"/>
+      <line x1="50" y1="-29" x2="42" y2="-24"/>
+    </g>
+    <line x1="0" y1="0" x2="0" y2="-44" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="32" y2="-19" stroke="#ffb900" stroke-width="5" stroke-linecap="round"/>
+    <circle r="5.5" fill="#da4494"/>
+  </g>
+</svg>

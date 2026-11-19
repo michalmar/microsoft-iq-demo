@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s13-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050721"/>
+      <stop offset="52%" stop-color="#132246"/>
+      <stop offset="100%" stop-color="#2a446f"/>
+    </linearGradient>
+    <radialGradient id="s13-daylight" cx="0.54" cy="0.34" r="0.58">
+      <stop offset="0%" stop-color="#0078d4" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#2a446f" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s13-table" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a446f"/>
+      <stop offset="55%" stop-color="#15264f"/>
+      <stop offset="100%" stop-color="#050721"/>
+    </linearGradient>
+    <linearGradient id="s13-ring" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#da4494"/>
+      <stop offset="50%" stop-color="#0078d4"/>
+      <stop offset="100%" stop-color="#4ba647"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s13-bg)"/>
+  <rect width="1600" height="900" fill="url(#s13-daylight)"/>
+
+  <!-- Panoramic Zlin boardroom windows centered across full frame -->
+  <g opacity="0.82">
+    <rect x="220" y="68" width="1160" height="392" rx="16" fill="#0d1836" stroke="#5d78a3" stroke-width="2.4"/>
+    <line x1="510" y1="68" x2="510" y2="460" stroke="#4d6b99" stroke-width="2.5"/>
+    <line x1="800" y1="68" x2="800" y2="460" stroke="#4d6b99" stroke-width="2.5"/>
+    <line x1="1090" y1="68" x2="1090" y2="460" stroke="#4d6b99" stroke-width="2.5"/>
+    <line x1="220" y1="264" x2="1380" y2="264" stroke="#2a446f" stroke-width="2"/>
+  </g>
+
+  <!-- Four converged Ignite IQ Pathways streams uniting above the executive briefing table -->
+  <g fill="none" stroke-width="4.5" stroke-linecap="round">
+    <path d="M340 195 C520 235 660 345 800 495" stroke="#da4494"/>
+    <path d="M540 145 C655 215 730 335 800 495" stroke="#8355b6"/>
+    <path d="M1060 145 C945 215 870 335 800 495" stroke="#0078d4"/>
+    <path d="M1260 195 C1080 235 940 345 800 495" stroke="#4ba647"/>
+  </g>
+
+  <!-- Perspective executive conference table -->
+  <polygon points="210,720 680,505 1390,565 1120,860" fill="url(#s13-table)" stroke="#8dc8e8" stroke-width="2.5"/>
+  <polygon points="210,720 1120,860 1120,892 210,748" fill="#050721"/>
+
+  <!-- Three prepared executive decision folios on the table (Pale Grey #F4F3F5 + Gold highlight) -->
+  <g transform="translate(540,590)">
+    <polygon points="0,38 112,6 174,28 62,60" fill="#f4f3f5" stroke="#0078d4" stroke-width="2"/>
+    <polygon points="145,54 257,22 319,44 207,76" fill="#f4f3f5" stroke="#da4494" stroke-width="2"/>
+    <polygon points="290,70 402,38 464,60 352,92" fill="#ffd34e" stroke="#ffffff" stroke-width="2"/>
+  </g>
+
+  <!-- Central governed decision beacon -->
+  <circle cx="800" cy="495" r="46" fill="#050721" fill-opacity="0.72" stroke="url(#s13-ring)" stroke-width="4"/>
+  <circle cx="800" cy="495" r="14" fill="#ade5f1" stroke="#ffffff" stroke-width="3"/>
+</svg>

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="s01-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050721"/>
+      <stop offset="52%" stop-color="#111f42"/>
+      <stop offset="100%" stop-color="#2a446f"/>
+    </linearGradient>
+    <radialGradient id="s01-window-glow" cx="0.62" cy="0.26" r="0.58">
+      <stop offset="0%" stop-color="#0078d4" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#2a446f" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s01-amber-spot" cx="0.58" cy="0.64" r="0.42">
+      <stop offset="0%" stop-color="#da4494" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#ffb900" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s01-cone" x1="0.56" y1="0.08" x2="0.56" y2="0.82">
+      <stop offset="0%" stop-color="#ade5f1" stop-opacity="0.28"/>
+      <stop offset="58%" stop-color="#0078d4" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#050721" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="s01-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5d78a3"/>
+      <stop offset="48%" stop-color="#2a446f"/>
+      <stop offset="100%" stop-color="#132246"/>
+    </linearGradient>
+    <linearGradient id="s01-copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd34e"/>
+      <stop offset="55%" stop-color="#ffb900"/>
+      <stop offset="100%" stop-color="#da4494"/>
+    </linearGradient>
+    <linearGradient id="s01-pathway" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#da4494"/>
+      <stop offset="50%" stop-color="#0078d4"/>
+      <stop offset="100%" stop-color="#4ba647"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#s01-bg)"/>
+  <rect width="1600" height="900" fill="url(#s01-window-glow)"/>
+  <rect width="1600" height="900" fill="url(#s01-amber-spot)"/>
+
+  <!-- Ambient Ignite Pathways energy traces sweeping across Zlin night sky -->
+  <g fill="none" stroke="url(#s01-pathway)" stroke-linecap="round" opacity="0.55">
+    <path d="M-40 160 C340 90 620 260 1640 80" stroke-width="4"/>
+    <path d="M-40 210 C380 140 690 310 1640 135" stroke-width="2.2" opacity="0.65"/>
+  </g>
+
+  <!-- Centered Zlin functionalist factory clerestory grid -->
+  <g transform="translate(-410, 10)" opacity="0.88">
+    <rect x="520" y="62" width="1020" height="330" rx="14" fill="#0d1836" stroke="#4d6b99" stroke-width="2.2"/>
+    <g fill="#162b54" stroke="#8dc8e8" stroke-opacity="0.45" stroke-width="2">
+      <rect x="556" y="92" width="218" height="122" rx="4"/>
+      <rect x="800" y="92" width="218" height="122" rx="4"/>
+      <rect x="1044" y="92" width="218" height="122" rx="4"/>
+      <rect x="1288" y="92" width="218" height="122" rx="4"/>
+      <rect x="556" y="236" width="218" height="122" rx="4"/>
+      <rect x="800" y="236" width="218" height="122" rx="4"/>
+      <rect x="1044" y="236" width="218" height="122" rx="4"/>
+      <rect x="1288" y="236" width="218" height="122" rx="4"/>
+    </g>
+    <g stroke="#2a446f" stroke-width="1.8">
+      <line x1="665" y1="92" x2="665" y2="358"/>
+      <line x1="909" y1="92" x2="909" y2="358"/>
+      <line x1="1153" y1="92" x2="1153" y2="358"/>
+      <line x1="1397" y1="92" x2="1397" y2="358"/>
+    </g>
+  </g>
+
+  <!-- Overhead gantry & industrial luminaire -->
+  <path d="M80 42 L1520 42 L1500 66 L100 66 Z" fill="#132246" stroke="#4d6b99" stroke-width="1.5"/>
+  <line x1="830" y1="66" x2="830" y2="160" stroke="#8dc8e8" stroke-width="4"/>
+  <path d="M768 160 L892 160 L924 196 L736 196 Z" fill="#2a446f" stroke="#ade5f1" stroke-width="2"/>
+  <ellipse cx="830" cy="196" rx="90" ry="10" fill="#ade5f1" opacity="0.92"/>
+  <polygon points="740,196 920,196 1260,820 400,820" fill="url(#s01-cone)"/>
+
+  <!-- Halted conveyor deck across full frame -->
+  <path d="M60 760 L1540 585 L1600 900 L0 900 Z" fill="#050721"/>
+  <path d="M90 764 L1540 594 L1540 644 L120 816 Z" fill="#132246" stroke="#4d6b99" stroke-width="2"/>
+  <g stroke="#2a446f" stroke-width="6" stroke-linecap="round">
+    <line x1="220" y1="766" x2="310" y2="828"/>
+    <line x1="390" y1="746" x2="482" y2="808"/>
+    <line x1="560" y1="726" x2="654" y2="788"/>
+    <line x1="730" y1="706" x2="826" y2="768"/>
+    <line x1="900" y1="686" x2="998" y2="748"/>
+    <line x1="1070" y1="666" x2="1170" y2="728"/>
+    <line x1="1240" y1="646" x2="1342" y2="708"/>
+  </g>
+
+  <!-- Halted Ignite Magenta/Gold status beacon + 14:00 boardroom clock -->
+  <g transform="translate(360,492)">
+    <rect x="-9" y="42" width="18" height="205" fill="#2a446f"/>
+    <rect x="-22" y="18" width="44" height="30" rx="8" fill="#4d6b99"/>
+    <rect x="-18" y="-24" width="36" height="44" rx="14" fill="#da4494"/>
+    <circle cx="0" cy="-4" r="36" fill="#da4494" opacity="0.34"/>
+    <circle cx="0" cy="-4" r="10" fill="#ffd34e"/>
+  </g>
+
+  <g transform="translate(1290,210)">
+    <circle r="74" fill="#050721" stroke="#8dc8e8" stroke-width="3"/>
+    <circle r="62" fill="none" stroke="#da4494" stroke-width="2" stroke-dasharray="5 9"/>
+    <line x1="0" y1="0" x2="0" y2="-42" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="32" y2="-19" stroke="#ffb900" stroke-width="5.5" stroke-linecap="round"/>
+    <circle r="6" fill="#ade5f1"/>
+  </g>
+
+  <!-- Precision machined CM-100 control module awaiting missing K-200 connector -->
+  <g transform="translate(540,435)">
+    <polygon points="10,225 445,170 555,244 120,302" fill="#030414" opacity="0.78"/>
+    <polygon points="35,140 415,90 520,162 140,214" fill="url(#s01-metal)" stroke="#ade5f1" stroke-width="2.5"/>
+    <polygon points="35,140 140,214 140,278 35,204" fill="#101d3d" stroke="#5d78a3" stroke-width="2"/>
+    <polygon points="140,214 520,162 520,226 140,278" fill="#192d59" stroke="#8dc8e8" stroke-width="2"/>
+    <g stroke="#8dc8e8" stroke-width="2.2" opacity="0.65">
+      <line x1="95" y1="142" x2="180" y2="198"/>
+      <line x1="135" y1="137" x2="220" y2="193"/>
+      <line x1="175" y1="132" x2="260" y2="188"/>
+      <line x1="215" y1="127" x2="300" y2="183"/>
+      <line x1="255" y1="122" x2="340" y2="178"/>
+    </g>
+    <!-- Open empty K-200 multi-pin bay highlighted in Ignite Gold & Magenta -->
+    <polygon points="292,198 456,175 456,220 292,243" fill="#050721" stroke="#ffb900" stroke-width="3"/>
+    <g fill="url(#s01-copper)">
+      <circle cx="314" cy="212" r="3.6"/>
+      <circle cx="334" cy="209" r="3.6"/>
+      <circle cx="354" cy="206" r="3.6"/>
+      <circle cx="374" cy="204" r="3.6"/>
+      <circle cx="394" cy="201" r="3.6"/>
+      <circle cx="414" cy="198" r="3.6"/>
+      <circle cx="434" cy="195" r="3.6"/>
+      <circle cx="314" cy="225" r="3.6"/>
+      <circle cx="334" cy="222" r="3.6"/>
+      <circle cx="354" cy="219" r="3.6"/>
+      <circle cx="374" cy="217" r="3.6"/>
+      <circle cx="394" cy="214" r="3.6"/>
+      <circle cx="414" cy="211" r="3.6"/>
+      <circle cx="434" cy="208" r="3.6"/>
+    </g>
+    <!-- Dashed ghost outline of missing K-200 plug -->
+    <g transform="translate(290,56)">
+      <polygon points="205,134 322,118 364,148 247,164" fill="#da4494" fill-opacity="0.18" stroke="#ffb900" stroke-width="2.5" stroke-dasharray="8 6"/>
+      <line x1="168" y1="128" x2="218" y2="142" stroke="#ffb900" stroke-width="2.5" stroke-dasharray="6 6"/>
+    </g>
+  </g>
+</svg>

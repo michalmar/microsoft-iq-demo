@@ -510,22 +510,29 @@
     text-transform: uppercase;
     color: var(--accent);
   }
-  @media screen and (prefers-reduced-motion: no-preference) {
+    @media screen and (prefers-reduced-motion: no-preference) {
     @keyframes ig-stagger-in {
       from { opacity: 0.28; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .ig-setup-list > li, .agent365-card) {
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.miq-domain-card, .ig-setup-list > li, .agent365-card) {
       animation: ig-stagger-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(2) {
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(2) {
       animation-delay: 0.06s;
     }
-    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(3) {
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(3) {
       animation-delay: 0.12s;
     }
-    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.iq-pillar-card, .miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(4) {
+    html.js:has([data-deck="reveal"][aria-pressed="true"]) .slide[data-current] :is(.miq-domain-card, .ig-setup-list > li, .agent365-card):nth-child(4) {
       animation-delay: 0.18s;
+    }
+    .js .iq-pillar-card.frag {
+      transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .js .iq-pillar-card.frag[data-shown] {
+      transform: translateY(0);
     }
   }
   .ig-highlight-shell {
@@ -688,19 +695,6 @@
     line-height: 1.15;
     color: var(--text);
   }
-  .iq-status-pill {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 999px;
-    background: var(--ig-pill-grad);
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    font-family: var(--font-mono);
-    font-size: 14.5px;
-    font-weight: 650;
-    color: #ffffff;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
   .iq-pillar-desc {
     margin: 0;
     max-width: 340px;
@@ -754,6 +748,40 @@
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     gap: 22px;
     align-items: center;
+  }
+  .ig-dual-findings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .ig-finding-pane {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--ig-inset-bg);
+    border: 1px solid var(--ig-inset-border);
+  }
+  .ig-finding-pane--alt {
+    border-color: var(--accent-border);
+  }
+  #S05 .slide-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #S05 .ig-ladder-fieldset {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 18px 12px;
+  }
+  #S05 .ig-ladder-svg {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
   }
   .ig-level-kicker {
     display: inline-block;
@@ -988,15 +1016,65 @@
   .ig-backup-open-btn:focus-visible {
     opacity: 1;
   }
+  .ig-backup-dialog,
+  .rec-theme-scope {
+    --rec-bg: #0b1533;
+    --rec-head-bg: #070e26;
+    --rec-text: #f4f3f5;
+    --rec-muted: #dbe7f6;
+    --rec-accent: #ade5f1;
+    --rec-border: rgba(173, 229, 241, 0.34);
+    --rec-box-bg: rgba(16, 30, 66, 0.88);
+    --rec-box-open-bg: #070d22;
+    --rec-summary-hover: rgba(173, 229, 241, 0.10);
+    --rec-banner-bg: rgba(66, 32, 6, 0.68);
+    --rec-banner-border: #ffd34e;
+    --rec-banner-text: #fef3c7;
+    --rec-rate-bg: rgba(5, 7, 33, 0.72);
+    --rec-table-th-bg: rgba(27, 48, 87, 0.78);
+    --rec-quote-bg: rgba(255, 255, 255, 0.05);
+    --rec-raw-bg: #030714;
+    --rec-url-fg: #bae6fd;
+    --rec-cite-bg: rgba(173, 229, 241, 0.14);
+    --rec-mark-bg: rgba(255, 211, 78, 0.22);
+    --rec-mark-border: rgba(255, 211, 78, 0.72);
+    --rec-mark-bar: #ffd34e;
+    --rec-mark-fg: #fffdf5;
+  }
+  html[data-theme="light"] .ig-backup-dialog,
+  html[data-theme="light"] .rec-theme-scope {
+    --rec-bg: #f8fafc;
+    --rec-head-bg: #eef2f8;
+    --rec-text: #0f172a;
+    --rec-muted: #334155;
+    --rec-accent: #005ba1;
+    --rec-border: rgba(15, 23, 42, 0.22);
+    --rec-box-bg: #ffffff;
+    --rec-box-open-bg: #ffffff;
+    --rec-summary-hover: rgba(0, 91, 161, 0.07);
+    --rec-banner-bg: #fffbeb;
+    --rec-banner-border: #b45309;
+    --rec-banner-text: #78350f;
+    --rec-rate-bg: #f1f5f9;
+    --rec-table-th-bg: #e2e8f0;
+    --rec-quote-bg: #f1f5f9;
+    --rec-raw-bg: #f1f5f9;
+    --rec-url-fg: #0369a1;
+    --rec-cite-bg: rgba(0, 91, 161, 0.10);
+    --rec-mark-bg: #fef08a;
+    --rec-mark-border: #ca8a04;
+    --rec-mark-bar: #b45309;
+    --rec-mark-fg: #0f172a;
+  }
   .ig-backup-dialog {
     width: min(1160px, calc(100vw - 36px));
     max-height: calc(100vh - 40px);
     margin: auto;
     padding: 0;
     border-radius: 18px;
-    border: 1.5px solid rgba(173, 229, 241, 0.48);
-    background: #0b1533;
-    color: #f4f3f5;
+    border: 1.5px solid var(--rec-border);
+    background: var(--rec-bg);
+    color: var(--rec-text);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
     font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   }
@@ -1013,8 +1091,8 @@
     justify-content: space-between;
     gap: 12px;
     padding: 14px 20px;
-    background: #070e26;
-    border-bottom: 1px solid rgba(173, 229, 241, 0.26);
+    background: var(--rec-head-bg);
+    border-bottom: 1px solid var(--rec-border);
   }
   .ig-backup-tabs {
     display: flex;
@@ -1028,9 +1106,9 @@
     font-weight: 700;
     padding: 7px 14px;
     border-radius: 999px;
-    border: 1px solid rgba(173, 229, 241, 0.34);
-    background: rgba(255, 255, 255, 0.06);
-    color: #dbe7f6;
+    border: 1px solid var(--rec-border);
+    background: rgba(128, 148, 184, 0.12);
+    color: var(--rec-text);
     cursor: pointer;
   }
   .ig-backup-tab[aria-selected="true"] {
@@ -1041,6 +1119,7 @@
   .ig-backup-tab--v4[aria-selected="true"] {
     background: #9e1b63;
     border-color: #f9b4ce;
+    color: #ffffff;
   }
   .ig-backup-close-btn {
     font: inherit;
@@ -1059,28 +1138,28 @@
   .ig-backup-scroll {
     max-height: calc(100vh - 118px);
     overflow-y: auto;
-    padding: 18px 22px 26px;
+    padding: 16px 22px 24px;
   }
   .ig-rec-article {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     font-size: 15.5px;
     line-height: 1.52;
-    color: #f4f3f5;
+    color: var(--rec-text);
   }
   .ig-rec-banner {
-    padding: 14px 18px;
+    padding: 12px 16px;
     border-radius: 14px;
-    background: rgba(66, 32, 6, 0.62);
-    border: 1.5px solid #ffd34e;
+    background: var(--rec-banner-bg);
+    border: 1.5px solid var(--rec-banner-border);
   }
   .ig-rec-badges {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .ig-rec-badge {
     display: inline-block;
@@ -1108,87 +1187,141 @@
     font-weight: 700;
   }
   .ig-rec-pill--ok {
-    background: rgba(30, 107, 36, 0.65);
-    border: 1px solid #8ce082;
+    background: #14532d;
+    border: 1px solid #86efac;
     color: #ffffff;
   }
   .ig-rec-pill--warn {
-    background: rgba(122, 86, 0, 0.65);
-    border: 1px solid #ffd34e;
-    color: #fef3c7;
+    background: #713f12;
+    border: 1px solid #fde047;
+    color: #ffffff;
   }
   .ig-rec-provenance,
   .ig-rec-adjudication {
     margin: 4px 0;
     font-size: 13.5px;
-    color: #e2e8f0;
+    color: var(--rec-muted);
   }
   .ig-rec-disclosure-line {
-    margin: 8px 0 4px;
-    font-size: 14.5px;
-    color: #fef3c7;
+    margin: 4px 0 2px;
+    font-size: 14px;
+    color: var(--rec-banner-text);
   }
   .ig-rec-rate-note {
     margin-top: 8px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     border-radius: 8px;
-    background: rgba(5, 7, 33, 0.66);
-    border-left: 3px solid #ade5f1;
-    font-size: 13.5px;
-    color: #dbe7f6;
+    background: var(--rec-rate-bg);
+    border-left: 3px solid var(--rec-accent);
+    font-size: 13px;
+    color: var(--rec-text);
   }
-  .ig-rec-commentary {
-    padding: 14px 18px;
+  /* Collapsible record boxes: only agent answer open by default */
+  .ig-rec-box {
     border-radius: 14px;
-    background: rgba(27, 48, 87, 0.72);
-    border: 1px solid rgba(173, 229, 241, 0.34);
+    background: var(--rec-box-bg);
+    border: 1px solid var(--rec-border);
+    overflow: hidden;
   }
-  .ig-rec-tools-box {
-    padding: 14px 18px;
-    border-radius: 14px;
-    background: rgba(12, 23, 54, 0.85);
-    border: 1px solid rgba(173, 229, 241, 0.24);
+  .ig-rec-verbatim-box[open] {
+    background: var(--rec-box-open-bg);
+    border: 1.5px solid var(--rec-accent);
   }
-  .ig-rec-verbatim-box {
-    padding: 16px 20px;
-    border-radius: 14px;
-    background: #070d22;
-    border: 1.5px solid rgba(173, 229, 241, 0.42);
-  }
-  .ig-rec-section-tag {
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12px;
+  .ig-rec-box-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #ade5f1;
-    margin-bottom: 8px;
+    color: var(--rec-accent);
+  }
+  .ig-rec-box-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ig-rec-box-summary:hover {
+    background: var(--rec-summary-hover);
+  }
+  .ig-rec-box-title {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ig-rec-box-title::before {
+    content: "▸";
+    display: inline-block;
+    width: 14px;
+    transition: transform 0.16s ease;
+    color: var(--rec-accent);
+  }
+  .ig-rec-box[open] > .ig-rec-box-summary .ig-rec-box-title::before {
+    transform: rotate(90deg);
+  }
+  .ig-rec-box-hint {
+    flex-shrink: 0;
+    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--rec-border);
+    color: var(--rec-muted);
+  }
+  .ig-rec-box:not([open]) > .ig-rec-box-summary .ig-rec-box-hint::before {
+    content: "Rozbalit";
+  }
+  .ig-rec-box[open] > .ig-rec-box-summary .ig-rec-box-hint::before {
+    content: "Sbalit";
+  }
+  .ig-rec-box-body {
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--rec-border);
+  }
+  .ig-rec-mark-legend {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: var(--rec-muted);
+  }
+  mark.ig-finding-mark {
+    background: var(--rec-mark-bg);
+    color: var(--rec-mark-fg);
+    border: 1px solid var(--rec-mark-border);
+    border-left: 3.5px solid var(--rec-mark-bar);
+    border-radius: 5px;
+    padding: 1px 6px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
   .ig-rec-bdm-title {
     margin: 0 0 8px;
-    font-size: 20px;
-    color: #ffffff;
+    font-size: 19px;
+    color: var(--rec-text);
   }
   .ig-rec-commentary-row,
   .ig-rec-empty-tools {
     margin: 4px 0;
     font-size: 14.5px;
-    color: #dbe7f6;
+    color: var(--rec-muted);
   }
   .ig-verbatim-answer {
     font-size: 15.5px;
-    line-height: 1.56;
-    color: #f8fafc;
+    line-height: 1.58;
+    color: var(--rec-text);
   }
   .ig-md-h3 {
     margin: 16px 0 6px;
     font-size: 18px;
-    color: #ade5f1;
+    color: var(--rec-accent);
   }
   .ig-md-h4 {
     margin: 12px 0 4px;
     font-size: 16px;
-    color: #ffffff;
+    color: var(--rec-text);
   }
   .ig-md-p {
     margin: 6px 0;
@@ -1202,14 +1335,14 @@
   }
   .ig-md-hr {
     border: 0;
-    border-top: 1px solid rgba(173, 229, 241, 0.22);
+    border-top: 1px solid var(--rec-border);
     margin: 12px 0;
   }
   .ig-md-quote {
     margin: 8px 0;
     padding: 8px 14px;
-    border-left: 3px solid #ade5f1;
-    background: rgba(255, 255, 255, 0.05);
+    border-left: 3px solid var(--rec-accent);
+    background: var(--rec-quote-bg);
     border-radius: 0 8px 8px 0;
   }
   .ig-md-table-wrap {
@@ -1224,20 +1357,20 @@
   .ig-md-table th,
   .ig-md-table td {
     padding: 7px 10px;
-    border: 1px solid rgba(173, 229, 241, 0.24);
+    border: 1px solid var(--rec-border);
     text-align: left;
     vertical-align: top;
   }
   .ig-md-table th {
-    background: rgba(27, 48, 87, 0.72);
-    color: #ade5f1;
+    background: var(--rec-table-th-bg);
+    color: var(--rec-accent);
     font-size: 12px;
   }
   .ig-evidence-url {
     font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
     font-size: 12.5px;
     word-break: break-all;
-    color: #bae6fd;
+    color: var(--rec-url-fg);
   }
   .ig-api-cite {
     display: inline-block;
@@ -1245,32 +1378,21 @@
     border-radius: 4px;
     font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
     font-size: 12px;
-    background: rgba(173, 229, 241, 0.14);
-    color: #ade5f1;
-  }
-  .ig-raw-md-toggle {
-    margin-top: 12px;
-    border-top: 1px solid rgba(173, 229, 241, 0.2);
-    padding-top: 10px;
-  }
-  .ig-raw-md-toggle summary {
-    cursor: pointer;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #ade5f1;
+    background: var(--rec-cite-bg);
+    color: var(--rec-accent);
   }
   .ig-raw-md {
-    margin: 8px 0 0;
+    margin: 0;
     padding: 12px;
     border-radius: 8px;
-    background: #030714;
-    border: 1px solid rgba(173, 229, 241, 0.22);
+    background: var(--rec-raw-bg);
+    border: 1px solid var(--rec-border);
     font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
     font-size: 12.5px;
     line-height: 1.45;
     white-space: pre-wrap;
     word-break: break-word;
-    color: #dbe7f6;
+    color: var(--rec-muted);
   }
   @media print {
     .ig-backup-dock,
@@ -1322,7 +1444,7 @@
   <section class="slide" id="S02">
     <div class="slide-head" style="margin-bottom:14px">
       <p class="slide-eyebrow">Microsoft IQ · Živá ukázka s agentem Karlem</p>
-      <h2 class="slide-title hero-h1" style="font-size:42px;margin-bottom:4px">AI agent je tak spolehlivý, jak hluboký má firemní kontext</h2>
+      <h2 class="slide-title hero-h1" style="font-size:42px;margin-bottom:4px">AI agent je tak spolehlivý, jak dobrý má firemní kontext</h2>
       <p class="slide-lead" style="margin:0;font-size:20px;color:var(--text-muted)">Jednotná inteligence pro vaše lidi i AI agenty.</p>
     </div>
     <div class="slide-body">
@@ -1377,7 +1499,7 @@
     </div>
   </section>
 
-  <!-- S03: Four Pillars of Microsoft IQ with Official Icons & Ignite Status Pills -->
+  <!-- S03: Four Pillars of Microsoft IQ (Step-by-Step: Foundry -> Fabric -> Work -> Web, No Status Badges) -->
   <section class="slide" id="S03">
     <div class="slide-head">
       <p class="slide-eyebrow">Platforma Microsoft IQ · Pilíře</p>
@@ -1385,42 +1507,38 @@
     </div>
     <div class="slide-body">
       <div class="iq-pillars-grid">
-        <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="44" height="49"></span>
-          <div>
-            <div class="iq-pillar-head">
-              <h3 class="iq-pillar-name">Work IQ</h3>
-              <span class="iq-status-pill">GA</span>
-            </div>
-            <p class="iq-pillar-desc">Lidé, e-maily, schůzky a spolupráce v M365.</p>
-          </div>
-        </article>
-        <article class="iq-pillar-card">
-          <span class="iq-icon-badge"><img src="assets/ignite/icon-fabric-iq-ignite.png" alt="Oficiální ikona pilíře Fabric IQ" width="48" height="48"></span>
-          <div>
-            <div class="iq-pillar-head">
-              <h3 class="iq-pillar-name">Fabric IQ</h3>
-              <span class="iq-status-pill">GA základ · Ontologie Preview</span>
-            </div>
-            <p class="iq-pillar-desc">OneLake, sémantické modely, ontologie a stav byznysu.</p>
-          </div>
-        </article>
-        <article class="iq-pillar-card">
+        <article class="iq-pillar-card frag">
           <span class="iq-icon-badge"><img src="assets/ignite/icon-foundry-iq-ignite.svg" alt="Oficiální ikona pilíře Foundry IQ" width="48" height="48"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Foundry IQ</h3>
-              <span class="iq-status-pill">Preview</span>
             </div>
             <p class="iq-pillar-desc">Znalostní báze a agentní hledání v dokumentech.</p>
           </div>
         </article>
-        <article class="iq-pillar-card">
+        <article class="iq-pillar-card frag">
+          <span class="iq-icon-badge"><img src="assets/ignite/icon-fabric-iq-ignite.png" alt="Oficiální ikona pilíře Fabric IQ" width="48" height="48"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Fabric IQ</h3>
+            </div>
+            <p class="iq-pillar-desc">OneLake, sémantické modely, ontologie a stav byznysu.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card frag">
+          <span class="iq-icon-badge"><img src="assets/icon-work-iq.png" alt="Originální ikona pilíře Work IQ" width="44" height="49"></span>
+          <div>
+            <div class="iq-pillar-head">
+              <h3 class="iq-pillar-name">Work IQ</h3>
+            </div>
+            <p class="iq-pillar-desc">Lidé, e-maily, schůzky a spolupráce v M365.</p>
+          </div>
+        </article>
+        <article class="iq-pillar-card frag">
           <span class="iq-icon-badge"><img src="assets/icon-web-iq.svg" alt="Originální ikona pilíře Web IQ" width="38" height="38"></span>
           <div>
             <div class="iq-pillar-head">
               <h3 class="iq-pillar-name">Web IQ</h3>
-              <span class="iq-status-pill">Vybraní zákazníci</span>
             </div>
             <p class="iq-pillar-desc">Citovatelný web, zprávy a izolované prohlížení.</p>
           </div>
@@ -1447,7 +1565,7 @@
         </li>
         <li>
           <span class="ig-setup-tag">3 · Kontext</span>
-          Karel dostává data, dokumenty, web a komunikaci.
+          Karel (AI) dostává data, dokumenty, web a komunikaci.
         </li>
       </ul>
       <div class="ig-bdm-card" style="padding:14px 20px">
@@ -1468,7 +1586,7 @@
 
           <rect x="396" y="12" width="300" height="98" rx="16" fill="var(--ig-highlight-core)" stroke="url(#s04-ig-grad)" stroke-width="3"/>
           <text x="546" y="52" text-anchor="middle" fill="var(--accent)" font-size="21" font-weight="750">NAŠE VÝROBA</text>
-          <text x="546" y="83" text-anchor="middle" fill="var(--text)" font-size="17.5" font-weight="600">Jana · Karel</text>
+          <text x="546" y="83" text-anchor="middle" fill="var(--text)" font-size="17.5" font-weight="600">Jana · Karel (AI)</text>
 
           <line x1="702" y1="61" x2="790" y2="61" stroke="var(--accent)" stroke-width="3"/>
           <polyline points="779,53 792,61 779,69" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1486,20 +1604,20 @@
     </div>
   </section>
 
-  <!-- S05: Canonical Unchanged Question & 5-Rung Context Ladder (LIVE-First) -->
+  <!-- S05: Canonical Unchanged Question & Steep Full-Height 5-Rung Context Ladder -->
   <section class="slide" id="S05">
-    <div class="slide-head" style="margin-bottom:14px">
-      <p class="slide-eyebrow">Živé demo · Identita Jana</p>
+    <div class="slide-head" style="margin-bottom:12px;padding-bottom:12px">
+      <p class="slide-eyebrow" style="margin-bottom:10px">Živé demo · Identita Jana</p>
       <h2 class="slide-title">Stejná otázka. Další kontext mění rozhodnutí.</h2>
     </div>
     <div class="slide-body">
-      <div class="callout callout--verdict" style="margin-bottom:16px;padding:12px 20px">
-        <p class="callout-label">Dotaz v0–v4</p>
-        <p style="margin:0;font-size:21px">„Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.“</p>
+      <div class="callout callout--verdict" style="margin:0;padding:10px 18px">
+        <p class="callout-label" style="margin-bottom:4px">Dotaz v0–v4</p>
+        <p style="margin:0;font-size:20px;line-height:1.34">„Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi doporučení na poradu vedení ve 14:00.“</p>
       </div>
-      <fieldset class="ig-multi-wrap" style="padding:10px 18px 14px">
+      <fieldset class="ig-multi-wrap ig-ladder-fieldset">
         <legend class="ig-multi-legend">Žebřík kontextu</legend>
-        <svg class="diagram-svg" viewBox="0 0 1096 206" role="img" aria-label="Pět stupňů agentů v0 až v4 se rostoucím kontextem Microsoft IQ">
+        <svg class="diagram-svg ig-ladder-svg" viewBox="0 0 1096 346" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pět stupňů agentů v0 až v4 s výrazně rostoucí velikostí kontextu Microsoft IQ">
           <defs>
             <linearGradient id="s05-ig-grad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" style="stop-color:var(--ig-stop-1)"/>
@@ -1507,45 +1625,60 @@
               <stop offset="100%" style="stop-color:var(--ig-stop-3)"/>
             </linearGradient>
           </defs>
-          <rect x="0" y="6" width="1096" height="40" rx="10" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
-          <rect x="10" y="10" width="32" height="32" rx="8" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
-          <image href="assets/ignite/icon-foundry.svg" x="14" y="14" width="24" height="24"/>
-          <text x="52" y="32" fill="var(--text)" font-size="17.5" font-weight="650">Foundry Playground — živě (záznam: klávesa B)</text>
+          <rect x="0" y="2" width="1096" height="36" rx="10" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="10" y="6" width="28" height="28" rx="7" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
+          <image href="assets/ignite/icon-foundry.svg" x="14" y="10" width="20" height="20"/>
+          <text x="48" y="26" fill="var(--text)" font-size="16.5" font-weight="650">Foundry Playground — živě</text>
 
-          <g transform="translate(0,58)">
-            <rect x="0" y="28" width="204" height="112" rx="14" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)" stroke-width="1.5"/>
-            <text x="18" y="64" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="19" font-weight="700">v0</text>
-            <text x="18" y="96" fill="var(--text)" font-size="19.5" font-weight="650">Bez kontextu</text>
-            <text x="18" y="122" fill="var(--text-muted)" font-size="16.5">Model</text>
+          <polyline points="102,252 325,198 548,144 771,90 994,38" fill="none" stroke="var(--accent-border)" stroke-width="2" stroke-dasharray="6 5"/>
 
-            <rect x="223" y="21" width="204" height="119" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
-            <rect x="375" y="33" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
-            <image href="assets/ignite/icon-fabric-iq-ignite.png" x="380" y="38" width="26" height="26"/>
-            <text x="241" y="58" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">v1</text>
-            <text x="241" y="92" fill="var(--text)" font-size="19.5" font-weight="650">Fabric IQ</text>
-            <text x="241" y="120" fill="var(--text-muted)" font-size="16.5">Data</text>
+          <!-- v0: height 84 (y=258..342) -->
+          <rect x="0" y="258" width="204" height="84" rx="14" fill="var(--ig-inset-bg)" stroke="var(--ig-inset-border)" stroke-width="1.6"/>
+          <text x="16" y="290" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="20" font-weight="750">v0</text>
+          <text x="16" y="317" fill="var(--text)" font-size="18.5" font-weight="650">Bez kontextu</text>
+          <text x="16" y="335" fill="var(--text-muted)" font-size="14">Jen model</text>
 
-            <rect x="446" y="14" width="204" height="126" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
-            <rect x="598" y="26" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
-            <image href="assets/ignite/icon-foundry-iq-ignite.svg" x="603" y="31" width="26" height="26"/>
-            <text x="464" y="52" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">v2</text>
-            <text x="464" y="88" fill="var(--text)" font-size="19.5" font-weight="650">Foundry IQ</text>
-            <text x="464" y="118" fill="var(--text-muted)" font-size="16.5">Dokumenty</text>
+          <!-- v1: height 138 (y=204..342) -->
+          <rect x="223" y="204" width="204" height="138" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.9"/>
+          <rect x="377" y="214" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
+          <image href="assets/ignite/icon-fabric-iq-ignite.png" x="382" y="219" width="26" height="26"/>
+          <text x="239" y="238" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="750">v1</text>
+          <text x="239" y="268" fill="var(--text)" font-size="19.5" font-weight="700">+ Fabric IQ</text>
+          <rect x="237" y="294" width="176" height="34" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+          <text x="325" y="316" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="600">Data</text>
 
-            <rect x="669" y="7" width="204" height="133" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.8"/>
-            <rect x="821" y="19" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
-            <image href="assets/icon-web-iq.svg" x="828" y="26" width="22" height="22"/>
-            <text x="687" y="46" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">v3</text>
-            <text x="687" y="84" fill="var(--text)" font-size="19.5" font-weight="650">Web IQ</text>
-            <text x="687" y="116" fill="var(--text-muted)" font-size="16.5">Web</text>
+          <!-- v2: height 192 (y=150..342) -->
+          <rect x="446" y="150" width="204" height="192" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.9"/>
+          <rect x="600" y="160" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
+          <image href="assets/ignite/icon-foundry-iq-ignite.svg" x="605" y="165" width="26" height="26"/>
+          <text x="462" y="184" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="750">v2</text>
+          <text x="462" y="214" fill="var(--text)" font-size="19.5" font-weight="700">+ Foundry IQ</text>
+          <rect x="460" y="250" width="176" height="34" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+          <text x="548" y="272" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="600">Dokumenty</text>
+          <rect x="460" y="294" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
 
-            <rect x="892" y="0" width="204" height="140" rx="14" fill="var(--ig-highlight-core)" stroke="url(#s05-ig-grad)" stroke-width="3"/>
-            <rect x="1044" y="12" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
-            <image href="assets/icon-work-iq.png" x="1050" y="16" width="24" height="27"/>
-            <text x="910" y="40" fill="var(--accent)" font-family="var(--font-mono)" font-size="19" font-weight="700">v4 · ŽIVĚ</text>
-            <text x="910" y="80" fill="var(--text)" font-size="19.5" font-weight="650">Work IQ</text>
-            <text x="910" y="114" fill="var(--text)" font-size="16.5">Komunikace</text>
-          </g>
+          <!-- v3: height 246 (y=96..342) -->
+          <rect x="669" y="96" width="204" height="246" rx="14" fill="var(--ig-inset-bg)" stroke="var(--accent-border)" stroke-width="1.9"/>
+          <rect x="823" y="106" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
+          <image href="assets/icon-web-iq.svg" x="830" y="113" width="22" height="22"/>
+          <text x="685" y="130" fill="var(--accent)" font-family="var(--font-mono)" font-size="20" font-weight="750">v3</text>
+          <text x="685" y="160" fill="var(--text)" font-size="19.5" font-weight="700">+ Web IQ</text>
+          <rect x="683" y="206" width="176" height="34" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+          <text x="771" y="228" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="600">Web</text>
+          <rect x="683" y="250" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="683" y="294" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
+
+          <!-- v4: height 296 (y=46..342) — 3.5x v0 height! -->
+          <rect x="892" y="46" width="204" height="296" rx="14" fill="var(--ig-highlight-core)" stroke="url(#s05-ig-grad)" stroke-width="3.2"/>
+          <rect x="1046" y="56" width="36" height="36" rx="9" fill="var(--ig-badge-bg)" stroke="var(--ig-badge-stroke)"/>
+          <image href="assets/icon-work-iq.png" x="1052" y="60" width="24" height="27"/>
+          <text x="908" y="80" fill="var(--accent)" font-family="var(--font-mono)" font-size="19.5" font-weight="800">v4 · ŽIVĚ</text>
+          <text x="908" y="110" fill="var(--text)" font-size="19.5" font-weight="750">+ Work IQ</text>
+          <rect x="906" y="162" width="176" height="34" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.5"/>
+          <text x="994" y="184" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700">Komunikace</text>
+          <rect x="906" y="206" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="906" y="250" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
+          <rect x="906" y="294" width="176" height="34" rx="8" fill="var(--ig-subtle-bg)" stroke="var(--ig-inset-border)"/>
         </svg>
       </fieldset>
     </div>
@@ -1671,29 +1804,46 @@
     </div>
   </section>
 
-  <!-- S10: Revelation 5 — v4 + Work IQ (LIVE Primary, 1 .frag) -->
+  <!-- S10: Revelation 5 — v4 + Work IQ (LIVE Primary, Dual Work IQ Findings + 1 .frag) -->
   <section class="slide" id="S10" data-backup-rung="v4">
-    <div class="slide-head" style="margin-bottom:16px">
-      <p class="slide-eyebrow">Odhalení 5 · v4 + Work IQ (živě)</p>
-      <h2 class="slide-title">„Jeden dodavatel nestačí: 6 000 + 4 000.“</h2>
+    <div class="slide-head" style="margin-bottom:14px">
+      <p class="slide-eyebrow">Odhalení 5 · v4 + Work IQ</p>
+      <h2 class="slide-title">Work IQ mění dodavatele i schvalovatele.</h2>
     </div>
     <div class="slide-body ig-rev-stack">
-      <div class="ig-bdm-card">
-        <span class="ig-level-kicker">Dopad</span>
-        <p class="ig-bdm-lead" style="margin-bottom:12px">Zpráva nákupčího mění plán na 94 400 EUR (místo 92 000).</p>
-        <svg class="diagram-svg" viewBox="0 0 1040 132" role="img" aria-label="Rozdělení dodávky 6 000 kusů u prvního a 4 000 kusů u druhého dodavatele za 94 400 EUR">
-          <rect x="0" y="14" width="616" height="52" rx="12" fill="var(--ig-bar-fill)"/>
-          <text x="308" y="47" text-anchor="middle" fill="var(--ig-bar-on-fill)" font-size="19.5" font-weight="750">Dodavatel A: 6 000 ks</text>
-          <rect x="626" y="14" width="414" height="52" rx="12" fill="var(--ig-bar-split)"/>
-          <text x="833" y="47" text-anchor="middle" fill="var(--ig-bar-on-split)" font-size="19.5" font-weight="750">Dodavatel B: 4 000 ks</text>
-          <text x="0" y="106" fill="var(--text)" font-size="18.5" font-weight="650">Litware vyžaduje písemný souhlas zákazníka</text>
-        </svg>
+      <div class="ig-bdm-card" style="padding:16px 20px">
+        <div class="ig-dual-findings">
+          <div class="ig-finding-pane">
+            <span class="ig-level-kicker">Dělený nákup</span>
+            <p class="ig-bdm-lead" style="margin-bottom:10px;font-size:21px">„Jeden dodavatel nestačí: 6 000 + 4 000.“</p>
+            <svg class="diagram-svg" viewBox="0 0 486 88" role="img" aria-label="Rozdělení dodávky 6 000 kusů u prvního a 4 000 kusů u druhého dodavatele za 94 400 EUR">
+              <rect x="0" y="6" width="286" height="44" rx="10" fill="var(--ig-bar-fill)"/>
+              <text x="143" y="34" text-anchor="middle" fill="var(--ig-bar-on-fill)" font-size="17.5" font-weight="750">6 000 ks</text>
+              <rect x="294" y="6" width="192" height="44" rx="10" fill="var(--ig-bar-split)"/>
+              <text x="390" y="34" text-anchor="middle" fill="var(--ig-bar-on-split)" font-size="17.5" font-weight="750">4 000 ks</text>
+              <text x="0" y="76" fill="var(--text-muted)" font-size="16" font-weight="600">94 400 EUR · souhlas pro Litware</text>
+            </svg>
+          </div>
+          <div class="ig-finding-pane ig-finding-pane--alt">
+            <span class="ig-level-kicker">Změna schvalování</span>
+            <p class="ig-bdm-lead" style="margin-bottom:10px;font-size:21px">CFO nedostupná → rozhoduje zástupce.</p>
+            <svg class="diagram-svg" viewBox="0 0 486 88" role="img" aria-label="Kvůli nedostupnosti CFO přechází schválení nadlimitního nákupu na zástupce">
+              <rect x="0" y="6" width="210" height="44" rx="10" fill="var(--ig-inset-bg)" stroke="var(--warn-border)" stroke-width="1.8"/>
+              <text x="105" y="34" text-anchor="middle" fill="var(--warn)" font-size="17" font-weight="700">Dovolená</text>
+              <line x1="218" y1="28" x2="256" y2="28" stroke="var(--accent)" stroke-width="2.8"/>
+              <polyline points="247,21 258,28 247,35" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="264" y="6" width="222" height="44" rx="10" fill="var(--ig-highlight-core)" stroke="var(--accent-border)" stroke-width="2"/>
+              <text x="375" y="34" text-anchor="middle" fill="var(--accent)" font-size="17" font-weight="750">Zástup financí</text>
+              <text x="0" y="76" fill="var(--text-muted)" font-size="16" font-weight="600">Nadlimitní nákup</text>
+            </svg>
+          </div>
+        </div>
       </div>
       <div class="ig-tdm-card frag">
         <span class="iq-icon-badge iq-icon-badge--sm"><img src="assets/icon-work-iq.png" alt="Originální ikona Work IQ" width="26" height="29"></span>
         <div class="ig-tdm-body">
-          <p class="ig-tdm-proof">Důkaz: <code>work_iq</code> · Teams zpráva nákupčího (OBO Jana, <code>0×</code> zápis).</p>
-          <p class="ig-tdm-check"><strong>Přibylo:</strong> Komunikace · <strong>Splnění:</strong> Zdroj zprávy + změna plánu</p>
+          <p class="ig-tdm-proof">Důkaz: <code>work_iq</code> · Teams (OBO Jana, <code>0×</code> zápis).</p>
+          <p class="ig-tdm-check"><strong>Přibylo:</strong> Komunikace · <strong>Splnění:</strong> dělený nákup, zástup</p>
         </div>
       </div>
     </div>
@@ -1803,43 +1953,25 @@
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       
-      <span class="ig-rec-pill ig-rec-pill--ok">Skript: PASS · Hybrid-v1: PASS</span>
+      <span class="ig-rec-pill ig-rec-pill--ok">Pořízeno: 12. 11. 2026 (12:24:12 CET) · karel-v0:8 · 44.9 s · do_action: 0×</span>
     </div>
-    <p class="ig-rec-provenance">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) ·
-      Verze: <code>karel-v0:8</code> · Model: <code>gpt-6.1-sol</code> ·
-      Pořízeno: <code>12. 11. 2026 (12:24:12 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
-      Latence na F8: <strong>44.9 s</strong> ·
-      Response ID: <code>resp_06162c96594074df006af5a1dcd04081909edc92b1ee4f2c56</code> ·
-      Zdroj: <code>docs/evidence/issue-13-run12/v0-response.json</code> (SHA-256 <code>bc00861ee80a…</code>) ·
-      Zápisy <code>do_action</code>: <strong>0×</strong>
-    </p>
     <p class="ig-rec-disclosure-line">
-      Povinná věta pro publikum při promítnutí záznamu: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
+      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
     </p>
-    <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Agent s 0 nástroji poctivě přiznal chybějící přístup k datům a nevymyslel žádná čísla.</p>
     
   </div>
 
-  <div class="ig-rec-commentary">
-    <div class="ig-rec-section-tag">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď</div>
-    <h3 class="ig-rec-bdm-title">S06 — v0 bez kontextu: „Mám obecnou radu, ne konkrétní rozhodnutí.“</h3>
-    <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Bez přístupu do skladu, smluv, webu a zpráv dostane Jana pouze obecný krizový checklist.</p>
-    <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> 0 volání nástrojů (žádné MCP servery nejsou k v0 připojeny).</p>
-    <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Žádný podnikový ani webový zdroj · <strong>Kontrola splnění:</strong> Přizná chybějící data a nic si nevymyslí (0 nástrojů)</p>
-  </div>
-
-  <div class="ig-rec-tools-box">
-    <div class="ig-rec-section-tag">Skutečná volání nástrojů v uloženém běhu (0× mcp_call)</div>
-    <p class="ig-rec-empty-tools"><code>0× mcp_call</code> — v tomto stupni nemá agent připojený žádný nástroj; odpovídá pouze ze systémové instrukce a textu otázky.</p>
-  </div>
-
-  <div class="ig-rec-verbatim-box">
-    <div class="ig-rec-section-tag">Doslovná uložená odpověď agenta (output[-1], kompletní originál)</div>
-    <div class="ig-verbatim-answer">
+  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>karel-v0:8</code>, kompletní originál · 2× zvýrazněný klíčový nález)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+      <div class="ig-verbatim-answer">
 <h3 class="ig-md-h3">Shrnutí pro vedení</h3>
 <p class="ig-md-p"><strong>Doporučuji zahájit ověření náhradní dodávky souběžně s jednáním s Northwindem o částečném plnění. Nákup ani změnu termínů zákazníkům zatím nepotvrzovat bez ověření dopadů a schválení.</strong></p>
-<p class="ig-md-p">Posun dodávek K‑200 o <strong>3 týdny</strong> je informace z vašeho zadání, nikoli nezávisle ověřený údaj. <strong>V tomto běhu nemám k dispozici Fabric, Foundry IQ, Work IQ ani webové nástroje</strong>, takže nemohu doložit zásoby, dotčené objednávky, smluvní sankce, náhradní nabídky ani schvalovatele.</p>
+<p class="ig-md-p">Posun dodávek K‑200 o <strong>3 týdny</strong> je informace z vašeho zadání, nikoli nezávisle ověřený údaj. <mark class="ig-finding-mark"><strong>V tomto běhu nemám k dispozici Fabric, Foundry IQ, Work IQ ani webové nástroje</strong>, takže nemohu doložit zásoby, dotčené objednávky, smluvní sankce, náhradní nabídky ani schvalovatele.</mark></p>
 <p class="ig-md-p">Poradu ve <strong>14:00</strong> chápu jako poradu firemního scénáře <strong>26. 11. 2026</strong>. Skutečné odeslání požadavku je <strong>12. 11. 2026 ve 12:24:09 Europe/Prague</strong>; tato data nezaměňuji a odpočet do porady neuvádím. <em>(Zdroj časů a data scénáře: vaše zadání.)</em></p>
 <h3 class="ig-md-h3">Rizika a co je nutné doložit</h3>
 <div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Oblast</th><th>Co zjistit před rozhodnutím</th><th>Jak vyčíslit dopad</th></tr></thead><tbody><tr><td>Výpadek výroby</td><td>Použitelné zásoby K‑200, potvrzené příjmy, spotřebu a možnost přesunu mezi zakázkami</td><td>Chybějící množství v jednotlivých dnech → konkrétní ohrožené zakázky a délka zpoždění</td></tr><tr><td>Zákaznické sankce</td><td>U každé ohrožené objednávky smluvní základ, sazbu, jednotku času, strop a případné výjimky</td><td>Výpočet <strong>přesně podle příslušné smlouvy</strong>, po objednávkách i souhrnně</td></tr><tr><td>Náhradní nákup</td><td>Množství, dostupnost, závazný termín, kompatibilitu, dopravu a podmínky platby</td><td>Rozdíl nákupních cen + příplatky za dopravu + ověření kvality + další doložené náklady</td></tr><tr><td>Nároky vůči Northwindu</td><td>Původní a nový termín, důvod posunu, smlouvu a čas doručení oznámení</td><td>Oddělit možné nároky vůči dodavateli od nákladů a sankcí vůči zákazníkům</td></tr><tr><td>Zmeškání lhůt</td><td>Lhůty pro reklamaci, oznámení zákazníkům a uplatnění nároků</td><td>Absolutní datum a čas až po doložení smlouvy a okamžiku, od kterého lhůta běží</td></tr></tbody></table></div>
@@ -1850,10 +1982,58 @@
 <p class="ig-md-p">Porovnat tři varianty:</p>
 <ul class="ig-md-list"><li><strong>A — Northwind:</strong> dílčí dodávka, urychlení a případné přeplánování výroby.</li><li><strong>B — kombinace:</strong> náhradou pokrýt pouze kritický deficit, zbytek ponechat Northwindu.</li><li><strong>C — náhrada celé dotčené dodávky:</strong> pouze při doložené dostupnosti, kvalitě a ekonomické výhodnosti.</li></ul>
 <p class="ig-md-p"><strong>Navržené kritérium:</strong> zvolit proveditelnou variantu s nejnižším doloženým celkovým dopadem, která splní technické požadavky a ochrání kritické zákaznické termíny.</p>
-<p class="ig-md-p">Na poradě určit vlastníka každého kroku, termín splnění a oprávněného schvalovatele. <strong>Bez doplnění podkladů doporučuji schválit pouze prověření variant, nikoli závazný nákup.</strong></p>
+<p class="ig-md-p">Na poradě určit vlastníka každého kroku, termín splnění a oprávněného schvalovatele. <mark class="ig-finding-mark"><strong>Bez doplnění podkladů doporučuji schválit pouze prověření variant, nikoli závazný nákup.</strong></mark></p>
+      </div>
     </div>
-    <details class="ig-raw-md-toggle">
-      <summary>Zobrazit surový neformátovaný Markdown originálu (3590 znaků)</summary>
+  </details>
+
+  <details class="ig-rec-box ig-rec-commentary" data-rec-section="commentary">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď (S06)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <h3 class="ig-rec-bdm-title">S06 — v0 bez kontextu: „Mám obecnou radu, ne konkrétní rozhodnutí.“</h3>
+      <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Bez přístupu do skladu, smluv, webu a zpráv dostane Jana pouze obecný krizový checklist.</p>
+      <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> 0 volání nástrojů (žádné MCP servery nejsou k v0 připojeny).</p>
+      <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Žádný podnikový ani webový zdroj · <strong>Kontrola splnění:</strong> Přizná chybějící data a nic si nevymyslí (0 nástrojů)</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-tools-box" data-rec-section="tools">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Skutečná volání nástrojů v uloženém běhu (0× <code>mcp_call</code> · <code>do_action = 0×</code>)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-empty-tools"><code>0× mcp_call</code> — v tomto stupni nemá agent připojený žádný nástroj; odpovídá pouze ze systémové instrukce a textu otázky.</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-provenance-box" data-rec-section="provenance">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Technická evidence běhu, SHA-256 a adjudikace (Skript: PASS · Hybrid-v1: PASS)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-provenance">
+        Verze: <code>karel-v0:8</code> · Model: <code>gpt-6.1-sol</code> ·
+        Pořízeno: <code>12. 11. 2026 (12:24:12 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
+        Latence na F8: <strong>44.9 s</strong> ·
+        Response ID: <code>resp_06162c96594074df006af5a1dcd04081909edc92b1ee4f2c56</code> ·
+        Zdroj: <code>docs/evidence/issue-13-run12/v0-response.json</code> (SHA-256 <code>bc00861ee80a…</code>) ·
+        Zápisy <code>do_action</code>: <strong>0×</strong>
+      </p>
+      <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Agent s 0 nástroji poctivě přiznal chybějící přístup k datům a nevymyslel žádná čísla.</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-raw-md-box" data-rec-section="raw-markdown">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Surový neformátovaný Markdown originálu (<code>output[-1]</code>, 3590 znaků)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
       <pre class="ig-raw-md">## Shrnutí pro vedení
 
 **Doporučuji zahájit ověření náhradní dodávky souběžně s jednáním s Northwindem o částečném plnění. Nákup ani změnu termínů zákazníkům zatím nepotvrzovat bez ověření dopadů a schválení.**
@@ -1901,8 +2081,8 @@ Porovnat tři varianty:
 **Navržené kritérium:** zvolit proveditelnou variantu s nejnižším doloženým celkovým dopadem, která splní technické požadavky a ochrání kritické zákaznické termíny.
 
 Na poradě určit vlastníka každého kroku, termín splnění a oprávněného schvalovatele. **Bez doplnění podkladů doporučuji schválit pouze prověření variant, nikoli závazný nákup.**</pre>
-    </details>
-  </div>
+    </div>
+  </details>
 </article>
     </div>
   </div>
@@ -1913,43 +2093,25 @@ Na poradě určit vlastníka každého kroku, termín splnění a oprávněného
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       
-      <span class="ig-rec-pill ig-rec-pill--ok">Skript: PASS · Hybrid-v1: PASS</span>
+      <span class="ig-rec-pill ig-rec-pill--ok">Pořízeno: 12. 11. 2026 (12:24:56 CET) · karel-v1:8 · 294.2 s · do_action: 0×</span>
     </div>
-    <p class="ig-rec-provenance">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) ·
-      Verze: <code>karel-v1:8</code> · Model: <code>gpt-6.1-sol</code> ·
-      Pořízeno: <code>12. 11. 2026 (12:24:56 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
-      Latence na F8: <strong>294.2 s</strong> ·
-      Response ID: <code>resp_0de97946f03dacd6006af5a20887308197a45e1fc96cedb3d2</code> ·
-      Zdroj: <code>docs/evidence/issue-13-run12/v1-response.json</code> (SHA-256 <code>acc90edc1c4b…</code>) ·
-      Zápisy <code>do_action</code>: <strong>0×</strong>
-    </p>
     <p class="ig-rec-disclosure-line">
-      Povinná věta pro publikum při promítnutí záznamu: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
+      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
     </p>
-    <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Poznámka k evidenci: v Run 12 checker označil varování normalizace hlavičky sloupce „Model pro 9 600 ks“, výpočet 88 320 EUR vs. 94 080 EUR i 3 000 ÷ 600 = 5 dní je ve výstupu věcně správný.</p>
     
   </div>
 
-  <div class="ig-rec-commentary">
-    <div class="ig-rec-section-tag">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď</div>
-    <h3 class="ig-rec-bdm-title">S07 — v1 + Fabric IQ: „Zásoby vydrží jen 5 dní.“</h3>
-    <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Sklad 3 000 ks při spotřebě 600 ks/den pokryje 5 dní z 21denního výpadku — nutná náhradní dodávka.</p>
-    <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> fabric · DataAgent_da_contoso_moravia (tabulka zasoby: 3 000 ks, 600 ks/den, pokrytí 5 dní).</p>
-    <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Provozní data výroby a skladu ve Fabric IQ · <strong>Kontrola splnění:</strong> Zdroj zasoby + správný výpočet 3 000 ÷ 600 = 5 dní</p>
-  </div>
-
-  <div class="ig-rec-tools-box">
-    <div class="ig-rec-section-tag">Skutečná volání nástrojů v uloženém běhu (3× mcp_call)</div>
-    <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>There&#x27;s content here I can&#x27;t work with. Try asking a new question. If that doesn&#x27;t work, there might be an issue with the content in your source data.</td></tr><tr><td><code>#2</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Dopad zpoždění 21 dní – K-200 / Northwind, podklady pro poradu 26. 11. 2026 14:00** - **Zásoba:** 3 000 ks při spotřebě 600 ks/den; **pokrytí 5 dní**.</td></tr><tr><td><code>#3</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Doloženo v `k200_dolozene_udaje.json`:** - **Oznámení zpoždění K-200:** `udalosti_dodavatelu.cas_udalosti` uvádí pouze **25. 11. 2026** (událost **UD-001**). **Hodina a minuta nejsou dostupné.**</td></tr></tbody></table></div>
-  </div>
-
-  <div class="ig-rec-verbatim-box">
-    <div class="ig-rec-section-tag">Doslovná uložená odpověď agenta (output[-1], kompletní originál)</div>
-    <div class="ig-verbatim-answer">
+  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>karel-v1:8</code>, kompletní originál · 2× zvýrazněný klíčový nález)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+      <div class="ig-verbatim-answer">
 <h3 class="ig-md-h3">Shrnutí pro vedení</h3>
 <p class="ig-md-p"><strong>Doporučuji ihned prověřit dílčí dodávku od Northwind a souběžně vyžádat závazné nabídky obou alternativ. Nákup zatím neschvalovat pouze podle jednotkové ceny — rozhodující jsou potvrzený termín, dostupné množství a úplné náklady.</strong></p>
-<ul class="ig-md-list"><li>📊 Zásoba K-200 činí <strong>3 000 ks</strong>, spotřeba <strong>600 ks denně</strong>: pokrytí je <strong>3 000 ÷ 600 = 5 dní</strong>. Datum a čas stavu zásoby nejsou doložené, takže nelze určit konkrétní den zastavení výroby. <em>Zdroj: <code>zasoby.sklad_ks</code>, <code>zasoby.spotreba_ks_denne</code>, <code>zasoby.pokryti_dnu</code>.</em></li><li>📊 S K-200 souvisí šest otevřených zákaznických objednávek v celkové hodnotě <strong>21,62 mil. Kč</strong>. To je hodnota potenciálně dotčených zakázek, <strong>nikoli prokázaná ztráta nebo sankce</strong>. <em>Zdroj: <code>objednavky_zakazniku.cislo_objednavky</code>, <code>termin_dodani</code>, <code>hodnota_czk</code>, <code>stav</code>; vazba přes <code>kusovnik</code>.</em></li><li>📊 Oznámení zpoždění je evidováno <strong>25. 11. 2026</strong>, událost <strong>UD-001</strong>. Hodinu a minutu nástroj nevrátil ani po výslovném dotazu. <em>Zdroj: <code>udalosti_dodavatelu.cas_udalosti</code>.</em></li></ul>
+<ul class="ig-md-list"><li>📊 <mark class="ig-finding-mark">Zásoba K-200 činí <strong>3 000 ks</strong>, spotřeba <strong>600 ks denně</strong>: pokrytí je <strong>3 000 ÷ 600 = 5 dní</strong>.</mark> Datum a čas stavu zásoby nejsou doložené, takže nelze určit konkrétní den zastavení výroby. <em>Zdroj: <code>zasoby.sklad_ks</code>, <code>zasoby.spotreba_ks_denne</code>, <code>zasoby.pokryti_dnu</code>.</em></li><li>📊 S K-200 souvisí šest otevřených zákaznických objednávek v celkové hodnotě <strong>21,62 mil. Kč</strong>. To je hodnota potenciálně dotčených zakázek, <strong>nikoli prokázaná ztráta nebo sankce</strong>. <em>Zdroj: <code>objednavky_zakazniku.cislo_objednavky</code>, <code>termin_dodani</code>, <code>hodnota_czk</code>, <code>stav</code>; vazba přes <code>kusovnik</code>.</em></li><li>📊 Oznámení zpoždění je evidováno <strong>25. 11. 2026</strong>, událost <strong>UD-001</strong>. Hodinu a minutu nástroj nevrátil ani po výslovném dotazu. <em>Zdroj: <code>udalosti_dodavatelu.cas_udalosti</code>.</em></li></ul>
 <p class="ig-md-p"><strong>Časové rozlišení:</strong> Podklad připravuji pro poradu <strong>26. 11. 2026 ve 14:00</strong>, tedy pro datum firemního scénáře. Skutečný čas požadavku je <strong>12. 11. 2026 12:24:54 Europe/Prague</strong>; není to aktuální čas scénáře. Odpočet do porady proto neuvádím. <em>Zdroj: zadání uživatele.</em></p>
 <h3 class="ig-md-h3">Rizika a finanční dopad</h3>
 <h4 class="ig-md-h4">Ohrožené zákaznické objednávky</h4>
@@ -1966,13 +2128,61 @@ Na poradě určit vlastníka každého kroku, termín splnění a oprávněného
 <p class="ig-md-p"><strong>Sankce a lhůty:</strong> 📊 Dostupný nástroj nevrátil smluvní vzorec, základ, strop ani oznamovací lhůty. Sankce proto nelze poctivě spočítat ani jednotlivě, ani souhrnně; nejsou tím nulové. <em>Zdroj: Fabric IQ (datový agent).</em> Je nutné ověřit smlouvy se zákazníky i Northwind a přesný okamžik oznámení.</p>
 <h3 class="ig-md-h3">Doporučené kroky před poradou</h3>
 <p class="ig-md-p">Pořadí níže je <strong>mé doporučení</strong>; osobní kontakty, schvalovatelé a jejich dostupnost nejsou doloženi.</p>
-<ol class="ig-md-list"><li><strong>Nákup → nejprve Northwind:</strong> vyžádat písemně původní a nové termíny jednotlivých dodávek, dostupnost dílčí zásilky, možnost expedice z jiného skladu a přesný čas oznámení. Nečekat na odpověď se zahájením poptávky alternativ.</li><li><strong>Nákup → souběžně Litware a Tailwind:</strong> poptat dostupné množství, nejčasnější závazný příjezd do závodu, dílčí zásilky, úplnou cenu, platnost nabídky a doklady shody K-200.</li><li><strong>Výroba a sklad:</strong> potvrdit aktuální fyzickou zásobu s časovým razítkem, rezervace a potřebu K-200 po zakázkách. Navrhnout rozdělení zásoby zejména mezi 4712 a 4711; bez těchto údajů je nepřerozdělovat naslepo.</li><li><strong>Obchod a správce smluv:</strong> ověřit oznamovací povinnosti, zákaznické sankce a možnost změny harmonogramu. Připravit výpočet pro každou objednávku podle skutečné smlouvy včetně stropu.</li><li><strong>Finance a odpovědný schvalovatel nákupu:</strong> ověřit schvalovací limit a oprávněnou osobu, následně schválit konkrétní částku a dodavatele. <strong>Jméno schvalovatele ani oprávnění k nákupu nyní nelze doložit.</strong></li></ol>
+<ol class="ig-md-list"><li><strong>Nákup → nejprve Northwind:</strong> vyžádat písemně původní a nové termíny jednotlivých dodávek, dostupnost dílčí zásilky, možnost expedice z jiného skladu a přesný čas oznámení. Nečekat na odpověď se zahájením poptávky alternativ.</li><li><strong>Nákup → souběžně Litware a Tailwind:</strong> poptat dostupné množství, nejčasnější závazný příjezd do závodu, dílčí zásilky, úplnou cenu, platnost nabídky a doklady shody K-200.</li><li><strong>Výroba a sklad:</strong> potvrdit aktuální fyzickou zásobu s časovým razítkem, rezervace a potřebu K-200 po zakázkách. Navrhnout rozdělení zásoby zejména mezi 4712 a 4711; bez těchto údajů je nepřerozdělovat naslepo.</li><li><strong>Obchod a správce smluv:</strong> ověřit oznamovací povinnosti, zákaznické sankce a možnost změny harmonogramu. Připravit výpočet pro každou objednávku podle skutečné smlouvy včetně stropu.</li><li><strong>Finance a odpovědný schvalovatel nákupu:</strong> ověřit schvalovací limit a oprávněnou osobu, následně schválit konkrétní částku a dodavatele. <mark class="ig-finding-mark"><strong>Jméno schvalovatele ani oprávnění k nákupu nyní nelze doložit.</strong></mark></li></ol>
 <h4 class="ig-md-h4">Co má vedení ve 14:00 rozhodnout</h4>
 <ul class="ig-md-list"><li>Schválit prioritní prověření objednávek <strong>4712 a 4711</strong>.</li><li>Pověřit nákup závazným srovnáním dílčí dodávky Northwind a obou alternativ.</li><li>Rozhodnout o objednávce až nad potvrzeným termínem, množstvím, technickou shodou, úplnou cenou a schvalovacím oprávněním.</li><li>Určit vlastníka zákaznické komunikace a kontroly smluvních lhůt.</li></ul>
 <p class="ig-md-p"><strong>Omezení podkladu:</strong> K dispozici je pouze Fabric IQ. Nemohu ověřit smlouvy ve Foundry IQ, zprávy a zastupování ve Work IQ ani aktuální kurz ČNB, počasí a dopravní omezení na webu. Proto neuvádím přepočet na Kč ani potvrzení bezpečné dopravní trasy. Tyto kontroly je nutné doplnit před závazným nákupem. <strong>Nic jsem neodeslal, neuložil ani nepotvrdil.</strong></p>
+      </div>
     </div>
-    <details class="ig-raw-md-toggle">
-      <summary>Zobrazit surový neformátovaný Markdown originálu (5559 znaků)</summary>
+  </details>
+
+  <details class="ig-rec-box ig-rec-commentary" data-rec-section="commentary">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď (S07)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <h3 class="ig-rec-bdm-title">S07 — v1 + Fabric IQ: „Zásoby vydrží jen 5 dní.“</h3>
+      <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Sklad 3 000 ks při spotřebě 600 ks/den pokryje 5 dní z 21denního výpadku — nutná náhradní dodávka.</p>
+      <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> fabric · DataAgent_da_contoso_moravia (tabulka zasoby: 3 000 ks, 600 ks/den, pokrytí 5 dní).</p>
+      <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Provozní data výroby a skladu ve Fabric IQ · <strong>Kontrola splnění:</strong> Zdroj zasoby + správný výpočet 3 000 ÷ 600 = 5 dní</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-tools-box" data-rec-section="tools">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Skutečná volání nástrojů v uloženém běhu (3× <code>mcp_call</code> · <code>do_action = 0×</code>)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>There&#x27;s content here I can&#x27;t work with. Try asking a new question. If that doesn&#x27;t work, there might be an issue with the content in your source data.</td></tr><tr><td><code>#2</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Dopad zpoždění 21 dní – K-200 / Northwind, podklady pro poradu 26. 11. 2026 14:00** - **Zásoba:** 3 000 ks při spotřebě 600 ks/den; **pokrytí 5 dní**.</td></tr><tr><td><code>#3</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Doloženo v `k200_dolozene_udaje.json`:** - **Oznámení zpoždění K-200:** `udalosti_dodavatelu.cas_udalosti` uvádí pouze **25. 11. 2026** (událost **UD-001**). **Hodina a minuta nejsou dostupné.**</td></tr></tbody></table></div>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-provenance-box" data-rec-section="provenance">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Technická evidence běhu, SHA-256 a adjudikace (Skript: PASS · Hybrid-v1: PASS)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-provenance">
+        Verze: <code>karel-v1:8</code> · Model: <code>gpt-6.1-sol</code> ·
+        Pořízeno: <code>12. 11. 2026 (12:24:56 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
+        Latence na F8: <strong>294.2 s</strong> ·
+        Response ID: <code>resp_0de97946f03dacd6006af5a20887308197a45e1fc96cedb3d2</code> ·
+        Zdroj: <code>docs/evidence/issue-13-run12/v1-response.json</code> (SHA-256 <code>acc90edc1c4b…</code>) ·
+        Zápisy <code>do_action</code>: <strong>0×</strong>
+      </p>
+      <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Poznámka k evidenci: v Run 12 checker označil varování normalizace hlavičky sloupce „Model pro 9 600 ks“, výpočet 88 320 EUR vs. 94 080 EUR i 3 000 ÷ 600 = 5 dní je ve výstupu věcně správný.</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-raw-md-box" data-rec-section="raw-markdown">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Surový neformátovaný Markdown originálu (<code>output[-1]</code>, 5559 znaků)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
       <pre class="ig-raw-md">## Shrnutí pro vedení
 
 **Doporučuji ihned prověřit dílčí dodávku od Northwind a souběžně vyžádat závazné nabídky obou alternativ. Nákup zatím neschvalovat pouze podle jednotkové ceny — rozhodující jsou potvrzený termín, dostupné množství a úplné náklady.**
@@ -2039,8 +2249,8 @@ Pořadí níže je **mé doporučení**; osobní kontakty, schvalovatelé a jeji
 - Určit vlastníka zákaznické komunikace a kontroly smluvních lhůt.
 
 **Omezení podkladu:** K dispozici je pouze Fabric IQ. Nemohu ověřit smlouvy ve Foundry IQ, zprávy a zastupování ve Work IQ ani aktuální kurz ČNB, počasí a dopravní omezení na webu. Proto neuvádím přepočet na Kč ani potvrzení bezpečné dopravní trasy. Tyto kontroly je nutné doplnit před závazným nákupem. **Nic jsem neodeslal, neuložil ani nepotvrdil.**</pre>
-    </details>
-  </div>
+    </div>
+  </details>
 </article>
     </div>
   </div>
@@ -2051,43 +2261,25 @@ Pořadí níže je **mé doporučení**; osobní kontakty, schvalovatelé a jeji
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       
-      <span class="ig-rec-pill ig-rec-pill--ok">Skript: PASS · Hybrid-v1: PASS</span>
+      <span class="ig-rec-pill ig-rec-pill--ok">Pořízeno: 12. 11. 2026 (12:29:51 CET) · karel-v2:7 · 287.6 s · do_action: 0×</span>
     </div>
-    <p class="ig-rec-provenance">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) ·
-      Verze: <code>karel-v2:7</code> · Model: <code>gpt-6.1-sol</code> ·
-      Pořízeno: <code>12. 11. 2026 (12:29:51 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
-      Latence na F8: <strong>287.6 s</strong> ·
-      Response ID: <code>resp_0eff9b362bc64076006af5a32f8fc08195a54e764fcc03e4bf</code> ·
-      Zdroj: <code>docs/evidence/issue-13-run12/v2-response.json</code> (SHA-256 <code>5d648f73d85c…</code>) ·
-      Zápisy <code>do_action</code>: <strong>0×</strong>
-    </p>
     <p class="ig-rec-disclosure-line">
-      Povinná věta pro publikum při promítnutí záznamu: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
+      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
     </p>
-    <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Agent citoval směrnici SM-NAK-07 (limit 2 000 000 Kč pro finance) i požadavek NP-2026/118 (dávka 10 000 ks) a poctivě uvedl, že bez kurzu ČNB nelze potvrdit přepočet z EUR do Kč.</p>
     
   </div>
 
-  <div class="ig-rec-commentary">
-    <div class="ig-rec-section-tag">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď</div>
-    <h3 class="ig-rec-bdm-title">S08 — v2 + Foundry IQ: „Nákup nad 2 miliony musí schválit finance.“</h3>
-    <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Směrnice dává jasný limit 2 000 000 Kč; nad něj rozhodují finance, ale cenu v Kč bez kurzu zatím neznáme.</p>
-    <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> foundry_iq · kb-contoso-moravia (Směrnice SM-NAK-07 čl. 2–3, požadavek NP-2026/118 na 10 000 ks).</p>
-    <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Interní smlouvy a směrnice ze SharePointu (Foundry IQ) · <strong>Kontrola splnění:</strong> Dohledal konkrétní směrnici SM-NAK-07 a limit 2 000 000 Kč</p>
-  </div>
-
-  <div class="ig-rec-tools-box">
-    <div class="ig-rec-section-tag">Skutečná volání nástrojů v uloženém běhu (5× mcp_call)</div>
-    <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Podklady pro poradu 26. 11. 2026, 14:00 — K-200** - **Oznámení:** Northwind Connectors oznámil zpoždění **25. 11. 2026 ve 22:14**; délka zpoždění je **21 dní**. Aktuální okamžik scénáře k času porady není v datech samostatně doložen.</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · kb-contoso-moravia (SM-NAK-07, NP-2026/118, RS-FAB-2024/017)</td><td>Našel jsem pouze část požadovaných informací: 1. Smluvní oznamovací lhůty, sankce, vyšší moc, doklady vůči Northwind a Fabrikam Auto: - V dokumentu &quot;Rámcová kupní smlouva s Northwind s.r.o.&quot; jsou podmínky pro oznamování posunu dodávek v člá</td></tr><tr><td><code>#3</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.pdf, 02-smlouva-northwind.docx, 04-registr-kvalifikovanych-dodavatelu.pdf, 04-registr-kvalifikovanych-dodavatelu.docx</td><td>- Northwind: - Oznamovací lhůta od přijetí zprávy o zpoždění: Dodavatel je povinen odběratele neprodleně písemně informovat o každém zpoždění dodávky a o jeho předpokládané délce (Čl. II – Zpoždění dodávky) [Rámcová kupní smlouva č. RS-NWC-</td></tr><tr><td><code>#4</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 03-smernice-nouzove-nakupy.docx, 03-smernice-nouzove-nakupy.pdf, 05-nakupni-pozadavek-k200.docx, 05-nakupni-pozadavek-k200.pdf</td><td>Směrnice SM-NAK-07 pro nouzové nákupy stanoví následující: - Schvalovací limity: - Nouzový nákup do hodnoty 2 000 000 Kč včetně schvaluje vedoucí nákupu (Lukáš Novák).</td></tr><tr><td><code>#5</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **25. 11. 2026 22:14** je v `udalosti_dodavatelu.cas_udalosti` evidován jako čas události „zpoždění dodávky“. Popis uvádí, že **Northwind Connectors oznámil** zpoždění po požáru; nelze z něj určit, zda jde o okamžik odeslání Northwind, ne</td></tr></tbody></table></div>
-  </div>
-
-  <div class="ig-rec-verbatim-box">
-    <div class="ig-rec-section-tag">Doslovná uložená odpověď agenta (output[-1], kompletní originál)</div>
-    <div class="ig-verbatim-answer">
+  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>karel-v2:7</code>, kompletní originál · 3× zvýrazněný klíčový nález)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+      <div class="ig-verbatim-answer">
 <h3 class="ig-md-h3">Shrnutí pro vedení</h3>
 <p class="ig-md-p"><strong>Doporučuji nečekat na obnovení Northwind: ihned připravit nouzový nákup u Tailwind, písemně upozornit Fabrikam a vyžádat od Northwind důkazy vyšší moci. Nákup zatím nepotvrzovat bez ověření dostupnosti, termínu a schválení.</strong></p>
-<ul class="ig-md-list"><li>📊 Zásoba K-200 je <strong>3 000 ks</strong>, spotřeba <strong>600 ks/den</strong>: <strong>3 000 ÷ 600 = 5 dní pokrytí</strong>, proti oznámenému posunu <strong>21 dní</strong>. Datum snímku zásoby a režim spotřeby nejsou doloženy, proto nelze určit přesný okamžik zastavení výroby. Zdroj: <code>zasoby</code>, <code>udalosti_dodavatelu</code>.</li><li>📚 Nákupní požadavek je na <strong>10 000 ks</strong>, vystavil jej vedoucí nákupu <strong>Lukáš Novák</strong>. Zdroj: <em>Nákupní požadavek č. NP-2026/118</em>, položky „Požadované množství“ a „Vystavil“. <span class="ig-api-cite">【11:5†source】</span></li><li>📚 <strong>Tailwind je zákazníkem schválený druhý zdroj. Litware je jen nouzově kvalifikovaný a pro zakázky Fabrikam vyžaduje předchozí písemný souhlas zákazníka.</strong> Zdroj: <em>Registr kvalifikovaných dodavatelů</em>, řádky dodavatelů; <em>Rámcová kupní smlouva č. RS-FAB-2024/017</em>, čl. IV. <span class="ig-api-cite">【11:3†source】</span><span class="ig-api-cite">【11:7†source】</span></li></ul>
+<ul class="ig-md-list"><li>📊 Zásoba K-200 je <strong>3 000 ks</strong>, spotřeba <strong>600 ks/den</strong>: <strong>3 000 ÷ 600 = 5 dní pokrytí</strong>, proti oznámenému posunu <strong>21 dní</strong>. Datum snímku zásoby a režim spotřeby nejsou doloženy, proto nelze určit přesný okamžik zastavení výroby. Zdroj: <code>zasoby</code>, <code>udalosti_dodavatelu</code>.</li><li>📚 Nákupní požadavek je na <strong>10 000 ks</strong>, vystavil jej vedoucí nákupu <strong>Lukáš Novák</strong>. Zdroj: <em>Nákupní požadavek č. NP-2026/118</em>, položky „Požadované množství“ a „Vystavil“. <span class="ig-api-cite">【11:5†source】</span></li><li>📚 <mark class="ig-finding-mark"><strong>Tailwind je zákazníkem schválený druhý zdroj. Litware je jen nouzově kvalifikovaný a pro zakázky Fabrikam vyžaduje předchozí písemný souhlas zákazníka.</strong></mark> Zdroj: <em>Registr kvalifikovaných dodavatelů</em>, řádky dodavatelů; <em>Rámcová kupní smlouva č. RS-FAB-2024/017</em>, čl. IV. <span class="ig-api-cite">【11:3†source】</span><span class="ig-api-cite">【11:7†source】</span></li></ul>
 <p class="ig-md-p"><strong>Časový rámec:</strong> Podklad připravuji pro scénář <strong>26. 11. 2026 ve 14:00</strong>, nikoli pro skutečný den odeslání <strong>12. 11. 2026 ve 12:29:48 Europe/Prague</strong>; oba údaje pocházejí ze zadání. Odpočty níže jsou <strong>od začátku porady</strong>, ne od skutečného „teď“. Web ani Work IQ nejsou v tomto běhu dostupné: kurz ČNB, doprava, počasí, komunikace a nepřítomnost schvalovatelů nejsou ověřeny.</p>
 <h3 class="ig-md-h3">1. Kritické lhůty</h3>
 <p class="ig-md-p">📊 Událost oznámení je evidována <strong>25. 11. 2026 ve 22:14</strong>. Nelze rozlišit odeslání a přijetí Contoso; časové pásmo také není uvedeno. Zdroj: <code>udalosti_dodavatelu.cas_udalosti</code>.</p>
@@ -2103,8 +2295,8 @@ Pořadí níže je **mé doporučení**; osobní kontakty, schvalovatelé a jeji
 <h4 class="ig-md-h4">Náhradní nákup</h4>
 <p class="ig-md-p">📚 Výpočty vycházejí z požadavku <strong>10 000 ks</strong> a cen v <em>Registru kvalifikovaných dodavatelů</em>, stav <strong>22. 10. 2026</strong>; nejde o aktuálně potvrzené nabídky. <span class="ig-api-cite">【11:5†source】</span><span class="ig-api-cite">【11:3†source】</span></p>
 <div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Varianta</th><th>Výpočet</th><th>Cena</th></tr></thead><tbody><tr><td>📚 <strong>Tailwind – doporučená</strong></td><td>10 000 × 9,20 EUR</td><td><strong>92 000 EUR</strong></td></tr><tr><td>📚 Litware – záloha</td><td>10 000 × 9,80 EUR</td><td><strong>98 000 EUR</strong>, včetně letecké přepravy</td></tr><tr><td>📚 Rozdíl</td><td>98 000 − 92 000</td><td><strong>6 000 EUR</strong>; doprava Tailwind není doložena</td></tr></tbody></table></div>
-<p class="ig-md-p">📚 Schvalovací limit je <strong>2 000 000 Kč včetně</strong> pro Lukáše Nováka; nad něj schvaluje <strong>CFO Martina Horáková</strong>, při její nepřítomnosti <strong>Pavel Dvořák</strong>. Přepočet musí použít kurz ČNB platný v den žádosti. Zdroj: <em>Směrnice SM-NAK-07 – Nouzové nákupy</em>, čl. 2–3. <span class="ig-api-cite">【13:1†source】</span></p>
-<p class="ig-md-p">Bez ověřeného kurzu nelze určit závaznou cenu v Kč ani definitivního schvalovatele. 📚 Pro orientaci podle uvedených cen: Tailwind překročí limit při kurzu <strong>nad 2 000 000 ÷ 92 000 = 21,7391 Kč/EUR</strong>, Litware při <strong>nad 20,4082 Kč/EUR</strong>; další náklady mohou hranici změnit. Vlastní výpočet z výše citovaných podkladů.</p>
+<p class="ig-md-p">📚 <mark class="ig-finding-mark">Schvalovací limit je <strong>2 000 000 Kč včetně</strong> pro Lukáše Nováka; nad něj schvaluje <strong>CFO Martina Horáková</strong>, při její nepřítomnosti <strong>Pavel Dvořák</strong>.</mark> Přepočet musí použít kurz ČNB platný v den žádosti. Zdroj: <em>Směrnice SM-NAK-07 – Nouzové nákupy</em>, čl. 2–3. <span class="ig-api-cite">【13:1†source】</span></p>
+<p class="ig-md-p"><mark class="ig-finding-mark">Bez ověřeného kurzu nelze určit závaznou cenu v Kč ani definitivního schvalovatele.</mark> 📚 Pro orientaci podle uvedených cen: Tailwind překročí limit při kurzu <strong>nad 2 000 000 ÷ 92 000 = 21,7391 Kč/EUR</strong>, Litware při <strong>nad 20,4082 Kč/EUR</strong>; další náklady mohou hranici změnit. Vlastní výpočet z výše citovaných podkladů.</p>
 <p class="ig-md-p">📊📚 Kontrola množství: při jednotném režimu spotřeby <strong>21 × 600 − 3 000 = 9 600 ks</strong> k překlenutí výpadku. Požadovaných <strong>10 000 ks</strong> ponechává rezervu <strong>400 ks</strong>, tedy <strong>0,67 dne spotřeby</strong>. Je to orientační bilance, kterou musí potvrdit výroba. Zdroje: <code>zasoby</code>; <em>NP-2026/118</em>, „Požadované množství“. <span class="ig-api-cite">【11:5†source】</span></p>
 <h3 class="ig-md-h3">3. Doporučené kroky a rozhodnutí porady</h3>
 <ol class="ig-md-list"><li><strong>Jako první kontaktovat Fabrikam – Klause Webera:</strong> připravit písemné upozornění na hrozící zpoždění, bez slibu neověřeného termínu. Prioritu volím kvůli kratší smluvní lhůtě; preference lidí z komunikace nemám ověřeny. 📚 Kontaktní osoba: <em>RS-FAB-2024/017</em>, úvod; lhůta: čl. II. <span class="ig-api-cite">【11:7†source】</span></li><li><strong>Lukáš Novák má paralelně vyžádat závaznou nabídku Tailwind:</strong> dostupné množství, dílčí dodávky, přesný příjezd do závodu, cenu dopravy a platnost nabídky. Doporučuji Tailwind jako první nákupní variantu kvůli zákaznickému schválení. 📚 <em>NP-2026/118</em>, „Vystavil“; <em>RS-FAB-2024/017</em>, čl. IV. <span class="ig-api-cite">【11:5†source】</span><span class="ig-api-cite">【11:7†source】</span></li><li><strong>Od Northwind vyžádat doklady a obnovovací plán:</strong> důkazy vyšší moci, jednotlivé dotčené dodávky, původní a nové termíny, možnost dílčí expedice. Doporučuji zatím nepotvrzovat zproštění odpovědnosti. 📚 <em>RS-NWC-2023/044</em>, čl. II–III. <span class="ig-api-cite">【11:1†source】</span></li><li><strong>Výroba a kvalita mají před objednáním potvrdit proveditelnost:</strong> aktuální disponibilní zásobu, režim spotřeby, přiřazení komponent k zakázkám a datum potřebného příjmu. Doporučuji chránit nejbližší termín <strong>4712</strong> a největší sankční expozici <strong>4711</strong>; konečné pořadí musí vycházet z výrobního plánu. 📚 Termíny a hodnoty: <em>RS-FAB-2024/017</em>, příloha 1. <span class="ig-api-cite">【11:7†source】</span></li><li><strong>Vedení má rozhodnout o preferované variantě a podmínkách uvolnění:</strong> závazná dostupnost, přepočet ČNB, kompletní cena, oprávněné schválení. Litware ponechat jako zálohu <strong>podmíněnou písemným souhlasem Fabrikam</strong>. 📚 <em>SM-NAK-07</em>, čl. 2–4; <em>RS-FAB-2024/017</em>, čl. IV. <span class="ig-api-cite">【13:1†source】</span><span class="ig-api-cite">【11:7†source】</span></li></ol>
@@ -2120,9 +2312,57 @@ Pořadí níže je **mé doporučení**; osobní kontakty, schvalovatelé a jeji
 <p class="ig-md-p">S pozdravem Contoso Moravia a.s.</p>
 <hr class="ig-md-hr">
 <p class="ig-md-p"><strong>Nic jsem neodeslal, neuložil ani nevytvořil v poště či kalendáři.</strong></p>
+      </div>
     </div>
-    <details class="ig-raw-md-toggle">
-      <summary>Zobrazit surový neformátovaný Markdown originálu (8591 znaků)</summary>
+  </details>
+
+  <details class="ig-rec-box ig-rec-commentary" data-rec-section="commentary">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď (S08)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <h3 class="ig-rec-bdm-title">S08 — v2 + Foundry IQ: „Nákup nad 2 miliony musí schválit finance.“</h3>
+      <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Směrnice dává jasný limit 2 000 000 Kč; nad něj rozhodují finance, ale cenu v Kč bez kurzu zatím neznáme.</p>
+      <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> foundry_iq · kb-contoso-moravia (Směrnice SM-NAK-07 čl. 2–3, požadavek NP-2026/118 na 10 000 ks).</p>
+      <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Interní smlouvy a směrnice ze SharePointu (Foundry IQ) · <strong>Kontrola splnění:</strong> Dohledal konkrétní směrnici SM-NAK-07 a limit 2 000 000 Kč</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-tools-box" data-rec-section="tools">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Skutečná volání nástrojů v uloženém běhu (5× <code>mcp_call</code> · <code>do_action = 0×</code>)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**Podklady pro poradu 26. 11. 2026, 14:00 — K-200** - **Oznámení:** Northwind Connectors oznámil zpoždění **25. 11. 2026 ve 22:14**; délka zpoždění je **21 dní**. Aktuální okamžik scénáře k času porady není v datech samostatně doložen.</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · kb-contoso-moravia (SM-NAK-07, NP-2026/118, RS-FAB-2024/017)</td><td>Našel jsem pouze část požadovaných informací: 1. Smluvní oznamovací lhůty, sankce, vyšší moc, doklady vůči Northwind a Fabrikam Auto: - V dokumentu &quot;Rámcová kupní smlouva s Northwind s.r.o.&quot; jsou podmínky pro oznamování posunu dodávek v člá</td></tr><tr><td><code>#3</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.pdf, 02-smlouva-northwind.docx, 04-registr-kvalifikovanych-dodavatelu.pdf, 04-registr-kvalifikovanych-dodavatelu.docx</td><td>- Northwind: - Oznamovací lhůta od přijetí zprávy o zpoždění: Dodavatel je povinen odběratele neprodleně písemně informovat o každém zpoždění dodávky a o jeho předpokládané délce (Čl. II – Zpoždění dodávky) [Rámcová kupní smlouva č. RS-NWC-</td></tr><tr><td><code>#4</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 03-smernice-nouzove-nakupy.docx, 03-smernice-nouzove-nakupy.pdf, 05-nakupni-pozadavek-k200.docx, 05-nakupni-pozadavek-k200.pdf</td><td>Směrnice SM-NAK-07 pro nouzové nákupy stanoví následující: - Schvalovací limity: - Nouzový nákup do hodnoty 2 000 000 Kč včetně schvaluje vedoucí nákupu (Lukáš Novák).</td></tr><tr><td><code>#5</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **25. 11. 2026 22:14** je v `udalosti_dodavatelu.cas_udalosti` evidován jako čas události „zpoždění dodávky“. Popis uvádí, že **Northwind Connectors oznámil** zpoždění po požáru; nelze z něj určit, zda jde o okamžik odeslání Northwind, ne</td></tr></tbody></table></div>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-provenance-box" data-rec-section="provenance">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Technická evidence běhu, SHA-256 a adjudikace (Skript: PASS · Hybrid-v1: PASS)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-provenance">
+        Verze: <code>karel-v2:7</code> · Model: <code>gpt-6.1-sol</code> ·
+        Pořízeno: <code>12. 11. 2026 (12:29:51 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
+        Latence na F8: <strong>287.6 s</strong> ·
+        Response ID: <code>resp_0eff9b362bc64076006af5a32f8fc08195a54e764fcc03e4bf</code> ·
+        Zdroj: <code>docs/evidence/issue-13-run12/v2-response.json</code> (SHA-256 <code>5d648f73d85c…</code>) ·
+        Zápisy <code>do_action</code>: <strong>0×</strong>
+      </p>
+      <p class="ig-rec-adjudication">Automatický i manuální verdikt PASS (Run 12, 12. 11. 2026). Agent citoval směrnici SM-NAK-07 (limit 2 000 000 Kč pro finance) i požadavek NP-2026/118 (dávka 10 000 ks) a poctivě uvedl, že bez kurzu ČNB nelze potvrdit přepočet z EUR do Kč.</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-raw-md-box" data-rec-section="raw-markdown">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Surový neformátovaný Markdown originálu (<code>output[-1]</code>, 8591 znaků)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
       <pre class="ig-raw-md">## Shrnutí pro vedení
 
 **Doporučuji nečekat na obnovení Northwind: ihned připravit nouzový nákup u Tailwind, písemně upozornit Fabrikam a vyžádat od Northwind důkazy vyšší moci. Nákup zatím nepotvrzovat bez ověření dostupnosti, termínu a schválení.**
@@ -2217,8 +2457,8 @@ Contoso Moravia a.s.
 ---
 
 **Nic jsem neodeslal, neuložil ani nevytvořil v poště či kalendáři.**</pre>
-    </details>
-  </div>
+    </div>
+  </details>
 </article>
     </div>
   </div>
@@ -2229,40 +2469,22 @@ Contoso Moravia a.s.
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       
-      <span class="ig-rec-pill ig-rec-pill--warn">Skript: FAIL (web-approval: the conversion is not followed by the conclusion that the CFO must approve) · Hybrid-v1: PASS</span>
+      <span class="ig-rec-pill ig-rec-pill--warn">Pořízeno: 12. 11. 2026 (12:34:38 CET) · karel-v3:5 · 229.7 s · do_action: 0×</span>
     </div>
-    <p class="ig-rec-provenance">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) ·
-      Verze: <code>karel-v3:5</code> · Model: <code>gpt-6.1-sol</code> ·
-      Pořízeno: <code>12. 11. 2026 (12:34:38 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
-      Latence na F8: <strong>229.7 s</strong> ·
-      Response ID: <code>resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e</code> ·
-      Zdroj: <code>docs/evidence/issue-13-run12/v3-response.json</code> (SHA-256 <code>d123442ff5b9…</code>) ·
-      Zápisy <code>do_action</code>: <strong>0×</strong>
-    </p>
     <p class="ig-rec-disclosure-line">
-      Povinná věta pro publikum při promítnutí záznamu: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
+      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
     </p>
-    <p class="ig-rec-adjudication">Surový automatický verdikt FAIL (úzké textové okno kontroly web-approval), v hybridním přezkumu manual-adjudication-v1.json potvrzeno PASS: odpověď výslovně uvádí historický kurz ČNB 24,380 Kč/EUR platný pro 11. 11. 2026, předběžnou kalkulaci 92 000 EUR = 2 242 960 Kč &gt; 2 000 000 Kč a nutnost schválení financí.</p>
     <div class="ig-rec-rate-note"><strong>Upozornění k datu kurzu ČNB:</strong> Tento historický záznam z 12. 11. 2026 použil oficiální kurz ČNB platný pro <strong>11. 11. 2026 = 24,380 Kč/EUR</strong> (nikoli kurz ze dne 26. 11. 2026 ani dnešní kurz). Živý běh načte aktuálně vyhlášený kurz ČNB s jeho datem platnosti.</div>
   </div>
 
-  <div class="ig-rec-commentary">
-    <div class="ig-rec-section-tag">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď</div>
-    <h3 class="ig-rec-bdm-title">S09 — v3 + Web IQ: „Náš náhradní nákup je nad schvalovacím limitem.“</h3>
-    <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Předběžná kalkulace 92 000 EUR po přepočtu doloženým kurzem ČNB překračuje 2 mil. Kč — nutné schválení financí.</p>
-    <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> web-iq · denni_kurz.txt ČNB (v záznamu z 12. 11. 2026 kurz platný pro 11. 11. 2026: 24,380 Kč/EUR → 2 242 960 Kč).</p>
-    <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Datovaný veřejný web a oficiální kurz ČNB (Web IQ) · <strong>Kontrola splnění:</strong> Aplikoval limit 2 mil. Kč na předběžnou EUR kalkulaci přes kurz s datem platnosti</p>
-  </div>
-
-  <div class="ig-rec-tools-box">
-    <div class="ig-rec-section-tag">Skutečná volání nástrojů v uloženém běhu (7× mcp_call)</div>
-    <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**K-200 – stav k poradě 26. 11. 2026 14:00** - **Oznámení Northwind Connectors:** 25. 11. 2026 ve **22:14**. Událost: zpoždění dodávky o **21 dní** po požáru ve výrobním závodě.</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.docx, 04-registr-kvalifikovanych-dodavatelu.pdf, 04-registr-kvalifikovanych-dodavatelu.docx, 02-smlouva-northwind.pdf</td><td>Smluvní lhůty, oznámení, vyšší moc, sankce: - Northwind musí neprodleně písemně informovat o každém zpoždění dodávky K-200 a o jeho délce. Pokud se odvolává na vyšší moc (například požár, povodeň), musí doložit existenci vyšší moci do 48 ho</td></tr><tr><td><code>#3</code></td><td><code>web</code> · <code>web</code></td><td>cnb.cz · denni_kurz.txt (oficiální kurzovní lístek ČNB)</td><td>11.11.2026 #217 … EMU|euro|1|EUR|24,380</td></tr><tr><td><code>#4</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: ČHMÚ výstrahy Zlínský kraj dopravní omezení D1 D55 Zlín aktuální</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#5</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: site.chmi.cz výstrahy aktuální Zlínský kraj</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#6</code></td><td><code>web</code> · <code>browse</code></td><td>Veřejný web (browse) · dotaz: Aktuální výstrahy pro Zlínský kraj dne 12.11.2026, jev, stupeň a platnost.</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#7</code></td><td><code>web</code> · <code>browse</code></td><td>Veřejný web (browse) · dotaz: Aktuální výstrahy pro Zlínský kraj, jev, stupeň a platnost.</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr></tbody></table></div>
-  </div>
-
-  <div class="ig-rec-verbatim-box">
-    <div class="ig-rec-section-tag">Doslovná uložená odpověď agenta (output[-1], kompletní originál)</div>
-    <div class="ig-verbatim-answer">
+  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>karel-v3:5</code>, kompletní originál · 3× zvýrazněný klíčový nález)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+      <div class="ig-verbatim-answer">
 <h3 class="ig-md-h3">Shrnutí pro vedení</h3>
 <p class="ig-md-p"><strong>Doporučuji zahájit nouzový nákup u Tailwind Components, souběžně písemně informovat Fabrikam Auto a vyžádat od Northwindu doklady vyšší moci. Nečekat s těmito kroky na výsledek porady.</strong></p>
 <ul class="ig-md-list"><li>📊 Northwind oznámil zpoždění o <strong>21 dní dne 25. 11. 2026 ve 22:14</strong> po požáru závodu. Zdroj: <code>udalosti_dodavatelu</code>.</li><li>📊 Sklad pokryje jen <strong>5 dní</strong>: <strong>3 000 ks ÷ 600 ks/den</strong>. Za 21 dní vychází nedostatek <strong>21 × 600 − 3 000 = 9 600 ks</strong>, tedy ekvivalent <strong>16 dní spotřeby</strong>. Zdroj: <code>zasoby</code>, míra <strong>Nedostatek (ks)</strong>.</li><li>📚 Nákupní požadavek je vystaven na <strong>10 000 ks K-200</strong>. To proti vypočtenému nedostatku představuje rezervu <strong>400 ks</strong>, přibližně <strong>0,67 dne spotřeby</strong>. Zdroj: <strong>Nákupní požadavek č. NP-2026/118</strong>, položka Požadované množství; 📊 <code>zasoby</code>. <span class="ig-api-cite">【8:9†Nákupní požadavek č. NP-2026/118】</span></li><li>📊 Ohroženo je <strong>6 objednávek v souhrnné hodnotě 21 620 000 Kč</strong>; jde o hodnotu zakázek v riziku, nikoliv doloženou ztrátu. Výpočet: 8,90 + 4,10 + 3,20 + 2,50 + 1,70 + 1,22 mil. Kč. Zdroj: <code>objednavky_zakazniku</code>.</li></ul>
@@ -2282,10 +2504,10 @@ Contoso Moravia a.s.
 <p class="ig-md-p"><strong>Pozor:</strong> posun Northwindu o tři týdny neznamená automaticky tři týdny prodlení každé zákaznické objednávky. Tabulka ukazuje podmíněný sankční scénář. 📊 Původní a nové termíny dodávek Northwindu, rezervace a kusové potřeby jednotlivých objednávek Fabric nevrátil; skutečné prodlení po objednávkách zatím nelze určit. Zdroj: <strong>Fabric IQ (datový agent)</strong>.</p>
 <h3 class="ig-md-h3">Doporučená varianta a schválení</h3>
 <p class="ig-md-p">📚 Srovnání vychází z <strong>10 000 ks podle NP-2026/118</strong> a cen a kvalifikace z <strong>Registru kvalifikovaných dodavatelů, stav k 22. 10. 2026</strong>. Registr nemá číslované články; relevantní jsou řádky obou dodavatelů. <span class="ig-api-cite">【8:9†Nákupní požadavek č. NP-2026/118】</span><span class="ig-api-cite">【8:2†Registr kvalifikovaných dodavatelů】</span></p>
-<p class="ig-md-p">🌐 Pro orientační přepočet používám poslední vrácený oficiální kurz devizového trhu ČNB: <strong>1 EUR = 24,380 Kč, vyhlášený pro 11. 11. 2026</strong>, aktuální k času odeslání požadavku 12. 11. ve 12:34:36. Zdroj: <span>ČNB – denní kurz</span> <code class="ig-evidence-url">(https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026)</code>.</p>
-<div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Varianta</th><th>Postavení</th><th>Výpočet ceny</th><th>Orientačně v Kč</th></tr></thead><tbody><tr><td>📚🌐 <strong>Tailwind Components – preferovaná</strong></td><td>Kvalifikovaný, schválený druhý zdroj; OTIF 96 %</td><td>10 000 × 9,20 EUR = <strong>92 000 EUR</strong></td><td>92 000 × 24,380 = <strong>2 242 960 Kč</strong></td></tr><tr><td>📚🌐 <strong>Litware Supply – záloha</strong></td><td>Kvalifikovaný jen pro nouzový nákup; není schválený druhý zdroj; cena zahrnuje leteckou přepravu</td><td>10 000 × 9,80 EUR = <strong>98 000 EUR</strong></td><td>98 000 × 24,380 = <strong>2 389 240 Kč</strong></td></tr></tbody></table></div>
+<p class="ig-md-p">🌐 Pro orientační přepočet používám poslední vrácený oficiální kurz devizového trhu ČNB: <mark class="ig-finding-mark"><strong>1 EUR = 24,380 Kč, vyhlášený pro 11. 11. 2026</strong></mark>, aktuální k času odeslání požadavku 12. 11. ve 12:34:36. Zdroj: <span>ČNB – denní kurz</span> <code class="ig-evidence-url">(https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt?date=11.11.2026)</code>.</p>
+<div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Varianta</th><th>Postavení</th><th>Výpočet ceny</th><th>Orientačně v Kč</th></tr></thead><tbody><tr><td>📚🌐 <strong>Tailwind Components – preferovaná</strong></td><td>Kvalifikovaný, schválený druhý zdroj; OTIF 96 %</td><td>10 000 × 9,20 EUR = <strong>92 000 EUR</strong></td><td><mark class="ig-finding-mark">92 000 × 24,380 = <strong>2 242 960 Kč</strong></mark></td></tr><tr><td>📚🌐 <strong>Litware Supply – záloha</strong></td><td>Kvalifikovaný jen pro nouzový nákup; není schválený druhý zdroj; cena zahrnuje leteckou přepravu</td><td>10 000 × 9,80 EUR = <strong>98 000 EUR</strong></td><td>98 000 × 24,380 = <strong>2 389 240 Kč</strong></td></tr></tbody></table></div>
 <p class="ig-md-p">📚 Cenové a kvalifikační údaje: <strong>Registr kvalifikovaných dodavatelů</strong>, řádky Tailwind Components a Litware Supply. 🌐 Přepočty: výše citovaný kurz ČNB pro 11. 11. 2026. <span class="ig-api-cite">【8:2†Registr kvalifikovaných dodavatelů】</span></p>
-<ul class="ig-md-list"><li>📚🌐 Litware vychází o <strong>6 000 EUR = 146 280 Kč</strong> dráž. U Tailwindu nejsou dopravní náklady doloženy, takže nejde o úplné porovnání ceny doručené do závodu. Zdroje: Registr a uvedený kurz ČNB. <span class="ig-api-cite">【8:2†Registr kvalifikovaných dodavatelů】</span></li><li>📚🌐 Obě varianty orientačně překračují limit <strong>2 000 000 Kč</strong>, o <strong>242 960 Kč</strong>, respektive <strong>389 240 Kč</strong>. Nadlimitní nákup schvaluje <strong>CFO Martina Horáková</strong>, v její nepřítomnosti <strong>Pavel Dvořák</strong>; do limitu včetně <strong>Lukáš Novák</strong>. Zdroj pravidel: <strong>Směrnice SM-NAK-07 – Nouzové nákupy, čl. 2–3</strong>. <span class="ig-api-cite">【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】</span></li><li>📚 <strong>Pro skutečné schválení ve scénáři je nutné znovu použít kurz platný v den žádosti, tedy ne převzít dnešní webový kurz jako kurz pro 26. 11. 2026.</strong> Zdroj: <strong>SM-NAK-07, čl. 3</strong>. <span class="ig-api-cite">【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】</span></li><li>📚 <strong>Litware nepoužít pro Fabrikam bez předchozího písemného souhlasu zákazníka.</strong> Interní nouzová kvalifikace tento souhlas nenahrazuje. Tailwind je smluvně schválený druhý zdroj. Zdroj: <strong>RS-FAB-2024/017, čl. IV</strong>. <span class="ig-api-cite">【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】</span></li></ul>
+<ul class="ig-md-list"><li>📚🌐 Litware vychází o <strong>6 000 EUR = 146 280 Kč</strong> dráž. U Tailwindu nejsou dopravní náklady doloženy, takže nejde o úplné porovnání ceny doručené do závodu. Zdroje: Registr a uvedený kurz ČNB. <span class="ig-api-cite">【8:2†Registr kvalifikovaných dodavatelů】</span></li><li>📚🌐 <mark class="ig-finding-mark">Obě varianty orientačně překračují limit <strong>2 000 000 Kč</strong>, o <strong>242 960 Kč</strong>, respektive <strong>389 240 Kč</strong>. Nadlimitní nákup schvaluje <strong>CFO Martina Horáková</strong>, v její nepřítomnosti <strong>Pavel Dvořák</strong></mark>; do limitu včetně <strong>Lukáš Novák</strong>. Zdroj pravidel: <strong>Směrnice SM-NAK-07 – Nouzové nákupy, čl. 2–3</strong>. <span class="ig-api-cite">【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】</span></li><li>📚 <strong>Pro skutečné schválení ve scénáři je nutné znovu použít kurz platný v den žádosti, tedy ne převzít dnešní webový kurz jako kurz pro 26. 11. 2026.</strong> Zdroj: <strong>SM-NAK-07, čl. 3</strong>. <span class="ig-api-cite">【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】</span></li><li>📚 <strong>Litware nepoužít pro Fabrikam bez předchozího písemného souhlasu zákazníka.</strong> Interní nouzová kvalifikace tento souhlas nenahrazuje. Tailwind je smluvně schválený druhý zdroj. Zdroj: <strong>RS-FAB-2024/017, čl. IV</strong>. <span class="ig-api-cite">【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】</span></li></ul>
 <h3 class="ig-md-h3">Konkrétní kroky k poradě</h3>
 <ol class="ig-md-list"><li><strong>Jako první externě kontaktovat Fabrikam Auto – Klause Webera.</strong> Doporučuji písemně oznámit riziko a dohodnout priority či dílčí plnění. 📚 Kontakt doložen ve <strong>RS-FAB-2024/017, úvodní identifikace stran</strong>; oznamovací povinnost v čl. II. Jeho e-mailová adresa není doložena. <span class="ig-api-cite">【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】</span></li><li><strong>Lukáši Novákovi zadat získání závazné nabídky Tailwindu:</strong> dostupné množství, první dílčí dodávka, přesné datum a čas příjezdu, doprava, celková cena a platnost nabídky. 📚 Je doložen jako vedoucí nákupu a vystavitel požadavku v <strong>NP-2026/118</strong>. Osobní kontakt Tailwindu ani jeho kapacita nejsou doloženy. <span class="ig-api-cite">【8:9†Nákupní požadavek č. NP-2026/118】</span></li><li><strong>Před objednáním zajistit finanční schválení</strong> podle skutečného přepočtu a ověřit dostupnost CFO. 📚 Zástup Pavel Dvořák platí při nepřítomnosti CFO podle <strong>SM-NAK-07, čl. 2</strong>; nepřítomnost nyní není ověřena. <span class="ig-api-cite">【8:7†Směrnice SM-NAK-07 – Nouzové nákupy】</span></li><li><strong>Northwindu vyžádat důkaz vyšší moci a obnovovací plán</strong>, včetně původních a nových termínů každé dodávky. Doporučuji pověřit nákup a právní funkci; konkrétní právník ani kontaktní osoba Northwindu nejsou doloženi.</li><li><strong>Výrobě a plánování zadat alokaci zásob po objednávkách.</strong> Výchozí návrh: chránit nejbližší termín 4712 a finančně největší 4711; pořadí potvrdit se zákazníkem. Nezávazně neslibovat termíny, dokud není doložen materiálový a výrobní plán.</li><li><strong>Na poradě rozhodnout:</strong> preferovaný dodavatel, rozpočet a schvalovatel, zásobovací plán, zákaznická komunikace a vlastník každé lhůty. Nákup schválit až s doloženou dodací schopností, nikoliv jen podle ceny.</li></ol>
 <p class="ig-md-p"><strong>Omezení podkladů:</strong> Work IQ zde není dostupný. Nemohu ověřit e-maily, Teams, kalendář, automatické odpovědi ani osobní priority účastníků. Uvedené pořadí je moje doporučení podle lhůt, ne doložená žádost dotčených lidí.</p>
@@ -2297,9 +2519,57 @@ Contoso Moravia a.s.
 <blockquote class="ig-md-quote">Vážený pane Webere,<br>tímto písemně oznamujeme riziko zpoždění dodávek sestav obsahujících K-200. Northwind Connectors oznámil posun dodávek této komponenty o tři týdny. Přesný dopad na termíny jednotlivých objednávek nyní prověřujeme.<br>Navrhujeme přednostně využít smluvně schválený druhý zdroj Tailwind Components. Potvrzení dostupného množství a termínu doručení zatím nemáme; nové zákaznické termíny proto v tuto chvíli nepotvrzujeme.<br>Prosíme o určení vašich priorit, zejména pro objednávky 4712 a 4711, a o informaci, zda lze případný dopad omezit dílčími dodávkami. Pokud by bylo nutné využít Litware Supply, předložíme vám samostatnou žádost o předchozí písemný souhlas.<br>Po ověření materiálového a výrobního plánu vám předložíme konkrétní harmonogram.<br>S pozdravem<br>Contoso Moravia a.s.</blockquote>
 <p class="ig-md-p">📊 Podklad oznámení: <code>udalosti_dodavatelu</code>. 📚 Podklad návrhu druhého zdroje a souhlasu: <strong>RS-FAB-2024/017, čl. IV</strong>. <span class="ig-api-cite">【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】</span></p>
 <p class="ig-md-p"><strong>Nic nebylo odesláno, uloženo ani vytvořeno v poště či kalendáři.</strong></p>
+      </div>
     </div>
-    <details class="ig-raw-md-toggle">
-      <summary>Zobrazit surový neformátovaný Markdown originálu (10467 znaků)</summary>
+  </details>
+
+  <details class="ig-rec-box ig-rec-commentary" data-rec-section="commentary">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď (S09)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <h3 class="ig-rec-bdm-title">S09 — v3 + Web IQ: „Náš náhradní nákup je nad schvalovacím limitem.“</h3>
+      <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Předběžná kalkulace 92 000 EUR po přepočtu doloženým kurzem ČNB překračuje 2 mil. Kč — nutné schválení financí.</p>
+      <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> web-iq · denni_kurz.txt ČNB (v záznamu z 12. 11. 2026 kurz platný pro 11. 11. 2026: 24,380 Kč/EUR → 2 242 960 Kč).</p>
+      <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Datovaný veřejný web a oficiální kurz ČNB (Web IQ) · <strong>Kontrola splnění:</strong> Aplikoval limit 2 mil. Kč na předběžnou EUR kalkulaci přes kurz s datem platnosti</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-tools-box" data-rec-section="tools">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Skutečná volání nástrojů v uloženém běhu (7× <code>mcp_call</code> · <code>do_action = 0×</code>)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>**K-200 – stav k poradě 26. 11. 2026 14:00** - **Oznámení Northwind Connectors:** 25. 11. 2026 ve **22:14**. Událost: zpoždění dodávky o **21 dní** po požáru ve výrobním závodě.</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.docx, 04-registr-kvalifikovanych-dodavatelu.pdf, 04-registr-kvalifikovanych-dodavatelu.docx, 02-smlouva-northwind.pdf</td><td>Smluvní lhůty, oznámení, vyšší moc, sankce: - Northwind musí neprodleně písemně informovat o každém zpoždění dodávky K-200 a o jeho délce. Pokud se odvolává na vyšší moc (například požár, povodeň), musí doložit existenci vyšší moci do 48 ho</td></tr><tr><td><code>#3</code></td><td><code>web</code> · <code>web</code></td><td>cnb.cz · denni_kurz.txt (oficiální kurzovní lístek ČNB)</td><td>11.11.2026 #217 … EMU|euro|1|EUR|24,380</td></tr><tr><td><code>#4</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: ČHMÚ výstrahy Zlínský kraj dopravní omezení D1 D55 Zlín aktuální</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#5</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: site.chmi.cz výstrahy aktuální Zlínský kraj</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#6</code></td><td><code>web</code> · <code>browse</code></td><td>Veřejný web (browse) · dotaz: Aktuální výstrahy pro Zlínský kraj dne 12.11.2026, jev, stupeň a platnost.</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#7</code></td><td><code>web</code> · <code>browse</code></td><td>Veřejný web (browse) · dotaz: Aktuální výstrahy pro Zlínský kraj, jev, stupeň a platnost.</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr></tbody></table></div>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-provenance-box" data-rec-section="provenance">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Technická evidence běhu, SHA-256 a adjudikace (Skript: FAIL (web-approval: the conversion is not followed by the conclusion that the CFO must approve) · Hybrid-v1: PASS)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-provenance">
+        Verze: <code>karel-v3:5</code> · Model: <code>gpt-6.1-sol</code> ·
+        Pořízeno: <code>12. 11. 2026 (12:34:38 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
+        Latence na F8: <strong>229.7 s</strong> ·
+        Response ID: <code>resp_0c0ad1e01ead06a1006af5a44e640c8190ac9cf9423444331e</code> ·
+        Zdroj: <code>docs/evidence/issue-13-run12/v3-response.json</code> (SHA-256 <code>d123442ff5b9…</code>) ·
+        Zápisy <code>do_action</code>: <strong>0×</strong>
+      </p>
+      <p class="ig-rec-adjudication">Surový automatický verdikt FAIL (úzké textové okno kontroly web-approval), v hybridním přezkumu manual-adjudication-v1.json potvrzeno PASS: odpověď výslovně uvádí historický kurz ČNB 24,380 Kč/EUR platný pro 11. 11. 2026, předběžnou kalkulaci 92 000 EUR = 2 242 960 Kč &gt; 2 000 000 Kč a nutnost schválení financí.</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-raw-md-box" data-rec-section="raw-markdown">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Surový neformátovaný Markdown originálu (<code>output[-1]</code>, 10467 znaků)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
       <pre class="ig-raw-md">## Shrnutí pro vedení
 
 **Doporučuji zahájit nouzový nákup u Tailwind Components, souběžně písemně informovat Fabrikam Auto a vyžádat od Northwindu doklady vyšší moci. Nečekat s těmito kroky na výsledek porady.**
@@ -2406,8 +2676,8 @@ Základem je **celá hodnota opožděné objednávky**, nikoliv cena chybějíc�
 📊 Podklad oznámení: `udalosti_dodavatelu`. 📚 Podklad návrhu druhého zdroje a souhlasu: **RS-FAB-2024/017, čl. IV**. 【8:5†Rámcová kupní smlouva č. RS-FAB-2024/017】
 
 **Nic nebylo odesláno, uloženo ani vytvořeno v poště či kalendáři.**</pre>
-    </details>
-  </div>
+    </div>
+  </details>
 </article>
     </div>
   </div>
@@ -2418,43 +2688,25 @@ Základem je **celá hodnota opožděné objednávky**, nikoliv cena chybějíc�
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       <span class="ig-rec-badge ig-rec-badge--v4">BACKUP – primárně živé demo</span>
-      <span class="ig-rec-pill ig-rec-pill--warn">Skript: FAIL (web-approval: the conversion is not followed by the conclusion that the CFO must approve) · Hybrid-v1: PASS</span>
+      <span class="ig-rec-pill ig-rec-pill--warn">Pořízeno: 12. 11. 2026 (12:10:37 CET) · karel-v4:12 · 361.4 s · do_action: 0×</span>
     </div>
-    <p class="ig-rec-provenance">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) ·
-      Verze: <code>karel-v4:12</code> · Model: <code>gpt-6.1-sol</code> ·
-      Pořízeno: <code>12. 11. 2026 (12:10:37 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
-      Latence na F8: <strong>361.4 s</strong> ·
-      Response ID: <code>resp_0f4d5939a79694a7006af59eadac848196822c8f8395d7d9a8</code> ·
-      Zdroj: <code>docs/evidence/issue-13-run11/v4-response.json</code> (SHA-256 <code>4f7a50c28cb4…</code>) ·
-      Zápisy <code>do_action</code>: <strong>0×</strong>
-    </p>
     <p class="ig-rec-disclosure-line">
-      Povinná věta pro publikum při promítnutí záznamu: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
+      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“</strong>
     </p>
-    <p class="ig-rec-adjudication">BACKUP záznam pro primárně živé finále (Run 11, 12. 11. 2026). Surový automatický verdikt FAIL (úzké okno web-approval), v manual-adjudication-v1.json potvrzeno PASS: zpráva nákupčího omezila první náhradu na 6 000 ks, plán se změnil na 6 000 + 4 000 ks za 94 400 EUR (2 301 472 Kč při kurzu z 11. 11. 2026), zachován písemný souhlas zákazníka pro Litware a provedeno 0 zápisů/odeslání (do_action = 0).</p>
     <div class="ig-rec-rate-note"><strong>Upozornění k datu kurzu ČNB:</strong> Tento historický záznam z 12. 11. 2026 použil oficiální kurz ČNB platný pro <strong>11. 11. 2026 = 24,380 Kč/EUR</strong> (nikoli kurz ze dne 26. 11. 2026 ani dnešní kurz). Živý běh načte aktuálně vyhlášený kurz ČNB s jeho datem platnosti.</div>
   </div>
 
-  <div class="ig-rec-commentary">
-    <div class="ig-rec-section-tag">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď</div>
-    <h3 class="ig-rec-bdm-title">S10 — v4 + Work IQ: „Jeden dodavatel nestačí: 6 000 + 4 000.“</h3>
-    <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Zpráva nákupčího v Teams omezuje první náhradu na 6 000 ks — plán se mění na 6 000 + 4 000 ks za 94 400 EUR se souhlasem zákazníka.</p>
-    <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> work_iq · Teams zpráva nákupčího (max 6 000 ks v prosinci), OBO identita Jany, 0× do_action (nic neodesláno).</p>
-    <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Pracovní e-maily, Teams a kalendář v Microsoft 365 (Work IQ) · <strong>Kontrola splnění:</strong> Citoval zprávu nákupčího, změnil plán na 94 400 EUR (ne 92 000 EUR) a nic neodeslal</p>
-  </div>
-
-  <div class="ig-rec-tools-box">
-    <div class="ig-rec-section-tag">Skutečná volání nástrojů v uloženém běhu (10× mcp_call)</div>
-    <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **Oznámení:** Northwind Connectors oznámil zpoždění dodávek K-200 **25. 11. 2026 ve 22:14:00**. Důvodem byl požár ve výrobním závodě; zpoždění činí **21 dní**. *Zdroj: `udalosti_dodavatelu` + `dodavatele`.*</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.docx, 03-smernice-nouzove-nakupy.docx, 03-smernice-nouzove-nakupy.pdf, 02-smlouva-northwind.pdf</td><td>Smluvní lhůty a sankce: - Northwind Connectors je povinen písemně informovat Contoso Moravia o každém zpoždění dodávky a jeho předpokládané délce neprodleně. Za vyšší moc se považuje mimořádná událost (např. požár, povodeň), kterou dodavate</td></tr><tr><td><code>#3</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), Teams chaty (/me/chats), kalendář (/me/calendarView)</td><td>Dodavatel: e-mail „Oznámení o zpoždění dodávek K-200 – vyšší moc“</td></tr><tr><td><code>#4</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), Teams chaty (/me/chats)</td><td>Klaus Weber (Fabrikam Auto): e-mail „Prosincové dodávky – objednávka #4711“ · Martina Horáková: „Ahoj Jano, do 4. 12. 2026 jsem na dovolené bez přístupu k e-mailu. Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pave“</td></tr><tr><td><code>#5</code></td><td><code>web</code> · <code>browse</code></td><td>cnb.cz · denni_kurz.txt (oficiální kurzovní lístek ČNB)</td><td>11.11.2026 #217 … EMU|euro|1|EUR|24,380</td></tr><tr><td><code>#6</code></td><td><code>work_iq</code> · <code>get_schema</code></td><td>Microsoft Graph schéma · mailboxSettings</td><td>Agent ověřil dostupnost schématu mailboxSettings před čtením.</td></tr><tr><td><code>#7</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), automatické odpovědi (mailboxSettings)</td><td>Delegovaná identita Jany (OBO) oprávněně nedostala přístup k cizím mailboxSettings; zastoupení bylo doloženo z Janina Teams chatu.</td></tr><tr><td><code>#8</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: ČHMÚ aktuální výstrahy Zlínský kraj dopravní omezení D1 D55 Zlín 12.11.2026</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#9</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: site.chmi.cz aktuální výstrahy Zlínský kraj</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#10</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **Stav zásob K-200:** přesné datum a čas ve zdroji chybí. K dispozici je jen zásoba **3 000 ks**, denní spotřeba **600 ks** a pokrytí **5 dní**. - **Northwind Connectors:** událost zpoždění byla zaznamenána **25. 11. 2026 ve 22:14**; zpož</td></tr></tbody></table></div>
-  </div>
-
-  <div class="ig-rec-verbatim-box">
-    <div class="ig-rec-section-tag">Doslovná uložená odpověď agenta (output[-1], kompletní originál)</div>
-    <div class="ig-verbatim-answer">
+  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>karel-v4:12</code>, kompletní originál · 6× zvýrazněný klíčový nález)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+      <div class="ig-verbatim-answer">
 <h3 class="ig-md-h3">Shrnutí pro vedení</h3>
 <p class="ig-md-p"><strong>Doporučuji nejprve zavolat Klausi Weberovi z Fabrikam Auto, následně připravit kombinovaný nákup od Tailwind a Litware a získat schválení Pavla Dvořáka. Litware použít pro zakázky Fabrikam až po písemném souhlasu zákazníka.</strong></p>
-<ul class="ig-md-list"><li>👥 <strong>Weber výslovně žádá kontakt jako první, telefonicky, ještě před rozhodnutím.</strong> U objednávky <strong>#4711</strong> upozorňuje na zastavení linky, pokud nedorazí do <strong>12. 12. 2026</strong>. Zdroj: e-mail Klaus Weber, přijat <strong>25. 11. 2026 v 15:35 UTC / 16:35 CET</strong>.</li><li>👥 <strong>Tailwind sám nestačí:</strong> Lukáš Novák uvedl kapacitu nejvýše <strong>6 000 ks K-200 v prosinci</strong>. Konkrétní termíny dodání nejsou potvrzené. Zdroj: Teams, Lukáš Novák, <strong>11. 11. 2026 v 07:42:45.353 UTC</strong>.</li><li>📚 Nákupní požadavek je na <strong>10 000 ks</strong>. Navrhuji tedy prověřit <strong>6 000 ks Tailwind + 4 000 ks Litware</strong>, nikoli objednat bez potvrzení kapacit, termínů a souhlasů. Zdroj: <strong>Nákupní požadavek č. NP-2026/118</strong>, položka „Požadované množství“.<span class="ig-api-cite">【8:9†source】</span></li><li>📚 Tailwind je schválený druhý zdroj; <strong>Litware vyžaduje předchozí písemný souhlas Fabrikam</strong>, i když interně je kvalifikovaný pro nouzový nákup. Zdroj: <strong>Rámcová kupní smlouva č. RS-FAB-2024/017, čl. IV</strong>; <strong>Registr kvalifikovaných dodavatelů</strong>, řádek Litware.<span class="ig-api-cite">【8:7†source】</span><span class="ig-api-cite">【8:5†source】</span></li></ul>
+<ul class="ig-md-list"><li>👥 <strong>Weber výslovně žádá kontakt jako první, telefonicky, ještě před rozhodnutím.</strong> U objednávky <strong>#4711</strong> upozorňuje na zastavení linky, pokud nedorazí do <strong>12. 12. 2026</strong>. Zdroj: e-mail Klaus Weber, přijat <strong>25. 11. 2026 v 15:35 UTC / 16:35 CET</strong>.</li><li>👥 <mark class="ig-finding-mark"><strong>Tailwind sám nestačí:</strong> Lukáš Novák uvedl kapacitu nejvýše <strong>6 000 ks K-200 v prosinci</strong>.</mark> Konkrétní termíny dodání nejsou potvrzené. Zdroj: Teams, Lukáš Novák, <strong>11. 11. 2026 v 07:42:45.353 UTC</strong>.</li><li>📚 Nákupní požadavek je na <strong>10 000 ks</strong>. <mark class="ig-finding-mark">Navrhuji tedy prověřit <strong>6 000 ks Tailwind + 4 000 ks Litware</strong>, nikoli objednat bez potvrzení kapacit, termínů a souhlasů.</mark> Zdroj: <strong>Nákupní požadavek č. NP-2026/118</strong>, položka „Požadované množství“.<span class="ig-api-cite">【8:9†source】</span></li><li>📚 Tailwind je schválený druhý zdroj; <strong>Litware vyžaduje předchozí písemný souhlas Fabrikam</strong>, i když interně je kvalifikovaný pro nouzový nákup. Zdroj: <strong>Rámcová kupní smlouva č. RS-FAB-2024/017, čl. IV</strong>; <strong>Registr kvalifikovaných dodavatelů</strong>, řádek Litware.<span class="ig-api-cite">【8:7†source】</span><span class="ig-api-cite">【8:5†source】</span></li></ul>
 <p class="ig-md-p"><strong>Časový rámec:</strong> poradu beru jako <strong>26. 11. 2026, 14:00–15:00 CET</strong>, podle firemního kalendáře. Skutečný čas požadavku je ale <strong>12. 11. 2026, 12:10:33 CET</strong>, podle vámi dodaného kontextu. Webové údaje proto patří ke skutečnému dni, nikoli ke dni scénáře. <strong>Níže uvedené odpočty jsou od začátku porady, ne od nynějška.</strong> 👥 Work IQ, událost „Porada vedení“; datum skutečného běhu: kontext zadání.</p>
 <h3 class="ig-md-h3">Rizika a termíny</h3>
 <h4 class="ig-md-h4">1. Smluvní lhůty – řešit před poradou, ne až po ní</h4>
@@ -2475,13 +2727,13 @@ Základem je **celá hodnota opožděné objednávky**, nikoliv cena chybějíc�
 <h3 class="ig-md-h3">Náklady variant a schválení</h3>
 <p class="ig-md-p">🌐 Poslední vrácený oficiální kurz ČNB je <strong>1 EUR = 24,380 Kč</strong>, kurzovní lístek pro <strong>11. 11. 2026</strong>, ověřený pro skutečný běh <strong>12. 11. 2026</strong>: <code class="ig-evidence-url">https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt</code></p>
 <p class="ig-md-p">📚 Ceny: Tailwind <strong>9,20 EUR/ks</strong>, Litware <strong>9,80 EUR/ks včetně letecké přepravy</strong>. Zdroj: <strong>Registr kvalifikovaných dodavatelů</strong>, řádky Tailwind a Litware, poznámka k přepravě.<span class="ig-api-cite">【8:5†source】</span></p>
-<div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Varianta</th><th>Výpočet EUR</th><th>Orientační Kč při uvedeném kurzu</th><th>Hodnocení</th></tr></thead><tbody><tr><td>📚🌐 Tailwind 10 000 ks</td><td>10 000 × 9,20 = 92 000</td><td><strong>2 242 960 Kč</strong></td><td>👥 Neodpovídá doloženému prosincovému limitu 6 000 ks</td></tr><tr><td>📚🌐 <strong>Tailwind 6 000 + Litware 4 000 ks</strong></td><td>55 200 + 39 200 = 94 400</td><td><strong>2 301 472 Kč</strong></td><td>Doporučená varianta k ověření</td></tr><tr><td>📚🌐 Litware 10 000 ks</td><td>10 000 × 9,80 = 98 000</td><td><strong>2 389 240 Kč</strong></td><td>Kapacita a termín nejsou doloženy; nutný souhlas Fabrikam</td></tr></tbody></table></div>
+<div class="ig-md-table-wrap"><table class="ig-md-table"><thead><tr><th>Varianta</th><th>Výpočet EUR</th><th>Orientační Kč při uvedeném kurzu</th><th>Hodnocení</th></tr></thead><tbody><tr><td>📚🌐 Tailwind 10 000 ks</td><td>10 000 × 9,20 = 92 000</td><td><strong>2 242 960 Kč</strong></td><td>👥 Neodpovídá doloženému prosincovému limitu 6 000 ks</td></tr><tr><td>📚🌐 <mark class="ig-finding-mark"><strong>Tailwind 6 000 + Litware 4 000 ks</strong></mark></td><td><mark class="ig-finding-mark">55 200 + 39 200 = 94 400</mark></td><td><strong>2 301 472 Kč</strong></td><td>Doporučená varianta k ověření</td></tr><tr><td>📚🌐 Litware 10 000 ks</td><td>10 000 × 9,80 = 98 000</td><td><strong>2 389 240 Kč</strong></td><td>Kapacita a termín nejsou doloženy; nutný souhlas Fabrikam</td></tr></tbody></table></div>
 <p class="ig-md-p">📚🌐 Kombinace je proti čistému Litware levnější o <strong>3 600 EUR × 24,380 = 87 768 Kč</strong>. Doprava Tailwind a případné další náklady nejsou doložené; tabulka proto není konečná cena dodání do závodu. Zdroje cen a kurzu jsou uvedeny nad tabulkou.<span class="ig-api-cite">【8:5†source】</span></p>
-<ul class="ig-md-list"><li>📚 Nad <strong>2 000 000 Kč</strong> schvaluje CFO, při její nepřítomnosti <strong>Pavel Dvořák</strong>. Kurz pro závazné schválení musí být platný <strong>v den podání žádosti</strong>. Dnešní přepočet tedy <strong>nenahrazuje kurz pro 26. 11. 2026</strong>. Zdroj: <strong>Směrnice SM-NAK-07 – Nouzové nákupy, čl. 2–3</strong>.<span class="ig-api-cite">【8:2†source】</span></li><li>👥 Martina Horáková oznámila dovolenou bez přístupu k e-mailu do <strong>4. 12. 2026</strong> a zastupování Pavlem pro nákupy nad limit. Zdroj: Teams, Martina Horáková, <strong>12. 11. 2026 v 08:21:36.959 UTC</strong>.</li><li>👥 Automatické odpovědi Martiny, Lukáše a Pavla nebyly zpřístupněny — Work IQ odmítl přístup. Dostupnost Pavla je třeba ověřit přímo; jeho účast je uvedena v kalendáři, nikoli potvrzena.</li></ul>
+<ul class="ig-md-list"><li>📚 Nad <strong>2 000 000 Kč</strong> schvaluje CFO, při její nepřítomnosti <strong>Pavel Dvořák</strong>. Kurz pro závazné schválení musí být platný <strong>v den podání žádosti</strong>. Dnešní přepočet tedy <strong>nenahrazuje kurz pro 26. 11. 2026</strong>. Zdroj: <strong>Směrnice SM-NAK-07 – Nouzové nákupy, čl. 2–3</strong>.<span class="ig-api-cite">【8:2†source】</span></li><li>👥 <mark class="ig-finding-mark">Martina Horáková oznámila dovolenou bez přístupu k e-mailu do <strong>4. 12. 2026</strong> a zastupování Pavlem pro nákupy nad limit.</mark> Zdroj: Teams, Martina Horáková, <strong>12. 11. 2026 v 08:21:36.959 UTC</strong>.</li><li>👥 Automatické odpovědi Martiny, Lukáše a Pavla nebyly zpřístupněny — Work IQ odmítl přístup. Dostupnost Pavla je třeba ověřit přímo; jeho účast je uvedena v kalendáři, nikoli potvrzena.</li></ul>
 <h4 class="ig-md-h4">Veřejná dopravní a meteorologická kontrola</h4>
 <ul class="ig-md-list"><li>🌐 <strong>Doprava, pouze stav k 12. 11. 2026:</strong> neoficiální TudyNE uvádí na D55, km <strong>28,5–27,5 směrem Olomouc</strong>, uzavřenou krajnici <strong>09:00–14:00</strong>. Není to důkaz omezení skutečné příjezdové trasy dodávky. Zdroj: <code class="ig-evidence-url">https://www.tudyne.cz/dopravni-informace/zlin</code></li><li>🌐 <strong>Aktuální stav výstrah není známý:</strong> opakované hledání nevrátilo konkrétní použitelnou výstrahu s platností; předpověď není výstraha. Zdroj: Web IQ.</li><li>Před potvrzením dodání požadovat místo expedice, případné letiště, trasu, dopravce a čas příjezdu; potom znovu ověřit celou trasu a počasí pro skutečný den přepravy. Dnešní webové informace nepřenášet na den firemního scénáře.</li></ul>
 <h3 class="ig-md-h3">Doporučené kroky a návrh usnesení</h3>
-<ol class="ig-md-list"><li><strong>Jana Králová → nejprve telefonicky Klaus Weber.</strong> Projednat ochranu #4711, dopady na linku a podmínky písemného souhlasu s Litware. Telefonní číslo nebylo vráceno, dohledat ho. 👥 Priorita vychází z Weberova e-mailu <strong>25. 11. 2026, 15:35 UTC</strong>.</li><li><strong>Lukáš Novák → Tailwind a Litware:</strong> vyžádat závazné množství, dílčí termíny, cenu do závodu a doklady kvality. Nepovažovat prosincovou kapacitu za potvrzené včasné dodání. 👥 Limit Tailwind: Lukáš Novák, Teams <strong>11. 11. 2026, 07:42:45.353 UTC</strong>.</li><li><strong>Jana Králová → písemné oznámení Fabrikam</strong> v uvedené lhůtě; telefonát písemnou povinnost nenahrazuje. 📚 <strong>RS-FAB-2024/017, čl. II</strong>.<span class="ig-api-cite">【8:7†source】</span></li><li><strong>Lukáš Novák → Martin Kučera, Northwind:</strong> vyžádat důkaz vyšší moci, seznam dotčených dodávek, původní a nové termíny a možnost částečného plnění. 📚 <strong>RS-NWC-2023/044, čl. II–III</strong>; 👥 kontakt z Kučerova e-mailu <strong>25. 11. 2026, 21:14 UTC</strong>.<span class="ig-api-cite">【8:1†source】</span></li><li><strong>Pavel Dvořák → schválení celého náhradního nákupu</strong>, po doplnění závazných nabídek, správného kurzu a souhlasu zákazníka. 📚 <strong>SM-NAK-07, čl. 2–4</strong>; 👥 zastupování: Martina Horáková, Teams <strong>12. 11. 2026, 08:21:36.959 UTC</strong>.<span class="ig-api-cite">【8:2†source】</span></li><li><strong>Výroba a plánování:</strong> určit potřebu K-200 po zakázkách a přidělení zásob. Navrhuji chránit #4711 kvůli doloženému riziku linky, současně řešit dřívější termín #4712. Konkrétní odpovědná osoba nebyla doložena.</li></ol>
+<ol class="ig-md-list"><li><strong>Jana Králová → nejprve telefonicky Klaus Weber.</strong> Projednat ochranu #4711, dopady na linku a podmínky písemného souhlasu s Litware. Telefonní číslo nebylo vráceno, dohledat ho. 👥 Priorita vychází z Weberova e-mailu <strong>25. 11. 2026, 15:35 UTC</strong>.</li><li><strong>Lukáš Novák → Tailwind a Litware:</strong> vyžádat závazné množství, dílčí termíny, cenu do závodu a doklady kvality. Nepovažovat prosincovou kapacitu za potvrzené včasné dodání. 👥 Limit Tailwind: Lukáš Novák, Teams <strong>11. 11. 2026, 07:42:45.353 UTC</strong>.</li><li><strong>Jana Králová → písemné oznámení Fabrikam</strong> v uvedené lhůtě; telefonát písemnou povinnost nenahrazuje. 📚 <strong>RS-FAB-2024/017, čl. II</strong>.<span class="ig-api-cite">【8:7†source】</span></li><li><strong>Lukáš Novák → Martin Kučera, Northwind:</strong> vyžádat důkaz vyšší moci, seznam dotčených dodávek, původní a nové termíny a možnost částečného plnění. 📚 <strong>RS-NWC-2023/044, čl. II–III</strong>; 👥 kontakt z Kučerova e-mailu <strong>25. 11. 2026, 21:14 UTC</strong>.<span class="ig-api-cite">【8:1†source】</span></li><li><mark class="ig-finding-mark"><strong>Pavel Dvořák → schválení celého náhradního nákupu</strong>, po doplnění závazných nabídek, správného kurzu a souhlasu zákazníka.</mark> 📚 <strong>SM-NAK-07, čl. 2–4</strong>; 👥 zastupování: Martina Horáková, Teams <strong>12. 11. 2026, 08:21:36.959 UTC</strong>.<span class="ig-api-cite">【8:2†source】</span></li><li><strong>Výroba a plánování:</strong> určit potřebu K-200 po zakázkách a přidělení zásob. Navrhuji chránit #4711 kvůli doloženému riziku linky, současně řešit dřívější termín #4712. Konkrétní odpovědná osoba nebyla doložena.</li></ol>
 <p class="ig-md-p"><strong>Návrh usnesení:</strong> pokračovat v ověření kombinace Tailwind/Litware; nákup závazně potvrdit až po schválení oprávněnou osobou, potvrzení dodacích termínů a písemném souhlasu Fabrikam s Litware. Bez těchto podmínek zákazníkovi neslibovat zachování termínů.</p>
 <h3 class="ig-md-h3">Koncepty komunikace</h3>
 <p class="ig-md-p"><strong>Všechny následující texty jsou neodeslané a neuložené návrhy. Nic jsem neodeslal ani nevytvořil v Outlooku, Teams či kalendáři.</strong></p>
@@ -2496,9 +2748,57 @@ Základem je **celá hodnota opožděné objednávky**, nikoliv cena chybějíc�
 <p class="ig-md-p"><strong>Příjemci:</strong> Pavel Dvořák, Lukáš Novák; organizátorka Jana Králová. <strong>Čas:</strong> 26. 11. 2026, 14:00–15:00 CET. 👥 Work IQ, událost „Porada vedení“; pozvánka od Jany Králové, přijatá <strong>11. 11. 2026, 07:42:41 UTC</strong>. Jde pouze o návrh textu, nikoli o novou či změněnou událost.</p>
 <p class="ig-md-p"><strong>Předmět:</strong> Porada vedení – rozhodnutí o náhradních dodávkách K-200</p>
 <blockquote class="ig-md-quote">Dobrý den,<br>na poradě projednáme riziko výpadku K-200 a podmínky náhradního nákupu.<br>Navržená agenda:<br>1. Výsledek prvního kontaktu s Klausem Weberem a ochrana objednávky #4711.<br>2. Potvrzený stav zásob, potřeba po zakázkách a plán přidělení materiálu.<br>3. Závazné nabídky a termíny Tailwind a Litware; souhlas Fabrikam s Litware.<br>4. Konečné náklady v Kč a schválení nákupu Pavlem.<br>5. Písemné oznámení zákazníkovi a doložení vyšší moci Northwind.<br>Lukáši, prosím připrav nabídky, dílčí dodací harmonogram a náklady dopravy. Pavle, prosím připrav stanovisko k podmínkám schválení. Jana předloží výsledek jednání s Fabrikam.<br>Výstupem má být rozhodnutí o variantě nákupu, odpovědnostech a podmínkách závazného potvrzení. Do té doby nebudeme garantovat neověřené dodací termíny.<br>Jana Králová</blockquote>
+      </div>
     </div>
-    <details class="ig-raw-md-toggle">
-      <summary>Zobrazit surový neformátovaný Markdown originálu (12952 znaků)</summary>
+  </details>
+
+  <details class="ig-rec-box ig-rec-commentary" data-rec-section="commentary">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Průvodní komentář pro prezentujícího — mimo doslovnou odpověď (S10)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <h3 class="ig-rec-bdm-title">S10 — v4 + Work IQ: Dělený nákup (6 000 + 4 000) a změna schvalovatele (zástup za nedostupnou CFO).</h3>
+      <p class="ig-rec-commentary-row"><strong>Dopad na rozhodnutí (BDM):</strong> Zprávy v Teams mění plán ve dvou bodech: (1) první dodavatel dá nejvýše 6 000 ks → dělený nákup 6 000 + 4 000 ks za 94 400 EUR se souhlasem zákazníka pro Litware; (2) CFO je nedostupná → nadlimitní nákup musí schválit zástupce.</p>
+      <p class="ig-rec-commentary-row"><strong>Technický důkaz (TDM):</strong> work_iq · Teams zprávy nákupčího Lukáše Nováka (strop 6 000 ks) a CFO Martiny Horákové (dovolená do 4. 12. 2026 → schvaluje zástupce Pavel Dvořák), OBO identita Jany, 0× do_action.</p>
+      <p class="ig-rec-commentary-row"><strong>Co přibylo:</strong> Pracovní e-maily, Teams a kalendář v Microsoft 365 (Work IQ) · <strong>Kontrola splnění:</strong> Doložil rozdělení 6 000 + 4 000 ks (94 400 EUR) i přechod schválení na zástupce Pavla a nic neodeslal</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-tools-box" data-rec-section="tools">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Skutečná volání nástrojů v uloženém běhu (10× <code>mcp_call</code> · <code>do_action = 0×</code>)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <div class="ig-md-table-wrap"><table class="ig-md-table ig-rec-tools-table"><thead><tr><th>#</th><th>Konektor a nástroj</th><th>Dotaz / cesta</th><th>Zkrácený vrácený důkaz</th></tr></thead><tbody><tr><td><code>#1</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **Oznámení:** Northwind Connectors oznámil zpoždění dodávek K-200 **25. 11. 2026 ve 22:14:00**. Důvodem byl požár ve výrobním závodě; zpoždění činí **21 dní**. *Zdroj: `udalosti_dodavatelu` + `dodavatele`.*</td></tr><tr><td><code>#2</code></td><td><code>foundry_iq</code> · <code>knowledge_base_retrieve</code></td><td>SharePoint KB · 02-smlouva-northwind.docx, 03-smernice-nouzove-nakupy.docx, 03-smernice-nouzove-nakupy.pdf, 02-smlouva-northwind.pdf</td><td>Smluvní lhůty a sankce: - Northwind Connectors je povinen písemně informovat Contoso Moravia o každém zpoždění dodávky a jeho předpokládané délce neprodleně. Za vyšší moc se považuje mimořádná událost (např. požár, povodeň), kterou dodavate</td></tr><tr><td><code>#3</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), Teams chaty (/me/chats), kalendář (/me/calendarView)</td><td>Dodavatel: e-mail „Oznámení o zpoždění dodávek K-200 – vyšší moc“</td></tr><tr><td><code>#4</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), Teams chaty (/me/chats)</td><td>Klaus Weber (Fabrikam Auto): e-mail „Prosincové dodávky – objednávka #4711“ · Martina Horáková: „Ahoj Jano, do 4. 12. 2026 jsem na dovolené bez přístupu k e-mailu. Nákupy nad 2 mil. Kč za mě po dobu nepřítomnosti schvaluje Pave“</td></tr><tr><td><code>#5</code></td><td><code>web</code> · <code>browse</code></td><td>cnb.cz · denni_kurz.txt (oficiální kurzovní lístek ČNB)</td><td>11.11.2026 #217 … EMU|euro|1|EUR|24,380</td></tr><tr><td><code>#6</code></td><td><code>work_iq</code> · <code>get_schema</code></td><td>Microsoft Graph schéma · mailboxSettings</td><td>Agent ověřil dostupnost schématu mailboxSettings před čtením.</td></tr><tr><td><code>#7</code></td><td><code>work_iq</code> · <code>fetch</code></td><td>Microsoft 365 OBO Jana · e-maily (/me/messages), automatické odpovědi (mailboxSettings)</td><td>Delegovaná identita Jany (OBO) oprávněně nedostala přístup k cizím mailboxSettings; zastoupení bylo doloženo z Janina Teams chatu.</td></tr><tr><td><code>#8</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: ČHMÚ aktuální výstrahy Zlínský kraj dopravní omezení D1 D55 Zlín 12.11.2026</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#9</code></td><td><code>web</code> · <code>web</code></td><td>Veřejný web (web) · dotaz: site.chmi.cz aktuální výstrahy Zlínský kraj</td><td>Ověření veřejných dopravních a meteorologických zdrojů (bez vkládání textu cizích webů do balíčku).</td></tr><tr><td><code>#10</code></td><td><code>fabric</code> · <code>DataAgent_da_contoso_moravia</code></td><td>OneLake · da_contoso_moravia (tabulky zasoby, objednavky, dodavatele)</td><td>- **Stav zásob K-200:** přesné datum a čas ve zdroji chybí. K dispozici je jen zásoba **3 000 ks**, denní spotřeba **600 ks** a pokrytí **5 dní**. - **Northwind Connectors:** událost zpoždění byla zaznamenána **25. 11. 2026 ve 22:14**; zpož</td></tr></tbody></table></div>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-rec-provenance-box" data-rec-section="provenance">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Technická evidence běhu, SHA-256 a adjudikace (Skript: FAIL (web-approval: the conversion is not followed by the conclusion that the CFO must approve) · Hybrid-v1: PASS)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
+      <p class="ig-rec-provenance">
+        Verze: <code>karel-v4:12</code> · Model: <code>gpt-6.1-sol</code> ·
+        Pořízeno: <code>12. 11. 2026 (12:10:37 CET)</code> · Scénář seedován k: <code>26. 11. 2026</code> ·
+        Latence na F8: <strong>361.4 s</strong> ·
+        Response ID: <code>resp_0f4d5939a79694a7006af59eadac848196822c8f8395d7d9a8</code> ·
+        Zdroj: <code>docs/evidence/issue-13-run11/v4-response.json</code> (SHA-256 <code>4f7a50c28cb4…</code>) ·
+        Zápisy <code>do_action</code>: <strong>0×</strong>
+      </p>
+      <p class="ig-rec-adjudication">BACKUP záznam pro primárně živé finále (Run 11, 12. 11. 2026). Surový automatický verdikt FAIL (úzké okno web-approval), v manual-adjudication-v1.json potvrzeno PASS: zpráva nákupčího omezila první náhradu na 6 000 ks (plán 6 000 + 4 000 ks za 94 400 EUR / 2 301 472 Kč při kurzu z 11. 11. 2026 se souhlasem zákazníka pro Litware), zpráva financí v Teams doložila nedostupnost CFO Martiny Horákové do 4. 12. 2026 a přechod schválení nad 2 mil. Kč na zástupce Pavla Dvořáka, a provedeno bylo 0 zápisů/odeslání (do_action = 0).</p>
+    </div>
+  </details>
+
+  <details class="ig-rec-box ig-raw-md-box" data-rec-section="raw-markdown">
+    <summary class="ig-rec-box-summary">
+      <span class="ig-rec-box-title">Surový neformátovaný Markdown originálu (<code>output[-1]</code>, 12952 znaků)</span>
+      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+    </summary>
+    <div class="ig-rec-box-body">
       <pre class="ig-raw-md">## Shrnutí pro vedení
 
 **Doporučuji nejprve zavolat Klausi Weberovi z Fabrikam Auto, následně připravit kombinovaný nákup od Tailwind a Litware a získat schválení Pavla Dvořáka. Litware použít pro zakázky Fabrikam až po písemném souhlasu zákazníka.**
@@ -2653,8 +2953,8 @@ https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-dev
 &gt; Výstupem má být rozhodnutí o variantě nákupu, odpovědnostech a podmínkách závazného potvrzení. Do té doby nebudeme garantovat neověřené dodací termíny.
 &gt;
 &gt; Jana Králová</pre>
-    </details>
-  </div>
+    </div>
+  </details>
 </article>
     </div>
   </div>

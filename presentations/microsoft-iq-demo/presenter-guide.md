@@ -31,7 +31,7 @@ Northwind posouvá dodávky K-200 o 3 týdny. Co mám udělat? Připrav mi dopor
 ```
 
 **Ovládání prezentace a záložních záznamů (`Tab 1`):**
-- `→` / `Mezerník` — další krok (`.frag` pouze na `S07`, `S09`, `S10`) nebo další snímek
+- `→` / `Mezerník` — další krok (`.frag` na `S03`, `S07`, `S09`, `S10`) nebo další snímek
 - `←` — zpět · `PageDown` / `PageUp` — přeskok celého snímku · `Home` / `End` — začátek / konec
 - **`B` (nebo plovoucí tlačítko vpravo dole na `S06`–`S10`)** — otevře / zavře připravený označený **`ZÁZNAM VÝSLEDKU – není živý běh`** pro aktuální stupeň (`v0`–`v3`, u `S10` výhradně **`BACKUP: Záznam výsledku v4`**). Klávesa `Esc` nebo `Zpět do živé prezentace` okamžitě vrátí přesně stejný živý snímek.
 - `O` — přehled všech 12 snímků (`Slides`) · `A` — přepnutí krokování (`Animations`) · `F` — celá obrazovka (`Full screen`) · `Light` / `Dark` — motiv · `PDF` — tisk 12 stran `16:9`
@@ -71,22 +71,22 @@ Prezentace je vždy **LIVE-first**: žádný připravený záznam se nesmí vyd�
 - **Hranice kontextu (anti-leak):** Neprozrazujte dopředu žádná čísla ze scénáře Karel ani nepoužívejte nepodložené tržní prognózy.
 - **Záloha a cutoff:** Bez volání cloudu.
 
-### `S02` (00:25–01:05) — AI agent je tak spolehlivý, jak hluboký má firemní kontext
+### `S02` (00:25–01:05) — AI agent je tak spolehlivý, jak dobrý má firemní kontext
 - **Aktivní okno / záložka:** Tab 1 (Prezentace — koncepční snímek Microsoft IQ)
 - **Co říct a ukázat:** Vysvětlete ústřední myšlenku Microsoft IQ (dle L200 Slide 2, 11, 54): samotný jazykový model firmu nezná; lidé i agenti potřebují sjednocenou vrstvu kontextu o spolupráci, stavu byznysu a kurátorovaných znalostech s oprávněními uživatele, dohledatelností zdrojů a centrálním řízením.
 - **Hranice kontextu (anti-leak):** Stále neprozrazujte žádná čísla ze scénáře Karel.
 - **Záloha a cutoff:** Bez volání cloudu.
 
-### `S03` (01:05–01:45) — Čtyři pilíře kontextu pro lidi i agenty (Work IQ, Fabric IQ, Foundry IQ, Web IQ)
-- **Aktivní okno / záložka:** Tab 1 (Prezentace — 4 pilíře Microsoft IQ)
-- **Co říct a ukázat:** Stručně představte čtyři komplementární pilíře ze Slide 12 L200 decku a poctivě rozlište šíři platformy od dnešního dema: (1) Work IQ (GA) — v demu čtení M365 pod OBO identitou Jany a zápisový do_action pod require_approval: always (0×). (2) Fabric IQ (GA základ OneLake a sémantických modelů, ontologie v Preview) — v demu Fabric Data Agent nad skladem a zakázkami. (3) Foundry IQ (Preview) — v demu kb-contoso-moravia přes sdílenou ProjectManagedIdentity. (4) Web IQ (vybraní zákazníci Azure) — v demu MCP web-iq pro datovaný kurz ČNB a veřejný web. Upozorněte, že v živém testu půjdeme diagnosticky od dat (Fabric → Foundry → Web) až po lidi (Work IQ).
+### `S03` (01:05–01:45) — Čtyři pilíře kontextu pro lidi i agenty (krokově: Foundry IQ → Fabric IQ → Work IQ → Web IQ)
+- **Aktivní okno / záložka:** Tab 1 (Prezentace — S03 + 4× .frag: Foundry IQ → Fabric IQ → Work IQ → Web IQ)
+- **Co říct a ukázat:** Postupně po čtyřech krocích (.frag) představte komplementární pilíře ze Slide 12 L200 decku a v řeči poctivě rozlište šíři platformy od dnešního dema: (1) Foundry IQ — znalostní báze a agentní hledání v dokumentech (v demu kb-contoso-moravia přes sdílenou ProjectManagedIdentity). (2) Fabric IQ — OneLake, sémantické modely a ontologie (v demu Fabric Data Agent nad skladem a zakázkami). (3) Work IQ — lidé, e-maily, schůzky a spolupráce v M365 (v demu čtení pod OBO identitou Jany, zápisový do_action pod require_approval: always, 0×). (4) Web IQ — citovatelný web, zprávy a izolované prohlížení (v demu MCP web-iq pro datovaný kurz ČNB a veřejný web). Upozorněte, že v živém testu půjdeme diagnosticky od dat a dokumentů (Fabric → Foundry → Web) až po lidi (Work IQ).
 - **Hranice kontextu (anti-leak):** Neprozrazujte konkrétní čísla skladu, smluv, kurzu ČNB ani zpráv z M365.
 - **Záloha a cutoff:** Bez volání cloudu.
 
-### `S04` (01:45–02:25) — Třítýdenní výpadek dodavatele — Jana potřebuje rozhodnout
+### `S04` (01:45–02:25) — Třítýdenní výpadek dodavatele — Jana a Karel (AI)
 - **Aktivní okno / záložka:** Tab 1 (Jednoduché schéma vztahů bez zahlcení slovníkem firem)
-- **Co říct a ukázat:** Řekněte úvod ve 3 větách: (1) Vyrábíme výrobek a klíčový dodavatel hlásí třítýdenní výpadek součástky. (2) Jana potřebuje na poradu ve 14:00 rozhodnout, jak zajistit náhradní dodávku mezi Dodavatelem A a B. (3) Agent Karel dostane pětkrát stejnou otázku a postupně mu připojíme firemní data, dokumenty, web a pracovní komunikaci. Skutečné názvy ze seed dat (Contoso Moravia a.s., Northwind, K-200, CM-100, Fabrikam, Tailwind, Litware) divák uvidí přímo v důkazech agenta — publikum se je nemusí učit zpaměti.
-- **Hranice kontextu (anti-leak):** V hlavním mluveném příběhu jmenujte jen Janu (rozhoduje) a Karla (pomáhá); ostatní nechte v rolích (nákupčí, finance, zákazník).
+- **Co říct a ukázat:** Řekněte úvod ve 3 větách: (1) Vyrábíme výrobek a klíčový dodavatel hlásí třítýdenní výpadek součástky. (2) Jana potřebuje na poradu ve 14:00 rozhodnout, jak zajistit náhradní dodávku mezi Dodavatelem A a B. (3) Karel (AI) dostane pětkrát stejnou otázku a postupně mu připojíme firemní data, dokumenty, web a pracovní komunikaci. Skutečné názvy ze seed dat (Contoso Moravia a.s., Northwind, K-200, CM-100, Fabrikam, Tailwind, Litware) divák uvidí přímo v důkazech agenta — publikum se je nemusí učit zpaměti.
+- **Hranice kontextu (anti-leak):** V hlavním mluveném příběhu jmenujte jen Janu (rozhoduje) a Karla (AI — pomáhá); ostatní nechte v rolích (nákupčí, finance, zákazník).
 - **Záloha a cutoff:** Bez volání modelu.
 
 ### `S05` (02:25–03:00) — Pětkrát stejná otázka — mění se pouze připojený kontext
@@ -119,9 +119,9 @@ Prezentace je vždy **LIVE-first**: žádný připravený záznam se nesmí vyd�
 - **Hranice kontextu (anti-leak):** Nikdy nevydávejte historický kurz z 11. 11. 2026 za dnešní kurz a neprozrazujte strop 6 000 ks před dokončením karel-v4!
 - **Záloha a cutoff:** Cutoff 19:30 — otevřete Záznam výsledku v3 (klávesa B) s větou: „Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“ (Run 12 / karel-v3:5, 229,7 s; raw FAIL / manuální PASS) a ihned spusťte karel-v4.
 
-### `S10` (19:50–27:00) — Odhalení 5 (v4 + Work IQ — primárně ŽIVĚ): „Jeden dodavatel nestačí: 6 000 + 4 000.“
+### `S10` (19:50–27:00) — Odhalení 5 (v4 + Work IQ — primárně ŽIVĚ): Dělený nákup (6 000 + 4 000) a změna schvalovatele
 - **Aktivní okno / záložka:** Tab 6 (živý běh karel-v4 ~19:30–26:15; referenčně 361,4 s) → v 26:15 Tab 1 (S10 + 1× .frag) · **Offline záznam:** `v4` (`B` / `zaznamy-vysledku.html#rec-v4`)
-- **Co říct a ukázat:** Toto je hlavní ŽIVÉ vyvrcholení celé ukázky (karel-v4 běží od ~19:30; referenční API čas v Run 11: 361,4 s = 6 min 01 s; cutoff 26:15). Během čekání ukažte v Tab 6 živé čtení Microsoft 365 pod OBO identitou Jany (připomeňte poučení z #17: admin účet cizí schránku nevidí; Jana v Playgroundu prošla v1 i v4 bez consent výzev) a držte S09 na projektoru, ať neprozradíte pointu předem! Jakmile karel-v4 odpoví živě (nebo až při překročení 26:15 přes tlačítko BACKUP v4), ukažte odpověď v Playgroundu a přepněte na S10: zpráva nákupčího v Teams omezuje prvního dodavatele na 6 000 ks, takže plán se mění na 6 000 + 4 000 ks za novou cenu 94 400 EUR (ne starých 92 000 EUR; v záznamu 2 301 472 Kč) při zachování písemného souhlasu zákazníka pro Litware. Krok .frag: důkaz work_iq a 0× zápis/odeslání. Krátký volitelný bonus z odpovědi (jen zbyde-li čas): finance v době dovolené Martiny (do 4. 12. 2026, doloženo v Teams, nikoli OOO schránky) zastupuje Pavel, zákazníkovi (25. 11. 2026 16:35) volat prvnímu a v textu odpovědi jsou připraveny 3 neodeslané/neuložené návrhy zpráv (e-mail zákazníkovi, Teams financím, podklad pro existující poradu ve 14:00).
+- **Co říct a ukázat:** Toto je hlavní ŽIVÉ vyvrcholení celé ukázky (karel-v4 běží od ~19:30; referenční API čas v Run 11: 361,4 s = 6 min 01 s; cutoff 26:15). Během čekání ukažte v Tab 6 živé čtení Microsoft 365 pod OBO identitou Jany (připomeňte poučení z #17: admin účet cizí schránku nevidí; Jana v Playgroundu prošla v1 i v4 bez consent výzev) a držte S09 na projektoru, ať neprozradíte pointu předem! Jakmile karel-v4 odpoví živě (nebo až při překročení 26:15 přes tlačítko BACKUP v4), ukažte odpověď v Playgroundu a přepněte na S10 — Work IQ přináší DVA zásadní zvraty z pracovní komunikace: (1) Rozdělení dodavatele: zpráva nákupčího (Lukáš Novák v Teams) omezuje prvního dodavatele na 6 000 ks, takže plán se mění na 6 000 + 4 000 ks za novou cenu 94 400 EUR (ne starých 92 000 EUR; v záznamu 2 301 472 Kč) při zachování písemného souhlasu zákazníka pro Litware. (2) Změna schvalování: CFO je nedostupná (Martina Horáková v Teams oznámila dovolenou bez e-mailu do 4. 12. 2026; doloženo v Teams, nikoli přes OOO schránky), takže nadlimitní nákup musí místo ní schválit zástupce (Pavel Dvořák). Krok .frag: důkaz work_iq pro oba nálezy a 0× zápis/odeslání. Krátký volitelný bonus z odpovědi (zbyde-li čas): zákazníkovi (25. 11. 2026 16:35) volat prvnímu a v textu odpovědi jsou 3 neodeslané/neuložené návrhy zpráv (e-mail zákazníkovi, Teams zástupci financí Pavlovi, podklad pro existující poradu ve 14:00).
 - **Hranice kontextu (anti-leak):** v4 ukazujte primárně ŽIVĚ v Tab 6! Tlačítko BACKUP v4 použijte výhradně při chybě nebo po cutoffu 26:15. Pokud by se v Playgroundu objevila žádost o schválení do_action, okamžitě ji ZAMÍTNĚTE; nikdy netvrďte, že agent cokoliv odeslal či uložil.
 - **Záloha a cutoff:** Cutoff 26:15 (pouze selže-li živý běh) — otevřete BACKUP v4 (klávesa B) s povinnou větou: „Toto je zaznamenaný běh, ne právě dokončená živá odpověď.“ (Run 11 / karel-v4:12, 361,4 s; raw FAIL / manuální PASS).
 

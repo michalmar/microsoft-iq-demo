@@ -354,7 +354,18 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
             )
 
         frag_by_slide = {sid: info["frag_count"] for sid, info in parser.slides.items() if info["frag_count"]}
-        self.assertEqual(frag_by_slide, {"S07": 1, "S09": 1, "S10": 1})
+        self.assertEqual(frag_by_slide, {"S03": 4, "S07": 1, "S09": 1, "S10": 1})
+
+        # S03 progressive fragment order must be Foundry IQ -> Fabric IQ -> Work IQ -> Web IQ
+        s03_match = re.search(r'<section class="slide[^"]*" id="S03"[^>]*>(.*?)</section>', html, re.S)
+        self.assertIsNotNone(s03_match)
+        s03_html = s03_match.group(1)
+        s03_frag_titles = re.findall(
+            r'<article class="iq-pillar-card frag">.*?<h3[^>]*>([^<]+)</h3>',
+            s03_html,
+            re.S,
+        )
+        self.assertEqual(s03_frag_titles, ["Foundry IQ", "Fabric IQ", "Work IQ", "Web IQ"])
 
         def norm(sid: str) -> str:
             return str(parser.slides[sid]["text"]).replace("\u00a0", " ")
@@ -392,12 +403,13 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         for ms_color in ("#F25022", "#7FBA00", "#00A4EF", "#FFB900"):
             self.assertIn(ms_color, html)
 
-        # Intro slides S02..S03: Microsoft IQ concept, 4 pillars, L200 status labels, and authentic icons
+        # Intro slides S02..S03: Microsoft IQ concept, 4 pillars without status badges, and authentic icons
         self.assertIn("Microsoft IQ", norm("S02"))
         for pillar in ("Work IQ", "Fabric IQ", "Foundry IQ", "Web IQ"):
             self.assertIn(pillar, norm("S03"))
-        self.assertIn("GA základ · Ontologie Preview", norm("S03"))
-        self.assertIn("Vybraní zákazníci", norm("S03"))
+        for removed_status in ("GA", "Preview", "Vybraní zákazníci"):
+            self.assertNotIn(removed_status, norm("S03"))
+        self.assertNotIn("iq-status-pill", html)
         for icon_asset in (
             "assets/icon-work-iq.png",
             "assets/ignite/icon-fabric-iq-ignite.png",
@@ -417,16 +429,26 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         ):
             self.assertIn(bg_asset, html, f"Source HTML missing Ignite FY27 Pathways background {bg_asset}")
 
-        # S04: Simple setup (Jana + Karel + DODAVATEL -> NAŠE VÝROBA -> ZÁKAZNÍK + A/B)
+        # S04: Simple setup (Jana + Karel (AI) + DODAVATEL -> NAŠE VÝROBA -> ZÁKAZNÍK + A/B)
         self.assertIn("Jana", norm("S04"))
-        self.assertIn("Karel", norm("S04"))
+        self.assertIn("Karel (AI)", norm("S04"))
         for node_label in ("DODAVATEL", "NAŠE VÝROBA", "ZÁKAZNÍK"):
             self.assertIn(node_label, norm("S04").upper())
 
-        # S05: Exact canonical question + 5 rungs v0..v4
+        # S05: Exact canonical question + 5 rungs v0..v4 with steep box height progression
         self.assertIn(facts.question, re.sub(r"\s+", " ", norm("S05")).strip())
         for rung in ("v0", "v1", "v2", "v3", "v4"):
             self.assertIn(rung, norm("S05"))
+        s05_match = re.search(r'<section class="slide[^"]*" id="S05"[^>]*>(.*?)</section>', html, re.S)
+        self.assertIsNotNone(s05_match)
+        s05_box_heights = [
+            int(h)
+            for h in re.findall(r'<rect x="\d+" y="\d+" width="204" height="(\d+)" rx="14"', s05_match.group(1))
+        ]
+        self.assertEqual(len(s05_box_heights), 5)
+        self.assertEqual(s05_box_heights, sorted(s05_box_heights))
+        self.assertEqual(len(set(s05_box_heights)), 5)
+        self.assertGreaterEqual(s05_box_heights[-1], 3 * s05_box_heights[0])
 
         # S06..S10: Five crisp revelations (BDM + TDM + data-backup-rung)
         self.assertIn("Mám obecnou radu, ne konkrétní rozhodnutí.", norm("S06"))
@@ -449,8 +471,11 @@ class SlideDeckProgressiveDisclosureTest(unittest.TestCase):
         self.assertIn("24,380", norm("S09"))
         self.assertIn("2 242 960", norm("S09"))
 
+        # S10 must co-equally show BOTH Work IQ findings: supplier split + deputy approval due to CFO unavailability
         self.assertIn("Jeden dodavatel nestačí: 6 000 + 4 000.", norm("S10"))
         self.assertIn("94 400 EUR", norm("S10"))
+        self.assertIn("CFO", norm("S10"))
+        self.assertIn("zástupce", norm("S10"))
         self.assertIn("0×", norm("S10"))
 
         for sid, rung in (("S06", "v0"), ("S07", "v1"), ("S08", "v2"), ("S09", "v3"), ("S10", "v4")):
@@ -547,8 +572,29 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             self.assertNotIn("assets/backup-records.js", standalone)
             self.assertIn("data:image/jpeg;base64,", standalone)
 
-            # Verify all 5 historical records + explicit labels exist in both standalone deck and records_html
-            for doc_label, doc_text in (("standalone", standalone), ("records_html", records_html)):
+            # Verify all 5 historical records + explicit labels + collapsible defaults + verbatim highlights
+            records = mod.load_recorded_runs()
+            for rec in records:
+                plain_html = mod._render_verbatim_markdown_safe_html(rec.assistant_markdown, rung=None)
+                highlighted_html = mod._render_verbatim_markdown_safe_html(rec.assistant_markdown, rung=rec.rung)
+                marks = re.findall(r'<mark class="ig-finding-mark">(.*?)</mark>', highlighted_html, re.S)
+                self.assertGreaterEqual(len(marks), 2, f"{rec.rung} should highlight key findings")
+                self.assertEqual(
+                    re.sub(r"</?mark[^>]*>", "", highlighted_html),
+                    plain_html,
+                    f"{rec.rung} highlight annotation modified verbatim rendered HTML",
+                )
+                if rec.rung == "v4":
+                    joined_marks = " ".join(marks)
+                    self.assertIn("6 000", joined_marks)
+                    self.assertIn("4 000", joined_marks)
+                    self.assertIn("Martina Horáková", joined_marks)
+                    self.assertIn("Pavel Dvořák", joined_marks)
+
+            for doc_label, doc_text, id_prefix in (
+                ("standalone", standalone, "ig-deck-rec"),
+                ("records_html", records_html, "standalone-rec"),
+            ):
                 self.assertIn("ZÁZNAM VÝSLEDKU – není živý běh", doc_text, doc_label)
                 self.assertIn("BACKUP", doc_text, doc_label)
                 for resp_prefix in (
@@ -559,6 +605,47 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
                     "resp_0f4d5939",
                 ):
                     self.assertIn(resp_prefix, doc_text, f"{doc_label} missing {resp_prefix}")
+
+                for rung in ("v0", "v1", "v2", "v3", "v4"):
+                    art_match = re.search(
+                        rf'<article class="ig-rec-article" id="{id_prefix}-{rung}">(.*?)</article>',
+                        doc_text,
+                        re.S,
+                    )
+                    self.assertIsNotNone(art_match, f"{doc_label} missing article for {rung}")
+                    art_html = art_match.group(1)
+                    # Permanent historical banner must precede the first <details> so it never collapses
+                    first_details_pos = art_html.find("<details")
+                    banner_pos = art_html.find('class="ig-rec-banner"')
+                    self.assertGreaterEqual(banner_pos, 0)
+                    self.assertLess(banner_pos, first_details_pos)
+
+                    details_tags = re.findall(r"<details\b([^>]*)>", art_html)
+                    self.assertEqual(len(details_tags), 5, f"{doc_label} {rung} expected 5 collapsible boxes")
+                    open_sections = []
+                    all_sections = []
+                    for attrs in details_tags:
+                        sec_m = re.search(r'data-rec-section="([^"]+)"', attrs)
+                        self.assertIsNotNone(sec_m)
+                        sec_name = sec_m.group(1)
+                        all_sections.append(sec_name)
+                        if re.search(r"\bopen\b", attrs):
+                            open_sections.append(sec_name)
+                    self.assertEqual(
+                        all_sections,
+                        ["answer", "commentary", "tools", "provenance", "raw-markdown"],
+                    )
+                    self.assertEqual(
+                        open_sections,
+                        ["answer"],
+                        f"{doc_label} {rung} must leave ONLY answer expanded by default, got {open_sections}",
+                    )
+                    self.assertIn('<mark class="ig-finding-mark">', art_html)
+
+            # Standalone records_html intro card is also collapsed by default
+            intro_tag = re.search(r'<details\b[^>]*data-rec-section="intro"[^>]*>', records_html)
+            self.assertIsNotNone(intro_tag)
+            self.assertIsNone(re.search(r"\bopen\b", intro_tag.group(0)))
 
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             expected_title = "Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)"

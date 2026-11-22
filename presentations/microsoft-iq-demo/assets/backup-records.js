@@ -9,6 +9,9 @@
   var tabs = Array.prototype.slice.call(dialog.querySelectorAll("[data-backup-tab]"));
   var panels = Array.prototype.slice.call(dialog.querySelectorAll("[data-backup-panel]"));
   var closeBtns = Array.prototype.slice.call(dialog.querySelectorAll("[data-backup-close]"));
+  var agentSubEl = document.getElementById("ig-backup-agent-sub");
+  var panelPillEl = document.getElementById("ig-backup-panel-pill");
+  var topbarV4El = document.getElementById("ig-backup-topbar-v4");
   var activeRung = "v0";
   var lastSlideId = "";
 
@@ -33,7 +36,17 @@
       var match = btn.getAttribute("data-backup-tab") === rung;
       btn.setAttribute("aria-selected", match ? "true" : "false");
       btn.tabIndex = match ? 0 : -1;
+      if (match && agentSubEl) {
+        var sub = btn.getAttribute("data-agent-sub");
+        if (sub) agentSubEl.textContent = sub;
+      }
     });
+    if (panelPillEl) {
+      panelPillEl.textContent = rung === "v4" ? "Panel Karel (v4 \u00b7 BACKUP)" : "Panel Karel (" + rung + ")";
+    }
+    if (topbarV4El) {
+      topbarV4El.hidden = rung !== "v4";
+    }
     panels.forEach(function (panel) {
       var match = panel.getAttribute("data-backup-panel") === rung;
       panel.hidden = !match;

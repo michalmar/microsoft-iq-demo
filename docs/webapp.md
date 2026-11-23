@@ -12,9 +12,10 @@ Samostatná webová aplikace pro živou prezentaci scénáře **Contoso Moravia 
    - *Ochrana příběhu na pódiu*: portál záměrně neobsahuje žádná zjištění z Microsoft 365 (`Work IQ`) ani smluvní klauzule z `Foundry IQ` a **nikdy nevkládá data z obrazovky do promptu agenta**.
 
 2. **Interaktivní panel asistenta Karel (`v0`–`v4`) ve stylu Microsoft Teams**:
-   - Přepínač variant `v0` až `v4` napojený na existující agenty `karel-v0` až `karel-v4` v Microsoft Foundry (`gpt-6.1-sol`).
+   - **Výchozí světlý podnikový motiv (modrá / břidlicová paleta)**: aplikace se vždy otevírá ve světlém motivu nezávisle na nastavení OS (`prefers-color-scheme`), přičemž uživatel si může ručně přepnout tmavý režim (volba se ukládá do `localStorage`).
+   - Přepínač variant `v0` až `v4` napojený na existující agenty `karel-v0` až `karel-v4` v Microsoft Foundry (`gpt-6.1-sol`), s čistou prázdnou historií při otevření nové konverzace u všech variant.
    - **Striktní izolace konverzací**: přepnutí varianty `v0`–`v4` přepne na samostatné serverové vlákno konverzace (žádné přetékání kontextu mezi verzemi ani mezi uživateli).
-   - **Asynchronní běh na pozadí**: dotazy běží přes Foundry Responses API s `background: true` a serverovým dotazováním bez rizika vypršení HTTP proxy timeoutu u 4–6minutových běhů.
+   - **Asynchronní běh na pozadí s živým přehledem kroků**: dotazy běží přes Foundry Responses API s `background: true, stream: true` (a automatickým fallbackem na `GET /responses/{id}` při přerušení SSE spojení). UI průběžně zobrazuje sanitizované obchodní kroky a ikony pouze podle skutečně probíhajících událostí nástrojů (`Fabric IQ`, `Foundry IQ`, `Web IQ`, `Work IQ`), bez simulovaného postupu a bez úniku argumentů či tokenů.
    - **Režim pouze pro čtení**: jakýkoliv požadavek `mcp_approval_request` (např. `Work IQ` `do_action`) server automaticky zamítne (`approve: false`).
 
 ## Architektura identit (Managed Identity + delegovaný `UserEntraToken`)

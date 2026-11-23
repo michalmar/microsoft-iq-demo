@@ -77,6 +77,8 @@ def test_clawpilot_theme_compliance_in_index_html() -> None:
     html = html_path.read_text(encoding="utf-8")
 
     assert html.index('new URLSearchParams(window.location.search).get("scoutTheme")') < html.index("<style>")
+    assert "prefers-color-scheme" not in html.split("<style>", 1)[0]
+    assert 'localStorage.getItem("cm_user_theme")' in html.split("<style>", 1)[0]
     assert ":root {" in html
     assert 'html[data-theme="dark"] {' in html
 
@@ -90,6 +92,10 @@ def test_clawpilot_theme_compliance_in_index_html() -> None:
     assert re.search(r"#[0-9a-fA-F]{3,8}\b", stripped) is None
     assert re.search(r"\brgba?\s*\(", stripped) is None
     assert re.search(r"\bhsla?\s*\(", stripped) is None
+
+    app_js = (html_path.parent / "app.js").read_text(encoding="utf-8")
+    assert "empty-chat" not in html
+    assert "empty-chat" not in app_js
 
 
 def test_redact_sensitive_scrubs_tokens_cookies_and_callback_params() -> None:
@@ -399,3 +405,300 @@ def test_http_server_enforces_401_and_csrf() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_progress_tracker_lifecycle_dedupe_classification_and_sanitization() -> None:
+    from miq_demo.webapp.chat_runner import RunJob, _ProgressTracker
+
+    tracker = _ProgressTracker()
+    act0, steps0 = tracker.snapshot()
+    assert act0["phase"] == "queued"
+    assert steps0 == []
+
+    # 1) Response starts -> model thinking, zero steps
+    rid = tracker.on_sse_event(0, "response.in_progress", {"response": {"id": "resp-100", "status": "in_progress"}})
+    assert rid == "resp-100"
+    act1, steps1 = tracker.snapshot()
+    assert act1["phase"] == "thinking"
+    assert steps1 == []
+
+    # 2) mcp_list_tools is tool discovery (NOT business data reading) and duplicate events dedupe
+    list_item = {"id": "mcpl-1", "type": "mcp_list_tools", "server_label": "fabric_iq"}
+    tracker.on_sse_event(0, "response.output_item.added", {"item": list_item})
+    tracker.on_sse_event(0, "response.output_item.added", {"item": list_item})
+    act2, steps2 = tracker.snapshot()
+    assert len(steps2) == 1
+    assert steps2[0]["id"] == "step_discovery"
+    assert steps2[0]["icon"] == "plug"
+    assert steps2[0]["status"] == "in_progress"
+    assert steps2[0]["count"] == 1
+    assert act2["phase"] == "tool"
+    assert act2["icon"] == "plug"
+
+    tracker.on_sse_event(0, "response.output_item.done", {"item": list_item})
+    act2_done, steps2_done = tracker.snapshot()
+    assert steps2_done[0]["status"] == "completed"
+    # Once the tool finishes and no other tool is active, current_activity returns to model thinking!
+    assert act2_done["phase"] == "thinking"
+    assert tracker.observed_tools() == []
+
+    # 3) Ambiguous Fabric call without inventory proof stays general ("step_fabric_general" / "database")
+    fab_general = {
+        "id": "mcp-fab-1",
+        "type": "mcp_call",
+        "server_label": "fabric_iq",
+        "name": "query_fabric_data",
+        "arguments": json.dumps({"question": "Dej mi celkový přehled situace s tokenem Bearer eyJhbGciOi..."}),
+    }
+    tracker.on_sse_event(0, "response.output_item.added", {"item": {**fab_general, "arguments": ""}})
+    _, steps3 = tracker.snapshot()
+    assert steps3[-1]["id"] == "step_fabric_general"
+    assert steps3[-1]["icon"] == "database"
+    assert steps3[-1]["status"] == "in_progress"
+
+    # Now arguments refine to a proven warehouse stock query -> upgrades in-place to warehouse!
+    tracker.on_sse_event(
+        0,
+        "response.mcp_call_arguments.done",
+        {
+            "item_id": "mcp-fab-1",
+            "arguments": json.dumps({"question": "Kolik kusů K-200 je na skladě ve Zlíně a jaká je zásoba?"}),
+        },
+    )
+    act3_inv, steps3_inv = tracker.snapshot()
+    assert steps3_inv[-1]["id"] == "step_fabric_inventory"
+    assert steps3_inv[-1]["icon"] == "warehouse"
+    assert act3_inv["icon"] == "warehouse"
+
+    tracker.on_sse_event(0, "response.output_item.done", {"item": {**fab_general, "arguments": '{"question":"sklad zásoby K-200"}'}})
+    act3_done, steps3_done = tracker.snapshot()
+    assert steps3_done[-1]["status"] == "completed"
+    assert act3_done["phase"] == "thinking"
+    assert "fabric_iq" in tracker.observed_tools()
+
+    # 4) Foundry IQ, Web, and Work IQ (including sensitive Graph path/UPN that must NEVER leak)
+    tracker.on_sse_event(
+        0,
+        "response.output_item.added",
+        {
+            "item": {
+                "id": "mcp-doc-1",
+                "type": "mcp_call",
+                "server_label": "foundry_iq",
+                "name": "knowledge_base_retrieve",
+                "arguments": '{"query":"smlouva Northwind penále"}',
+            }
+        },
+    )
+    assert tracker.snapshot()[1][-1]["icon"] == "document"
+    tracker.on_sse_event(
+        0,
+        "response.output_item.done",
+        {"item": {"id": "mcp-doc-1", "type": "mcp_call", "server_label": "foundry_iq", "name": "knowledge_base_retrieve"}},
+    )
+
+    tracker.on_sse_event(0, "response.output_item.added", {"item": {"id": "ws-1", "type": "web_search_call"}})
+    assert tracker.snapshot()[1][-1]["icon"] == "globe"
+    tracker.on_sse_event(0, "response.output_item.done", {"item": {"id": "ws-1", "type": "web_search_call"}})
+
+    work_item = {
+        "id": "mcp-wiq-1",
+        "type": "mcp_call",
+        "server_label": "work_iq",
+        "name": "fetch",
+        "arguments": json.dumps(
+            {
+                "url": "https://graph.microsoft.com/v1.0/users/jana.kralova@MngEnvMCAP372348.onmicrosoft.com/messages?$top=10",
+                "authorization": "Bearer secret-graph-token-xyz",
+            }
+        ),
+    }
+    tracker.on_sse_event(0, "response.output_item.added", {"item": work_item})
+    _, steps_wiq = tracker.snapshot()
+    assert steps_wiq[-1]["icon"] == "collaboration"
+    assert steps_wiq[-1]["status"] == "in_progress"
+
+    # Simulate a second distinct message query -> increments count cleanly instead of duplicating rows
+    work_item_2 = {**work_item, "id": "mcp-wiq-2"}
+    tracker.on_sse_event(0, "response.output_item.done", {"item": work_item})
+    tracker.on_sse_event(0, "response.output_item.added", {"item": work_item_2})
+    _, steps_wiq2 = tracker.snapshot()
+    assert steps_wiq2[-1]["count"] == 2
+    assert steps_wiq2[-1]["status"] == "in_progress"
+    tracker.on_sse_event(0, "response.output_item.done", {"item": work_item_2})
+
+    # Simulate tool failure on a subsequent step
+    tracker.on_sse_event(
+        0,
+        "response.output_item.added",
+        {
+            "item": {
+                "id": "mcp-fab-fail",
+                "type": "mcp_call",
+                "server_label": "fabric_iq",
+                "error": {"message": "Fabric capacity fabmiqwpztnyltbku34 is paused"},
+            }
+        },
+    )
+    tracker.on_sse_event(0, "response.mcp_call.failed", {"item_id": "mcp-fab-fail"})
+    # Even if output_item.done arrives afterward without an inline error field, failed status must stick!
+    tracker.on_sse_event(
+        0,
+        "response.output_item.done",
+        {"item": {"id": "mcp-fab-fail", "type": "mcp_call", "server_label": "fabric_iq"}},
+    )
+    _, steps_fail = tracker.snapshot()
+    assert steps_fail[-1]["status"] == "failed"
+
+    # Drafting final message
+    tracker.on_sse_event(0, "response.output_item.added", {"item": {"id": "msg-1", "type": "message"}})
+    act_msg, final_steps = tracker.snapshot()
+    assert act_msg["phase"] == "generating"
+
+    job = RunJob(
+        run_id="run-1",
+        user_oid="oid-jana",
+        version="v4",
+        conversation_id="conv-1",
+        question="Test",
+        current_activity=act_msg,
+        steps=final_steps,
+    )
+    serialized_run = json.dumps(job.to_dict(), ensure_ascii=False)
+    for secret_fragment in (
+        "graph.microsoft.com",
+        "jana.kralova",
+        "secret-graph-token-xyz",
+        "eyJhbGciOi",
+        "mcp-wiq-1",
+        "fabmiqwpztnyltbku34",
+    ):
+        assert secret_fragment not in serialized_run
+
+
+def test_sse_background_stream_recovers_via_poll_without_duplicate_post() -> None:
+    from miq_demo.foundry import StreamError
+
+    post_calls = 0
+    get_calls = 0
+
+    def fake_sse_transport(
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        body: bytes | None,
+        *,
+        idle_timeout: float = 180,
+        deadline: float = 900,
+        on_event: Any = None,
+    ):
+        nonlocal post_calls
+        post_calls += 1
+        parsed = json.loads(body.decode("utf-8")) if body else {}
+        assert parsed["background"] is True
+        assert parsed["stream"] is True
+        assert on_event is not None
+        if parsed.get("previous_response_id") == "resp-sse-recover-1":
+            final_cont = {
+                "id": "resp-sse-recover-2",
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "mcp_call",
+                        "id": "fab-err-1",
+                        "server_label": "fabric_iq",
+                        "error": {"message": "Capacity fabmiqwpztnyltbku34 is paused"},
+                    },
+                    {
+                        "type": "message",
+                        "id": "msg-final",
+                        "content": [{"type": "output_text", "text": "Kurz ČNB ověřen po obnovení spojení."}],
+                    },
+                ],
+            }
+            on_event(0.1, "response.completed", {"response": final_cont})
+            return 200, final_cont
+
+        on_event(0.1, "response.created", {"response": {"id": "resp-sse-recover-1", "status": "queued"}})
+        on_event(0.2, "response.output_item.added", {"item": {"id": "ws-live-1", "type": "web_search_call"}})
+        # Socket idle TimeoutError must also trigger poll fallback cleanly without re-POSTing
+        raise TimeoutError("Simulated socket read timeout mid-SSE stream")
+
+    observed_poll_phases: list[str] = []
+
+    def fake_get_transport(
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        body: bytes | None,
+        timeout: float = 300,
+    ) -> tuple[int, dict[str, Any]]:
+        nonlocal post_calls, get_calls
+        if method == "POST":
+            post_calls += 1
+            raise AssertionError("Must NOT re-POST a duplicate request after response.created")
+        get_calls += 1
+        assert url.endswith("/responses/resp-sse-recover-1") or "/responses/resp-sse-recover-1?" in url
+        if get_calls == 1:
+            return 200, {"id": "resp-sse-recover-1", "status": "in_progress", "output": []}
+        return 200, {
+            "id": "resp-sse-recover-1",
+            "status": "completed",
+            "output": [
+                {"type": "web_search_call", "id": "ws-live-1", "status": "completed"},
+                {
+                    "type": "mcp_approval_request",
+                    "id": "mcpr-secret-99",
+                    "server_label": "work_iq",
+                    "name": "do_action",
+                    "arguments": json.dumps(
+                        {"url": "https://graph.microsoft.com/v1.0/users/jana.kralova@MngEnvMCAP372348.onmicrosoft.com/sendMail"}
+                    ),
+                },
+            ],
+        }
+
+    service: KarelChatService | None = None
+
+    def capture_sleep(_sec: float) -> None:
+        assert service is not None
+        for r in service._runs.values():
+            observed_poll_phases.append(r.current_activity["phase"])
+
+    service = KarelChatService(
+        "https://ais-miq.services.ai.azure.com/api/projects/miq-demo",
+        transport=fake_get_transport,
+        sse_transport=fake_sse_transport,
+        poll_interval=0.01,
+        sleep_fn=capture_sleep,
+    )
+
+    started = service.start_run(
+        user_oid="oid-jana",
+        version="v3",
+        message="Jaký je kurz EUR/CZK?",
+        user_token_fn=lambda: "jana-jwt",
+        run_synchronously=True,
+    )
+    # 1 initial POST + 1 approval-denial continuation POST (zero duplicate retry POSTs!)
+    assert post_calls == 2
+    assert get_calls == 2
+    assert "waiting" in observed_poll_phases
+    final_run = service.get_run("oid-jana", started["run"]["run_id"])
+    assert final_run["status"] == "completed"
+    assert final_run["current_activity"]["phase"] == "completed"
+    assert any(step["icon"] == "globe" and step["status"] == "completed" for step in final_run["steps"])
+
+    leaked_check = json.dumps(
+        {"run": final_run, "convs": service.get_all_conversations_view("oid-jana")},
+        ensure_ascii=False,
+    )
+    for forbidden in (
+        "graph.microsoft.com",
+        "jana.kralova",
+        "mcpr-secret-99",
+        "resp-sse-recover",
+        "fabmiqwpztnyltbku34",
+    ):
+        assert forbidden not in leaked_check
+

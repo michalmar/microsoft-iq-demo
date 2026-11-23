@@ -18,9 +18,11 @@
     conversations: {},
     activeRuns: {},
     drafts: { v0: "", v1: "", v2: "", v3: "", v4: "" },
+    failedPrompts: {},
     submittingVersion: "",
     uiError: "",
     pollTimer: null,
+    pollInFlight: false,
     clockTimer: null,
   };
 
@@ -32,13 +34,50 @@
   ];
 
   const STATUS_LABELS = {
-    queued: "Ve frontě Microsoft Foundry",
-    in_progress: "Karel zpracovává dotaz v Microsoft Foundry",
-    denying_write_action: "Bezpečnostní pojistka: zamítám zápisovou akci (režim pouze pro čtení)",
-    completed: "Dokončeno",
+    queued: "Čekám na zahájení v Microsoft Foundry",
+    in_progress: "Karel připravuje odpověď",
+    denying_write_action: "Zamítám zápisovou akci (režim pouze pro čtení)",
+    completed: "Odpověď dokončena",
     failed: "Běh skončil chybou",
     incomplete: "Běh byl ukončen před dokončením",
   };
+
+  const PROGRESS_ICONS = {
+    warehouse:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3V9.5Z"/><path d="M7 20v-7h10v7"/><path d="M7 16.5h10"/></svg>',
+    database:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>',
+    orders:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6"/><path d="M8.5 10h7"/><path d="M8.5 14h7"/><path d="M8.5 18h4.5"/></svg>',
+    truck:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3.5V16h-7z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>',
+    document:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4.5"/></svg>',
+    globe:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a14.5 14.5 0 0 0 0 18"/><path d="M12 3a14.5 14.5 0 0 1 0 18"/></svg>',
+    collaboration:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17.5 3.5 20V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7Z"/><path d="M17.5 9.5H19a2 2 0 0 1 2 2V20l-3-2h-5.5a2 2 0 0 1-2-1.5"/></svg>',
+    calendar:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3.5v3"/><path d="M16 3.5v3"/><path d="M3.5 9.5h17"/></svg>',
+    plug:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5"/><path d="M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-6 6v4"/><path d="M12 17v4"/></svg>',
+    shield:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.5-3.6"/></svg>',
+    spark:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3Z"/></svg>',
+    clock:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>',
+    check:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>',
+    alert:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/></svg>',
+    wrench:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.4-2.4 1.7-2.9Z"/></svg>',
+  };
+
+  function iconSvg(name) {
+    return PROGRESS_ICONS[name] || PROGRESS_ICONS.spark;
+  }
 
   const TOOL_LABELS = {
     fabric_iq: "📊 Fabric IQ",
@@ -271,6 +310,11 @@
     const root = document.documentElement;
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
+    try {
+      window.localStorage.setItem("cm_user_theme", next);
+    } catch (_) {
+      // Ignore restricted storage environments
+    }
     renderApp();
   }
 
@@ -370,7 +414,7 @@
   function syncRunPolling() {
     if (hasAnyRunningJob()) {
       if (!state.pollTimer) {
-        state.pollTimer = window.setInterval(pollActiveRuns, 2500);
+        state.pollTimer = window.setInterval(pollActiveRuns, 1200);
       }
       if (!state.clockTimer) {
         state.clockTimer = window.setInterval(updateLiveRunClocks, 1000);
@@ -400,6 +444,7 @@
   }
 
   async function pollActiveRuns() {
+    if (state.pollInFlight) return;
     const entries = Object.entries(state.activeRuns || {}).filter(
       ([, run]) => run && (run.status === "queued" || run.status === "in_progress")
     );
@@ -408,47 +453,74 @@
       return;
     }
 
+    state.pollInFlight = true;
     let stateChanged = false;
-    for (const [version, run] of entries) {
-      const res = await apiFetch(`/api/chat/runs/${encodeURIComponent(run.run_id)}`);
-      if (res.status === 401) {
-        state.authenticated = false;
-        syncRunPolling();
-        renderApp();
-        return;
-      }
-      if (!res.ok || !res.data) {
-        continue;
-      }
-      const updatedRun = res.data;
-      if (updatedRun.status === "queued" || updatedRun.status === "in_progress") {
-        updatedRun.client_started_ms = run.client_started_ms || Date.now() - (updatedRun.elapsed_seconds || 0) * 1000;
-        if (
-          updatedRun.foundry_status !== run.foundry_status ||
-          JSON.stringify(updatedRun.observed_tool_badges || []) !== JSON.stringify(run.observed_tool_badges || []) ||
-          updatedRun.response_id !== run.response_id
-        ) {
+    let selectedVersionChanged = false;
+    const scrollEl = document.getElementById("chat-messages-scroll");
+    const wasNearBottom = !scrollEl || scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 80;
+    try {
+      for (const [version, run] of entries) {
+        const res = await apiFetch(`/api/chat/runs/${encodeURIComponent(run.run_id)}`);
+        if (res.status === 401) {
+          state.authenticated = false;
+          syncRunPolling();
+          renderApp();
+          return;
+        }
+        if (!res.ok || !res.data) {
+          continue;
+        }
+        const updatedRun = res.data;
+        if (updatedRun.status === "queued" || updatedRun.status === "in_progress") {
+          updatedRun.client_started_ms = run.client_started_ms || Date.now() - (updatedRun.elapsed_seconds || 0) * 1000;
+          if (
+            updatedRun.foundry_status !== run.foundry_status ||
+            JSON.stringify(updatedRun.current_activity || null) !== JSON.stringify(run.current_activity || null) ||
+            JSON.stringify(updatedRun.steps || []) !== JSON.stringify(run.steps || []) ||
+            JSON.stringify(updatedRun.observed_tool_badges || []) !== JSON.stringify(run.observed_tool_badges || [])
+          ) {
+            stateChanged = true;
+            if (version === state.selectedVersion) {
+              selectedVersionChanged = true;
+            }
+          }
+          state.activeRuns[version] = updatedRun;
+        } else {
+          delete state.activeRuns[version];
+          const convRes = await apiFetch(`/api/chat/conversations?version=${encodeURIComponent(version)}`);
+          if (convRes.ok && convRes.data) {
+            state.conversations[version] = convRes.data;
+          }
+          if (updatedRun.status === "failed") {
+            const msgs = (state.conversations[version] && state.conversations[version].messages) || [];
+            const lastUser = [...msgs].reverse().find((m) => m.role === "user");
+            if (lastUser && lastUser.content) {
+              state.failedPrompts[version] = lastUser.content;
+            }
+            if (version === state.selectedVersion) {
+              state.uiError =
+                updatedRun.error_message ||
+                `Běh asistenta Karel (${version}) skončil chybou.`;
+            }
+          } else {
+            delete state.failedPrompts[version];
+          }
           stateChanged = true;
+          if (version === state.selectedVersion) {
+            selectedVersionChanged = true;
+          }
         }
-        state.activeRuns[version] = updatedRun;
-      } else {
-        delete state.activeRuns[version];
-        const convRes = await apiFetch(`/api/chat/conversations?version=${encodeURIComponent(version)}`);
-        if (convRes.ok && convRes.data) {
-          state.conversations[version] = convRes.data;
-        }
-        if (updatedRun.status === "failed") {
-          state.uiError =
-            updatedRun.error_message ||
-            `Běh asistenta Karel (${version}) skončil chybou.`;
-        }
-        stateChanged = true;
       }
+    } finally {
+      state.pollInFlight = false;
     }
 
     syncRunPolling();
     if (stateChanged) {
-      renderApp({ preserveScroll: false, scrollChatBottom: true });
+      renderApp({
+        preserveScroll: true,
+        scrollChatBottom: selectedVersionChanged && wasNearBottom,
+      });
     }
   }
 
@@ -511,7 +583,10 @@
         state.conversations[version] = convRes.data;
       }
       if (startedRun.status === "failed") {
+        state.failedPrompts[version] = rawQuestion;
         state.uiError = startedRun.error_message || `Běh asistenta Karel (${version}) skončil chybou.`;
+      } else {
+        delete state.failedPrompts[version];
       }
     }
     renderApp({ scrollChatBottom: true });
@@ -520,6 +595,7 @@
   async function resetCurrentConversation() {
     const version = state.selectedVersion;
     state.uiError = "";
+    delete state.failedPrompts[version];
     const res = await apiFetch("/api/chat/conversations/reset", {
       method: "POST",
       body: { version },
@@ -921,11 +997,6 @@
                   ? `<span class="badge badge-warning">Bezpečnostní pojistka: zápisová akce zamítnuta (${deniedCount}×) — pouze čtení</span>`
                   : ""
               }
-              ${
-                msg.response_id
-                  ? `<span class="mono" style="color:var(--cp-text-soft);font-size:11px;">ID: ${escapeHtml(msg.response_id)}</span>`
-                  : ""
-              }
             </div>
             ${
               citations.length
@@ -956,6 +1027,56 @@
     `;
   }
 
+  function renderRunProgressCard(activeRun, initialElapsed) {
+    const runStatusKey = activeRun.foundry_status || activeRun.status || "in_progress";
+    const activity = activeRun.current_activity || {
+      icon: "spark",
+      label: STATUS_LABELS[runStatusKey] || "Karel připravuje odpověď",
+    };
+    const steps = Array.isArray(activeRun.steps) ? activeRun.steps : [];
+
+    return `
+      <div class="run-progress-card" role="status" aria-live="polite" aria-atomic="false">
+        <div class="run-progress-head">
+          <div class="run-progress-headline">
+            <span class="run-progress-badge">${iconSvg(activity.icon)}</span>
+            <span class="spinner-ring" aria-hidden="true"></span>
+            <span>${escapeHtml(activity.label || STATUS_LABELS[runStatusKey] || "Karel připravuje odpověď")}</span>
+          </div>
+          <span class="run-progress-elapsed mono" id="live-run-elapsed">${escapeHtml(initialElapsed)}</span>
+        </div>
+        ${
+          steps.length
+            ? `<ul class="run-step-list" aria-label="Průběh prováděných kroků">
+                ${steps
+                  .map((step) => {
+                    const st = step.status || "in_progress";
+                    const cls = st === "in_progress" ? "is-running" : st === "failed" ? "is-failed" : "is-done";
+                    const stateHtml =
+                      st === "in_progress"
+                        ? `<span class="spinner-ring" aria-hidden="true"></span><span>Probíhá</span>`
+                        : st === "failed"
+                          ? `${iconSvg("alert")}<span>Selhalo</span>`
+                          : `${iconSvg("check")}<span>Hotovo</span>`;
+                    return `
+                      <li class="run-step ${cls}" data-step-id="${escapeHtml(step.id || "")}" data-step-status="${escapeHtml(st)}">
+                        <span class="run-step-main">
+                          <span class="run-step-icon">${iconSvg(step.icon)}</span>
+                          <span>${escapeHtml(step.label || "")}</span>
+                          ${Number(step.count) > 1 ? `<span class="run-step-count">${Number(step.count)}×</span>` : ""}
+                        </span>
+                        <span class="run-step-state">${stateHtml}</span>
+                      </li>
+                    `;
+                  })
+                  .join("")}
+               </ul>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
   function renderChatPanel(portal) {
     const versions = portal.versions || [];
     const currentMeta = versions.find((v) => v.version === state.selectedVersion) || {
@@ -979,6 +1100,7 @@
     const messages = conv.messages || [];
     const activeRun = state.activeRuns[state.selectedVersion] || null;
     const draftValue = state.drafts[state.selectedVersion] || "";
+    const failedPrompt = state.failedPrompts[state.selectedVersion] || "";
     const isBusy = Boolean(activeRun) || state.submittingVersion === state.selectedVersion;
 
     let initialElapsed = "0 s";
@@ -989,7 +1111,6 @@
         initialElapsed = formatElapsed(activeRun.elapsed_seconds);
       }
     }
-    const runStatusKey = activeRun ? (activeRun.foundry_status || activeRun.status) : "";
 
     return `
       <div class="chat-backdrop ${state.chatOpen && state.chatExpanded ? "visible" : ""}" data-action="collapse-chat"></div>
@@ -1062,35 +1183,6 @@
         </div>
 
         <div class="chat-messages" id="chat-messages-scroll" role="log" aria-live="polite">
-          ${
-            state.uiError
-              ? `<div class="alert-box alert-danger" role="alert" style="margin:0;">
-                   <strong>Upozornění:</strong> ${escapeHtml(state.uiError)}
-                 </div>`
-              : ""
-          }
-
-          ${
-            messages.length === 0 && !activeRun
-              ? `
-                <div class="empty-chat">
-                  <h3>${escapeHtml(currentMeta.label)} — ${escapeHtml(currentMeta.subtitle)}</h3>
-                  <p>
-                    Tato varianta má samostatnou konverzaci oddělenou od ostatních stupňů <code>v0–v4</code>.
-                    Data zobrazená na portálu vlevo se do promptu nikdy nevkládají — Karel odpovídá výhradně podle modelu a nástrojů přiřazených dané verzi v Microsoft Foundry.
-                  </p>
-                  <div style="padding:12px;border-radius:0.625rem;background:var(--cp-bg-elevated);border:1px solid var(--cp-border);margin-bottom:12px;font-size:13px;">
-                    <strong>Doporučený scénářový dotaz:</strong><br>
-                    „${escapeHtml(portal.canonical_question)}“
-                  </div>
-                  <button type="button" class="btn btn-soft btn-sm" data-action="fill-canonical-question">
-                    Vložit scénářový dotaz do pole
-                  </button>
-                </div>
-              `
-              : ""
-          }
-
           ${messages
             .map((msg) => {
               if (msg.role === "user") {
@@ -1107,31 +1199,18 @@
             })
             .join("")}
 
+          ${activeRun ? renderRunProgressCard(activeRun, initialElapsed) : ""}
+
           ${
-            activeRun
-              ? `
-                <div class="run-status-card" role="status">
-                  <div class="run-status-top">
-                    <span><span class="pulse-dot" aria-hidden="true"></span>${escapeHtml(STATUS_LABELS[runStatusKey] || runStatusKey)}</span>
-                    <span class="mono" id="live-run-elapsed">${escapeHtml(initialElapsed)}</span>
-                  </div>
-                  <div class="run-status-detail">
-                    Agent <span class="mono">${escapeHtml(activeRun.agent_name)}</span> pracuje v asynchronním režimu Microsoft Foundry Responses.
-                    ${
-                      activeRun.observed_tool_badges && activeRun.observed_tool_badges.length
-                        ? `<div style="margin-top:6px;">Potvrzená volání nástrojů: ${activeRun.observed_tool_badges
-                            .map((t) => `<span class="badge badge-accent">${escapeHtml(t)}</span>`)
-                            .join(" ")}</div>`
-                        : `<div style="margin-top:4px;">Stav je čten živě z Foundry API bez simulovaného průběhu (varianty s nástroji obvykle trvají 3–6 minut).</div>`
-                    }
-                    ${
-                      activeRun.response_id
-                        ? `<div class="mono" style="margin-top:4px;font-size:11px;color:var(--cp-text-soft);">Response ID: ${escapeHtml(activeRun.response_id)}</div>`
-                        : ""
-                    }
-                  </div>
-                </div>
-              `
+            state.uiError
+              ? `<div class="alert-box alert-danger" role="alert" style="margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                   <span><strong>Upozornění:</strong> ${escapeHtml(state.uiError)}</span>
+                   ${
+                     failedPrompt && !isBusy
+                       ? `<button type="button" class="btn btn-sm" data-action="restore-failed-prompt">Vrátit dotaz k opakování</button>`
+                       : ""
+                   }
+                 </div>`
               : ""
           }
         </div>
@@ -1275,6 +1354,10 @@
 
     const prevScrollEl = document.getElementById("chat-messages-scroll");
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : null;
+    const prevComposer = document.getElementById("karel-composer-input");
+    const composerHadFocus = Boolean(prevComposer && document.activeElement === prevComposer);
+    const prevSelStart = composerHadFocus ? prevComposer.selectionStart : null;
+    const prevSelEnd = composerHadFocus ? prevComposer.selectionEnd : null;
 
     if (state.loading) {
       root.innerHTML = `<main class="auth-shell"><div class="auth-card">Ověřuji relaci a načítám podnikový portál Contoso Moravia…</div></main>`;
@@ -1292,11 +1375,13 @@
       }
     }
 
-    if (options.focusComposer) {
+    if (options.focusComposer || composerHadFocus) {
       const input = document.getElementById("karel-composer-input");
       if (input && !input.disabled) {
         input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        const start = options.focusComposer ? input.value.length : (prevSelStart ?? input.value.length);
+        const end = options.focusComposer ? input.value.length : (prevSelEnd ?? input.value.length);
+        input.setSelectionRange(start, end);
       }
     }
   }
@@ -1332,6 +1417,13 @@
     } else if (action === "fill-canonical-question") {
       if (state.portal && state.portal.canonical_question) {
         state.drafts[state.selectedVersion] = state.portal.canonical_question;
+        renderApp({ focusComposer: true });
+      }
+    } else if (action === "restore-failed-prompt") {
+      const prev = state.failedPrompts[state.selectedVersion];
+      if (prev) {
+        state.drafts[state.selectedVersion] = prev;
+        state.uiError = "";
         renderApp({ focusComposer: true });
       }
     } else if (action === "open-karel-with-prompt") {

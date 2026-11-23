@@ -647,6 +647,29 @@ class OfflineDeliverablesPackageTest(unittest.TestCase):
             self.assertIsNotNone(intro_tag)
             self.assertIsNone(re.search(r"\bopen\b", intro_tag.group(0)))
 
+            # Webapp-unified light-blue Contoso Moravia + Karel chat styling & anti-fabrication checks
+            base_facts_check = mod.derive_deck_facts(date(2026, 11, 26))
+            for doc_label, doc_text in (("standalone", standalone), ("records_html", records_html)):
+                self.assertIn("Contoso Moravia ERP", doc_text, doc_label)
+                self.assertIn("Karel · AI asistent provozu a nákupu", doc_text, doc_label)
+                self.assertIn("--cp-bg: #f3f6fb", doc_text, doc_label)
+                self.assertIn("--cp-accent: #1d4ed8", doc_text, doc_label)
+                self.assertIn('class="cm-msg cm-msg-user"', doc_text, doc_label)
+                self.assertIn(base_facts_check.question, doc_text, doc_label)
+                for rung in ("v0", "v1", "v2", "v3", "v4"):
+                    self.assertIn(f"Karel {rung}", doc_text, f"{doc_label} missing Karel {rung} tab")
+                for fake_live in (
+                    "Foundry MI připojeno",
+                    "Odhlásit",
+                    "Nová konverzace",
+                    "Vlákno: conv_",
+                    "conv_v4_",
+                    "Odeslat (",
+                    "<textarea",
+                ):
+                    self.assertNotIn(fake_live, doc_text, f"{doc_label} must not contain fake live UI {fake_live!r}")
+            self.assertEqual(len(re.findall(r"<h1\b", standalone)), 1, "Deck must preserve exactly one <h1>")
+
             backup_phrase = "Toto je zaznamenaný běh, ne právě dokončená živá odpověď."
             expected_title = "Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)"
             for doc_name, content in (("presenter-guide.md", guide_md), ("presenter-console.html", console_html)):

@@ -1005,7 +1005,120 @@ def _render_verbatim_markdown_safe_html(md_text: str, rung: str | None = None) -
     return highlighted_html
 
 
-def _render_record_article_html(rec: RecordedRunEvidence, id_prefix: str) -> str:
+_RECORD_VERSION_UI_META: dict[str, tuple[str, str]] = {
+    "v0": (
+        "Bez podnikových zdrojů",
+        "Pouze obecný model a zadání v promptu (žádné nástroje).",
+    ),
+    "v1": (
+        "+ Fabric IQ (sklady, výroba a zakázky)",
+        "Přístup k provozním tabulkám v Microsoft Fabric (delegovaně).",
+    ),
+    "v2": (
+        "+ Foundry IQ (smlouvy a interní směrnice)",
+        "Znalostní báze smluv, SLA a nákupních pravidel v Azure AI Search.",
+    ),
+    "v3": (
+        "+ Web IQ (veřejný kontext z webu)",
+        "Ověřené veřejné zdroje: oficiální kurz ČNB a dopravní uzavírky.",
+    ),
+    "v4": (
+        "+ Work IQ (e-maily, Teams a kalendář Jany)",
+        "Plný kontext provozní ředitelky v Microsoft 365 (delegovaně, pouze čtení).",
+    ),
+}
+
+_SERVER_PILL_LABELS: dict[str, str] = {
+    "fabric": "📊 Fabric IQ",
+    "foundry_iq": "📚 Foundry IQ",
+    "web-iq": "🌐 Web IQ",
+    "work_iq": "👥 Work IQ",
+}
+
+
+def _format_elapsed_cs(seconds: float) -> str:
+    sec_cs = f"{seconds:.1f}".replace(".", ",")
+    whole = int(round(seconds))
+    if whole < 60:
+        return f"{sec_cs} s"
+    mins = whole // 60
+    rem = whole % 60
+    return f"{mins} min {rem} s ({sec_cs} s)"
+
+
+def _run_suite_label(rec: RecordedRunEvidence) -> str:
+    if "run11" in rec.source_relpath:
+        return "Run 11"
+    if "run12" in rec.source_relpath:
+        return "Run 12"
+    return "Historický běh"
+
+
+def _render_provenance_pills_html(rec: RecordedRunEvidence) -> str:
+    import html as html_mod
+
+    seen: list[str] = []
+    for tc in rec.tool_calls:
+        if tc.server_label not in seen:
+            seen.append(tc.server_label)
+    pills: list[str] = []
+    if not seen:
+        pills.append('<span class="cm-prov-pill">Pouze model (bez externích nástrojů)</span>')
+    else:
+        for srv in seen:
+            label = _SERVER_PILL_LABELS.get(srv, srv)
+            pills.append(f'<span class="cm-prov-pill">{html_mod.escape(label)}</span>')
+    pills.append(
+        f'<span class="cm-prov-pill cm-prov-pill--ro">Režim pouze čtení (do_action = {rec.do_action_count}×)</span>'
+    )
+    return "".join(pills)
+
+
+def _render_erp_sidebar_backdrop_html(facts: DeckFacts) -> str:
+    import html as html_mod
+
+    esc = html_mod.escape
+    stock_cs = num(facts.stock_units, 0).replace(NBSP, " ")
+    orders_cnt = len(facts.orders)
+    return f"""<aside class="cm-erp-sidebar" aria-hidden="true">
+      <div class="cm-nav-group">
+        <div class="cm-nav-group-label">Provozní moduly</div>
+        <div class="cm-nav-item cm-nav-item--active"><span>Přehled provozu</span></div>
+        <div class="cm-nav-item"><span>Sklady a zásoby</span></div>
+        <div class="cm-nav-item"><span>Nákup a dodavatelé</span></div>
+        <div class="cm-nav-item"><span>Zákaznické zakázky</span></div>
+      </div>
+      <div class="cm-erp-peek">
+        <div class="cm-erp-peek-label">Statický podklad scénáře</div>
+        <div class="cm-erp-mini-alert">
+          <strong>UD-001 · Northwind</strong>
+          <span>Výpadek {esc(facts.component_code)} (+{facts.delay_days} dní)</span>
+        </div>
+        <div class="cm-erp-mini-kpis">
+          <div class="cm-erp-mini-kpi">
+            <span class="cm-erp-mini-k">Zásoba {esc(facts.component_code)}</span>
+            <strong class="cm-erp-mini-v cm-erp-mini-v--danger">{esc(stock_cs)} ks</strong>
+            <span class="cm-erp-mini-s">pokrytí {facts.stock_cover_days} dní</span>
+          </div>
+          <div class="cm-erp-mini-kpi">
+            <span class="cm-erp-mini-k">Zakázky v ohrožení</span>
+            <strong class="cm-erp-mini-v cm-erp-mini-v--warn">{orders_cnt} zakázek</strong>
+            <span class="cm-erp-mini-s">závod {esc(facts.company_city)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="cm-sidebar-note">
+        <strong>Historický offline záznam</strong><br>
+        Vzhled sjednocen s webovou aplikací Contoso Moravia ERP · zobrazena uložená data z 12. 11. 2026 bez živého napojení.
+      </div>
+    </aside>"""
+
+
+def _render_record_article_html(
+    rec: RecordedRunEvidence,
+    id_prefix: str,
+    canonical_question: str,
+) -> str:
     import html as html_mod
 
     esc = html_mod.escape
@@ -1056,29 +1169,54 @@ def _render_record_article_html(rec: RecordedRunEvidence, id_prefix: str) -> str
         if rec.automated_failures
         else ""
     )
+    ver_sub, ver_sources = _RECORD_VERSION_UI_META.get(rec.rung, (rec.rung, ""))
+    dur_cs = _format_elapsed_cs(rec.seconds)
+    suite_label = _run_suite_label(rec)
+    prov_pills_html = _render_provenance_pills_html(rec)
 
     return f"""<article class="ig-rec-article" id="{id_prefix}-{rec.rung}">
+  <div class="cm-version-context-strip">
+    <span><strong>{esc(ver_sub)}:</strong> {esc(ver_sources)}</span>
+    <span class="cm-mono cm-context-meta">Záznam: {esc(suite_label)} · pořízeno {esc(rec.captured_date_cs)}</span>
+  </div>
+
   <div class="ig-rec-banner">
     <div class="ig-rec-badges">
       <span class="ig-rec-badge ig-rec-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
       {backup_badge}
-      <span class="ig-rec-pill {verdict_cls}">Pořízeno: {esc(rec.captured_date_cs)} ({esc(rec.captured_time_cet)}) · {esc(rec.agent_version)} · {rec.seconds:.1f} s · do_action: {rec.do_action_count}×</span>
+      <span class="ig-rec-pill {verdict_cls}">Pořízeno: {esc(rec.captured_date_cs)} ({esc(rec.captured_time_cet)}) · {esc(rec.agent_version)} · Doba běhu: {esc(dur_cs)} · do_action: {rec.do_action_count}×</span>
     </div>
     <p class="ig-rec-disclosure-line">
-      Textový záznam kvalifikovaného API běhu (nejde o screenshot portálu Foundry ani video) · Povinná věta pro publikum: <strong>„{esc(VERBATIM_BACKUP_DISCLOSURE)}“</strong>
+      Uložený výstup Responses API v designu webové aplikace (nejde o živou relaci) · Povinná věta pro publikum: <strong>„{esc(VERBATIM_BACKUP_DISCLOSURE)}“</strong>
     </p>
     {cnb_note}
   </div>
 
-  <details class="ig-rec-box ig-rec-verbatim-box" data-rec-section="answer" open>
-    <summary class="ig-rec-box-summary">
-      <span class="ig-rec-box-title">Doslovná uložená odpověď agenta (<code>{esc(rec.agent_version)}</code>, kompletní originál · {highlight_count}× zvýrazněný klíčový nález)</span>
-      <span class="ig-rec-box-hint" aria-hidden="true"></span>
+  <div class="cm-msg cm-msg-user">
+    <div class="cm-msg-head">
+      <span>Jana Králová · kanonický dotaz scénáře (stejný pro v0–v4)</span>
+    </div>
+    <div class="cm-user-bubble">{esc(canonical_question)}</div>
+  </div>
+
+  <details class="ig-rec-box ig-rec-verbatim-box cm-assistant-card" data-rec-section="answer" open>
+    <summary class="ig-rec-box-summary cm-assistant-summary">
+      <span class="ig-rec-box-title">
+        <span class="cm-msg-karel-chip" aria-hidden="true">KA</span>
+        <span><strong>Karel ({esc(rec.rung)})</strong> · <code>{esc(rec.agent_version)}</code> · Doslovná uložená odpověď ({highlight_count}× zvýrazněný klíčový nález)</span>
+      </span>
+      <span class="cm-summary-right">
+        <span class="cm-mono cm-elapsed-tag">Doba běhu: {esc(dur_cs)}</span>
+        <span class="ig-rec-box-hint" aria-hidden="true"></span>
+      </span>
     </summary>
-    <div class="ig-rec-box-body">
-      <p class="ig-rec-mark-legend">Zvýrazněné pasáže (<mark class="ig-finding-mark">klíčový nález</mark>) jsou pouze vizuální anotací nad nezměněným textem odpovědi.</p>
+    <div class="ig-rec-box-body cm-assistant-body">
       <div class="ig-verbatim-answer">
 {rendered_md}
+      </div>
+      <div class="cm-msg-provenance">
+        {prov_pills_html}
+        <span class="cm-mark-note">Zvýraznění (<span class="ig-finding-swatch">nález</span>) = vizuální anotace nad nezměněným textem</span>
       </div>
     </div>
   </details>
@@ -1185,235 +1323,692 @@ def _backup_viewer_shared_css() -> str:
   .ig-backup-open-btn:focus-visible {
     opacity: 1;
   }
+
+  /* Contoso Moravia ERP + Karel Webapp Light-Blue Design System (always light-blue, scoped to record viewers) */
   .ig-backup-dialog,
-  .rec-theme-scope {
-    --rec-bg: #0b1533;
-    --rec-head-bg: #070e26;
-    --rec-text: #f4f3f5;
-    --rec-muted: #dbe7f6;
-    --rec-accent: #ade5f1;
-    --rec-border: rgba(173, 229, 241, 0.34);
-    --rec-box-bg: rgba(16, 30, 66, 0.88);
-    --rec-box-open-bg: #070d22;
-    --rec-summary-hover: rgba(173, 229, 241, 0.10);
-    --rec-banner-bg: rgba(66, 32, 6, 0.68);
-    --rec-banner-border: #ffd34e;
-    --rec-banner-text: #fef3c7;
-    --rec-rate-bg: rgba(5, 7, 33, 0.72);
-    --rec-table-th-bg: rgba(27, 48, 87, 0.78);
-    --rec-quote-bg: rgba(255, 255, 255, 0.05);
-    --rec-raw-bg: #030714;
-    --rec-url-fg: #bae6fd;
-    --rec-cite-bg: rgba(173, 229, 241, 0.14);
-    --rec-mark-bg: rgba(255, 211, 78, 0.22);
-    --rec-mark-border: rgba(255, 211, 78, 0.72);
-    --rec-mark-bar: #ffd34e;
-    --rec-mark-fg: #fffdf5;
-  }
+  html[data-theme="dark"] .ig-backup-dialog,
   html[data-theme="light"] .ig-backup-dialog,
-  html[data-theme="light"] .rec-theme-scope {
-    --rec-bg: #f8fafc;
-    --rec-head-bg: #eef2f8;
-    --rec-text: #0f172a;
-    --rec-muted: #334155;
-    --rec-accent: #005ba1;
-    --rec-border: rgba(15, 23, 42, 0.22);
-    --rec-box-bg: #ffffff;
-    --rec-box-open-bg: #ffffff;
-    --rec-summary-hover: rgba(0, 91, 161, 0.07);
-    --rec-banner-bg: #fffbeb;
-    --rec-banner-border: #b45309;
-    --rec-banner-text: #78350f;
-    --rec-rate-bg: #f1f5f9;
-    --rec-table-th-bg: #e2e8f0;
-    --rec-quote-bg: #f1f5f9;
-    --rec-raw-bg: #f1f5f9;
-    --rec-url-fg: #0369a1;
-    --rec-cite-bg: rgba(0, 91, 161, 0.10);
+  body.rec-theme-scope {
+    color-scheme: light;
+    --cp-bg: #f3f6fb;
+    --cp-bg-elevated: #f8fafd;
+    --cp-surface: #ffffff;
+    --cp-surface-soft: #edf2f9;
+    --cp-border: #d8e1ee;
+    --cp-border-strong: #94a3b8;
+    --cp-text: #0f172a;
+    --cp-text-muted: #475569;
+    --cp-text-soft: #64748b;
+    --cp-accent: #1d4ed8;
+    --cp-accent-hover: #1e40af;
+    --cp-accent-soft: rgba(29, 78, 216, 0.08);
+    --cp-accent-border: rgba(29, 78, 216, 0.28);
+    --cp-accent-fg: #ffffff;
+    --cp-brand-bg: #0f294a;
+    --cp-brand-fg: #ffffff;
+    --cp-success: #15803d;
+    --cp-success-soft: rgba(21, 128, 61, 0.10);
+    --cp-warning: #b45309;
+    --cp-warning-soft: rgba(180, 83, 9, 0.12);
+    --cp-danger: #dc2626;
+    --cp-danger-soft: rgba(220, 38, 38, 0.10);
+    --cp-font: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+    --cp-mono: Consolas, "Courier New", Courier, monospace;
     --rec-mark-bg: #fef08a;
-    --rec-mark-border: #ca8a04;
+    --rec-mark-border: #d97706;
     --rec-mark-bar: #b45309;
     --rec-mark-fg: #0f172a;
   }
-  .ig-backup-dialog {
-    width: min(1160px, calc(100vw - 36px));
-    max-height: calc(100vh - 40px);
+
+  .ig-backup-dialog:not([open]) {
+    display: none;
+  }
+  .ig-backup-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(1380px, calc(100vw - 28px));
+    height: min(860px, calc(100vh - 28px));
+    max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 28px);
     margin: auto;
     padding: 0;
-    border-radius: 18px;
-    border: 1.5px solid var(--rec-border);
-    background: var(--rec-bg);
-    color: var(--rec-text);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
-    font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    border-radius: 16px;
+    border: 1px solid #cbd5e1;
+    background: var(--cp-bg);
+    color: var(--cp-text);
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.56);
+    font-family: var(--cp-font);
+    overflow: hidden;
   }
   .ig-backup-dialog::backdrop {
-    background: rgba(3, 5, 20, 0.78);
+    background: rgba(15, 23, 42, 0.68);
   }
-  .ig-backup-dialog-head {
-    position: sticky;
-    top: 0;
-    z-index: 4;
+  .ig-backup-dialog *,
+  body.rec-theme-scope * {
+    box-sizing: border-box;
+  }
+  .cm-mono {
+    font-family: var(--cp-mono);
+  }
+
+  /* Contoso Moravia ERP Topbar */
+  .cm-topbar {
+    min-height: 50px;
+    background: var(--cp-surface);
+    border-bottom: 1px solid var(--cp-border);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 14px 20px;
-    background: var(--rec-head-bg);
-    border-bottom: 1px solid var(--rec-border);
+    gap: 8px 12px;
+    padding: 6px 14px;
+    flex-shrink: 0;
   }
-  .ig-backup-tabs {
+  .cm-brand {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+    min-width: 0;
   }
-  .ig-backup-tab {
-    font: inherit;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 13.5px;
+  .cm-brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--cp-brand-bg);
+    color: var(--cp-brand-fg);
+    display: grid;
+    place-items: center;
     font-weight: 700;
-    padding: 7px 14px;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+  .cm-brand-title {
+    margin: 0;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.2;
+    color: var(--cp-text);
+  }
+  .cm-brand-sub {
+    font-size: 11px;
+    color: var(--cp-text-muted);
+    line-height: 1.25;
+  }
+  .cm-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
     border-radius: 999px;
-    border: 1px solid var(--rec-border);
-    background: rgba(128, 148, 184, 0.12);
-    color: var(--rec-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cm-mode-badge--record {
+    background: #fef3c7;
+    border: 1px solid #d97706;
+    color: #92400e;
+  }
+  .cm-mode-badge--v4 {
+    background: #fce7f3;
+    border: 1px solid #db2777;
+    color: #9d174d;
+  }
+  .cm-mode-badge[hidden] {
+    display: none !important;
+  }
+  .cm-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  @media (min-width: 1280px) {
+    .cm-topbar,
+    .cm-brand,
+    .cm-topbar-actions {
+      flex-wrap: nowrap;
+    }
+    .cm-topbar-actions {
+      flex-shrink: 0;
+    }
+    .cm-brand > div {
+      min-width: 0;
+    }
+    .cm-brand-title,
+    .cm-brand-sub {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .cm-context-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--cp-surface-soft);
+    border: 1px solid var(--cp-border);
+    font-size: 11.5px;
+    color: var(--cp-text);
+    white-space: nowrap;
+  }
+  .cm-user-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--cp-accent);
+    color: var(--cp-accent-fg);
+    display: inline-grid;
+    place-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .cm-active-panel-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 7px;
+    background: var(--cp-accent-soft);
+    border: 1px solid var(--cp-accent-border);
+    color: var(--cp-accent);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .cm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--cp-border);
+    background: var(--cp-surface);
+    color: var(--cp-text);
+    font-family: var(--cp-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
   }
-  .ig-backup-tab[aria-selected="true"] {
-    background: #005ba1;
-    border-color: #ade5f1;
-    color: #ffffff;
+  .cm-btn:hover,
+  .cm-btn:focus-visible {
+    background: var(--cp-surface-soft);
+    border-color: var(--cp-border-strong);
   }
-  .ig-backup-tab--v4[aria-selected="true"] {
-    background: #9e1b63;
-    border-color: #f9b4ce;
-    color: #ffffff;
+  .cm-btn-primary {
+    background: var(--cp-accent);
+    border-color: var(--cp-accent);
+    color: var(--cp-accent-fg);
   }
-  .ig-backup-close-btn {
-    font: inherit;
+  .cm-btn-primary:hover,
+  .cm-btn-primary:focus-visible {
+    background: var(--cp-accent-hover);
+    border-color: var(--cp-accent-hover);
+    color: var(--cp-accent-fg);
+  }
+
+  /* Two-column ERP Backdrop + Expanded Karel Chat Panel */
+  .cm-workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    background: var(--cp-bg);
+  }
+  @media (max-width: 1080px) {
+    .cm-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cm-erp-sidebar {
+      display: none !important;
+    }
+  }
+  .cm-erp-sidebar {
+    background: var(--cp-bg-elevated);
+    border-right: 1px solid var(--cp-border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .cm-nav-group-label,
+  .cm-erp-peek-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cp-text-soft);
+    padding: 4px 8px;
+  }
+  .cm-nav-item {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    color: var(--cp-text-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .cm-nav-item--active {
+    background: var(--cp-accent-soft);
+    border-color: var(--cp-accent-border);
+    color: var(--cp-accent);
+    font-weight: 600;
+  }
+  .cm-erp-peek {
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(226, 232, 240, 0.55);
+    border: 1px solid var(--cp-border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    opacity: 0.88;
+  }
+  .cm-erp-mini-alert {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: var(--cp-surface);
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    border-left: 3.5px solid var(--cp-danger);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11.5px;
+    color: var(--cp-text);
+  }
+  .cm-erp-mini-alert span {
+    color: var(--cp-text-muted);
+    font-size: 11px;
+  }
+  .cm-erp-mini-kpis {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .cm-erp-mini-kpi {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .cm-erp-mini-k {
+    font-size: 10.5px;
+    color: var(--cp-text-muted);
+    font-weight: 600;
+  }
+  .cm-erp-mini-v {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .cm-erp-mini-v--danger {
+    color: var(--cp-danger);
+  }
+  .cm-erp-mini-v--warn {
+    color: var(--cp-warning);
+  }
+  .cm-erp-mini-s {
+    font-size: 10.5px;
+    color: var(--cp-text-soft);
+  }
+  .cm-sidebar-note {
+    margin-top: auto;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: var(--cp-surface-soft);
+    border: 1px solid var(--cp-border);
+    font-size: 11px;
+    color: var(--cp-text-muted);
+    line-height: 1.4;
+  }
+
+  /* Expanded Karel Chat Card */
+  .cm-chat-stage {
+    min-width: 0;
+    min-height: 0;
+    padding: 10px 14px 12px;
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.16), rgba(243, 246, 251, 0.92));
+    display: flex;
+    flex-direction: column;
+  }
+  .cm-chat-panel {
+    flex: 1;
+    min-height: 0;
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    border-radius: 14px;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.14);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cm-chat-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--cp-border);
+    background: var(--cp-bg-elevated);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .cm-chat-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cm-karel-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--cp-accent);
+    color: var(--cp-accent-fg);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .cm-chat-title {
+    margin: 0;
     font-size: 14px;
     font-weight: 700;
-    padding: 7px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.38);
-    background: #1b3057;
-    color: #ffffff;
-    cursor: pointer;
+    color: var(--cp-text);
+    line-height: 1.25;
   }
-  .ig-backup-close-btn:hover {
-    border-color: #ade5f1;
+  .cm-chat-sub {
+    font-size: 11.5px;
+    color: var(--cp-text-muted);
+    font-family: var(--cp-mono);
+  }
+  .cm-chat-header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .cm-ro-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--cp-surface-soft);
+    border: 1px solid var(--cp-border);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--cp-text-muted);
+  }
+
+  /* 5-Column Version Ladder Selector */
+  .cm-ladder-bar {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--cp-border);
+    background: var(--cp-bg-elevated);
+    flex-shrink: 0;
+  }
+  .cm-version-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (max-width: 760px) {
+    .cm-version-tabs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .cm-version-tab {
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--cp-border);
+    background: var(--cp-surface);
+    color: var(--cp-text-muted);
+    font-family: var(--cp-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 100ms ease;
+  }
+  .cm-version-tab:hover,
+  .cm-version-tab:focus-visible {
+    border-color: var(--cp-accent);
+    color: var(--cp-text);
+  }
+  .cm-tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--cp-border-strong);
+    flex-shrink: 0;
+  }
+  .cm-version-tab[aria-selected="true"],
+  .cm-version-tab.is-active {
+    background: var(--cp-accent);
+    border-color: var(--cp-accent);
+    color: var(--cp-accent-fg);
+  }
+  .cm-version-tab[aria-selected="true"] .cm-tab-dot,
+  .cm-version-tab.is-active .cm-tab-dot {
+    background: #ffffff;
+  }
+  .cm-tab-backup-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    background: #fce7f3;
+    color: #9d174d;
+    border: 1px solid rgba(219, 39, 119, 0.35);
+  }
+  .cm-version-tab[aria-selected="true"] .cm-tab-backup-tag,
+  .cm-version-tab.is-active .cm-tab-backup-tag {
+    background: #fdf2f8;
+    color: #9d174d;
+    border-color: #ffffff;
+  }
+
+  /* Scrollable Chat Stream */
+  .cm-tabpanel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cm-tabpanel[hidden] {
+    display: none !important;
   }
   .ig-backup-scroll {
-    max-height: calc(100vh - 118px);
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    padding: 16px 22px 24px;
+    padding: 12px 18px 18px;
+    background: var(--cp-bg);
   }
   .ig-rec-article {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    font-size: 15.5px;
-    line-height: 1.52;
-    color: var(--rec-text);
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.54;
+    color: var(--cp-text);
   }
+  .cm-version-context-strip {
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    font-size: 12px;
+    color: var(--cp-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .cm-version-context-strip strong {
+    color: var(--cp-text);
+  }
+  .cm-context-meta {
+    font-size: 11.5px;
+    color: var(--cp-text-soft);
+  }
+
+  /* Permanent Historical Record Frame */
   .ig-rec-banner {
-    padding: 12px 16px;
-    border-radius: 14px;
-    background: var(--rec-banner-bg);
-    border: 1.5px solid var(--rec-banner-border);
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1.5px solid #d97706;
+    color: #78350f;
   }
   .ig-rec-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 3px;
   }
   .ig-rec-badge {
     display: inline-block;
-    padding: 4px 12px;
+    padding: 2px 9px;
     border-radius: 999px;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12.5px;
+    font-family: var(--cp-mono);
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
   }
   .ig-rec-badge--record {
-    background: #ffd34e;
-    color: #050721;
+    background: #b45309;
+    color: #ffffff;
   }
   .ig-rec-badge--v4 {
-    background: #da4494;
+    background: #be185d;
     color: #ffffff;
   }
   .ig-rec-pill {
     display: inline-block;
-    padding: 3px 10px;
+    padding: 2px 9px;
     border-radius: 999px;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12px;
+    font-family: var(--cp-mono);
+    font-size: 11px;
     font-weight: 700;
   }
   .ig-rec-pill--ok {
-    background: #14532d;
-    border: 1px solid #86efac;
-    color: #ffffff;
+    background: #dcfce7;
+    border: 1px solid #15803d;
+    color: #14532d;
   }
   .ig-rec-pill--warn {
-    background: #713f12;
-    border: 1px solid #fde047;
-    color: #ffffff;
-  }
-  .ig-rec-provenance,
-  .ig-rec-adjudication {
-    margin: 4px 0;
-    font-size: 13.5px;
-    color: var(--rec-muted);
+    background: #fef3c7;
+    border: 1px solid #b45309;
+    color: #78350f;
   }
   .ig-rec-disclosure-line {
-    margin: 4px 0 2px;
-    font-size: 14px;
-    color: var(--rec-banner-text);
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.38;
+    color: #78350f;
   }
   .ig-rec-rate-note {
-    margin-top: 8px;
-    padding: 7px 12px;
-    border-radius: 8px;
-    background: var(--rec-rate-bg);
-    border-left: 3px solid var(--rec-accent);
-    font-size: 13px;
-    color: var(--rec-text);
+    margin-top: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid rgba(29, 78, 216, 0.24);
+    border-left: 3.5px solid var(--cp-accent);
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: var(--cp-text);
   }
-  /* Collapsible record boxes: only agent answer open by default */
+
+  /* User Prompt Bubble (matching webapp .msg-user) */
+  .cm-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cm-msg-user {
+    align-self: flex-end;
+    max-width: min(88%, 820px);
+  }
+  .cm-msg-head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--cp-text-muted);
+  }
+  .cm-user-bubble {
+    background: var(--cp-accent-soft);
+    border: 1px solid var(--cp-accent-border);
+    border-radius: 12px 12px 4px 12px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.48;
+    color: var(--cp-text);
+  }
+
+  /* Collapsible Record Boxes: Answer styled as Karel's White Assistant Bubble */
   .ig-rec-box {
-    border-radius: 14px;
-    background: var(--rec-box-bg);
-    border: 1px solid var(--rec-border);
+    border-radius: 12px;
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
     overflow: hidden;
   }
-  .ig-rec-verbatim-box[open] {
-    background: var(--rec-box-open-bg);
-    border: 1.5px solid var(--rec-accent);
+  .cm-assistant-card {
+    border-radius: 4px 12px 12px 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .cm-assistant-card[open] {
+    border: 1.5px solid rgba(29, 78, 216, 0.36);
+    background: var(--cp-surface);
   }
   .ig-rec-box-summary {
     list-style: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 11px 16px;
+    gap: 10px;
+    padding: 9px 14px;
     cursor: pointer;
     user-select: none;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--rec-accent);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cp-text);
+    background: var(--cp-bg-elevated);
+  }
+  .cm-assistant-summary {
+    background: var(--cp-bg-elevated);
+    color: var(--cp-text);
   }
   .ig-rec-box-summary::-webkit-details-marker {
     display: none;
   }
   .ig-rec-box-summary:hover {
-    background: var(--rec-summary-hover);
+    background: var(--cp-surface-soft);
   }
   .ig-rec-box-title {
     display: inline-flex;
@@ -1424,22 +2019,46 @@ def _backup_viewer_shared_css() -> str:
   .ig-rec-box-title::before {
     content: "▸";
     display: inline-block;
-    width: 14px;
-    transition: transform 0.16s ease;
-    color: var(--rec-accent);
+    width: 12px;
+    transition: transform 0.15s ease;
+    color: var(--cp-accent);
   }
   .ig-rec-box[open] > .ig-rec-box-summary .ig-rec-box-title::before {
     transform: rotate(90deg);
   }
+  .cm-msg-karel-chip {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--cp-accent);
+    color: var(--cp-accent-fg);
+    display: inline-grid;
+    place-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .cm-summary-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .cm-elapsed-tag {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--cp-text-muted);
+  }
   .ig-rec-box-hint {
     flex-shrink: 0;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 11.5px;
+    font-family: var(--cp-mono);
+    font-size: 11px;
     font-weight: 600;
-    padding: 2px 9px;
+    padding: 2px 8px;
     border-radius: 999px;
-    border: 1px solid var(--rec-border);
-    color: var(--rec-muted);
+    border: 1px solid var(--cp-border);
+    background: var(--cp-surface);
+    color: var(--cp-text-muted);
   }
   .ig-rec-box:not([open]) > .ig-rec-box-summary .ig-rec-box-hint::before {
     content: "Rozbalit";
@@ -1448,71 +2067,85 @@ def _backup_viewer_shared_css() -> str:
     content: "Sbalit";
   }
   .ig-rec-box-body {
-    padding: 12px 18px 16px;
-    border-top: 1px solid var(--rec-border);
+    padding: 12px 16px 14px;
+    border-top: 1px solid var(--cp-border);
+    background: var(--cp-surface);
   }
   .ig-rec-mark-legend {
     margin: 0 0 10px;
-    font-size: 12.5px;
-    color: var(--rec-muted);
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--cp-bg-elevated);
+    border: 1px solid var(--cp-border);
+    font-size: 12px;
+    color: var(--cp-text-muted);
   }
-  mark.ig-finding-mark {
+  mark.ig-finding-mark,
+  .ig-finding-swatch {
     background: var(--rec-mark-bg);
     color: var(--rec-mark-fg);
     border: 1px solid var(--rec-mark-border);
     border-left: 3.5px solid var(--rec-mark-bar);
-    border-radius: 5px;
-    padding: 1px 6px;
+    border-radius: 4px;
+    padding: 1px 5px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .ig-rec-bdm-title {
-    margin: 0 0 8px;
-    font-size: 19px;
-    color: var(--rec-text);
-  }
-  .ig-rec-commentary-row,
-  .ig-rec-empty-tools {
-    margin: 4px 0;
-    font-size: 14.5px;
-    color: var(--rec-muted);
-  }
+
+  /* Webapp Markdown Typography inside Karel's Answer (.md-body alignment) */
   .ig-verbatim-answer {
-    font-size: 15.5px;
-    line-height: 1.58;
-    color: var(--rec-text);
+    font-size: 13.8px;
+    line-height: 1.56;
+    color: var(--cp-text);
+  }
+  .ig-verbatim-answer code,
+  .ig-rec-box code {
+    font-family: var(--cp-mono);
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--cp-surface-soft);
+    color: var(--cp-text);
   }
   .ig-md-h3 {
-    margin: 16px 0 6px;
-    font-size: 18px;
-    color: var(--rec-accent);
+    margin: 14px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--cp-border);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cp-text);
+  }
+  .ig-md-h3:first-child {
+    margin-top: 2px;
   }
   .ig-md-h4 {
-    margin: 12px 0 4px;
-    font-size: 16px;
-    color: var(--rec-text);
+    margin: 11px 0 4px;
+    font-size: 13.8px;
+    font-weight: 700;
+    color: var(--cp-text);
   }
   .ig-md-p {
     margin: 6px 0;
   }
   .ig-md-list {
-    margin: 6px 0 10px 22px;
-    padding: 0;
+    margin: 6px 0 9px;
+    padding-left: 20px;
   }
   .ig-md-list li {
     margin-bottom: 4px;
   }
   .ig-md-hr {
     border: 0;
-    border-top: 1px solid var(--rec-border);
-    margin: 12px 0;
+    border-top: 1px solid var(--cp-border);
+    margin: 10px 0;
   }
   .ig-md-quote {
     margin: 8px 0;
-    padding: 8px 14px;
-    border-left: 3px solid var(--rec-accent);
-    background: var(--rec-quote-bg);
-    border-radius: 0 8px 8px 0;
+    padding: 7px 12px;
+    border-left: 3px solid var(--cp-accent);
+    background: var(--cp-bg-elevated);
+    border-radius: 0 7px 7px 0;
+    color: var(--cp-text-muted);
   }
   .ig-md-table-wrap {
     overflow-x: auto;
@@ -1521,48 +2154,110 @@ def _backup_viewer_shared_css() -> str:
   .ig-md-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 12.5px;
   }
   .ig-md-table th,
   .ig-md-table td {
-    padding: 7px 10px;
-    border: 1px solid var(--rec-border);
+    padding: 6px 9px;
+    border: 1px solid var(--cp-border);
     text-align: left;
     vertical-align: top;
   }
   .ig-md-table th {
-    background: var(--rec-table-th-bg);
-    color: var(--rec-accent);
-    font-size: 12px;
+    background: var(--cp-bg-elevated);
+    color: var(--cp-text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
   }
   .ig-evidence-url {
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12.5px;
+    font-family: var(--cp-mono);
+    font-size: 12px;
     word-break: break-all;
-    color: var(--rec-url-fg);
+    color: var(--cp-accent);
   }
   .ig-api-cite {
     display: inline-block;
     padding: 0 5px;
     border-radius: 4px;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12px;
-    background: var(--rec-cite-bg);
-    color: var(--rec-accent);
+    font-family: var(--cp-mono);
+    font-size: 11.5px;
+    background: var(--cp-accent-soft);
+    border: 1px solid var(--cp-accent-border);
+    color: var(--cp-accent);
+  }
+  .cm-msg-provenance {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--cp-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .cm-prov-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--cp-surface-soft);
+    border: 1px solid var(--cp-border);
+    color: var(--cp-text-muted);
+  }
+  .cm-prov-pill--ro {
+    background: var(--cp-success-soft);
+    border-color: rgba(21, 128, 61, 0.28);
+    color: var(--cp-success);
+  }
+  .cm-mark-note {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--cp-text-soft);
+  }
+  .ig-rec-bdm-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: var(--cp-text);
+  }
+  .ig-rec-commentary-row,
+  .ig-rec-empty-tools,
+  .ig-rec-provenance,
+  .ig-rec-adjudication {
+    margin: 4px 0;
+    font-size: 13px;
+    color: var(--cp-text-muted);
   }
   .ig-raw-md {
     margin: 0;
-    padding: 12px;
+    padding: 10px 12px;
     border-radius: 8px;
-    background: var(--rec-raw-bg);
-    border: 1px solid var(--rec-border);
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 12.5px;
+    background: var(--cp-bg-elevated);
+    border: 1px solid var(--cp-border);
+    font-family: var(--cp-mono);
+    font-size: 12px;
     line-height: 1.45;
     white-space: pre-wrap;
     word-break: break-word;
-    color: var(--rec-muted);
+    color: var(--cp-text-muted);
   }
+
+  /* Read-Only Recorded Footer (replaces live composer — zero fake inputs/buttons) */
+  .cm-readonly-footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--cp-border);
+    background: var(--cp-bg-elevated);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    font-size: 11.5px;
+    color: var(--cp-text-muted);
+    flex-shrink: 0;
+  }
+
   @media print {
     .ig-backup-dock,
     .ig-backup-dialog {
@@ -1576,42 +2271,100 @@ def _backup_viewer_shared_css() -> str:
 """
 
 
-def _render_backup_dialog_html(records: tuple[RecordedRunEvidence, ...]) -> str:
+def _render_backup_dialog_html(
+    records: tuple[RecordedRunEvidence, ...],
+    facts: DeckFacts,
+) -> str:
+    import html as html_mod
+
+    esc = html_mod.escape
     tabs_html: list[str] = []
     panels_html: list[str] = []
+    first_rec = records[0]
+    first_sub = f"{first_rec.agent_version} · {first_rec.model} · {_run_suite_label(first_rec)} ({first_rec.captured_date_cs})"
+
     for idx, rec in enumerate(records):
         is_first = idx == 0
-        tab_label = f"BACKUP {rec.rung} (živě primární)" if rec.is_backup_only else f"Záznam {rec.rung}"
+        backup_chip = '<span class="cm-tab-backup-tag">BACKUP</span>' if rec.is_backup_only else ""
         extra_cls = " ig-backup-tab--v4" if rec.is_backup_only else ""
+        agent_sub = f"{rec.agent_version} · {rec.model} · {_run_suite_label(rec)} ({rec.captured_date_cs})"
         tabs_html.append(
-            f'      <button type="button" role="tab" class="ig-backup-tab{extra_cls}" '
+            f'            <button type="button" role="tab" class="cm-version-tab ig-backup-tab{extra_cls}" '
             f'id="ig-backup-tab-{rec.rung}" data-backup-tab="{rec.rung}" '
+            f'data-agent-sub="{esc(agent_sub)}" '
             f'aria-controls="ig-backup-panel-{rec.rung}" '
             f'aria-selected="{"true" if is_first else "false"}" '
-            f'tabindex="{"0" if is_first else "-1"}">{tab_label}</button>'
+            f'tabindex="{"0" if is_first else "-1"}">'
+            f'<span class="cm-tab-dot" aria-hidden="true"></span>'
+            f'<span>Karel {esc(rec.rung)}</span>{backup_chip}</button>'
         )
         hidden_attr = "" if is_first else " hidden"
-        article = _render_record_article_html(rec, "ig-deck-rec")
+        article = _render_record_article_html(rec, "ig-deck-rec", facts.question)
         panels_html.append(
-            f'  <div role="tabpanel" id="ig-backup-panel-{rec.rung}" '
+            f'          <div role="tabpanel" class="cm-tabpanel" id="ig-backup-panel-{rec.rung}" '
             f'aria-labelledby="ig-backup-tab-{rec.rung}" data-backup-panel="{rec.rung}"{hidden_attr}>\n'
-            f'    <div class="ig-backup-scroll">\n{article}\n    </div>\n'
-            f'  </div>'
+            f'            <div class="ig-backup-scroll">\n{article}\n            </div>\n'
+            f'          </div>'
         )
     tabs_joined = "\n".join(tabs_html)
     panels_joined = "\n".join(panels_html)
+    sidebar_html = _render_erp_sidebar_backdrop_html(facts)
+    demo_iso = facts.demo_date.isoformat()
+
     return f"""<aside class="deck-chrome ig-backup-dock" id="ig-backup-dock" aria-label="Záložní záznamy výsledků">
   <button type="button" class="ig-backup-open-btn" id="ig-backup-open" data-backup-variant="neutral">Záznamy v0–v4 (B)</button>
 </aside>
 
 <dialog class="ig-backup-dialog" id="ig-backup-dialog" aria-label="Záznam výsledku">
-  <div class="ig-backup-dialog-head">
-    <div class="ig-backup-tabs" role="tablist" aria-label="Stupně záznamů v0 až v4">
-{tabs_joined}
+  <div class="cm-topbar">
+    <div class="cm-brand">
+      <div class="cm-brand-mark" aria-hidden="true">CM</div>
+      <div>
+        <div class="cm-brand-title">Contoso Moravia ERP · Provoz, sklady a nákup</div>
+        <div class="cm-brand-sub">Závod {esc(facts.company_city)} · Scénář: {esc(demo_iso)} · offline záznam</div>
+      </div>
+      <span class="cm-mode-badge cm-mode-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
+      <span class="cm-mode-badge cm-mode-badge--v4" id="ig-backup-topbar-v4" hidden>BACKUP v4</span>
     </div>
-    <button type="button" class="ig-backup-close-btn" data-backup-close>← Zpět do živé prezentace (Esc)</button>
+    <div class="cm-topbar-actions">
+      <div class="cm-context-chip">
+        <span class="cm-user-avatar" aria-hidden="true">JK</span>
+        <span>Role: <strong>Jana Králová</strong> · bez živé relace</span>
+      </div>
+      <span class="cm-active-panel-pill" id="ig-backup-panel-pill">Panel Karel (v0)</span>
+      <button type="button" class="cm-btn cm-btn-primary ig-backup-close-btn" data-backup-close>← Zpět do prezentace (Esc)</button>
+    </div>
   </div>
+  <div class="cm-workspace">
+    {sidebar_html}
+    <div class="cm-chat-stage">
+      <div class="cm-chat-panel">
+        <div class="cm-chat-header">
+          <div class="cm-chat-title-wrap">
+            <div class="cm-karel-avatar" aria-hidden="true">KA</div>
+            <div>
+              <h2 class="cm-chat-title">Karel · AI asistent provozu a nákupu</h2>
+              <div class="cm-chat-sub" id="ig-backup-agent-sub">{esc(first_sub)}</div>
+            </div>
+          </div>
+          <div class="cm-chat-header-right">
+            <span class="cm-ro-chip">Offline záznam · do_action = 0×</span>
+            <button type="button" class="cm-btn ig-backup-close-btn" data-backup-close>Zavřít ×</button>
+          </div>
+        </div>
+        <div class="cm-ladder-bar">
+          <div class="cm-version-tabs ig-backup-tabs" role="tablist" aria-label="Stupně záznamů v0 až v4">
+{tabs_joined}
+          </div>
+        </div>
 {panels_joined}
+        <div class="cm-readonly-footer">
+          <span>Režim pouze pro čtení · Zobrazen uložený historický běh z 12. 11. 2026 (zadávání nových dotazů probíhá v živé aplikaci).</span>
+          <span class="cm-mono">Klávesy: ←/→ verze · Esc nebo B návrat do prezentace</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </dialog>"""
 
 
@@ -1626,149 +2379,240 @@ def render_recorded_results_html(
     shared_css = _backup_viewer_shared_css()
     esc = html_mod.escape
 
+    first_rec = recs[0]
+    first_sub = f"{first_rec.agent_version} · {first_rec.model} · {_run_suite_label(first_rec)} ({first_rec.captured_date_cs})"
     nav_links = "\n".join(
-        f'    <a class="rec-jump-pill{" rec-jump-pill--v4" if r.is_backup_only else ""}" href="#rec-{r.rung}">'
-        f'{"BACKUP " + r.rung + " (primárně živě)" if r.is_backup_only else "Záznam " + r.rung}</a>'
-        for r in recs
+        f'            <a class="cm-version-tab rec-jump-pill{" is-active" if idx == 0 else ""}" '
+        f'href="#rec-{r.rung}" data-standalone-tab="{r.rung}" '
+        f'data-agent-sub="{esc(f"{r.agent_version} · {r.model} · {_run_suite_label(r)} ({r.captured_date_cs})")}">'
+        f'<span class="cm-tab-dot" aria-hidden="true"></span>'
+        f'<span>Karel {esc(r.rung)}</span>'
+        f'{"<span class=\"cm-tab-backup-tag\">BACKUP</span>" if r.is_backup_only else ""}</a>'
+        for idx, r in enumerate(recs)
     )
     sections_html = "\n\n".join(
-        f'<section class="rec-standalone-section" id="rec-{r.rung}">\n'
-        f'{_render_record_article_html(r, "standalone-rec")}\n'
+        f'<section class="rec-standalone-section" id="rec-{r.rung}" data-standalone-panel="{r.rung}">\n'
+        f'{_render_record_article_html(r, "standalone-rec", facts.question)}\n'
         f"</section>"
         for r in recs
     )
+    sidebar_html = _render_erp_sidebar_backdrop_html(facts)
+    demo_iso = facts.demo_date.isoformat()
 
     return f"""<!DOCTYPE html>
 {mit_banner}
-<html lang="cs" data-theme="dark">
+<html lang="cs" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Záznamy výsledků v0–v4 (BACKUP) — {PRESENTATION_TITLE}</title>
 <style>
-  * {{ box-sizing: border-box; }}
-  body.rec-theme-scope {{
+  html, body {{
     margin: 0;
-    background: var(--rec-bg);
-    color: var(--rec-text);
-    font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-    line-height: 1.5;
+    padding: 0;
+    min-height: 100vh;
   }}
-  header.rec-top-bar {{
+  body.rec-theme-scope {{
+    background: var(--cp-bg);
+    color: var(--cp-text);
+    font-family: var(--cp-font);
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }}
+  header.cm-topbar {{
     position: sticky;
     top: 0;
-    z-index: 10;
-    background: var(--rec-head-bg);
-    border-bottom: 1px solid var(--rec-border);
-    padding: 14px 24px;
+    z-index: 20;
   }}
-  .rec-top-inner {{
-    max-width: 1120px;
+  main.cm-standalone-workspace {{
+    flex: 1;
+    max-width: 1520px;
+    width: 100%;
     margin: 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
+    min-height: 0;
   }}
-  h1.rec-h1 {{
-    margin: 0;
-    font-size: 19px;
-    color: var(--rec-text);
+  @media (min-width: 900px) {{
+    html.cm-js-shell,
+    html.cm-js-shell body.rec-theme-scope {{
+      height: 100vh;
+      overflow: hidden;
+    }}
   }}
-  .rec-subtitle {{
-    font-size: 13px;
-    color: var(--rec-muted);
+  @media print {{
+    html.cm-js-shell,
+    html.cm-js-shell body.rec-theme-scope {{
+      height: auto !important;
+      overflow: visible !important;
+    }}
   }}
-  .rec-nav {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }}
-  .rec-jump-pill {{
-    display: inline-block;
-    padding: 6px 13px;
-    border-radius: 999px;
-    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    color: var(--rec-text);
-    background: rgba(128, 148, 184, 0.14);
-    border: 1px solid var(--rec-border);
-    cursor: pointer;
-  }}
-  .rec-jump-pill--v4 {{
-    background: #9e1b63;
-    border-color: #f9b4ce;
-    color: #ffffff;
-  }}
-  .rec-jump-pill:hover {{
-    border-color: var(--rec-accent);
-  }}
-  main.rec-main {{
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 20px 24px 56px;
+  .cm-standalone-stream {{
+    padding: 12px 18px 24px;
+    background: var(--cp-bg);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }}
   .rec-intro-card {{
-    margin-bottom: 22px;
+    margin-bottom: 12px;
   }}
   .rec-standalone-section {{
-    margin-bottom: 28px;
-    scroll-margin-top: 84px;
+    margin-bottom: 20px;
+    scroll-margin-top: 76px;
+  }}
+  .rec-standalone-section[hidden] {{
+    display: none !important;
   }}
 {shared_css}
 </style>
 </head>
 <body class="rec-theme-scope">
-<header class="rec-top-bar">
-  <div class="rec-top-inner">
+<header class="cm-topbar">
+  <div class="cm-brand">
+    <div class="cm-brand-mark" aria-hidden="true">CM</div>
     <div>
-      <h1 class="rec-h1">Záznamy výsledků v0–v4 — {esc(PRESENTATION_TITLE)}</h1>
-      <div class="rec-subtitle">
-        {esc(PRESENTATION_EVENT)} ({esc(facts.demo_date_cs.replace(NBSP, " "))}) · Primární režim je <strong>ŽIVÉ DEMO</strong>; tento soubor slouží jako označená offline záloha
+      <h1 class="cm-brand-title">Contoso Moravia ERP · Záznamy výsledků v0–v4</h1>
+      <div class="cm-brand-sub">
+        Závod {esc(facts.company_city)} · Scénář: {esc(demo_iso)} · {esc(PRESENTATION_EVENT)} ({esc(facts.demo_date_cs.replace(NBSP, " "))}) · Primárně <strong>ŽIVÉ DEMO</strong>
       </div>
     </div>
-    <nav class="rec-nav" aria-label="Přechod na záznamy">
-{nav_links}
-      <button type="button" class="rec-jump-pill" id="rec-theme-toggle" aria-label="Přepnout tmavý nebo světlý motiv">Motiv: Dark</button>
-      <a class="rec-jump-pill" href="karel-microsoft-iq-prezentace.html">← Hlavní prezentace</a>
-      <a class="rec-jump-pill" href="presenter-console.html">Řečnický pult</a>
-    </nav>
+    <span class="cm-mode-badge cm-mode-badge--record">ZÁZNAM VÝSLEDKU – není živý běh</span>
+    <span class="cm-mode-badge cm-mode-badge--v4" id="cm-standalone-v4-pill" hidden>BACKUP v4</span>
   </div>
-</header>
-<main class="rec-main">
-  <details class="ig-rec-box rec-intro-card" data-rec-section="intro">
-    <summary class="ig-rec-box-summary">
-      <span class="ig-rec-box-title">Společná kanonická otázka pro v0–v4 a původ uložených záznamů (<code>12. 11. 2026</code>)</span>
-      <span class="ig-rec-box-hint" aria-hidden="true"></span>
-    </summary>
-    <div class="ig-rec-box-body">
-      <p style="margin:0 0 8px;font-size:15px">
-        <strong>Stejná kanonická otázka pro všechny verze (v0–v4):</strong>
-        <code>{esc(facts.question)}</code>
-      </p>
-      <p style="margin:0;font-size:13.5px;color:var(--rec-muted)">
-        Všech pět záznamů pochází ze skutečných uložených výstupů Responses API v repozitáři
-        (<code>docs/evidence/issue-13-run12/</code> pro <code>v0–v3</code> a <code>docs/evidence/issue-13-run11/</code> pro <code>v4</code>, pořízeno <code>12. 11. 2026</code>).
-        Osobní a infrastrukturní identifikátory tenantu byly nahrazeny bezpečnými zástupkami; doslovné odpovědi modelů jsou jinak v plném rozsahu zachovány.
-      </p>
+  <nav class="cm-topbar-actions" aria-label="Navigace záznamů">
+    <div class="cm-context-chip">
+      <span class="cm-user-avatar" aria-hidden="true">JK</span>
+      <span>Role: <strong>Jana Králová</strong> · bez živé relace</span>
     </div>
-  </details>
+    <button type="button" class="cm-btn" id="cm-toggle-all-btn" aria-pressed="false">Všech 5 pod sebou</button>
+    <a class="cm-btn" href="presenter-console.html">Řečnický pult</a>
+    <a class="cm-btn cm-btn-primary" href="karel-microsoft-iq-prezentace.html">← Hlavní prezentace</a>
+  </nav>
+</header>
+<main class="cm-workspace cm-standalone-workspace">
+  {sidebar_html}
+  <div class="cm-chat-stage">
+    <div class="cm-chat-panel">
+      <div class="cm-chat-header">
+        <div class="cm-chat-title-wrap">
+          <div class="cm-karel-avatar" aria-hidden="true">KA</div>
+          <div>
+            <h2 class="cm-chat-title">Karel · AI asistent provozu a nákupu</h2>
+            <div class="cm-chat-sub" id="cm-standalone-agent-sub">{esc(first_sub)}</div>
+          </div>
+        </div>
+        <div class="cm-chat-header-right">
+          <span class="cm-ro-chip">Offline záznam · do_action = 0×</span>
+        </div>
+      </div>
+      <div class="cm-ladder-bar">
+        <div class="cm-version-tabs" role="navigation" aria-label="Výběr verze záznamu v0 až v4">
+{nav_links}
+        </div>
+      </div>
+      <div class="cm-standalone-stream">
+        <details class="ig-rec-box rec-intro-card" data-rec-section="intro">
+          <summary class="ig-rec-box-summary">
+            <span class="ig-rec-box-title">Společná kanonická otázka pro v0–v4 a původ uložených záznamů (<code>12. 11. 2026</code>)</span>
+            <span class="ig-rec-box-hint" aria-hidden="true"></span>
+          </summary>
+          <div class="ig-rec-box-body">
+            <p style="margin:0 0 8px;font-size:13.5px">
+              <strong>Stejná kanonická otázka pro všechny verze (v0–v4):</strong>
+              <code>{esc(facts.question)}</code>
+            </p>
+            <p style="margin:0;font-size:12.5px;color:var(--cp-text-muted)">
+              Všech pět záznamů pochází ze skutečných uložených výstupů Responses API v repozitáři
+              (<code>docs/evidence/issue-13-run12/</code> pro <code>v0–v3</code> a <code>docs/evidence/issue-13-run11/</code> pro <code>v4</code>, pořízeno <code>12. 11. 2026</code>).
+              Osobní a infrastrukturní identifikátory tenantu byly nahrazeny bezpečnými zástupkami; doslovné odpovědi modelů jsou jinak v plném rozsahu zachovány.
+            </p>
+          </div>
+        </details>
 {sections_html}
+      </div>
+      <div class="cm-readonly-footer">
+        <span>Režim pouze pro čtení · Zobrazen uložený historický běh z 12. 11. 2026 (zadávání nových dotazů probíhá v živé aplikaci).</span>
+        <span class="cm-mono">Přepněte verzi Karel v0–v4 nahoře nebo zobrazte všech 5 pod sebou</span>
+      </div>
+    </div>
+  </div>
 </main>
 <script>
 (function () {{
-  var root = document.documentElement;
-  var btn = document.getElementById("rec-theme-toggle");
-  if (!btn) return;
-  btn.addEventListener("click", function () {{
-    var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-    root.setAttribute("data-theme", next);
-    btn.textContent = next === "light" ? "Motiv: Light" : "Motiv: Dark";
+  document.documentElement.classList.add("cm-js-shell");
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-standalone-tab]"));
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-standalone-panel]"));
+  var toggleAllBtn = document.getElementById("cm-toggle-all-btn");
+  var agentSubEl = document.getElementById("cm-standalone-agent-sub");
+  var v4PillEl = document.getElementById("cm-standalone-v4-pill");
+  var streamEl = document.querySelector(".cm-standalone-stream");
+  if (!tabs.length || !panels.length) return;
+
+  var showAll = false;
+  var currentRung = "v0";
+
+  function applyState(rung) {{
+    if (rung) currentRung = rung;
+    tabs.forEach(function (tab) {{
+      var match = !showAll && tab.getAttribute("data-standalone-tab") === currentRung;
+      tab.classList.toggle("is-active", match);
+      if (tab.getAttribute("data-standalone-tab") === currentRung && agentSubEl && !showAll) {{
+        var sub = tab.getAttribute("data-agent-sub");
+        if (sub) agentSubEl.textContent = sub;
+      }}
+    }});
+    if (showAll && agentSubEl) {{
+      agentSubEl.textContent = "karel-v0..v4 · gpt-6.1-sol · všech 5 uložených běhů (12. 11. 2026)";
+    }}
+    if (v4PillEl) {{
+      v4PillEl.hidden = !(showAll || currentRung === "v4");
+    }}
+    panels.forEach(function (panel) {{
+      panel.hidden = !showAll && panel.getAttribute("data-standalone-panel") !== currentRung;
+    }});
+    if (toggleAllBtn) {{
+      toggleAllBtn.setAttribute("aria-pressed", showAll ? "true" : "false");
+      toggleAllBtn.classList.toggle("cm-btn-primary", showAll);
+      toggleAllBtn.textContent = showAll ? "Zobrazit po jedné verzi" : "Všech 5 pod sebou";
+    }}
+    window.scrollTo(0, 0);
+    if (streamEl) streamEl.scrollTop = 0;
+  }}
+
+  function syncFromHash() {{
+    var m = /^#rec-(v[0-4])$/.exec(window.location.hash || "");
+    if (m) {{
+      showAll = false;
+      applyState(m[1]);
+    }} else if (!showAll) {{
+      applyState(currentRung);
+    }}
+  }}
+
+  tabs.forEach(function (tab) {{
+    tab.addEventListener("click", function (e) {{
+      e.preventDefault();
+      var rung = tab.getAttribute("data-standalone-tab") || "v0";
+      showAll = false;
+      applyState(rung);
+      if (window.history && typeof window.history.replaceState === "function") {{
+        window.history.replaceState(null, "", "#rec-" + rung);
+      }} else {{
+        window.location.hash = "rec-" + rung;
+      }}
+    }});
   }});
+
+  if (toggleAllBtn) {{
+    toggleAllBtn.addEventListener("click", function () {{
+      showAll = !showAll;
+      applyState(currentRung);
+    }});
+  }}
+
+  window.addEventListener("hashchange", syncFromHash);
+  syncFromHash();
 }})();
 </script>
 </body>
@@ -1781,7 +2625,7 @@ def render_source_html(
     records: tuple[RecordedRunEvidence, ...] | None = None,
 ) -> str:
     recs = records if records is not None else load_recorded_runs()
-    backup_dialog_html = _render_backup_dialog_html(recs)
+    backup_dialog_html = _render_backup_dialog_html(recs, facts)
     backup_css = _backup_viewer_shared_css()
 
     cover_iq_badges = _render_iq_badge_spans(

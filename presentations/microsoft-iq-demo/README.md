@@ -43,7 +43,7 @@ Nabízí odpočet celkové stopáže **30:00**, jedním kliknutím zkopíruje ka
 ```bash
 open presentations/microsoft-iq-demo/zaznamy-vysledku.html
 ```
-Přehledný offline balík všech 5 skutečných historických odpovědí a sanitizovaných stop volání nástrojů s jasným odlišením autorského shrnutí od doslovné odpovědi modelu a surové vs. manuální adjudikace (`FAIL` → `PASS`).
+Přehledný offline balík všech 5 skutečných historických odpovědí a sanitizovaných stop volání nástrojů ve světlém modrém designu sjednoceném s webovou aplikací `Contoso Moravia ERP + Karel` (stejný vzhled má i vestavěný modal `#ig-backup-dialog` v hlavní prezentaci), s trvalým označením `ZÁZNAM VÝSLEDKU – není živý běh`, výchozím rozbalením pouze odpovědi agenta, zvýrazněnými klíčovými nálezy a jasným odlišením autorského shrnutí od doslovné odpovědi modelu i surové vs. manuální adjudikace (`FAIL` → `PASS`).
 
 ### 4. Tisk / uložení do PDF (`16:9`, 12 stran)
 Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (12 stran `16:9` ve světlém tiskovém motivu se všemi kroky `.frag` rozbalenými a se skrytým interaktivním dokem záznamů), klikněte v horní liště prezentace na tlačítko **`PDF`** (nebo stiskněte `Cmd+P` / `Ctrl+P` → *Uložit jako PDF*).
@@ -67,6 +67,8 @@ Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (12 stran 
 | `process/22-simplified-live-first-critical-review.md` | Samostatná nezávislá kritická revize zjednodušeného návrhu (`CR6-01`–`CR6-10`) |
 | `process/23-simplified-live-first-storyboard-v2-and-dispositions.md` | Schválený revidovaný storyboard `v2` a explicitní vypořádání všech 10 zjištění |
 | `process/24-simplified-live-first-verification.md` | Záznam koncového renderovaného průchodu 12 snímků i všech 5 záznamů, přepínání LIVE/záznam a offline kontroly |
+| `process/25-targeted-ui-and-records-refinements.md` | Cílené úpravy snímků `S02`–`S05`, `S10` a rozbalovacích boxů se zvýrazněním nálezů v záznamech `v0`–`v4` |
+| `process/26-webapp-styled-records-viewer.md` | Sjednocení vizuální podoby statických záznamů `v0`–`v4` (vestavěný modal i `zaznamy-vysledku.html`) se světlou modrou webovou aplikací `Contoso Moravia ERP + Karel` |
 
 ---
 

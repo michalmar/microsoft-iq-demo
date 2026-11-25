@@ -111,14 +111,18 @@ copy them into tracked templates, fixtures, logs or acceptance documents.
 3. **Local toolchain gate discovered during preparation:** azd 1.39.1 is
    present, but installed `azure.ai.agents` is **1.0.0-beta.7** and
    `azure.ai.projects` **1.0.0-beta.9**, below the official unified-config
-   minima in `azure.yaml`. Owner must update/verify compatible extensions
-   before deployment. No global extension was changed here. Local syntax:
+   minima in `azure.yaml`. Use an **isolated azd config directory** for this
+   extension; do not update the prepared demo's shared toolchain/profile.
+   Keep the existing operator Azure CLI profile, without copying credentials:
 
    ```sh
+   export AZD_CONFIG_DIR='<private-hlidac-azd-config-directory>'
+   export AZURE_CONFIG_DIR="$HOME/.azure-365"
    cd extensions/hlidac
-   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension update azure.ai.agents --version 1.2.0
-   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension update azure.ai.projects --version 1.1.1
-   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension list --output json
+   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd config set auth.useAzCliAuth true
+   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension install azure.ai.agents --version 1.2.0
+   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension install azure.ai.projects --version 1.1.1
+   AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd extension list --installed --output json
    ```
 
    Those available catalog versions were observed read-only; recheck current
@@ -136,6 +140,32 @@ copy them into tracked templates, fixtures, logs or acceptance documents.
 5. Docker daemon is unavailable locally. An approved **remote ACR build** is
    the intended parent path. Container build/start, real Table authorization,
    Foundry registration and delivery are still unverified.
+
+### Missing registry pull: separately approved repair only
+
+Read-only inspection found no ACR connection or project-MI pull grant in the
+selected project. The user separately approved **only** `hlidac-registry` and
+registry-scoped AcrPull for that existing project MI. The optional template
+creates those two additions, not models, project settings, registry settings,
+user grants or tool connections. Its managed-identity credential fields follow
+the [official connection template](https://raw.githubusercontent.com/microsoft/Foundry-Agent-Solution-Templates/main/private-network-hosted-agent/infra-terraform/modules/container-registry-connection/main.tf).
+`isSharedToAll` is project infrastructure discovery, not chat access or all-user
+hiring. Keep the connection and role IDs for independently reviewed retirement.
+
+```sh
+# Repository root; run only with specific approval for this repair.
+az deployment group what-if --subscription "$SUBSCRIPTION_ID" \
+  --resource-group rg-microsoft-iq-demo --name hlidac-registry-pull \
+  --template-file extensions/hlidac/deployment/registry-pull.bicep \
+  --parameters foundryAccountName=ais-miq-wpztnyltbku34 \
+    foundryProjectName=miq-demo registryName=crmiqwpztnyltbku34
+# Review: one new infrastructure connection and one registry AcrPull assignment.
+az deployment group create --subscription "$SUBSCRIPTION_ID" \
+  --resource-group rg-microsoft-iq-demo --name hlidac-registry-pull --mode Incremental \
+  --template-file extensions/hlidac/deployment/registry-pull.bicep \
+  --parameters foundryAccountName=ais-miq-wpztnyltbku34 \
+    foundryProjectName=miq-demo registryName=crmiqwpztnyltbku34
+```
 
 ### New dedicated shared Table account — before activation
 

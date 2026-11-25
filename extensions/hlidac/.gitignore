@@ -1,0 +1,8 @@
+.azure/
+.env
+.env.*
+!.env.example
+.foundry/
+TEAMS_APP_SETUP.md
+deployment/*.local.json
+deployment/*.local.yaml

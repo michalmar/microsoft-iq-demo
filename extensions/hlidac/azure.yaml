@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: karel-hlidac-dodavek
+requiredVersions:
+  azd: ">=1.36.0"
+  extensions:
+    azure.ai.agents: ">=1.0.0-beta.20"
+    azure.ai.projects: ">=1.0.0-beta.14"
+services:
+  ai-project:
+    host: azure.ai.project
+    endpoint: ${AZURE_AI_PROJECT_ENDPOINT}
+  karel-hlidac-dodavek:
+    host: azure.ai.agent
+    kind: hosted
+    name: karel-hlidac-dodavek
+    displayName: Karel – hlídač dodávek
+    description: Deterministické upozornění UD-001 jen ve schváleném skupinovém chatu.
+    project: .
+    language: docker
+    uses:
+      - ai-project
+    image: ${HLIDAC_IMAGE}
+    docker:
+      imagePassthrough: true
+      remoteBuild: false
+    startupCommand: python -m extensions.hlidac.main
+    protocols:
+      - protocol: activity
+        version: 2.0.0
+    agentEndpoint:
+      protocols:
+        - activity
+      authorizationSchemes:
+        - type: BotServiceRbac
+    env:
+      PYTHONNOUSERSITE: "1"
+      OTEL_SDK_DISABLED: "true"
+      HLIDAC_ALLOWED_CHAT_ID: ${HLIDAC_ALLOWED_CHAT_ID}
+      HLIDAC_TENANT_ID: ${HLIDAC_TENANT_ID}
+      HLIDAC_INCIDENT_INSTANCE: ${HLIDAC_INCIDENT_INSTANCE}
+      HLIDAC_TABLE_ENDPOINT: ${HLIDAC_TABLE_ENDPOINT}
+      HLIDAC_TABLE_NAME: ${HLIDAC_TABLE_NAME}
+      HLIDAC_ENABLED: ${HLIDAC_ENABLED}
+    container:
+      resources:
+        cpu: "0.25"
+        memory: 0.5Gi

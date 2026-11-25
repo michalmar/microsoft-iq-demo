@@ -1,0 +1,21 @@
+{
+  "agentDisplayName": "Karel – hlídač dodávek",
+  "publishAsAutopilot": true,
+  "publishScope": "Tenant",
+  "appVersion": "1.0.0",
+  "canRespondWithoutMention": true,
+  "shortDescription": "Jediné syntetické upozornění na zpoždění dodávky.",
+  "fullDescription": "Samostatný pilot UD-001 pouze ve schváleném vyhrazeném skupinovém chatu. Nevolá Karla v4, model ani IQ nástroje.",
+  "developerName": "<approved-publisher>",
+  "developerWebsiteUrl": "<approved-https-publisher-url>",
+  "privacyUrl": "<approved-https-privacy-url>",
+  "termsOfUseUrl": "<approved-https-terms-url>",
+  "useAgenticUserTemplate": true,
+  "agenticUserTemplate": {
+    "Id": "digitalWorkerTemplate",
+    "File": "agenticUserTemplateManifest.json",
+    "SchemaVersion": "0.1.0-preview",
+    "AgentIdentityBlueprintId": "<blueprint-client-id-from-actual-agent-creation>",
+    "CommunicationProtocol": "activityProtocol"
+  }
+}

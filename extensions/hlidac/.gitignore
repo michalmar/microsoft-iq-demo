@@ -4,5 +4,7 @@
 !.env.example
 .foundry/
 TEAMS_APP_SETUP.md
+appPackage.zip
+.appPackage.zip.azd-generated
 deployment/*.local.json
 deployment/*.local.yaml

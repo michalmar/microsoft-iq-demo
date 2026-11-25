@@ -1,6 +1,7 @@
 # Hlídač: isolated hosted pilot runbook (#24)
 
-**Code/deployment preparation, NOT a deployed or accepted Autopilot.**
+**Native hosted version 1 deployed with sending disabled; NOT an accepted Autopilot.**
+Current observations and remaining gates: [deployment-pilot.md](evidence/deployment-pilot.md).
 Keep #24 and #21 open until the human evidence below exists. Publication,
 HTTP 202, `sent` in storage, and simulation are not live delivery evidence.
 This is an additive coworker, not v5. The original v0–v4 deployment, identities,
@@ -212,6 +213,8 @@ AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env new hlidac-pilot \
 AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set AZURE_RESOURCE_GROUP rg-microsoft-iq-demo
 AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set AZURE_AI_PROJECT_ENDPOINT \
   https://ais-miq-wpztnyltbku34.services.ai.azure.com/api/projects/miq-demo
+AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set FOUNDRY_PROJECT_ENDPOINT \
+  https://ais-miq-wpztnyltbku34.services.ai.azure.com/api/projects/miq-demo
 AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set AZURE_AI_PROJECT_ID "$PROJECT_ARM_ID"
 AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set AZURE_CONTAINER_REGISTRY_NAME crmiqwpztnyltbku34
 AZURE_DEV_USER_AGENT=microsoft_foundry_skill azd env set AZURE_CONTAINER_REGISTRY_ENDPOINT crmiqwpztnyltbku34.azurecr.io
@@ -237,9 +240,23 @@ daemon. There are exactly two services: existing project endpoint + this agent;
 no deployments array, connections, tools, root infra or provisioning hooks.
 The build command runs from the repository root and names the extension
 Dockerfile explicitly: the CLI resolves `--file` before changing build context.
+Projects provider 1.1.1 also requires `FOUNDRY_PROJECT_ENDPOINT` to validate the
+existing-project dependency. Set both endpoint variables to the same approved
+endpoint; verify with `azd ai project show`. Never follow its generic
+`azd provision` suggestion against the original demo.
 After deployment inspect actual endpoint authorization (`activity`,
 `BotServiceRbac`) and the native image/protocol. SDK startup alone does not
 authenticate an internet-exposed local route.
+
+### Generated ordinary Teams package is NOT the Autopilot path
+
+Agents provider 1.2.0 also generated an Azure Bot, `TEAMS_APP_SETUP.md` and
+`appPackage.zip`. The package has ordinary bot scopes including personal,
+team and groupChat, no chat RSC declaration and no agentic user template.
+The generated guide's personal-sideload instructions do **not** satisfy this
+pilot's approval, hiring, identity or dedicated-chat requirements.
+These generated files are ignored; do not publish/install the package or use
+it as a fallback. Continue only through the Autopilot blueprint API below.
 
 ### Submit the Autopilot blueprint, then wait for humans
 

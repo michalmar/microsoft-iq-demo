@@ -1,0 +1,225 @@
+{
+  "mode": "SIMULATION",
+  "live_teams_verified": false,
+  "note": "Synthetic fixtures only. No live SDK, identity, network or Teams acceptance.",
+  "runs": [
+    {
+      "label": "first valid incident",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-a"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-a",
+          "status": "sent"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": [
+              {
+                "chat_id": "19:hlidac-simulation@thread.v2",
+                "text": "Northwind posouvá dodávky K-200 o 21 dní. Jano, pro vyhodnocení dopadu a podklady na poradu otevři existujícího Karla v4."
+              }
+            ]
+          },
+          {
+            "example": "ordinary.json",
+            "messages": []
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "label": "same incident after restart",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-a"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-a",
+          "status": "sent"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": []
+          },
+          {
+            "example": "ordinary.json",
+            "messages": []
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "label": "new isolated incident, same store",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-b"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-b",
+          "status": "sent"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": [
+              {
+                "chat_id": "19:hlidac-simulation@thread.v2",
+                "text": "Northwind posouvá dodávky K-200 o 21 dní. Jano, pro vyhodnocení dopadu a podklady na poradu otevři existujícího Karla v4."
+              }
+            ]
+          },
+          {
+            "example": "ordinary.json",
+            "messages": []
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "label": "original still deduplicated",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-a"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-a",
+          "status": "sent"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": []
+          },
+          {
+            "example": "ordinary.json",
+            "messages": []
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "label": "lost acknowledgement",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-unknown",
+        "--simulate-unknown-delivery"
+      ],
+      "exit_code": 1,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-unknown",
+          "status": "unknown"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": [
+              {
+                "chat_id": "19:hlidac-simulation@thread.v2",
+                "text": "Northwind posouvá dodávky K-200 o 21 dní. Jano, pro vyhodnocení dopadu a podklady na poradu otevři existujícího Karla v4."
+              }
+            ]
+          }
+        ]
+      },
+      "stderr": "hlidac simulation failed: hlidac send outcome unknown; automatic retry disabled"
+    },
+    {
+      "label": "unknown outcome after restart, no retry",
+      "arguments": [
+        "-m",
+        "extensions.hlidac.simulate",
+        "--state-file",
+        "out/hlidac-ticket-23-evidence.sqlite3",
+        "--incident-instance",
+        "ticket-23-rehearsal-unknown"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "mode": "SIMULATION",
+        "live_teams_verified": false,
+        "state": {
+          "lifetime": "persistent-shared-file",
+          "incident_instance": "ticket-23-rehearsal-unknown",
+          "status": "unknown"
+        },
+        "results": [
+          {
+            "example": "signal.json",
+            "messages": []
+          },
+          {
+            "example": "ordinary.json",
+            "messages": []
+          }
+        ]
+      },
+      "stderr": ""
+    }
+  ],
+  "metadata_audit": {
+    "columns": [
+      "chat_id",
+      "incident_id",
+      "incident_instance",
+      "status",
+      "claimed_at",
+      "updated_at"
+    ],
+    "status_counts": {
+      "sent": 2,
+      "unknown": 1
+    }
+  }
+}

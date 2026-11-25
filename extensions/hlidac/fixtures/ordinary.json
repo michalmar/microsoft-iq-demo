@@ -1,0 +1,15 @@
+{
+  "type": "message",
+  "id": "simulation-lukas-002",
+  "channelId": "msteams",
+  "conversation": {
+    "id": "19:hlidac-simulation@thread.v2",
+    "conversationType": "groupChat"
+  },
+  "from": {
+    "id": "simulation-lukas",
+    "name": "Lukáš (syntetická postava)",
+    "role": "user"
+  },
+  "text": "Ahoj týme, díky za dnešní poradu."
+}

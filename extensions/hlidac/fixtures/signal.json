@@ -1,0 +1,15 @@
+{
+  "type": "message",
+  "id": "simulation-lukas-001",
+  "channelId": "msteams",
+  "conversation": {
+    "id": "19:hlidac-simulation@thread.v2",
+    "conversationType": "groupChat"
+  },
+  "from": {
+    "id": "simulation-lukas",
+    "name": "Lukáš (syntetická postava)",
+    "role": "user"
+  },
+  "text": "{\"incident_id\":\"UD-001\",\"supplier\":\"Northwind\",\"part\":\"K-200\",\"delay_days\":21}"
+}

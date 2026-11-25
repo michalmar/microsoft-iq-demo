@@ -18,6 +18,7 @@ Autopilot or live Teams acceptance. #24 and #21 remain open.**
 | Isolated toolchain | Session-private azd config with Agents 1.2.0 / Projects 1.1.1; existing operator Azure CLI auth reused, no shared-profile upgrade or credential copy |
 | Native deployment | Extension-only `azd deploy karel-hlidac-dodavek --environment hlidac-pilot --no-prompt` succeeded; subsequent `azd ai agent show`: version `1`, status `active`, kind `hosted` |
 | Read-back configuration | Exact digest above, Activity `2.0.0`, CPU `0.25`, memory `0.5Gi`, `HLIDAC_ENABLED=false` |
+| Public endpoint | `azd ai agent endpoint show`: Activity only, `BotServiceRbac`, latest-version routing at 100 percent. This is endpoint configuration evidence, not an authenticated turn or hired-session routing observation |
 | Identity creation | Actual response contains a blueprint client/principal pair and a separate default instance identity. Private IDs retained; neither the project MI nor default instance is evidence of a human-hired Autopilot identity/account |
 | Regression suite | `PYTHONPATH=src:. <isolated-venv>/bin/python -m pytest -q`: **631 passed, 250 subtests passed** |
 
@@ -74,3 +75,4 @@ of those outcomes. Present the functional demonstration as an
 
 Deployment, approval, activation and independent teardown instructions:
 [hosted-pilot.md](../hosted-pilot.md).
+Final independent two-axis source review: [integration-review.md](integration-review.md).

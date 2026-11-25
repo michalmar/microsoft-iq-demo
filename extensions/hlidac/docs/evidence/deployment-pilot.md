@@ -20,6 +20,7 @@ Autopilot or live Teams acceptance. #24 and #21 remain open.**
 | Read-back configuration | Exact digest above, Activity `2.0.0`, CPU `0.25`, memory `0.5Gi`, `HLIDAC_ENABLED=false` |
 | Public endpoint | `azd ai agent endpoint show`: Activity only, `BotServiceRbac`, latest-version routing at 100 percent. This is endpoint configuration evidence, not an authenticated turn or hired-session routing observation |
 | Identity creation | Actual response contains a blueprint client/principal pair and a separate default instance identity. Private IDs retained; neither the project MI nor default instance is evidence of a human-hired Autopilot identity/account |
+| Autopilot submission | Subsequent single publish request succeeded and returned title/app IDs. [Submission evidence](autopilot-submission.md); not administrator approval or a hired instance |
 | Regression suite | `PYTHONPATH=src:. <isolated-venv>/bin/python -m pytest -q`: **631 passed, 250 subtests passed** |
 
 No root `azd provision/up`, original storage change, model/tool deployment,
@@ -54,10 +55,6 @@ published or delivered.
 
 Still required, in order:
 
-- Approved publisher name, website, privacy and terms URLs before the
-  Autopilot publication request; no invented metadata.
-- Actual blueprint publication with `publishAsAutopilot=true`,
-  `publishScope=Tenant` and its real blueprint client ID.
 - Administrator's Frontier/terms/eligible-seat and policy verification,
   blueprint approval and hiring restricted to Jana.
 - Jana's manual hiring: own agent identity **and account**, named manager;

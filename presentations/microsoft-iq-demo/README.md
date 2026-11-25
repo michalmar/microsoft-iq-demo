@@ -55,6 +55,7 @@ Potřebujete-li prezentaci vytisknout nebo uložit jako statické PDF (12 stran 
 | Cesta | Účel |
 |---|---|
 | `karel-microsoft-iq-prezentace.html` | **Hlavní samonosná prezentace** (offline single-file HTML5 deck, 12 snímků `S01`–`S12` + integrovaný `#ig-backup-dialog` pro `v0`–`v4`) |
+| [`karel-microsoft-iq-rich-v2.html`](karel-microsoft-iq-rich-v2.html) | Samostatná offline varianta 12 snímků v šabloně `rich-html-presentation` s poznámkami (`N`), původními obrázky a pěti zabudovanými záznamy. Na snímcích S06–S10 otevře `B`, `⌘B` nebo tlačítko příslušný záznam; `Esc` vrátí prezentaci. Bez napojení na řečnický pult; generátor hlavní prezentace ji nepřepisuje. |
 | `karel-microsoft-iq-prezentace.source.html` | Čitelný zdrojový HTML soubor s oddělenými odkazy na `assets/` |
 | `zaznamy-vysledku.html` | **Samostatná offline čtečka 5 záznamů výsledků** (`run12` pro `v0`–`v3`, `run11` pro `BACKUP v4`) se štítkem `ZÁZNAM VÝSLEDKU – není živý běh` |
 | `build_deck.py` | Zdrojový generátor v Pythonu 3.11+ (stdlib) napojený na `src/miq_demo/scenario.toml` a kanonickou evidenci `docs/evidence/issue-13-run11..12/` (`--date` / `DEMO_DATE`) |

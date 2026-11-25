@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ ActivityHandlerTest.test_duplicate_activity_and_repost_for_one_incident_send_only_once _
+
+self = <tests.test_hlidac.ActivityHandlerTest testMethod=test_duplicate_activity_and_repost_for_one_incident_send_only_once>
+
+    def test_duplicate_activity_and_repost_for_one_incident_send_only_once(self):
+        transport = RecordingTransport()
+        for activity_id in ("simulation-lukas-001", "simulation-lukas-001", "repost-002"):
+            activity = signal()
+            activity["id"] = activity_id
+            handle_activity(
+                activity, allowed_chat_id=CHAT, transport=transport, sender_is_human=True,
+            )
+
+>       self.assertEqual(len(transport.messages), 1)
+E       AssertionError: 3 != 1
+
+tests/test_hlidac.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_hlidac.py::ActivityHandlerTest::test_duplicate_activity_and_repost_for_one_incident_send_only_once
+1 failed in 0.06s

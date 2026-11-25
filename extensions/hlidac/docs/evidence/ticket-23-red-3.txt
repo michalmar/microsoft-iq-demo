@@ -1,0 +1,32 @@
+Publication note: local absolute worktree path below is redacted.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ OfflineSimulatorTest.test_persistent_rehearsal_can_be_repeated_only_with_a_new_isolated_incident_instance _
+
+self = <tests.test_hlidac.OfflineSimulatorTest testMethod=test_persistent_rehearsal_can_be_repeated_only_with_a_new_isolated_incident_instance>
+
+    def test_persistent_rehearsal_can_be_repeated_only_with_a_new_isolated_incident_instance(self):
+        with tempfile.TemporaryDirectory(
+            prefix=".hlidac-cli-test-", dir=FIXTURES.parents[2],
+        ) as directory:
+            path = Path(directory) / "incidents.sqlite3"
+            outputs = []
+            for instance in ("rehearsal-a", "rehearsal-a", "rehearsal-b", "rehearsal-a"):
+                result = subprocess.run(
+                    [
+                        sys.executable, "-m", "extensions.hlidac.simulate",
+                        "--state-file", str(path), "--incident-instance", instance,
+                    ],
+                    cwd=FIXTURES.parents[2], env={"PATH": os.defpath},
+                    text=True, capture_output=True, timeout=10,
+                )
+>               self.assertEqual(result.returncode, 0, result.stderr)
+E               AssertionError: 2 != 0 : usage: python -m extensions.hlidac.simulate [-h]
+E                                                           [--allowed-chat-id ALLOWED_CHAT_ID]
+E                                                           [--sender-kind {human,bot,unknown}]
+E               python -m extensions.hlidac.simulate: error: unrecognized arguments: --state-file <isolated-worktree>/.hlidac-cli-test-bhziswu9/incidents.sqlite3 --incident-instance rehearsal-a
+
+tests/test_hlidac.py:404: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_hlidac.py::OfflineSimulatorTest::test_persistent_rehearsal_can_be_repeated_only_with_a_new_isolated_incident_instance
+1 failed in 0.16s

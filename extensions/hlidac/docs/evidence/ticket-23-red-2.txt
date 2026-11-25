@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ ActivityHandlerTest.test_unknown_delivery_is_diagnosable_and_never_automatically_retried_after_restart _
+
+self = <tests.test_hlidac.ActivityHandlerTest testMethod=test_unknown_delivery_is_diagnosable_and_never_automatically_retried_after_restart>
+
+    def test_unknown_delivery_is_diagnosable_and_never_automatically_retried_after_restart(self):
+        transport = UncertainTransport()
+        with self.assertRaisesRegex(
+            RuntimeError, "^hlidac send outcome unknown; automatic retry disabled$",
+        ):
+>           handle_activity(
+                signal(), allowed_chat_id=CHAT, transport=transport,
+                store=self.store, incident_instance=self.incident_instance,
+                sender_is_human=True,
+            )
+
+tests/test_hlidac.py:61:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+extensions/hlidac/handler.py:78: in handle_activity
+    transport.send(conversation["id"], text)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def send(self, chat_id, text):
+        super().send(chat_id, text)
+>       raise TimeoutError("Untrusted transport detail: message text / fake-token-DO-NOT-STORE")
+E       TimeoutError: Untrusted transport detail: message text / fake-token-DO-NOT-STORE
+
+tests/test_hlidac.py:32: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/test_hlidac.py::ActivityHandlerTest::test_unknown_delivery_is_diagnosable_and_never_automatically_retried_after_restart
+1 failed in 0.04s

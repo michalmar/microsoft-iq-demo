@@ -3,9 +3,17 @@
 import json
 from typing import Protocol
 
+from .state import IncidentKey, IncidentStore
+
 
 class ChatTransport(Protocol):
+    """One send attempt only; adapters must disable SDK/connector automatic retries."""
+
     def send(self, chat_id: str, text: str) -> None: ...
+
+
+class AlertDeliveryUnknown(RuntimeError):
+    """The durable claim forbids a resend even when transport acknowledgement is lost."""
 
 
 def _unique_fields(pairs):
@@ -19,7 +27,8 @@ def _unique_fields(pairs):
 
 def handle_activity(
     activity: object, *, allowed_chat_id: str | None,
-    transport: ChatTransport, sender_is_human: bool = False,
+    transport: ChatTransport, store: IncidentStore, incident_instance: str,
+    sender_is_human: bool = False,
 ) -> None:
     """Handle a decoded Activity; human status must come from a trusted adapter, not its body."""
     if not isinstance(allowed_chat_id, str) or not allowed_chat_id.strip():
@@ -62,9 +71,32 @@ def handle_activity(
         "delay_days": 21,
     }:
         return
+    if not isinstance(incident_instance, str) or not incident_instance.strip():
+        return
+    key = IncidentKey(conversation["id"], signal["incident_id"], incident_instance)
+    if not store.claim(key):
+        return
     text = (
         f"{signal['supplier']} posouvá dodávky {signal['part']} o {signal['delay_days']} dní. "
         "Jano, pro vyhodnocení dopadu a podklady na poradu otevři "
         "existujícího Karla v4."
     )
-    transport.send(conversation["id"], text)
+    try:
+        transport.send(conversation["id"], text)
+    except Exception:
+        try:
+            store.record_outcome(key, "unknown")
+        except Exception:
+            raise AlertDeliveryUnknown(
+                "hlidac send outcome unknown; state update failed; "
+                "automatic retry disabled"
+            ) from None
+        raise AlertDeliveryUnknown(
+            "hlidac send outcome unknown; automatic retry disabled"
+        ) from None
+    try:
+        store.record_outcome(key, "sent")
+    except Exception:
+        raise RuntimeError(
+            "hlidac send returned; state update failed; automatic retry disabled"
+        ) from None

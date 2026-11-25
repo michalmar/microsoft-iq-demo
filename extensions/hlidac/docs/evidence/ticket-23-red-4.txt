@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ OfflineSimulatorTest.test_cli_surfaces_unknown_delivery_and_does_not_resend_on_next_run _
+
+self = <tests.test_hlidac.OfflineSimulatorTest testMethod=test_cli_surfaces_unknown_delivery_and_does_not_resend_on_next_run>
+
+    def test_cli_surfaces_unknown_delivery_and_does_not_resend_on_next_run(self):
+        with tempfile.TemporaryDirectory(
+            prefix=".hlidac-cli-test-", dir=FIXTURES.parents[2],
+        ) as directory:
+            path = Path(directory) / "incidents.sqlite3"
+            command = [
+                sys.executable, "-m", "extensions.hlidac.simulate",
+                "--state-file", str(path), "--incident-instance", "isolated-unknown",
+            ]
+            uncertain = subprocess.run(
+                [*command, "--simulate-unknown-delivery"],
+                cwd=FIXTURES.parents[2], env={"PATH": os.defpath},
+                text=True, capture_output=True, timeout=10,
+            )
+>           self.assertEqual(uncertain.returncode, 1, uncertain.stderr)
+E           AssertionError: 2 != 1 : usage: python -m extensions.hlidac.simulate [-h]
+E                                                       [--allowed-chat-id ALLOWED_CHAT_ID]
+E                                                       [--sender-kind {human,bot,unknown}]
+E                                                       [--state-file STATE_FILE]
+E                                                       [--incident-instance INCIDENT_INSTANCE]
+E           python -m extensions.hlidac.simulate: error: unrecognized arguments: --simulate-unknown-delivery
+
+tests/test_hlidac.py:403: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_hlidac.py::OfflineSimulatorTest::test_cli_surfaces_unknown_delivery_and_does_not_resend_on_next_run
+1 failed in 0.16s

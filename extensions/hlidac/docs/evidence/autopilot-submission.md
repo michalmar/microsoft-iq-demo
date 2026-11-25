@@ -22,7 +22,7 @@ No blind retry, version republish or ordinary-bot package installation occurred.
   `useAgenticUserTemplate=true`, `canRespondWithoutMention=true`.
 - `digitalWorkerTemplate`, `activityProtocol`, schema `0.1.0-preview`;
   the blueprint **client ID** was checked against the actual creation response.
-- Display name Karel - hlidac dodavek, application version `1.0.0`.
+- Agent `karel-hlidac-dodavek`, application version `1.0.0`.
 - Publisher `MMA`. After being told that the Microsoft home page is not
   relevant MMA/app policy documentation, the owner explicitly requested
   `https://microsoft.com` for website/privacy/terms as demo placeholders in
@@ -38,6 +38,11 @@ consent, licence purchase, hiring, installation or Teams message was added.
 The hosted version remains `HLIDAC_ENABLED=false`.
 
 ## Next human gate
+
+The owner subsequently found the request but could not finish approval:
+the custom-template licence step rejects an already selected Agent 365
+licence with available capacity. See the
+[observed blocker and bounded checks](approval-blocker.md).
 
 An authorized administrator must inspect the new request in Microsoft 365
 Admin Center, verify Frontier/terms/eligible licence and permissions/policy,

@@ -55,6 +55,7 @@ published or delivered.
 
 Still required, in order:
 
+- Resolve the observed [policy-template licence validation blocker](approval-blocker.md).
 - Administrator's Frontier/terms/eligible-seat and policy verification,
   blueprint approval and hiring restricted to Jana.
 - Jana's manual hiring: own agent identity **and account**, named manager;

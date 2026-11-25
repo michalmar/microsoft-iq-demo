@@ -200,7 +200,8 @@ account. The template creates **no data-plane grants**.
 ```sh
 # Repository root, TAG is the merged reviewed commit SHA.
 az acr build --subscription "$SUBSCRIPTION_ID" --registry crmiqwpztnyltbku34 \
-  --image "karel-hlidac-dodavek:$TAG" --file Dockerfile extensions/hlidac
+  --image "karel-hlidac-dodavek:$TAG" \
+  --file extensions/hlidac/Dockerfile extensions/hlidac
 IMAGE_DIGEST=$(az acr repository show --subscription "$SUBSCRIPTION_ID" \
   --name crmiqwpztnyltbku34 --image "karel-hlidac-dodavek:$TAG" \
   --query digest --output tsv)
@@ -234,6 +235,8 @@ print tokens or commit `.azure`. On a resumed environment use `azd env select`,
 not `env new`. `image:` selects the digest, so azd does not rebuild with a local
 daemon. There are exactly two services: existing project endpoint + this agent;
 no deployments array, connections, tools, root infra or provisioning hooks.
+The build command runs from the repository root and names the extension
+Dockerfile explicitly: the CLI resolves `--file` before changing build context.
 After deployment inspect actual endpoint authorization (`activity`,
 `BotServiceRbac`) and the native image/protocol. SDK startup alone does not
 authenticate an internet-exposed local route.

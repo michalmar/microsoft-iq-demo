@@ -1,5 +1,10 @@
 # Karel – hlídač dodávek: offline nácvik
 
+Pro připravený samostatný native Activity adaptér, sdílený Azure Table store,
+oddělené nasazení a dosud nesplněné živé schvalovací/akceptační brány viz
+[hosted-pilot.md](hosted-pilot.md). Tento dokument nadále popisuje **offline**
+nácvik #22/#23; jeho SQLite není živý sdílený store a simulace není Autopilot akceptace.
+
 **SIMULATION — pouze offline.** Tento samostatný doplněk pro [#22](https://github.com/michalmar/microsoft-iq-demo/issues/22)
 a [#23](https://github.com/michalmar/microsoft-iq-demo/issues/23)
 ukazuje deterministické chování z [#21](https://github.com/michalmar/microsoft-iq-demo/issues/21),

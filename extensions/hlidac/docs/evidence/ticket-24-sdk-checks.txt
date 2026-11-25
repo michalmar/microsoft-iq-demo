@@ -1,0 +1,43 @@
+Observed 2026-11-25; offline/local SDK and configuration checks, no live acceptance.
+azure-ai-agentserver-activity 1.0.0
+azure-ai-agentserver-core 2.3.0
+azure-core 1.41.0
+microsoft-agents-activity 1.9.0
+microsoft-agents-hosting-core 1.9.0
+microsoft-agents-authentication-msal 1.9.0
+aiohttp 3.14.5
+azure-data-tables 12.7.0
+azure-identity 1.25.1
+
+Installed source SHA-256 (package-relative paths, not guessed source URLs):
+azure.ai.agentserver.activity/_activity.py efb748dad5a1c5a5f1b91c8f8754b172a10284c3f22456d224c0c9cbf606f30c
+azure.ai.agentserver.activity/_m365_bridge.py c2b3856a32413b9ceb837ae601676076b774f67fd34da8a9f2341f50d4ed9ca4
+microsoft_agents.hosting.core.connector.client/connector_client.py e11867f6fc8388ae1b452ecb796978931da3dc351c99741f2672e5a84e173a22
+microsoft_agents.hosting.core/rest_channel_service_client_factory.py 890156826fb2499112e3ec8b9e898d5f2640487e79e01997917281aaeb9a4aaa
+microsoft_agents.hosting.core/_http_adapter_base.py 4d6efc23eea6a1690be9556d38adebec0704b198bc2d41b4767a763d4629c4db
+aiohttp/client.py 61eaeff40f0294666a3438c751698b7777b301fe8d43fc569bfa9c9ec33f8787
+
+Official generic schema fetched from https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+schema SHA-256 84e8b0ee18e724d949131ccfcb8bf6950d05ce397af8372acae01e6872883547
+Generic azure.yaml schema PASS; provider fields open, NOT azd provider/runtime validation.
+Bicep compiled store.arm.json ['Microsoft.Storage/storageAccounts', 'Microsoft.Storage/storageAccounts/tableServices', 'Microsoft.Storage/storageAccounts/tableServices/tables']
+Bicep compiled grant.arm.json ['Microsoft.Authorization/roleAssignments']
+Bicep CLI 0.43.8 used. No Azure what-if, deployment validation, provisioning or build ran.
+pip check: No broken requirements found (separately executed).
+Docker daemon unavailable; image build/start NOT verified.
+
+Actual local CLI provider inventory (read-only):
+[
+  {
+    "id": "azure.ai.agents",
+    "installedVersion": "1.0.0-beta.7",
+    "version": "1.2.0",
+    "updateAvailable": true
+  },
+  {
+    "id": "azure.ai.projects",
+    "installedVersion": "1.0.0-beta.9",
+    "version": "1.1.1",
+    "updateAvailable": true
+  }
+]

@@ -454,8 +454,10 @@ class WebDemoHTTP:
                  config: TeamsConfig = VERIFIED_TEAMS_CONFIG,
                  user_oid: str = "oid-jana", user_upn: str = "jana@example.test",
                  tenant_id: str = "test-tenant",
-                 mi_factory: Callable[[AuthConfig], ManagedIdentityProvider] | None = None) -> None:
+                 mi_factory: Callable[[AuthConfig], ManagedIdentityProvider] | None = None,
+                 stream: bool = False, user_context_only: bool = False) -> None:
         self.output_text = _v4_draft_answer()
+        self.user_context_only = user_context_only
         self.foundry_calls: list[dict[str, Any]] = []
         self.graph_calls: list[dict[str, Any]] = []
         self.entra_forms: list[dict[str, str]] = []
@@ -481,6 +483,7 @@ class WebDemoHTTP:
         self.chat = KarelChatService(
             "https://foundry.example.test/api/projects/demo",
             transport=self.foundry_transport, poll_interval=0,
+            sse_transport=self.foundry_stream_transport if stream else None,
             teams=TeamsDelivery(config, transport=self.graph_transport),
         )
         from miq_demo.scenario import load_scenario
@@ -498,6 +501,12 @@ class WebDemoHTTP:
                           body: bytes | None, **kwargs: Any) -> tuple[int, dict[str, Any]]:
         self.foundry_calls.append({"method": method, "url": url, "headers": headers,
                                    "body": json.loads(body) if body else None})
+        request = json.loads(body) if body else {}
+        if self.user_context_only and any(
+            item.get("role") in ("developer", "system") for item in request.get("input", [])
+        ):
+            return 400, {"error": {"code": "invalid_request_error",
+                                  "message": "Fixture rejects privileged instruction input."}}
         if self.foundry_release is not None:
             self.foundry_entered.set()
             assert self.foundry_release.wait(5)
@@ -513,6 +522,10 @@ class WebDemoHTTP:
                 ]},
             ],
         }
+
+    def foundry_stream_transport(self, method: str, url: str, headers: dict[str, str],
+                                 body: bytes | None, **kwargs: Any) -> tuple[int, dict[str, Any]]:
+        return self.foundry_transport(method, url, headers, body, **kwargs)
 
     def graph_transport(self, method: str, url: str, headers: dict[str, str],
                         body: bytes | None, timeout: float) -> tuple[int, dict[str, Any]]:
@@ -632,6 +645,22 @@ def test_http_v4_completed_answer_preserves_readable_drafts_and_citations(web_de
     status, history = web_demo.request("/api/chat/conversations?version=v4")
     assert status == 200
     assert history["messages"][-1] == msg
+
+
+@pytest.mark.parametrize("stream", [False, True], ids=["poll", "sse"])
+def test_http_v4_format_context_does_not_override_agent_instructions(
+    web_demo_factory: Callable[..., WebDemoHTTP], stream: bool,
+) -> None:
+    demo = web_demo_factory(stream=stream, user_context_only=True)
+    for _ in range(2):
+        msg = demo.complete()["assistant_message"]
+        assert msg["drafts"][1]["body"] == TEAMS_BODY
+        assert msg["drafts"][1]["draft_id"]
+        assert demo.graph_calls == []
+    demo.complete("v0")
+    assert demo.foundry_calls[-1]["body"]["input"] == [
+        {"role": "user", "content": "Podklad pro poradu"},
+    ]
 
 
 def test_http_teams_preview_confirm_sends_only_canonical_body_to_fixed_chat(web_demo: WebDemoHTTP) -> None:

@@ -88,7 +88,10 @@ ani browser storage.
 
 V4 webový běh přidává lokální výstupní kontrakt
 `src/miq_demo/webapp/v4_output.cs.md`: zachovává stručnou čtyřdílnou strukturu
-#25 a generuje těla pouze jednou, ve strukturovaných `drafts`. Nemění registrované
+#25 a generuje těla pouze jednou, ve strukturovaných `drafts`. Kontrakt je
+samostatný vstup `role: user`, stejně jako dosavadní časový kontext; nepřepisuje
+instrukce registrovaného agenta zprávou `developer`/`system` ani parametrem
+`instructions`. Nemění registrované
 agenty, model, Fabric ani v0–v3. Teams příjemce musí výslovně odpovídat
 konfiguraci a musí mít přesný doložený úryvek se jménem a UPN ve skutečném
 úspěšném výstupu Work IQ daného běhu. Vymyšlená citace, chybějící či neúplná

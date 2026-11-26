@@ -1216,7 +1216,7 @@ class KarelChatService:
             else:
                 input_items = [{"role": "user", "content": job.question}]
             if job.version == "v4":
-                input_items.insert(0, {"role": "developer", "content": V4_OUTPUT_CONTRACT})
+                input_items.insert(0, {"role": "user", "content": V4_OUTPUT_CONTRACT})
 
             first_body: dict[str, Any] = {"input": input_items}
             if previous_response_id:

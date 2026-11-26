@@ -30,6 +30,7 @@ from miq_demo.foundry import (
     FoundryClient,
     FoundryError,
     PollError,
+    ResponseStreamError,
     StreamError,
     is_transient_connection_error,
     urllib_sse_transport,
@@ -1186,7 +1187,10 @@ class KarelChatService:
                         except (FoundryError, OSError):
                             pass
                     return resp_payload
-                except (StreamError, OSError, http.client.HTTPException, json.JSONDecodeError):
+                except (ResponseStreamError, StreamError, OSError,
+                        http.client.HTTPException, json.JSONDecodeError) as exc:
+                    if isinstance(exc, ResponseStreamError) and job.version != "v4":
+                        raise
                     if captured_ids and (deadline_at - time.monotonic()) > 0:
                         # Stream broke after Foundry created the background response: recover via GET without re-POSTing.
                         tracker.enter_poll_fallback()

@@ -55,6 +55,13 @@ class StreamError(OSError):
     """The event stream broke off or ran past its deadline before a terminal response event."""
 
 
+class ResponseStreamError(FoundryError):
+    """An accepted stream emitted an error event, not an HTTP rejection."""
+
+    def __init__(self, payload: Any):
+        super().__init__(500, payload, "responses stream")
+
+
 def read_sse_response(lines: Iterable[bytes | str], on_event: EventHook = lambda t, e, d: None,
                       clock: Callable[[], float] = time.monotonic, deadline: float | None = None) -> dict:
     """Final response object from a Responses API event stream (``stream: true``).
@@ -78,7 +85,7 @@ def read_sse_response(lines: Iterable[bytes | str], on_event: EventHook = lambda
             if kind in TERMINAL_EVENTS:
                 return payload["response"]
             if kind == "error":
-                raise FoundryError(500, payload, "responses stream")
+                raise ResponseStreamError(payload)
             event, data = "", []
     raise StreamError("event stream ended without a terminal response event")
 

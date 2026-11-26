@@ -100,6 +100,13 @@ zůstávají čitelné, včetně citací a označení neodeslaných a neuložen�
 To označení znamená, že **agent nic neuložil v Microsoft 365**; pro potvrzení
 aplikace drží kanonický koncept dočasně v paměti serveru.
 
+Pokud přijatý SSE stream v4 vydá chybovou událost a aplikace již zná ID
+vytvořené odpovědi, pokračuje existujícím GET pollingem této odpovědi.
+Nevytváří nový modelový běh ani neopakuje POST. Bez ID nebo při skutečném
+HTTP odmítnutí se tento recovery nepoužije; skutečně selhaná či neúplná
+uložená odpověď zůstává chybou bez odesílací akce. Platí původní celkový
+časový limit. Chování v0–v3 se nemění.
+
 ### Veřejné HTTP rozhraní a životnost konceptu
 
 Dokončený `GET /api/chat/runs/{run-id}` a historie

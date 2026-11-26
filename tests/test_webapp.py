@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from miq_demo.foundry import read_sse_response
 from miq_demo.webapp.auth import (
     AuthConfig,
     AuthError,
@@ -458,6 +459,9 @@ class WebDemoHTTP:
                  stream: bool = False, user_context_only: bool = False) -> None:
         self.output_text = _v4_draft_answer()
         self.user_context_only = user_context_only
+        self.stream_events: list[tuple[str, dict[str, Any]]] | None = None
+        self.foundry_http_status = 200
+        self.response_status = "completed"
         self.foundry_calls: list[dict[str, Any]] = []
         self.graph_calls: list[dict[str, Any]] = []
         self.entra_forms: list[dict[str, str]] = []
@@ -501,6 +505,8 @@ class WebDemoHTTP:
                           body: bytes | None, **kwargs: Any) -> tuple[int, dict[str, Any]]:
         self.foundry_calls.append({"method": method, "url": url, "headers": headers,
                                    "body": json.loads(body) if body else None})
+        if self.foundry_http_status >= 300:
+            return self.foundry_http_status, {"error": {"code": "server_error"}}
         request = json.loads(body) if body else {}
         if self.user_context_only and any(
             item.get("role") in ("developer", "system") for item in request.get("input", [])
@@ -511,7 +517,9 @@ class WebDemoHTTP:
             self.foundry_entered.set()
             assert self.foundry_release.wait(5)
         return 200, {
-            "id": f"response-{len(self.foundry_calls)}", "status": "completed",
+            "id": (urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1]
+                   if method == "GET" else f"response-{len(self.foundry_calls)}"),
+            "status": self.response_status,
             "output": [
                 {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
                  "output": PAVEL_EVIDENCE, "status": self.workiq_status},
@@ -525,7 +533,13 @@ class WebDemoHTTP:
 
     def foundry_stream_transport(self, method: str, url: str, headers: dict[str, str],
                                  body: bytes | None, **kwargs: Any) -> tuple[int, dict[str, Any]]:
-        return self.foundry_transport(method, url, headers, body, **kwargs)
+        status, response = self.foundry_transport(method, url, headers, body, **kwargs)
+        if status < 300 and self.stream_events is not None:
+            lines = [line for kind, payload in self.stream_events for line in (
+                f"event: {kind}\n", f"data: {json.dumps(payload)}\n", "\n",
+            )]
+            return status, read_sse_response(lines, on_event=kwargs["on_event"])
+        return status, response
 
     def graph_transport(self, method: str, url: str, headers: dict[str, str],
                         body: bytes | None, timeout: float) -> tuple[int, dict[str, Any]]:
@@ -591,7 +605,7 @@ class WebDemoHTTP:
         with response:
             return response.status, json.loads(response.read())
 
-    def complete(self, version: str = "v4") -> dict[str, Any]:
+    def complete(self, version: str = "v4", *, expected_status: str = "completed") -> dict[str, Any]:
         status, started = self.request("/api/chat/runs", {"version": version, "message": "Podklad pro poradu"})
         assert status == 202
         deadline = time.monotonic() + 5
@@ -599,7 +613,7 @@ class WebDemoHTTP:
             status, run = self.request(f"/api/chat/runs/{started['run']['run_id']}")
             assert status == 200
             if run["status"] not in ("queued", "in_progress"):
-                assert run["status"] == "completed", run
+                assert run["status"] == expected_status, run
                 return run
             time.sleep(0.01)
         pytest.fail("Local HTTP fixture did not complete")
@@ -661,6 +675,62 @@ def test_http_v4_format_context_does_not_override_agent_instructions(
     assert demo.foundry_calls[-1]["body"]["input"] == [
         {"role": "user", "content": "Podklad pro poradu"},
     ]
+
+
+def test_http_v4_stream_error_recovers_stored_answer_without_new_post(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(stream=True)
+    demo.stream_events = [
+        ("response.created", {"response": {"id": "response-1", "status": "in_progress"}}),
+        ("error", {"type": "error", "code": "server_error", "message": "Fixture stream failure."}),
+    ]
+    run = demo.complete()
+    draft = run["assistant_message"]["drafts"][1]
+    assert draft["body"] == TEAMS_BODY
+    status, preview = demo.request(f"/api/teams/drafts/{draft['draft_id']}")
+    assert status == 200 and preview["body"] == TEAMS_BODY
+    assert [call["method"] for call in demo.foundry_calls] == ["POST", "GET"]
+    assert "/responses/response-1?" in demo.foundry_calls[1]["url"]
+    assert demo.graph_calls == []
+
+
+@pytest.mark.parametrize("failure", ["stored-failure", "no-response-id", "http-rejection"])
+def test_http_v4_stream_recovery_does_not_replay_or_pretend_success(
+    web_demo_factory: Callable[..., WebDemoHTTP], failure: str,
+) -> None:
+    demo = web_demo_factory(stream=True)
+    demo.stream_events = [
+        ("error", {"type": "error", "code": "server_error", "message": "Fixture stream failure."}),
+    ]
+    if failure != "no-response-id":
+        demo.stream_events.insert(
+            0, ("response.created", {"response": {"id": "response-1", "status": "in_progress"}}),
+        )
+    if failure == "stored-failure":
+        demo.response_status = "failed"
+    if failure == "http-rejection":
+        demo.foundry_http_status = 500
+    run = demo.complete(expected_status="failed")
+    assert run["error_message"] and run["assistant_message"] is None
+    expected_methods = ["POST", "GET"] if failure == "stored-failure" else ["POST"]
+    assert [call["method"] for call in demo.foundry_calls] == expected_methods
+    assert demo.graph_calls == []
+
+
+@pytest.mark.parametrize("version", ["v0", "v1", "v2", "v3"])
+def test_http_v0_v3_stream_error_preserves_existing_no_recovery_behavior(
+    web_demo_factory: Callable[..., WebDemoHTTP], version: str,
+) -> None:
+    demo = web_demo_factory(stream=True)
+    demo.stream_events = [
+        ("response.created", {"response": {"id": "response-1", "status": "in_progress"}}),
+        ("error", {"type": "error", "code": "server_error", "message": "Fixture stream failure."}),
+    ]
+    run = demo.complete(version, expected_status="failed")
+    assert "HTTP 500" in run["error_message"] and run["assistant_message"] is None
+    assert [call["method"] for call in demo.foundry_calls] == ["POST"]
+    assert demo.graph_calls == []
 
 
 def test_http_teams_preview_confirm_sends_only_canonical_body_to_fixed_chat(web_demo: WebDemoHTTP) -> None:

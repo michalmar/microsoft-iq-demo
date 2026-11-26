@@ -57,8 +57,10 @@ from miq_demo.smoke import (
     tool_errors,
     web_sources,
 )
-from miq_demo.webapp.auth import AuthError, redact_sensitive
+from miq_demo.webapp.auth import AuthError, UserSession, redact_sensitive
+from miq_demo.webapp.drafts import Proposal, V4_OUTPUT_CONTRACT, parse_proposals
 from miq_demo.webapp.portal_data import VERSION_CATALOG
+from miq_demo.webapp.teams import CanonicalTeamsDraft, TeamsDelivery, TeamsDraftState
 
 MAX_MESSAGE_CHARS = 4000
 AGENT_CACHE_TTL = 60.0
@@ -280,7 +282,8 @@ def _classify_output_item(item: dict[str, Any]) -> tuple[str, str, str] | None:
     if item_type == "web_search_call" or (
         item_type == "mcp_call" and server in ("web", "web_iq", "web_search", "web_search_preview")
     ):
-        action = item.get("action") if isinstance(item.get("action"), dict) else {}
+        raw_action = item.get("action")
+        action = raw_action if isinstance(raw_action, dict) else {}
         q = _extract_arg_strings({**args, **action}, ("query", "q", "url"))
         is_fx = bool(re.search(r"\b(?:cnb|kurz\w*|eur\b|deviz\w*|fixing)\b", q))
         is_log = bool(re.search(r"\b(?:chmi|d1\b|nehod\w*|uzaver\w*|pocas\w*|snih|sneh\w*|ledovk\w*|doprav\w*)\b", q))
@@ -467,7 +470,8 @@ class _ProgressTracker:
 
     def on_sse_event(self, round_idx: int, kind: str, payload: dict[str, Any]) -> str | None:
         """Process one Responses SSE event; return captured ``response_id`` if present."""
-        resp_obj = payload.get("response") if isinstance(payload.get("response"), dict) else {}
+        raw_response = payload.get("response")
+        resp_obj = raw_response if isinstance(raw_response, dict) else {}
         captured_id = str(resp_obj.get("id") or "").strip() or None
         out_idx_raw = payload.get("output_index")
         out_idx = out_idx_raw if isinstance(out_idx_raw, int) else None
@@ -677,9 +681,12 @@ class ChatMessage:
     citations: list[dict[str, str]] = field(default_factory=list)
     denied_approvals: list[dict[str, Any]] = field(default_factory=list)
     tool_warnings: list[str] = field(default_factory=list)
+    drafts: tuple[Proposal, ...] = ()
+    teams_draft: TeamsDraftState | None = None
+    teams_unavailable_reason: str = "Příjemce a úplný koncept nebyly ověřeny z odpovědi Work IQ."
 
-    def to_dict(self) -> dict[str, Any]:
-        return {
+    def to_dict(self, session_id: str | None = None) -> dict[str, Any]:
+        result: dict[str, Any] = {
             "id": self.id,
             "role": self.role,
             "content": self.content,
@@ -692,6 +699,19 @@ class ChatMessage:
             "denied_approvals": list(self.denied_approvals),
             "tool_warnings": list(self.tool_warnings),
         }
+        if self.drafts:
+            result["drafts"] = [draft.to_dict() for draft in self.drafts]
+            for draft in result["drafts"]:
+                if draft["type"] == "teams":
+                    if self.teams_draft and self.teams_draft.draft.session_id == session_id:
+                        draft.update({"draft_id": self.teams_draft.draft.id, "state": self.teams_draft.state,
+                                      "error": self.teams_draft.error})
+                    else:
+                        draft["unavailable_reason"] = (
+                            "Koncept není dostupný v této přihlašovací relaci."
+                            if self.teams_draft else self.teams_unavailable_reason
+                        )
+        return result
 
 
 @dataclass
@@ -712,12 +732,14 @@ class RunJob:
     denied_approvals: list[dict[str, Any]] = field(default_factory=list)
     error_message: str | None = None
     assistant_message: ChatMessage | None = None
+    session_id: str | None = None
+    send_authorized: bool = False
 
     def elapsed_seconds(self, now_mono: float | None = None) -> float:
         end = self.finished_mono if self.finished_mono is not None else (time.monotonic() if now_mono is None else now_mono)
         return round(max(0.0, end - self.started_mono), 1)
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, session_id: str | None = None) -> dict[str, Any]:
         return {
             "run_id": self.run_id,
             "version": self.version,
@@ -731,7 +753,7 @@ class RunJob:
             "observed_tool_badges": list(dict.fromkeys(_sanitize_tool_label(t) for t in self.observed_tools)),
             "denied_approvals": list(self.denied_approvals),
             "error_message": self.error_message,
-            "assistant_message": self.assistant_message.to_dict() if self.assistant_message else None,
+            "assistant_message": self.assistant_message.to_dict(session_id) if self.assistant_message else None,
         }
 
 
@@ -825,7 +847,8 @@ class KarelChatService:
                  transport: Any = urllib_transport,
                  sse_transport: Any | None = None,
                  poll_interval: float = POLL_INTERVAL_SECONDS,
-                 sleep_fn: Callable[[float], None] = time.sleep):
+                 sleep_fn: Callable[[float], None] = time.sleep,
+                 teams: TeamsDelivery | None = None):
         self.project_endpoint = project_endpoint.rstrip("/")
         self.scenario = scenario or load_scenario()
         self._transport = transport
@@ -841,6 +864,8 @@ class KarelChatService:
         self._lock = threading.Lock()
         self._conversations: dict[tuple[str, str], ConversationState] = {}
         self._runs: dict[str, RunJob] = {}
+        self.teams = teams or TeamsDelivery()
+        self._teams_drafts: dict[str, TeamsDraftState] = {}
 
     def _validate_version(self, version: Any) -> str:
         v = str(version or "").strip()
@@ -850,15 +875,16 @@ class KarelChatService:
             )
         return v
 
-    def get_all_conversations_view(self, user_oid: str) -> dict[str, Any]:
+    def get_all_conversations_view(self, user_oid: str, session_id: str | None = None) -> dict[str, Any]:
         return {
             "conversations": {
-                v: self.get_conversation_view(user_oid, v)
+                v: self.get_conversation_view(user_oid, v, session_id)
                 for v in AGENT_VERSIONS
             }
         }
 
-    def get_conversation_view(self, user_oid: str, version: str) -> dict[str, Any]:
+    def get_conversation_view(self, user_oid: str, version: str,
+                              session_id: str | None = None) -> dict[str, Any]:
         v = self._validate_version(version)
         with self._lock:
             conv = self._ensure_conversation_locked(user_oid, v)
@@ -871,8 +897,8 @@ class KarelChatService:
                 "version": conv.version,
                 "agent_name": agent_name(conv.version),
                 "created_at": conv.created_at,
-                "messages": [m.to_dict() for m in conv.messages],
-                "active_run": active_run.to_dict() if active_run else None,
+                "messages": [m.to_dict(session_id) for m in conv.messages],
+                "active_run": active_run.to_dict(session_id) if active_run else None,
             }
 
     def reset_conversation(self, user_oid: str, version: str) -> dict[str, Any]:
@@ -905,7 +931,8 @@ class KarelChatService:
                   user_token_fn: Callable[[], str],
                   conversation_id: str | None = None,
                   include_run_context: bool = True,
-                  run_synchronously: bool = False) -> dict[str, Any]:
+                  run_synchronously: bool = False,
+                  session: UserSession | None = None) -> dict[str, Any]:
         v = self._validate_version(version)
         text = str(message or "").strip()
         if not text:
@@ -947,6 +974,8 @@ class KarelChatService:
                 version=v,
                 conversation_id=conv.conversation_id,
                 question=text,
+                session_id=session.session_id if session else None,
+                send_authorized=bool(session and self.teams.config.allows(session)),
             )
             self._runs[job.run_id] = job
             conv.active_run_id = job.run_id
@@ -973,15 +1002,70 @@ class KarelChatService:
         return {
             "conversation_id": conv.conversation_id,
             "user_message": user_msg.to_dict(),
-            "run": job.to_dict(),
+            "run": job.to_dict(job.session_id),
         }
 
-    def get_run(self, user_oid: str, run_id: str) -> dict[str, Any]:
+    def get_run(self, user_oid: str, run_id: str, session_id: str | None = None) -> dict[str, Any]:
         with self._lock:
             job = self._runs.get(str(run_id or ""))
             if job is None or job.user_oid != user_oid:
                 raise ChatValidationError("Požadovaný běh nebyl nalezen.", 404)
-            return job.to_dict()
+            return job.to_dict(session_id)
+
+    def _teams_draft_locked(self, session: UserSession, draft_id: str) -> TeamsDraftState:
+        self.teams.config.authorize(session)
+        record = self._teams_drafts.get(draft_id)
+        if record is None or record.draft.session_id != session.session_id or record.draft.user_oid != session.user_oid:
+            raise ChatValidationError("Koncept není dostupný v této přihlašovací relaci.", 404)
+        conv = self._conversations.get((session.user_oid, "v4"))
+        draft = record.draft
+        if (not conv or conv.conversation_id != draft.conversation_id
+                or not any(m.version == "v4" and m.response_id == draft.response_id
+                           and m.teams_draft is record for m in conv.messages)):
+            raise ChatValidationError("Koncept patří do zaniklé nebo resetované konverzace.", 409)
+        if (draft.proposal.recipient_name != self.teams.config.recipient_name
+                or draft.proposal.recipient_upn.casefold() != self.teams.config.recipient_upn.casefold()):
+            raise ChatValidationError("Příjemce konceptu nebyl ověřen.", 403)
+        return record
+
+    def preview_teams_draft(self, session: UserSession, draft_id: str) -> dict[str, Any]:
+        with self._lock:
+            record = self._teams_draft_locked(session, draft_id)
+            cfg = self.teams.config
+            return {
+                "draft_id": record.draft.id, "state": record.state, "error": record.error,
+                "sender": {"name": cfg.sender_name, "upn": cfg.sender_upn},
+                "recipient": {"name": cfg.recipient_name, "upn": cfg.recipient_upn},
+                "body": record.draft.proposal.body,
+            }
+
+    def send_teams_draft(self, session: UserSession, draft_id: str,
+                         token_fn: Callable[[], str]) -> dict[str, Any]:
+        with self._lock:
+            record = self._teams_draft_locked(session, draft_id)
+            if record.state != "ready":
+                raise ChatValidationError(
+                    "Tento koncept již nelze odeslat znovu.", 409,
+                    {"state": record.state, "error": record.error or "Tento koncept již nelze odeslat znovu."},
+                )
+            record.state = "sending"
+        try:
+            token = token_fn()
+            with self._lock:
+                self._teams_draft_locked(session, draft_id)
+            state, error = self.teams.send(record.draft.proposal, token)
+        except (AuthError, ChatValidationError) as exc:
+            with self._lock:
+                record.state = "rejected"
+                record.error = str(exc)
+            raise ChatValidationError(str(exc), exc.status, {"state": "rejected"}) from exc
+        with self._lock:
+            record.state = state
+            record.error = error
+        result = {"draft_id": draft_id, "state": state, "error": error}
+        if state != "sent":
+            raise ChatValidationError(error, 502, result)
+        return result
 
     def _ensure_conversation_locked(self, user_oid: str, version: str) -> ConversationState:
         key = (user_oid, version)
@@ -1131,6 +1215,8 @@ class KarelChatService:
                 )
             else:
                 input_items = [{"role": "user", "content": job.question}]
+            if job.version == "v4":
+                input_items.insert(0, {"role": "developer", "content": V4_OUTPUT_CONTRACT})
 
             first_body: dict[str, Any] = {"input": input_items}
             if previous_response_id:
@@ -1190,6 +1276,9 @@ class KarelChatService:
             warnings = _sanitize_tool_warnings(merged)
             citations = extract_safe_citations(merged)
             terminal_id = str(last.get("id") or merged.get("id") or "")
+            proposals: tuple[Proposal, ...] = ()
+            if job.version == "v4":
+                text, proposals = parse_proposals(text)
 
             tracker.mark_completed()
             done_activity, done_steps = tracker.snapshot()
@@ -1209,7 +1298,12 @@ class KarelChatService:
                     citations=citations,
                     denied_approvals=list(approvals),
                     tool_warnings=warnings,
+                    drafts=proposals,
                 )
+                if not self.teams.config.enabled:
+                    msg.teams_unavailable_reason = "Odesílání do Teams není nakonfigurováno a ověřeno."
+                elif not job.send_authorized:
+                    msg.teams_unavailable_reason = "Odesílání je povoleno pouze ověřenému demo účtu Jany."
                 job.assistant_message = msg
                 job.denied_approvals = list(approvals)
                 for t in tools:
@@ -1223,6 +1317,16 @@ class KarelChatService:
 
                 conv = self._conversations.get((job.user_oid, job.version))
                 if conv and conv.conversation_id == job.conversation_id:
+                    if job.version == "v4" and job.session_id and job.send_authorized and terminal_id:
+                        for proposal in proposals:
+                            if self.teams.verified_proposal(proposal, merged):
+                                record = TeamsDraftState(CanonicalTeamsDraft(
+                                    id=secrets.token_urlsafe(32), session_id=job.session_id,
+                                    user_oid=job.user_oid, conversation_id=job.conversation_id,
+                                    response_id=terminal_id, proposal=proposal,
+                                ))
+                                self._teams_drafts[record.draft.id] = record
+                                msg.teams_draft = record
                     conv.messages.append(msg)
                     if terminal_id:
                         conv.last_response_id = terminal_id

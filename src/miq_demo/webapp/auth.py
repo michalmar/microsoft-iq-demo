@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import http.client
 import json
 import os
 import re
@@ -37,6 +38,8 @@ FIC_EXCHANGE_RESOURCE = "api://AzureADTokenExchange"
 CLIENT_ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 
 LOGIN_SCOPES = f"openid profile email offline_access {AI_SCOPE}"
+GRAPH_SCOPE = "https://graph.microsoft.com/ChatMessage.Send"
+GRAPH_LOGIN_SCOPES = f"openid profile email offline_access {GRAPH_SCOPE}"
 SESSION_COOKIE = "miq_session"
 STATE_COOKIE = "miq_oauth_state"
 PENDING_AUTH_TTL = 600
@@ -280,6 +283,8 @@ class PendingAuthFlow:
     code_verifier: str
     redirect_uri: str
     created_at: float
+    scopes: str = LOGIN_SCOPES
+    session_id: str | None = None
 
 
 @dataclass
@@ -294,6 +299,9 @@ class UserSession:
     foundry_refresh_token: str = field(default="", repr=False)
     token_expires_at: float = 0.0
     created_at: float = field(default_factory=time.time)
+    graph_access_token: str = field(default="", repr=False)
+    graph_refresh_token: str = field(default="", repr=False)
+    graph_token_expires_at: float = 0.0
 
 
 class EntraAuthManager:
@@ -325,7 +333,7 @@ class EntraAuthManager:
         base = self.config.public_base_url or request_origin.rstrip("/")
         return f"{base}/auth/callback"
 
-    def start_login(self, request_origin: str) -> tuple[str, str]:
+    def start_login(self, request_origin: str, *, graph_session: UserSession | None = None) -> tuple[str, str]:
         """Return ``(authorize_url, signed_state_cookie_value)``."""
         if not self.config.interactive_enabled:
             raise AuthError("Přihlášení Entra ID není nakonfigurováno (chybí ENTRA_CLIENT_ID / ENTRA_TENANT_ID).", 503)
@@ -335,6 +343,7 @@ class EntraAuthManager:
         verifier = secrets.token_urlsafe(48)
         challenge = _b64url_encode(hashlib.sha256(verifier.encode("ascii")).digest())
         redirect_uri = self.resolve_redirect_uri(request_origin)
+        scopes = GRAPH_LOGIN_SCOPES if graph_session else LOGIN_SCOPES
 
         with self._lock:
             self._prune_locked(now)
@@ -344,6 +353,7 @@ class EntraAuthManager:
             self._pending[state] = PendingAuthFlow(
                 state=state, nonce=nonce, code_verifier=verifier,
                 redirect_uri=redirect_uri, created_at=now,
+                scopes=scopes, session_id=graph_session.session_id if graph_session else None,
             )
 
         params = {
@@ -351,7 +361,7 @@ class EntraAuthManager:
             "response_type": "code",
             "redirect_uri": redirect_uri,
             "response_mode": "query",
-            "scope": LOGIN_SCOPES,
+            "scope": scopes,
             "state": state,
             "nonce": nonce,
             "code_challenge": challenge,
@@ -360,7 +370,8 @@ class EntraAuthManager:
         }
         return f"{self.config.authorize_endpoint}?{urllib.parse.urlencode(params)}", self.sign_value(state)
 
-    def complete_login(self, *, code: str, state: str, signed_state_cookie: str | None) -> tuple[UserSession, str]:
+    def complete_login(self, *, code: str, state: str, signed_state_cookie: str | None,
+                       signed_session_cookie: str | None = None) -> tuple[UserSession, str]:
         """Exchange auth code + PKCE + Managed Identity client_assertion for delegated Foundry tokens."""
         cookie_state = self.unsign_value(signed_state_cookie)
         if not state or not cookie_state or not hmac.compare_digest(state, cookie_state):
@@ -372,19 +383,31 @@ class EntraAuthManager:
             flow = self._pending.pop(state, None)
         if flow is None or now - flow.created_at > PENDING_AUTH_TTL:
             raise AuthError("Přihlašovací relace vypršela. Přihlaste se prosím znovu.", 400)
+        graph_session = None
+        if flow.session_id:
+            graph_session = self.get_session(signed_session_cookie)
+            if graph_session is None or graph_session.session_id != flow.session_id:
+                raise AuthError("Připojení Teams patří do jiné nebo zaniklé relace. Přihlaste se znovu.", 401)
 
-        assertion = self.mi.get_federated_assertion()
-        status, payload = self._form_post(self.config.token_endpoint, {
-            "client_id": self.config.client_id,
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": flow.redirect_uri,
-            "code_verifier": flow.code_verifier,
-            "client_assertion_type": CLIENT_ASSERTION_TYPE,
-            "client_assertion": assertion,
-            "scope": LOGIN_SCOPES,
-        })
+        try:
+            assertion = self.mi.get_federated_assertion()
+            status, payload = self._form_post(self.config.token_endpoint, {
+                "client_id": self.config.client_id,
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": flow.redirect_uri,
+                "code_verifier": flow.code_verifier,
+                "client_assertion_type": CLIENT_ASSERTION_TYPE,
+                "client_assertion": assertion,
+                "scope": flow.scopes,
+            })
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            if flow.session_id:
+                raise AuthError("Připojení Teams selhalo při výměně tokenu. Nic se neodeslalo; připojení spusťte znovu.", 502) from exc
+            raise
         if status >= 300 or not isinstance(payload, dict) or not payload.get("access_token"):
+            if flow.session_id:
+                raise AuthError("Entra odmítla delegovaný token Teams. Ověřte souhlas ChatMessage.Send; nic se neodeslalo.", 401)
             err = payload.get("error_description") or payload.get("error") or f"HTTP {status}"
             raise AuthError(f"Výměna tokenu Entra ID selhala: {str(err)[:240]}", 401)
 
@@ -397,6 +420,19 @@ class EntraAuthManager:
             claims, tenant_id=self.config.tenant_id, client_id=self.config.client_id,
             expected_nonce=flow.nonce, now=now,
         )
+        if graph_session:
+            if (principal["oid"] != graph_session.user_oid
+                    or principal["upn"].casefold() != graph_session.user_upn.casefold()):
+                raise AuthError("Teams musí být připojeny stejným účtem jako aktuální relace Jany.", 403)
+            expires_in = self._validate_graph_token_response(payload)
+            with self._lock:
+                self._prune_locked(self._clock())
+                if self._sessions.get(graph_session.session_id) is not graph_session:
+                    raise AuthError("Přihlašovací relace během připojení Teams vypršela.", 401)
+                graph_session.graph_access_token = str(payload["access_token"])
+                graph_session.graph_refresh_token = str(payload.get("refresh_token") or "")
+                graph_session.graph_token_expires_at = self._clock() + expires_in
+            return graph_session, self.sign_value(graph_session.session_id)
         expires_in = int(payload.get("expires_in") or 3600)
         session = UserSession(
             session_id=secrets.token_urlsafe(32),
@@ -436,7 +472,8 @@ class EntraAuthManager:
         return removed.user_oid if removed else None
 
     def create_direct_session(self, *, user_oid: str, user_upn: str, user_name: str,
-                              foundry_access_token: str, expires_in: int = 3600) -> tuple[UserSession, str]:
+                              foundry_access_token: str, expires_in: int = 3600,
+                              graph_access_token: str = "") -> tuple[UserSession, str]:
         """Used only in automated unit/integration tests."""
         now = self._clock()
         session = UserSession(
@@ -449,6 +486,8 @@ class EntraAuthManager:
             foundry_access_token=foundry_access_token,
             token_expires_at=now + expires_in,
             created_at=now,
+            graph_access_token=graph_access_token,
+            graph_token_expires_at=now + expires_in if graph_access_token else 0,
         )
         with self._lock:
             self._sessions[session.session_id] = session
@@ -483,6 +522,53 @@ class EntraAuthManager:
                 session.token_expires_at = now + int(payload.get("expires_in") or 3600)
                 return session.foundry_access_token
         return get_token
+
+    def graph_token_provider(self, session: UserSession) -> Callable[[], str]:
+        """Never substitute a Foundry/app token for the separate delegated Graph token."""
+        def get_token() -> str:
+            with self._lock:
+                now = self._clock()
+                self._prune_locked(now)
+                if self._sessions.get(session.session_id) is not session:
+                    raise AuthError("Přihlašovací relace vypršela.", 401)
+                if session.graph_access_token and session.graph_token_expires_at > now + TOKEN_REFRESH_SKEW:
+                    return session.graph_access_token
+                if not session.graph_refresh_token:
+                    raise AuthError("Chybí platný delegovaný token ChatMessage.Send. Připojte Teams; nic se automaticky neodešle.", 401)
+                try:
+                    assertion = self.mi.get_federated_assertion()
+                    status, payload = self._form_post(self.config.token_endpoint, {
+                        "client_id": self.config.client_id,
+                        "grant_type": "refresh_token",
+                        "refresh_token": session.graph_refresh_token,
+                        "client_assertion_type": CLIENT_ASSERTION_TYPE,
+                        "client_assertion": assertion,
+                        "scope": GRAPH_SCOPE,
+                    })
+                except (OSError, http.client.HTTPException, ValueError) as exc:
+                    raise AuthError("Obnovení tokenu Teams nelze potvrdit. Připojte Teams znovu; nic se automaticky neodešle.", 401) from exc
+                if status >= 300 or not isinstance(payload, dict) or not payload.get("access_token"):
+                    raise AuthError("Obnovení delegovaného tokenu Teams selhalo. Připojte Teams znovu.", 401)
+                expires_in = self._validate_graph_token_response(payload)
+                session.graph_access_token = str(payload["access_token"])
+                if payload.get("refresh_token"):
+                    session.graph_refresh_token = str(payload["refresh_token"])
+                session.graph_token_expires_at = self._clock() + expires_in
+                return session.graph_access_token
+        return get_token
+
+    @staticmethod
+    def _validate_graph_token_response(payload: dict[str, Any]) -> int:
+        scope = payload.get("scope")
+        if not isinstance(scope, str) or not {"ChatMessage.Send", GRAPH_SCOPE}.intersection(scope.split()):
+            raise AuthError("Entra nepotvrdila delegované oprávnění ChatMessage.Send. Připojte Teams znovu.", 403)
+        token = payload.get("access_token")
+        expires_in = payload.get("expires_in")
+        if (not isinstance(token, str) or not token.strip()
+                or not isinstance(expires_in, int) or isinstance(expires_in, bool) or expires_in <= 0
+                or not isinstance(payload.get("refresh_token", ""), str)):
+            raise AuthError("Entra nevrátila platný delegovaný token Teams. Připojte Teams znovu.", 401)
+        return expires_in
 
     def _prune_locked(self, now: float) -> None:
         expired_flows = [k for k, v in self._pending.items() if now - v.created_at > PENDING_AUTH_TTL]

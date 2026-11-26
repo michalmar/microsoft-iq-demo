@@ -30,6 +30,7 @@ from miq_demo.webapp.auth import (
 )
 from miq_demo.webapp.chat_runner import AgentRegistryProbe, ChatValidationError, KarelChatService
 from miq_demo.webapp.portal_data import build_portal_payload
+from miq_demo.webapp.teams import TeamsConfig, TeamsDelivery
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_JSON_BODY = 32 * 1024
@@ -73,7 +74,7 @@ class WebAppContext:
         mi = ManagedIdentityProvider(auth_cfg)
         auth = EntraAuthManager(auth_cfg, mi)
         agents = AgentRegistryProbe(endpoint, mi.get_foundry_app_token)
-        chat = KarelChatService(endpoint, scenario=scenario)
+        chat = KarelChatService(endpoint, scenario=scenario, teams=TeamsDelivery(TeamsConfig.from_env()))
         return cls(auth_config=auth_cfg, mi=mi, auth=auth, agents=agents, chat=chat, scenario=scenario)
 
 
@@ -227,11 +228,26 @@ def make_handler(ctx: WebAppContext) -> type[BaseHTTPRequestHandler]:
                                 "upn": session.user_upn,
                                 "tenant_id": session.tenant_id,
                             },
+                            "teams": {
+                                "configured": ctx.chat.teams.config.enabled,
+                                "allowed": ctx.chat.teams.config.allows(session),
+                                "connected": bool(session.graph_access_token or session.graph_refresh_token),
+                            },
                         })
                     return
 
                 if path == "/auth/login":
                     auth_url, signed_state = ctx.auth.start_login(self._request_origin())
+                    state_cookie = _format_cookie(
+                        STATE_COOKIE, signed_state, max_age=600, secure=ctx.auth_config.cookie_secure,
+                    )
+                    self._send_redirect(auth_url, cookies=[state_cookie])
+                    return
+
+                if path == "/auth/teams/login":
+                    session = self._require_session()
+                    ctx.chat.teams.config.authorize(session)
+                    auth_url, signed_state = ctx.auth.start_login(self._request_origin(), graph_session=session)
                     state_cookie = _format_cookie(
                         STATE_COOKIE, signed_state, max_age=600, secure=ctx.auth_config.cookie_secure,
                     )
@@ -253,6 +269,7 @@ def make_handler(ctx: WebAppContext) -> type[BaseHTTPRequestHandler]:
                     cookies = self._parse_cookies()
                     _, signed_session = ctx.auth.complete_login(
                         code=code, state=state, signed_state_cookie=cookies.get(STATE_COOKIE),
+                        signed_session_cookie=cookies.get(SESSION_COOKIE),
                     )
                     sess_cookie = _format_cookie(
                         SESSION_COOKIE, signed_session, max_age=8 * 3600, secure=ctx.auth_config.cookie_secure,
@@ -279,17 +296,23 @@ def make_handler(ctx: WebAppContext) -> type[BaseHTTPRequestHandler]:
                     session = self._require_session()
                     if "version" in query:
                         version = (query.get("version") or ["v0"])[0]
-                        view = ctx.chat.get_conversation_view(session.user_oid, version)
+                        view = ctx.chat.get_conversation_view(session.user_oid, version, session.session_id)
                     else:
-                        view = ctx.chat.get_all_conversations_view(session.user_oid)
+                        view = ctx.chat.get_all_conversations_view(session.user_oid, session.session_id)
                     self._send_json(200, view)
                     return
 
                 if path.startswith("/api/chat/runs/"):
                     session = self._require_session()
                     run_id = path.removeprefix("/api/chat/runs/").strip("/")
-                    run_data = ctx.chat.get_run(session.user_oid, run_id)
+                    run_data = ctx.chat.get_run(session.user_oid, run_id, session.session_id)
                     self._send_json(200, run_data)
+                    return
+
+                if path.startswith("/api/teams/drafts/"):
+                    session = self._require_session()
+                    draft_id = path.removeprefix("/api/teams/drafts/")
+                    self._send_json(200, ctx.chat.preview_teams_draft(session, draft_id))
                     return
 
                 if path == "/" or path == "/index.html":
@@ -345,8 +368,21 @@ def make_handler(ctx: WebAppContext) -> type[BaseHTTPRequestHandler]:
                         conversation_id=body.get("conversation_id"),
                         include_run_context=bool(body.get("include_run_context", True)),
                         user_token_fn=ctx.auth.user_token_provider(session),
+                        session=session,
                     )
                     self._send_json(202, started)
+                    return
+
+                if path == "/api/teams/send":
+                    session = self._require_session()
+                    ctx.auth.verify_csrf(session, self.headers.get("X-CSRF-Token"))
+                    body = self._read_json_body()
+                    if set(body) != {"draft_id"} or not isinstance(body["draft_id"], str) or not body["draft_id"]:
+                        raise ChatValidationError("Potvrzení smí obsahovat pouze ID konceptu.", 400)
+                    result = ctx.chat.send_teams_draft(
+                        session, body["draft_id"], ctx.auth.graph_token_provider(session),
+                    )
+                    self._send_json(200, result)
                     return
 
                 self._send_json(404, {"error": "Cesta nenalezena."})

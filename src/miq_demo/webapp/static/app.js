@@ -24,6 +24,9 @@
     pollTimer: null,
     pollInFlight: false,
     clockTimer: null,
+    teamsAccess: null,
+    teamsPreview: null,
+    teamsSending: false,
   };
 
   const NAV_ITEMS = [
@@ -43,6 +46,8 @@
   };
 
   const PROGRESS_ICONS = {
+    mail:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>',
     warehouse:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3V9.5Z"/><path d="M7 20v-7h10v7"/><path d="M7 16.5h10"/></svg>',
     database:
@@ -357,6 +362,8 @@
     state.loginConfigured = Boolean(sessionRes.data.entra_login_configured);
     state.csrfToken = sessionRes.data.csrf_token || "";
     state.user = sessionRes.data.user || null;
+    state.teamsAccess = sessionRes.data.teams || null;
+    state.teamsPreview = null;
 
     if (!state.authenticated) {
       state.loading = false;
@@ -606,6 +613,7 @@
       return;
     }
     if (res.ok && res.data) {
+      state.teamsPreview = null;
       state.conversations[version] = res.data;
       delete state.activeRuns[version];
       renderApp();
@@ -615,6 +623,131 @@
   async function logout() {
     await apiFetch("/auth/logout", { method: "POST", body: {} });
     window.location.href = "/";
+  }
+
+  const TEAMS_STATE_LABELS = {
+    ready: "Poslat do Teams",
+    sending: "Odesílání do Teams…",
+    sent: "Odesláno do Teams",
+    rejected: "Odeslání odmítnuto",
+    unknown: "Výsledek nepotvrzen",
+  };
+
+  function updateTeamsState(draftId, result) {
+    for (const conv of Object.values(state.conversations)) {
+      for (const msg of (conv.messages || [])) {
+        for (const draft of (msg.drafts || [])) {
+          if (draft.draft_id === draftId) {
+            draft.state = result.state;
+            draft.error = result.error || "";
+          }
+        }
+      }
+    }
+    if (state.teamsPreview && state.teamsPreview.draft_id === draftId) {
+      state.teamsPreview = Object.assign({}, state.teamsPreview, result);
+    }
+  }
+
+  async function openTeamsPreview(draftId) {
+    state.uiError = "";
+    try {
+      const res = await apiFetch(`/api/teams/drafts/${encodeURIComponent(draftId)}`);
+      if (!res.ok || !res.data) {
+        state.uiError = (res.data && res.data.error) || "Náhled konceptu není dostupný.";
+      } else {
+        state.teamsPreview = res.data;
+      }
+    } catch (_) {
+      state.uiError = "Náhled se nepodařilo načíst. Nic se neodeslalo.";
+    }
+    renderApp();
+  }
+
+  async function confirmTeamsDraft() {
+    const preview = state.teamsPreview;
+    if (!preview || preview.state !== "ready" || state.teamsSending) return;
+    const draftId = preview.draft_id;
+    state.teamsSending = true;
+    updateTeamsState(draftId, { state: "sending", error: "" });
+    renderApp();
+    try {
+      const res = await apiFetch("/api/teams/send", {
+        method: "POST",
+        body: { draft_id: draftId },
+      });
+      const result = res.data || {};
+      const knownState = Object.hasOwn(TEAMS_STATE_LABELS, result.state);
+      updateTeamsState(draftId, {
+        state: knownState ? result.state : (res.status < 500 ? "rejected" : "unknown"),
+        error: result.error || (res.ok ? "" : "Server nepotvrdil odeslání. Ověřte stav v Teams; koncept znovu neodesílejte."),
+      });
+    } catch (_) {
+      updateTeamsState(draftId, {
+        state: "unknown",
+        error: "Spojení bylo přerušeno a výsledek nelze potvrdit. Ověřte chat v Teams; tento koncept znovu neodesílejte.",
+      });
+    } finally {
+      state.teamsSending = false;
+      renderApp();
+    }
+  }
+
+  function renderProposal(draft) {
+    const channel = {
+      email: { icon: "mail", label: "E-mail", button: "Odeslat e-mail" },
+      teams: { icon: "collaboration", label: "Teams", button: "Poslat do Teams" },
+      meeting: { icon: "calendar", label: "Pozvánka", button: "Odeslat pozvánku" },
+    }[draft.type];
+    if (!channel) return "";
+    const canPreview = draft.type === "teams" && draft.draft_id && draft.state === "ready";
+    const buttonLabel = draft.type === "teams"
+      ? (TEAMS_STATE_LABELS[draft.state] || channel.button) : channel.button;
+    return `
+      <section class="proposal-card">
+        <div class="proposal-head">
+          <h3>${escapeHtml(draft.title)}</h3>
+          <button type="button" class="btn btn-sm"
+            ${canPreview ? `data-action="preview-teams" data-draft-id="${escapeHtml(draft.draft_id)}"` : "disabled"}
+            title="${escapeHtml(draft.type === "teams" ? (draft.unavailable_reason || buttonLabel) : "Nefunkční maketa — nic se neodesílá ani neukládá.")}">
+            ${iconSvg(channel.icon)} ${escapeHtml(buttonLabel)}
+          </button>
+        </div>
+        <p class="proposal-label">${escapeHtml(channel.label)} · ${escapeHtml(draft.label)}</p>
+        ${draft.recipient ? `<p class="proposal-recipient"><strong>Příjemce:</strong>
+          ${escapeHtml(draft.recipient.name)} (${escapeHtml(draft.recipient.upn)})<br>
+          <span>${escapeHtml(draft.recipient.evidence)}</span></p>` : ""}
+        <pre class="proposal-body">${escapeHtml(draft.body)}</pre>
+        ${draft.unavailable_reason || draft.error ? `<p class="proposal-status" role="status">${escapeHtml(draft.unavailable_reason || draft.error)}</p>` : ""}
+      </section>
+    `;
+  }
+
+  function renderTeamsPreview() {
+    const preview = state.teamsPreview;
+    if (!preview) return "";
+    const connected = state.teamsAccess && state.teamsAccess.connected;
+    const canConfirm = preview.state === "ready" && connected && !state.teamsSending;
+    return `
+      <dialog id="teams-preview-dialog" class="teams-preview" aria-labelledby="teams-preview-title">
+        <h2 id="teams-preview-title">Potvrdit odeslání do Teams</h2>
+        <p><strong>Odesílatel:</strong> ${escapeHtml(preview.sender.name)} (${escapeHtml(preview.sender.upn)})</p>
+        <p><strong>Příjemce:</strong> ${escapeHtml(preview.recipient.name)} (${escapeHtml(preview.recipient.upn)})</p>
+        <p class="proposal-label">Úplný neměnný text · odeslání pouze po potvrzení</p>
+        <pre class="proposal-body">${escapeHtml(preview.body)}</pre>
+        <p role="status"><strong>${escapeHtml(TEAMS_STATE_LABELS[preview.state] || "Koncept není dostupný")}</strong>
+          ${preview.error ? `<br>${escapeHtml(preview.error)}` : ""}</p>
+        ${!connected || preview.state === "rejected" ? `<p>Připojení Teams vyžaduje samostatný delegovaný souhlas.
+          <a href="/auth/teams/login">Připojit Teams stejným účtem Jany</a>.
+          Po návratu se nic neodešle; náhled otevřete a případně potvrďte ručně.</p>` : ""}
+        <div class="proposal-actions">
+          <button type="button" id="teams-preview-cancel" class="btn" data-action="cancel-teams" autofocus>${preview.state === "ready" ? "Zrušit" : "Zavřít"}</button>
+          <button type="button" class="btn btn-primary" data-action="confirm-teams" ${canConfirm ? "" : "disabled"}>
+            ${iconSvg("collaboration")} Potvrdit a poslat do Teams
+          </button>
+        </div>
+      </dialog>
+    `;
   }
 
   function renderAuthGate() {
@@ -985,6 +1118,7 @@
         </div>
         <div class="msg-bubble">
           <div class="md-body">${renderSanitizedMarkdown(msg.content || "")}</div>
+          ${(msg.drafts || []).map(renderProposal).join("")}
           <div class="msg-provenance">
             <div class="prov-row">
               ${
@@ -1364,7 +1498,9 @@
       return;
     }
 
-    root.innerHTML = state.authenticated ? renderPortalShell() : renderAuthGate();
+    root.innerHTML = state.authenticated ? renderPortalShell() + renderTeamsPreview() : renderAuthGate();
+    const dialog = document.getElementById("teams-preview-dialog");
+    if (dialog) dialog.showModal();
 
     const nextScrollEl = document.getElementById("chat-messages-scroll");
     if (nextScrollEl) {
@@ -1375,7 +1511,7 @@
       }
     }
 
-    if (options.focusComposer || composerHadFocus) {
+    if (!dialog && (options.focusComposer || composerHadFocus)) {
       const input = document.getElementById("karel-composer-input");
       if (input && !input.disabled) {
         input.focus();
@@ -1388,7 +1524,7 @@
 
   document.addEventListener("click", (event) => {
     const target = event.target.closest("[data-action]");
-    if (!target) return;
+    if (!target || target.disabled) return;
     const action = target.getAttribute("data-action");
 
     if (action === "toggle-theme") {
@@ -1410,6 +1546,7 @@
     } else if (action === "select-version") {
       const nextVersion = target.getAttribute("data-version");
       if (nextVersion && nextVersion !== state.selectedVersion) {
+        state.teamsPreview = null;
         state.selectedVersion = nextVersion;
         state.uiError = "";
         renderApp({ scrollChatBottom: true });
@@ -1438,8 +1575,23 @@
       resetCurrentConversation();
     } else if (action === "logout") {
       logout();
+    } else if (action === "preview-teams") {
+      openTeamsPreview(target.getAttribute("data-draft-id"));
+    } else if (action === "cancel-teams") {
+      state.teamsPreview = null;
+      renderApp();
+    } else if (action === "confirm-teams") {
+      confirmTeamsDraft();
     }
   });
+
+  document.addEventListener("cancel", (event) => {
+    if (event.target.id === "teams-preview-dialog") {
+      event.preventDefault();
+      state.teamsPreview = null;
+      renderApp();
+    }
+  }, true);
 
   document.addEventListener("input", (event) => {
     if (event.target && event.target.id === "karel-composer-input") {
@@ -1453,6 +1605,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    if (state.teamsPreview) return;
     if (event.key === "Escape" && state.chatExpanded) {
       state.chatExpanded = false;
       renderApp();

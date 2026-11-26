@@ -8,6 +8,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +26,7 @@ from miq_demo.webapp.auth import (
 from miq_demo.webapp.chat_runner import AgentRegistryProbe, ChatValidationError, KarelChatService
 from miq_demo.webapp.portal_data import build_portal_payload
 from miq_demo.webapp.server import WebAppContext, create_http_server
+from miq_demo.webapp.teams import TeamsConfig, TeamsDelivery
 
 
 def _make_jwt(claims: dict[str, Any]) -> str:
@@ -35,12 +39,15 @@ class FakeMIProvider(ManagedIdentityProvider):
     def __init__(self, config: AuthConfig) -> None:
         super().__init__(config, http_get=lambda u, h: (200, {}))
         self.requested_scopes: list[str] = []
+        self.token_error: OSError | None = None
 
     @property
     def mode(self) -> str:
         return "aca-managed-identity"
 
     def get_token(self, scope_or_resource: str) -> str:
+        if self.token_error:
+            raise self.token_error
         self.requested_scopes.append(scope_or_resource)
         return f"mi-assertion-for-{scope_or_resource}"
 
@@ -405,6 +412,620 @@ def test_http_server_enforces_401_and_csrf() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+TEAMS_BODY = (
+    "Pavle, prosím o schválení nákupu 6 000 ks od Tailwind za 72 000 EUR.\n"
+    'Rozhodnutí potřebuji pro poradu vedení; potvrď prosím variantu "A" & termín.\n'
+    "<Toto je prostý text, nikoli HTML.>"
+)
+PAVEL_EVIDENCE = (
+    "Pavel Svoboda <pavel@example.test>, 2026-11-26T08:00:00Z: "
+    "Zastupuji CFO a schvaluji tento nákup."
+)
+VERIFIED_TEAMS_CONFIG = TeamsConfig(
+    tenant_id="test-tenant", sender_oid="oid-jana", sender_upn="jana@example.test",
+    sender_name="Jana Králová", recipient_oid="oid-pavel", recipient_upn="pavel@example.test",
+    recipient_name="Pavel Svoboda", chat_id="19:jana-pavel@thread.v2", chat_verified=True,
+)
+
+
+def _v4_draft_answer() -> str:
+    return json.dumps({
+        "contract": "karel-v4-drafts-v1",
+        "answer": "## Rozhodnutí\nNákup musí schválit zástup CFO. 👥 Work IQ",
+        "drafts": [
+            {"type": "email", "title": "E-mail pro externího partnera",
+             "body": "Předmět: Dodávka\nDobrý den, prosím o potvrzení termínu dodávky."},
+            {"type": "teams", "title": "Zpráva v Teams pro Pavla Svobodu",
+             "recipient": {"name": "Pavel Svoboda", "upn": "pavel@example.test",
+                           "evidence": PAVEL_EVIDENCE},
+             "body": TEAMS_BODY},
+            {"type": "meeting", "title": "Pozvánka na poradu vedení",
+             "body": "Porada vedení, termín k potvrzení. Agenda: rizika dodávky a schválení nákupu."},
+        ],
+    }, ensure_ascii=False)
+
+
+class WebDemoHTTP:
+    """Real application HTTP, with only Entra/Foundry/Graph boundary responses simulated."""
+
+    def __init__(self, *, graph_token: str = "graph-jana",
+                 config: TeamsConfig = VERIFIED_TEAMS_CONFIG,
+                 user_oid: str = "oid-jana", user_upn: str = "jana@example.test",
+                 tenant_id: str = "test-tenant") -> None:
+        self.output_text = _v4_draft_answer()
+        self.foundry_calls: list[dict[str, Any]] = []
+        self.graph_calls: list[dict[str, Any]] = []
+        self.entra_forms: list[dict[str, str]] = []
+        self.entra_error: OSError | None = None
+        self.login_nonce = ""
+        self.login_oid = "oid-jana"
+        self.login_upn = "jana@example.test"
+        self.login_scope = "ChatMessage.Send"
+        self.graph_expires_in = 3600
+        self.workiq_status = "completed"
+        self.foundry_entered = threading.Event()
+        self.foundry_release: threading.Event | None = None
+        self.graph_response: Callable[[], tuple[int, dict[str, Any]]] = lambda: (201, {"id": "graph-message-1"})
+        self.cfg = AuthConfig(tenant_id=tenant_id, client_id="test-client", cookie_secure=False)
+        self.mi = FakeMIProvider(self.cfg)
+        self.auth = EntraAuthManager(self.cfg, self.mi, form_post=self.entra_transport)
+        self.session, self.cookie = self.auth.create_direct_session(
+            user_oid=user_oid, user_upn=user_upn, user_name="Jana Králová",
+            foundry_access_token="foundry-jana",
+            graph_access_token=graph_token,
+        )
+        self.chat = KarelChatService(
+            "https://foundry.example.test/api/projects/demo",
+            transport=self.foundry_transport, poll_interval=0,
+            teams=TeamsDelivery(config, transport=self.graph_transport),
+        )
+        from miq_demo.scenario import load_scenario
+        ctx = WebAppContext(
+            auth_config=self.cfg, mi=self.mi, auth=self.auth,
+            agents=AgentRegistryProbe("", lambda: "unused"),
+            chat=self.chat, scenario=load_scenario(),
+        )
+        self.server = create_http_server("127.0.0.1", 0, ctx=ctx)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def foundry_transport(self, method: str, url: str, headers: dict[str, str],
+                          body: bytes | None, **kwargs: Any) -> tuple[int, dict[str, Any]]:
+        self.foundry_calls.append({"method": method, "url": url, "headers": headers,
+                                   "body": json.loads(body) if body else None})
+        if self.foundry_release is not None:
+            self.foundry_entered.set()
+            assert self.foundry_release.wait(5)
+        return 200, {
+            "id": f"response-{len(self.foundry_calls)}", "status": "completed",
+            "output": [
+                {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
+                 "output": PAVEL_EVIDENCE, "status": self.workiq_status},
+                {"type": "message", "content": [
+                    {"type": "output_text", "text": self.output_text,
+                     "annotations": [{"type": "url_citation", "url": "https://example.test/evidence",
+                                      "title": "Podklad pro poradu"}]},
+                ]},
+            ],
+        }
+
+    def graph_transport(self, method: str, url: str, headers: dict[str, str],
+                        body: bytes | None, timeout: float) -> tuple[int, dict[str, Any]]:
+        self.graph_calls.append({"method": method, "url": url, "headers": headers,
+                                 "body": json.loads(body) if body else None})
+        return self.graph_response()
+
+    def entra_transport(self, url: str, form: dict[str, str]) -> tuple[int, dict[str, Any]]:
+        self.entra_forms.append(dict(form))
+        if self.entra_error:
+            raise self.entra_error
+        return 200, {
+            "access_token": "graph-from-refresh" if form["grant_type"] == "refresh_token" else "graph-from-consent",
+            "refresh_token": "graph-refresh",
+            "scope": self.login_scope,
+            "expires_in": self.graph_expires_in,
+            "id_token": _make_jwt({
+                "tid": "test-tenant", "iss": "https://login.microsoftonline.com/test-tenant/v2.0",
+                "aud": "test-client", "oid": self.login_oid, "preferred_username": self.login_upn,
+                "name": "Jana Králová", "nonce": self.login_nonce, "exp": time.time() + 3600,
+            }),
+        }
+
+    def redirect(self, path: str, *, state_cookie: str = "") -> tuple[int, str, Any]:
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req: Any, fp: Any, code: int, msg: str,
+                                 headers: Any, newurl: str) -> None:
+                return None
+        req = urllib.request.Request(self.base + path, headers={
+            "Cookie": f"miq_session={self.cookie}; {state_cookie}",
+        })
+        try:
+            response = urllib.request.build_opener(NoRedirect()).open(req, timeout=5)
+        except urllib.error.HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, response.headers.get("Location", ""), response.headers
+
+    def connect_graph(self) -> int:
+        status, location, headers = self.redirect("/auth/teams/login")
+        assert status == 302
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)
+        self.login_nonce = params["nonce"][0]
+        status, _, _ = self.redirect(
+            "/auth/callback?" + urllib.parse.urlencode({"code": "graph-code", "state": params["state"][0]}),
+            state_cookie=headers.get("Set-Cookie").split(";", 1)[0],
+        )
+        return status
+
+    def request(self, path: str, body: dict[str, Any] | None = None, *,
+                cookie: str | None = None, csrf: str | None = None) -> tuple[int, dict[str, Any]]:
+        req = urllib.request.Request(
+            self.base + path, method="POST" if body is not None else "GET",
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={"Content-Type": "application/json",
+                     "Cookie": f"miq_session={self.cookie if cookie is None else cookie}",
+                     "X-CSRF-Token": self.session.csrf_token if csrf is None else csrf},
+        )
+        try:
+            response = urllib.request.urlopen(req, timeout=5)
+        except urllib.error.HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, json.loads(response.read())
+
+    def complete(self, version: str = "v4") -> dict[str, Any]:
+        status, started = self.request("/api/chat/runs", {"version": version, "message": "Podklad pro poradu"})
+        assert status == 202
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            status, run = self.request(f"/api/chat/runs/{started['run']['run_id']}")
+            assert status == 200
+            if run["status"] not in ("queued", "in_progress"):
+                assert run["status"] == "completed", run
+                return run
+            time.sleep(0.01)
+        pytest.fail("Local HTTP fixture did not complete")
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+
+
+@pytest.fixture
+def web_demo() -> Iterator[WebDemoHTTP]:
+    demo = WebDemoHTTP()
+    try:
+        yield demo
+    finally:
+        demo.close()
+
+
+@pytest.fixture
+def web_demo_factory() -> Iterator[Callable[..., WebDemoHTTP]]:
+    demos: list[WebDemoHTTP] = []
+
+    def create(**kwargs: Any) -> WebDemoHTTP:
+        demo = WebDemoHTTP(**kwargs)
+        demos.append(demo)
+        return demo
+    try:
+        yield create
+    finally:
+        for demo in demos:
+            demo.close()
+
+
+def test_http_v4_completed_answer_preserves_readable_drafts_and_citations(web_demo: WebDemoHTTP) -> None:
+    run = web_demo.complete()
+    msg = run["assistant_message"]
+    assert msg["content"] == "## Rozhodnutí\nNákup musí schválit zástup CFO. 👥 Work IQ"
+    assert [d["type"] for d in msg["drafts"]] == ["email", "teams", "meeting"]
+    assert msg["drafts"][1]["body"] == TEAMS_BODY
+    assert all(d["label"] == "Neodeslaný a neuložený návrh" for d in msg["drafts"])
+    assert msg["citations"][0]["url"] == "https://example.test/evidence"
+    status, history = web_demo.request("/api/chat/conversations?version=v4")
+    assert status == 200
+    assert history["messages"][-1] == msg
+
+
+def test_http_teams_preview_confirm_sends_only_canonical_body_to_fixed_chat(web_demo: WebDemoHTTP) -> None:
+    run = web_demo.complete()
+    teams = next(d for d in run["assistant_message"]["drafts"] if d["type"] == "teams")
+    draft_id = teams["draft_id"]
+    assert isinstance(draft_id, str) and draft_id
+    assert web_demo.graph_calls == []
+    status, preview = web_demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 200
+    assert preview["sender"] == {"name": "Jana Králová", "upn": "jana@example.test"}
+    assert preview["recipient"] == {"name": "Pavel Svoboda", "upn": "pavel@example.test"}
+    assert preview["body"] == TEAMS_BODY
+    assert preview["state"] == "ready"
+    web_demo.request("/api/chat/conversations")
+    assert web_demo.graph_calls == []
+    status, sent = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 200
+    assert sent["state"] == "sent"
+    assert web_demo.graph_calls == [{
+        "method": "POST",
+        "url": "https://graph.microsoft.com/v1.0/chats/19%3Ajana-pavel%40thread.v2/messages",
+        "headers": {"Authorization": "Bearer graph-jana", "Content-Type": "application/json"},
+        "body": {"body": {"contentType": "text", "content": TEAMS_BODY}},
+    }]
+    status, preview = web_demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 200 and preview["state"] == "sent"
+    status, history = web_demo.request("/api/chat/conversations?version=v4")
+    assert status == 200
+    assert history["messages"][-1]["drafts"][1]["state"] == "sent"
+
+
+def test_http_separate_secretless_graph_consent_never_sends_on_login_return() -> None:
+    demo = WebDemoHTTP(graph_token="")
+    try:
+        run = demo.complete()
+        draft_id = run["assistant_message"]["drafts"][1]["draft_id"]
+        status, location, headers = demo.redirect("/auth/teams/login")
+        assert status == 302
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)
+        assert params["scope"] == ["openid profile email offline_access https://graph.microsoft.com/ChatMessage.Send"]
+        assert params["code_challenge_method"] == ["S256"]
+        demo.login_nonce = params["nonce"][0]
+        cookie = headers.get("Set-Cookie").split(";", 1)[0]
+        status, location, _ = demo.redirect(
+            "/auth/callback?" + urllib.parse.urlencode({"code": "graph-auth-code", "state": params["state"][0]}),
+            state_cookie=cookie,
+        )
+        assert status == 302 and location == "/"
+        assert demo.graph_calls == []
+        assert demo.entra_forms[0]["client_assertion"] == "mi-assertion-for-api://AzureADTokenExchange/.default"
+        assert demo.entra_forms[0]["scope"] == params["scope"][0]
+        assert "client_secret" not in demo.entra_forms[0]
+        status, sent = demo.request("/api/teams/send", {"draft_id": draft_id})
+        assert status == 200 and sent["state"] == "sent"
+        assert demo.graph_calls[0]["headers"]["Authorization"] == "Bearer graph-from-consent"
+        demo.complete("v0")
+        assert demo.foundry_calls[-1]["headers"]["Authorization"] == "Bearer foundry-jana"
+    finally:
+        demo.close()
+
+
+def test_http_ambiguous_duplicate_body_falls_back_without_send_action(web_demo: WebDemoHTTP) -> None:
+    web_demo.output_text = _v4_draft_answer().replace(
+        '"body": "Pavle', '"body": "Different body must not be silently discarded.", "body": "Pavle',
+    )
+    run = web_demo.complete()
+    msg = run["assistant_message"]
+    assert "Nákup musí schválit" in msg["content"]
+    assert TEAMS_BODY in msg["content"]
+    assert not msg.get("drafts")
+    assert web_demo.graph_calls == []
+
+
+def test_http_concurrent_and_already_sent_confirmations_never_replay(web_demo: WebDemoHTTP) -> None:
+    draft_id = web_demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    entered, release = threading.Event(), threading.Event()
+
+    def delayed_graph() -> tuple[int, dict[str, Any]]:
+        entered.set()
+        assert release.wait(5)
+        return 201, {"id": "one-message"}
+    web_demo.graph_response = delayed_graph
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(web_demo.request, "/api/teams/send", {"draft_id": draft_id})
+        try:
+            assert entered.wait(3)
+            status, in_flight = web_demo.request(f"/api/teams/drafts/{draft_id}")
+            assert status == 200 and in_flight["state"] == "sending"
+            status, duplicate = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+            assert status == 409 and duplicate["state"] == "sending"
+            assert len(web_demo.graph_calls) == 1
+        finally:
+            release.set()
+        status, sent = first.result(timeout=5)
+        assert status == 200 and sent["state"] == "sent"
+    status, duplicate = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and duplicate["state"] == "sent"
+    assert len(web_demo.graph_calls) == 1
+
+
+@pytest.mark.parametrize("graph_status,payload", [
+    (201, {}), (200, {"id": "not-confirmed"}), (202, {}), (408, {}), (500, {}),
+])
+def test_http_unconfirmed_graph_result_is_unknown_and_cannot_replay(
+    web_demo: WebDemoHTTP, graph_status: int, payload: dict[str, Any],
+) -> None:
+    web_demo.graph_response = lambda: (graph_status, payload)
+    draft_id = web_demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, result = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 502 and result["state"] == "unknown"
+    assert result["error"]
+    status, preview = web_demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 200 and preview["state"] == "unknown"
+    status, repeat = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "unknown"
+    assert len(web_demo.graph_calls) == 1
+
+
+def test_http_graph_timeout_is_unknown_without_second_write(web_demo: WebDemoHTTP) -> None:
+    def timeout() -> tuple[int, dict[str, Any]]:
+        raise TimeoutError("Graph may have accepted the message")
+    web_demo.graph_response = timeout
+    draft_id = web_demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, result = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 502 and result["state"] == "unknown"
+    status, repeat = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "unknown"
+    assert len(web_demo.graph_calls) == 1
+
+
+@pytest.mark.parametrize("graph_status", [400, 401, 403, 429])
+def test_http_graph_rejection_is_visible_and_distinct_from_uncertainty(
+    web_demo: WebDemoHTTP, graph_status: int,
+) -> None:
+    web_demo.graph_response = lambda: (graph_status, {"error": {"message": "Do not echo Graph payload"}})
+    draft_id = web_demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, result = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 502 and result["state"] == "rejected"
+    assert "Do not echo Graph payload" not in result["error"]
+    status, repeat = web_demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "rejected"
+    assert len(web_demo.graph_calls) == 1
+
+
+def test_http_confirmation_rejects_csrf_foreign_draft_and_client_chosen_arguments(web_demo: WebDemoHTTP) -> None:
+    draft_id = web_demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    for csrf in ("", "wrong"):
+        status, _ = web_demo.request("/api/teams/send", {"draft_id": draft_id}, csrf=csrf)
+        assert status == 403
+    status, _ = web_demo.request("/api/teams/send", {"draft_id": draft_id}, cookie="")
+    assert status == 401
+    for extra in ({"body": "replace canonical"}, {"sender": "oid-other"}, {"chat_id": "another-chat"},
+                  {"recipient": "someone-else"}, {"type": "email"}, {"type": "meeting"}, {"version": "v3"}):
+        status, _ = web_demo.request("/api/teams/send", {"draft_id": draft_id, **extra})
+        assert status == 400
+    for invalid_id in ("foreign-id", "email", "meeting"):
+        status, _ = web_demo.request("/api/teams/send", {"draft_id": invalid_id})
+        assert status == 404
+    other, other_cookie = web_demo.auth.create_direct_session(
+        user_oid="oid-other", user_upn="other@example.test", user_name="Other",
+        foundry_access_token="other-token", graph_access_token="other-graph",
+    )
+    status, _ = web_demo.request("/api/teams/send", {"draft_id": draft_id},
+                                 cookie=other_cookie, csrf=other.csrf_token)
+    assert status == 403
+    status, _ = web_demo.request(f"/api/teams/drafts/{draft_id}", cookie=other_cookie)
+    assert status == 403
+    same, same_cookie = web_demo.auth.create_direct_session(
+        user_oid="oid-jana", user_upn="jana@example.test", user_name="Jana Králová",
+        foundry_access_token="another-foundry", graph_access_token="another-graph",
+    )
+    status, _ = web_demo.request("/api/teams/send", {"draft_id": draft_id},
+                                 cookie=same_cookie, csrf=same.csrf_token)
+    assert status == 404
+    status, history = web_demo.request("/api/chat/conversations?version=v4", cookie=same_cookie)
+    assert status == 200 and "draft_id" not in history["messages"][-1]["drafts"][1]
+    assert web_demo.graph_calls == []
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"user_oid": "other-oid"}, {"user_upn": "other@example.test"}, {"tenant_id": "other-tenant"},
+])
+def test_http_non_jana_identity_keeps_readable_content_without_write_action(
+    web_demo_factory: Callable[..., WebDemoHTTP], kwargs: dict[str, str],
+) -> None:
+    demo = web_demo_factory(**kwargs)
+    msg = demo.complete()["assistant_message"]
+    assert msg["drafts"][1]["body"] == TEAMS_BODY and "draft_id" not in msg["drafts"][1]
+    status, _ = demo.request("/api/teams/send", {"draft_id": "invented"})
+    assert status == 403
+    assert demo.graph_calls == []
+
+
+@pytest.mark.parametrize("config", [
+    TeamsConfig(),
+    replace(VERIFIED_TEAMS_CONFIG, tenant_id=""),
+    replace(VERIFIED_TEAMS_CONFIG, sender_oid=""),
+    replace(VERIFIED_TEAMS_CONFIG, sender_upn=""),
+    replace(VERIFIED_TEAMS_CONFIG, sender_name=""),
+    replace(VERIFIED_TEAMS_CONFIG, recipient_oid=""),
+    replace(VERIFIED_TEAMS_CONFIG, recipient_upn=""),
+    replace(VERIFIED_TEAMS_CONFIG, recipient_name=""),
+    replace(VERIFIED_TEAMS_CONFIG, chat_id=""),
+    replace(VERIFIED_TEAMS_CONFIG, chat_verified=False),
+])
+def test_http_missing_or_unverified_configuration_fails_closed(
+    web_demo_factory: Callable[..., WebDemoHTTP], config: TeamsConfig,
+) -> None:
+    demo = web_demo_factory(config=config)
+    msg = demo.complete()["assistant_message"]
+    assert msg["drafts"][1]["body"] == TEAMS_BODY and "draft_id" not in msg["drafts"][1]
+    status, _ = demo.request("/api/teams/send", {"draft_id": "invented"})
+    assert status == 503
+    status, _, _ = demo.redirect("/auth/teams/login")
+    assert status == 503
+    assert demo.graph_calls == [] and demo.entra_forms == []
+
+
+@pytest.mark.parametrize("problem", ["incomplete", "foreign-recipient", "fabricated-evidence", "malformed", "invalid-unicode"])
+def test_http_unusable_draft_keeps_answer_without_send_action(web_demo: WebDemoHTTP, problem: str) -> None:
+    payload = json.loads(_v4_draft_answer())
+    if problem == "incomplete":
+        payload["drafts"][1]["body"] = "[doplnit]"
+    elif problem == "foreign-recipient":
+        payload["drafts"][1]["recipient"]["upn"] = "someone-else@example.test"
+    elif problem == "fabricated-evidence":
+        payload["drafts"][1]["recipient"]["evidence"] = PAVEL_EVIDENCE + " Not returned by Work IQ."
+    elif problem == "malformed":
+        del payload["drafts"][1]["recipient"]
+    else:
+        payload["drafts"][1]["body"] = "Pavle, prosím o schválení nákupu.\ud800"
+    web_demo.output_text = json.dumps(payload)
+    msg = web_demo.complete()["assistant_message"]
+    assert "Nákup musí schválit" in msg["content"]
+    assert not any("draft_id" in d for d in msg.get("drafts", []))
+    assert msg["citations"][0]["url"] == "https://example.test/evidence"
+    assert web_demo.graph_calls == []
+
+
+@pytest.mark.parametrize("version", ["v0", "v1", "v2", "v3"])
+def test_http_older_versions_never_offer_draft_actions(web_demo: WebDemoHTTP, version: str) -> None:
+    run = web_demo.complete(version)
+    assert run["assistant_message"]["content"] == _v4_draft_answer()
+    assert not run["assistant_message"].get("drafts")
+    status, _ = web_demo.request("/api/teams/send", {"draft_id": run["run_id"]})
+    assert status == 404
+    assert web_demo.graph_calls == []
+
+
+def test_http_reset_logout_and_restart_reject_old_ids_without_reconstruction(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory()
+    draft_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, _ = demo.request("/api/chat/conversations/reset", {"version": "v4"})
+    assert status == 200
+    status, _ = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409
+    status, _ = demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 409
+    new_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, _ = demo.request("/auth/logout", {})
+    assert status == 200
+    status, _ = demo.request("/api/teams/send", {"draft_id": new_id})
+    assert status == 401
+    restarted = web_demo_factory()
+    status, _ = restarted.request("/api/teams/send", {"draft_id": new_id})
+    assert status == 404
+    assert demo.graph_calls == [] and restarted.graph_calls == []
+
+
+def test_http_identity_token_failure_is_visible_without_graph_write_or_retry(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(graph_token="")
+    demo.graph_expires_in = 1
+    draft_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, location, headers = demo.redirect("/auth/teams/login")
+    assert status == 302
+    params = urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)
+    demo.login_nonce = params["nonce"][0]
+    status, _, _ = demo.redirect(
+        "/auth/callback?" + urllib.parse.urlencode({"code": "graph-code", "state": params["state"][0]}),
+        state_cookie=headers.get("Set-Cookie").split(";", 1)[0],
+    )
+    assert status == 302
+    demo.mi.token_error = TimeoutError("Managed identity token exchange unavailable")
+    status, result = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 401 and result["state"] == "rejected"
+    assert result["error"]
+    status, repeat = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "rejected"
+    assert demo.graph_calls == []
+
+
+def test_http_graph_consent_transport_failure_returns_visible_error_not_success(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(graph_token="")
+    demo.entra_error = TimeoutError("Entra token exchange unavailable")
+    assert demo.connect_graph() == 502
+    status, session = demo.request("/api/auth/session")
+    assert status == 200 and not session["teams"]["connected"]
+    assert demo.graph_calls == []
+
+
+@pytest.mark.parametrize("changed", [
+    {"login_oid": "oid-other"}, {"login_upn": "other@example.test"}, {"login_scope": "User.Read"},
+])
+def test_http_graph_consent_rejects_wrong_identity_or_missing_send_scope(
+    web_demo_factory: Callable[..., WebDemoHTTP], changed: dict[str, str],
+) -> None:
+    demo = web_demo_factory(graph_token="")
+    for attr, value in changed.items():
+        setattr(demo, attr, value)
+    assert demo.connect_graph() == 403
+    status, session = demo.request("/api/auth/session")
+    assert status == 200 and not session["teams"]["connected"]
+    assert demo.graph_calls == []
+
+
+def test_http_graph_refresh_uses_own_token_only_after_confirmation(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(graph_token="")
+    demo.graph_expires_in = 1
+    assert demo.connect_graph() == 302
+    assert len(demo.entra_forms) == 1 and demo.graph_calls == []
+    demo.graph_expires_in = 3600
+    draft_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    demo.request(f"/api/teams/drafts/{draft_id}")
+    demo.request("/api/chat/conversations")
+    assert len(demo.entra_forms) == 1 and demo.graph_calls == []
+    status, sent = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 200 and sent["state"] == "sent"
+    assert demo.entra_forms[1]["grant_type"] == "refresh_token"
+    assert demo.entra_forms[1]["refresh_token"] == "graph-refresh"
+    assert demo.entra_forms[1]["scope"] == "https://graph.microsoft.com/ChatMessage.Send"
+    assert demo.graph_calls[0]["headers"]["Authorization"] == "Bearer graph-from-refresh"
+    assert all(c["headers"]["Authorization"] == "Bearer foundry-jana" for c in demo.foundry_calls)
+
+
+def test_http_missing_graph_token_does_not_use_foundry_or_resend_after_consent(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(graph_token="")
+    draft_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, result = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 401 and result["state"] == "rejected"
+    assert demo.graph_calls == []
+    assert demo.connect_graph() == 302
+    demo.request("/api/chat/conversations")
+    assert demo.graph_calls == []
+    status, repeat = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "rejected"
+    assert demo.graph_calls == []
+
+
+def test_http_failed_workiq_evidence_cannot_authorize_teams(web_demo: WebDemoHTTP) -> None:
+    web_demo.workiq_status = "failed"
+    msg = web_demo.complete()["assistant_message"]
+    assert msg["drafts"][1]["body"] == TEAMS_BODY
+    assert "draft_id" not in msg["drafts"][1]
+    assert msg["drafts"][1]["unavailable_reason"]
+    assert web_demo.graph_calls == []
+
+
+def test_http_in_progress_or_reset_before_completion_never_exposes_send_action(web_demo: WebDemoHTTP) -> None:
+    release = threading.Event()
+    web_demo.foundry_release = release
+    status, started = web_demo.request("/api/chat/runs", {"version": "v4", "message": "Podklad pro poradu"})
+    assert status == 202
+    try:
+        assert web_demo.foundry_entered.wait(3)
+        status, history = web_demo.request("/api/chat/conversations?version=v4")
+        assert status == 200 and len(history["messages"]) == 1
+        assert history["active_run"]["assistant_message"] is None
+        assert web_demo.graph_calls == []
+        status, _ = web_demo.request("/api/chat/conversations/reset", {"version": "v4"})
+        assert status == 200
+    finally:
+        release.set()
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        status, run = web_demo.request(f"/api/chat/runs/{started['run']['run_id']}")
+        assert status == 200
+        if run["status"] == "completed":
+            assert "draft_id" not in run["assistant_message"]["drafts"][1]
+            break
+        time.sleep(0.01)
+    else:
+        pytest.fail("Local fake Foundry did not complete")
+    status, history = web_demo.request("/api/chat/conversations?version=v4")
+    assert status == 200 and history["messages"] == []
+    assert web_demo.graph_calls == []
 
 
 def test_progress_tracker_lifecycle_dedupe_classification_and_sanitization() -> None:

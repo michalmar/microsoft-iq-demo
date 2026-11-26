@@ -764,6 +764,71 @@
       color: var(--cp-text-muted);
     }
 
+    .proposal-card {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid var(--cp-border);
+      border-radius: 10px;
+      background: var(--cp-surface-soft);
+    }
+    .proposal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .proposal-head h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .proposal-head svg, .proposal-actions svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .proposal-label, .proposal-recipient, .proposal-status {
+      font-size: 13px;
+      color: var(--cp-text-muted);
+      overflow-wrap: anywhere;
+    }
+    .proposal-body {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--cp-text);
+    }
+    .teams-preview {
+      width: min(680px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      box-sizing: border-box;
+      overflow: auto;
+      padding: 24px;
+      border: 1px solid var(--cp-border-strong);
+      border-radius: 14px;
+      background: var(--cp-surface);
+      color: var(--cp-text);
+      box-shadow: var(--cp-card-shadow);
+    }
+    .teams-preview::backdrop {
+      background: var(--cp-bg);
+      opacity: 0.8;
+    }
+    .teams-preview h2 {
+      margin-top: 0;
+    }
+    .teams-preview a {
+      color: var(--cp-accent);
+    }
+    .proposal-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     /* Rich Sanitized Markdown inside Karel replies */
     .md-body {
       font-size: 14.5px;

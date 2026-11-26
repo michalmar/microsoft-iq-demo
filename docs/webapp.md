@@ -17,6 +17,7 @@ Samostatná webová aplikace pro živou prezentaci scénáře **Contoso Moravia 
    - **Striktní izolace konverzací**: přepnutí varianty `v0`–`v4` přepne na samostatné serverové vlákno konverzace (žádné přetékání kontextu mezi verzemi ani mezi uživateli).
    - **Asynchronní běh na pozadí s živým přehledem kroků**: dotazy běží přes Foundry Responses API s `background: true, stream: true` (a automatickým fallbackem na `GET /responses/{id}` při přerušení SSE spojení). UI průběžně zobrazuje sanitizované obchodní kroky a ikony pouze podle skutečně probíhajících událostí nástrojů (`Fabric IQ`, `Foundry IQ`, `Web IQ`, `Work IQ`), bez simulovaného postupu a bez úniku argumentů či tokenů.
    - **Režim pouze pro čtení**: jakýkoliv požadavek `mcp_approval_request` (např. `Work IQ` `do_action`) server automaticky zamítne (`approve: false`).
+   - **Potvrzení konceptu v Teams pouze ve v4**: dokončená strukturovaná odpověď má tři koncepty s ikonami kanálů. E-mail a pozvánka jsou zakázané makety bez obsluhy kliknutí. Teams otevře neměnný náhled ověřeného odesílatele, příjemce a úplného textu. Samostatné potvrzení uživatele může odeslat právě tuto zprávu; agent, historie a návrat z přihlášení nikdy nic neodesílají.
 
 ## Architektura identit (Managed Identity + delegovaný `UserEntraToken`)
 
@@ -28,6 +29,125 @@ Aplikace nepoužívá **žádné uložené API klíče ani client secrety**:
 | **ACA → Microsoft Foundry (metadata)** | User-Assigned Managed Identity (`Azure AI User`) | Čtení registrovaných verzí agentů `karel-v0`..`karel-v4` (`/api/agents`) |
 | **Prohlížeč → ACA → Entra ID** | OAuth 2.0 Authorization Code + PKCE + **Managed Identity Federated Credential** (`api://AzureADTokenExchange`) | Přihlášení Jany Králové v demo tenantu a získání delegovaného tokenu `https://ai.azure.com/user_impersonation` bez client secretu |
 | **ACA → Foundry Responses (`v0`–`v4`)** | Delegovaný `Bearer` token přihlášeného uživatele | Foundry předá identitu Jany přes `UserEntraToken` do `Work IQ` (schránka/Teams/kalendář Jany) i `Fabric IQ` |
+| **ACA → Graph, pouze potvrzený koncept v4** | **Samostatný** delegovaný token `ChatMessage.Send`, Authorization Code + PKCE + stejná Managed Identity Federated Credential | Jediný zápis `POST /v1.0/chats/{pevné-chat-id}/messages`; token zůstává v paměti serveru a nikdy se nepředává Foundry ani Work IQ |
+
+## Příprava potvrzovaného odesílání Teams (#29)
+
+**Výchozí stav je vypnuto.** Následující kroky jsou provozní postup pro správce,
+nikoli automatická součást implementace či nasazení. Vyžadují samostatné svolení
+pro práci v živém tenantu. Lokální HTTP testy používají simulovaný Graph a žádné
+skutečné zprávy neodesílají.
+
+1. V demo tenantu ověřte skutečné object ID, UPN a zobrazované jméno Jany Králové
+   a Pavla. Předem ověřte **existující osobní chat 1:1**, jeho tenant, přesná dvě
+   členství a oprávnění Jany do něj psát. ID zaznamenejte z důvěryhodného
+   administrátorského podkladu; aplikace nemá právo chaty vyhledávat ani zakládat.
+   **Skupinový chat předchozího Teams watcheru #21/#24 není tento cíl.**
+   Ověření členství je odpovědnost správce: s pouhým `ChatMessage.Send` je
+   aplikace za běhu znovu nezjišťuje.
+2. V existující registraci **webové aplikace**, ne seederu ani Foundry,
+   přidejte Microsoft Graph → **Delegated permissions → `ChatMessage.Send`**.
+   Souhlas udělte podle zásad demo tenantu. Nepřidávejte application permission,
+   oprávnění k seznamu či tvorbě chatů, poště nebo kalendáři. Zachovejte stávající
+   Foundry scope a secretless Federated Identity Credential; nevytvářejte client
+   secret. Souhlas udělený seederu, watcheru nebo jiné aplikaci tento krok nenahrazuje.
+3. V prostředí serveru nastavte všechny následující hodnoty z ověřeného podkladu.
+   Nejsou to volby modelu či prohlížeče. Chybějící hodnota, neověřený chat,
+   neshoda účtu nebo tenantu znamená nedostupnou akci, nikoli náhradní cíl.
+
+| Proměnná | Ověřená hodnota |
+|---|---|
+| `ENTRA_TENANT_ID` | Stejný single-tenant identifikátor jako pro přihlášení aplikace |
+| `MIQ_TEAMS_JANA_OID` | Object ID Jany v tomto tenantu |
+| `MIQ_TEAMS_JANA_UPN` | Přesný UPN Jany |
+| `MIQ_TEAMS_JANA_NAME` | Ověřené zobrazované jméno Jany |
+| `MIQ_TEAMS_PAVEL_OID` | Object ID Pavla, jiné než Jana |
+| `MIQ_TEAMS_PAVEL_UPN` | Přesný UPN Pavla |
+| `MIQ_TEAMS_PAVEL_NAME` | Ověřené zobrazované jméno Pavla |
+| `MIQ_TEAMS_CHAT_ID` | Předem ověřené ID existujícího chatu 1:1 Jana–Pavel |
+| `MIQ_TEAMS_CHAT_VERIFIED` | `true`, až po ověření uvedeném v kroku 1 |
+
+Při změně účtů nebo cíle nejdříve odesílání vypněte a po novém ověření restartujte
+server. Staré koncepty ani přihlašovací relace se nesmí převést na nový cíl.
+Existující nasazovací skript tyto hodnoty ani souhlas neprovisionuje; nastavte je
+samostatně až po schválení a po každém nasazení zkontrolujte jejich zachování.
+Neukládejte delegované access/refresh tokeny do konfigurace.
+
+### Přihlášení a vlastní potvrzení
+
+Běžné přihlášení dál získává jen delegovaný Foundry token. V náhledu Teams může
+Jana zvolit **Připojit Teams** (`GET /auth/teams/login`): samostatný OAuth tok
+žádá `openid profile email offline_access https://graph.microsoft.com/ChatMessage.Send`.
+Nepoužívá společný více-resource scope ani Foundry refresh token. Callback
+ověřuje původní relaci, tenant, OIDC nonce/audience/issuer a stejný účet Jany.
+Graph token i jeho samostatný refresh token zůstávají pouze na serveru.
+Případné obnovení Graph tokenu probíhá až při novém explicitním potvrzení.
+**Souhlas, přihlášení ani návrat z callbacku neodesílají koncept.** Po návratu
+je třeba znovu otevřít náhled a ručně potvrdit; koncept se nepřenáší přes URL
+ani browser storage.
+
+V4 webový běh přidává lokální výstupní kontrakt
+`src/miq_demo/webapp/v4_output.cs.md`: zachovává stručnou čtyřdílnou strukturu
+#25 a generuje těla pouze jednou, ve strukturovaných `drafts`. Nemění registrované
+agenty, model, Fabric ani v0–v3. Teams příjemce musí výslovně odpovídat
+konfiguraci a musí mít přesný doložený úryvek se jménem a UPN ve skutečném
+úspěšném výstupu Work IQ daného běhu. Vymyšlená citace, chybějící či neúplná
+struktura nebo jiný příjemce neposkytují akci. Odpověď a dostupné koncepty
+zůstávají čitelné, včetně citací a označení neodeslaných a neuložených návrhů.
+To označení znamená, že **agent nic neuložil v Microsoft 365**; pro potvrzení
+aplikace drží kanonický koncept dočasně v paměti serveru.
+
+### Veřejné HTTP rozhraní a životnost konceptu
+
+Dokončený `GET /api/chat/runs/{run-id}` a historie
+`GET /api/chat/conversations?version=v4` obsahují `drafts` s `type`, `title`,
+`body` a `label`. Teams může obsahovat `draft_id` a stav; e-mail a pozvánka
+nikdy nedostávají ID pro odeslání. `GET /api/teams/drafts/{draft-id}` vrací
+ověřeného odesílatele, příjemce, úplné kanonické tělo a aktuální stav, bez zápisu.
+Jediné potvrzení je `POST /api/teams/send` s JSON `{"draft_id":"neprůhledné-id"}`
+a platným `X-CSRF-Token`. Další pole, včetně textu, cílového chatu, odesílatele,
+příjemce či typu kanálu, server odmítá.
+
+Server kontroluje aktuální přihlášení a allowlist Jany, tenant, konkrétní
+přihlašovací relaci, aktivní konverzaci a její dokončenou odpověď v4. ID vzniká
+jen při dokončení běhu, nikoli z historie či klientského požadavku. Reset,
+odhlášení, zánik relace a restart staré ID zneplatní. Přihlášení téhož uživatele
+v jiné relaci neopravňuje použít původní ID.
+
+| Stav | Význam a postup |
+|---|---|
+| `ready` | Náhled lze zrušit bez zápisu nebo jednou explicitně potvrdit |
+| `sending` | Potvrzení bylo atomicky přijato; další potvrzení nevytvoří zápis |
+| `sent` | Graph vrátil **HTTP 201 a ID vytvořené zprávy**; opakování je odmítnuto |
+| `rejected` | Token/oprávnění nebo Graph požadavek jednoznačně odmítly; viditelná chyba, stejné ID už neposílat |
+| `unknown` | Timeout, výpadek, serverová chyba nebo nepotvrzené vytvoření; ověřit chat ručně, stejné ID nikdy neopakovat |
+
+Předběžné odmítnutí CSRF/cizího ID nevytvoří zprávu. Jakmile je platné potvrzení
+přijato, je jeho ID jednorázové i při následné chybě tokenu. Oprava souhlasu ani
+opětovné přihlášení tento koncept automaticky neoživí. Po nejistém výsledku
+nejprve ručně ověřte chat; nevytvářejte nový koncept jen jako automatický retry.
+Zavření náhledu či reset **neodvolají již zahájený zápis**. Graph volání nepoužívá
+retry ani přesměrování a tokeny, argumenty či text zprávy se nelogují.
+
+Paměťový stav vyžaduje jeden proces a jednu aktivní instanci serveru pro demo
+(při nasazení nastavte nejvýše jednu repliku). Nepředstavuje durable outbox ani
+clusterovou idempotenci. Nová instance nedokáže obnovit koncept z požadavku;
+odmítne starou relaci/ID namísto dalšího odeslání.
+
+### Ověření a ruční akceptace
+
+Nové automatizované případy jsou pouze v `tests/test_webapp.py`, přes skutečný
+lokální HTTP server a fake Foundry/Entra/Graph: přesný náhled a tělo, žádné zápisy
+při generování/historii/přihlášení, CSRF/identita/konfigurace, neúplné a cizí
+koncepty, v0–v3, reset/zánik relace, deterministická souběžná potvrzení, odmítnutí
+a nejistý výsledek bez opakování. Žádné nové browser/E2E testy, placené modelové
+běhy ani živé tenant testy.
+
+Ruční kontrolu UI provádí zadavatel: tři tlačítka přímo u konceptů, zakázané
+makety e-mailu/pozvánky, neměnný kompletní náhled Jany a Pavla, zrušení bez zápisu,
+správné stavy, čitelné citace a chování v0–v3. Živá akceptace navíc vyžaduje
+výslovné schválení ověřeného chatu, souhlasu a konkrétního skutečného odeslání;
+lokální implementace sama tuto akceptaci nepotvrzuje.
 
 ## Nasazené prostředí v Azure (`rg-microsoft-iq-demo`, `swedencentral`)
 

@@ -684,7 +684,7 @@ class ChatMessage:
     tool_warnings: list[str] = field(default_factory=list)
     drafts: tuple[Proposal, ...] = ()
     teams_draft: TeamsDraftState | None = None
-    teams_unavailable_reason: str = "Příjemce a úplný koncept nebyly ověřeny z odpovědi Work IQ."
+    teams_unavailable_reason: str = "Koncept neodpovídá ověřenému příjemci nebo obsahuje neúplné či nedoložené údaje."
 
     def to_dict(self, session_id: str | None = None) -> dict[str, Any]:
         result: dict[str, Any] = {
@@ -1220,7 +1220,16 @@ class KarelChatService:
             else:
                 input_items = [{"role": "user", "content": job.question}]
             if job.version == "v4":
-                input_items.insert(0, {"role": "user", "content": V4_OUTPUT_CONTRACT})
+                output_contract = V4_OUTPUT_CONTRACT
+                if job.send_authorized:
+                    cfg = self.teams.config
+                    output_contract += (
+                        "\n\nPředem ověřený jediný povolený příjemce Teams v demo chatu "
+                        "(údaje ze serverové konfigurace, nikoli z Work IQ):\n"
+                        + json.dumps({"name": cfg.recipient_name, "upn": cfg.recipient_upn},
+                                     ensure_ascii=False)
+                    )
+                input_items.insert(0, {"role": "user", "content": output_contract})
 
             first_body: dict[str, Any] = {"input": input_items}
             if previous_response_id:

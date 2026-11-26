@@ -100,6 +100,20 @@ zůstávají čitelné, včetně citací a označení neodeslaných a neuložen�
 To označení znamená, že **agent nic neuložil v Microsoft 365**; pro potvrzení
 aplikace drží kanonický koncept dočasně v paměti serveru.
 
+Úplná strukturovaná těla všech tří konceptů zůstávají kartičkami s kanálovými
+tlačítky i tehdy, když je některý údaj `recipient.name/upn/evidence` výslovně
+`null`. Neznámé jméno či účet nedostane ID k odeslání. Pro povolenou Janinu
+v4 relaci aplikace poskytne už předem ověřené jméno a UPN pevného příjemce;
+model nedostává ID chatu, token ani právo vybírat cíl. Koncept musí výslovně
+a přesně odpovídat tomuto jménu/UPN a mít úplný text. Toto ověření pochází
+z připravené serverové konfigurace, nikoli z vymyšlené citace Work IQ.
+`evidence: null` nevyžaduje nové hledání již ověřené adresy; případný
+nenulový důkaz Work IQ se nadále kontroluje proti úspěšnému výstupu této odpovědi.
+Ostatní kontroly identity, relace, CSRF, konverzace a jednorázového potvrzení
+se nemění.
+E-mail a pozvánka jsou stále neaktivní makety. Neúplná těla, neplatná
+struktura či běžný Markdown se nepřevádějí na odesílatelný koncept odhadem.
+
 Pokud přijatý SSE stream v4 vydá chybovou událost a aplikace již zná ID
 vytvořené odpovědi, pokračuje existujícím GET pollingem této odpovědi.
 Nevytváří nový modelový běh ani neopakuje POST. Bez ID nebo při skutečném

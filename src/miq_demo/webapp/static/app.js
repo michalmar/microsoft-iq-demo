@@ -715,8 +715,8 @@
         </div>
         <p class="proposal-label">${escapeHtml(channel.label)} · ${escapeHtml(draft.label)}</p>
         ${draft.recipient ? `<p class="proposal-recipient"><strong>Příjemce:</strong>
-          ${escapeHtml(draft.recipient.name)} (${escapeHtml(draft.recipient.upn)})<br>
-          <span>${escapeHtml(draft.recipient.evidence)}</span></p>` : ""}
+          ${escapeHtml(draft.recipient.name || "Neověřený příjemce")} (${escapeHtml(draft.recipient.upn || "účet neověřen")})<br>
+          <span>${escapeHtml(draft.recipient.evidence || (draft.draft_id ? "Příjemce ověřen podle pevné konfigurace demo chatu." : ""))}</span></p>` : ""}
         <pre class="proposal-body">${escapeHtml(draft.body)}</pre>
         ${draft.unavailable_reason || draft.error ? `<p class="proposal-status" role="status">${escapeHtml(draft.unavailable_reason || draft.error)}</p>` : ""}
       </section>

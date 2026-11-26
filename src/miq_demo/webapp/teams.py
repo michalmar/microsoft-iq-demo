@@ -144,12 +144,14 @@ class TeamsDelivery:
             not cfg.enabled or proposal.type != "teams" or not valid_body(proposal.body)
             or proposal.recipient_name != cfg.recipient_name
             or proposal.recipient_upn.casefold() != cfg.recipient_upn.casefold()
-            or cfg.recipient_name not in proof
-            or cfg.recipient_upn.casefold() not in proof.casefold()
-            or len(proof) > 4000
+            or (proof and (
+                cfg.recipient_name not in proof
+                or cfg.recipient_upn.casefold() not in proof.casefold()
+                or len(proof) > 4000
+            ))
         ):
             return False
-        return any(
+        return not proof or any(
             proof in text
             for item in response.get("output", [])
             if isinstance(item, dict) and item.get("type") == "mcp_call"

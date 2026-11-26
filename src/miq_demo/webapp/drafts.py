@@ -123,14 +123,14 @@ def parse_proposals(raw: str) -> tuple[str, tuple[Proposal, ...]]:
         if kind == "teams" and (
             not isinstance(recipient, dict)
             or set(recipient) != {"name", "upn", "evidence"}
-            or any(not isinstance(v, str) or not v.strip() for v in recipient.values())
+            or any(v is not None and (not isinstance(v, str) or not v.strip()) for v in recipient.values())
         ):
             return fallback, ()
         proposals.append(Proposal(
             type=kind, title=title, body=draft["body"],
-            recipient_name=recipient.get("name", ""),
-            recipient_upn=recipient.get("upn", ""),
-            recipient_evidence=recipient.get("evidence", ""),
+            recipient_name=recipient.get("name") or "",
+            recipient_upn=recipient.get("upn") or "",
+            recipient_evidence=recipient.get("evidence") or "",
         ))
     if {p.type for p in proposals} != {"email", "teams", "meeting"}:
         return fallback, ()

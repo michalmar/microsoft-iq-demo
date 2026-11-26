@@ -472,6 +472,7 @@ class WebDemoHTTP:
         self.login_scope = "ChatMessage.Send"
         self.graph_expires_in = 3600
         self.workiq_status = "completed"
+        self.workiq_output = PAVEL_EVIDENCE
         self.foundry_entered = threading.Event()
         self.foundry_release: threading.Event | None = None
         self.graph_response: Callable[[], tuple[int, dict[str, Any]]] = lambda: (201, {"id": "graph-message-1"})
@@ -522,7 +523,7 @@ class WebDemoHTTP:
             "status": self.response_status,
             "output": [
                 {"type": "mcp_call", "server_label": "work_iq", "name": "fetch",
-                 "output": PAVEL_EVIDENCE, "status": self.workiq_status},
+                 "output": self.workiq_output, "status": self.workiq_status},
                 {"type": "message", "content": [
                     {"type": "output_text", "text": self.output_text,
                      "annotations": [{"type": "url_citation", "url": "https://example.test/evidence",
@@ -659,6 +660,65 @@ def test_http_v4_completed_answer_preserves_readable_drafts_and_citations(web_de
     status, history = web_demo.request("/api/chat/conversations?version=v4")
     assert status == 200
     assert history["messages"][-1] == msg
+
+
+@pytest.mark.parametrize("unknown_fields", [
+    ("upn",), ("name", "upn", "evidence"),
+])
+def test_http_unknown_teams_identity_keeps_all_complete_drafts_without_send_action(
+    web_demo: WebDemoHTTP, unknown_fields: tuple[str, ...],
+) -> None:
+    payload = json.loads(_v4_draft_answer())
+    for name in unknown_fields:
+        payload["drafts"][1]["recipient"][name] = None
+    web_demo.output_text = json.dumps(payload)
+    run = web_demo.complete()
+    msg = run["assistant_message"]
+    assert [draft["type"] for draft in msg["drafts"]] == ["email", "teams", "meeting"]
+    assert [draft["body"] for draft in msg["drafts"]] == [
+        draft["body"] for draft in payload["drafts"]
+    ]
+    assert all(draft["label"] == "Neodeslaný a neuložený návrh" for draft in msg["drafts"])
+    assert not any("draft_id" in draft for draft in msg["drafts"])
+    assert msg["drafts"][1]["unavailable_reason"]
+    assert TEAMS_BODY not in msg["content"]
+    status, history = web_demo.request("/api/chat/conversations?version=v4")
+    assert status == 200 and history["messages"][-1] == msg
+    status, _ = web_demo.request("/api/teams/send", {"draft_id": run["run_id"]})
+    assert status == 404 and web_demo.graph_calls == []
+
+
+@pytest.mark.parametrize("stream", [False, True], ids=["poll", "sse"])
+def test_http_fixed_verified_recipient_sends_without_repeat_work_iq_address_proof(
+    web_demo_factory: Callable[..., WebDemoHTTP], stream: bool,
+) -> None:
+    demo = web_demo_factory(stream=stream)
+    payload = json.loads(_v4_draft_answer())
+    payload["drafts"][1]["recipient"]["evidence"] = None
+    demo.output_text = json.dumps(payload)
+    demo.workiq_output = "Zástup CFO schvaluje doporučenou variantu nákupu."
+    msg = demo.complete()["assistant_message"]
+    draft_id = msg["drafts"][1]["draft_id"]
+    context = demo.foundry_calls[0]["body"]["input"][0]["content"]
+    assert "Pavel Svoboda" in context and "pavel@example.test" in context
+    assert VERIFIED_TEAMS_CONFIG.chat_id not in context
+    assert "graph-jana" not in context and "oid-pavel" not in context
+    status, preview = demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 200
+    assert preview["recipient"] == {"name": "Pavel Svoboda", "upn": "pavel@example.test"}
+    assert preview["body"] == TEAMS_BODY and preview["state"] == "ready"
+    demo.request("/api/chat/conversations?version=v4")
+    assert demo.graph_calls == []
+    status, sent = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 200 and sent["state"] == "sent"
+    assert demo.graph_calls == [{
+        "method": "POST",
+        "url": "https://graph.microsoft.com/v1.0/chats/19%3Ajana-pavel%40thread.v2/messages",
+        "headers": {"Authorization": "Bearer graph-jana", "Content-Type": "application/json"},
+        "body": {"body": {"contentType": "text", "content": TEAMS_BODY}},
+    }]
+    status, _ = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and len(demo.graph_calls) == 1
 
 
 @pytest.mark.parametrize("stream", [False, True], ids=["poll", "sse"])
@@ -950,13 +1010,20 @@ def test_http_missing_or_unverified_configuration_fails_closed(
     assert demo.graph_calls == [] and demo.entra_forms == []
 
 
-@pytest.mark.parametrize("problem", ["incomplete", "foreign-recipient", "fabricated-evidence", "malformed", "invalid-unicode"])
+@pytest.mark.parametrize("problem", [
+    "incomplete", "foreign-recipient", "foreign-recipient-no-proof", "foreign-name-no-proof",
+    "fabricated-evidence", "malformed", "invalid-unicode",
+])
 def test_http_unusable_draft_keeps_answer_without_send_action(web_demo: WebDemoHTTP, problem: str) -> None:
     payload = json.loads(_v4_draft_answer())
     if problem == "incomplete":
         payload["drafts"][1]["body"] = "[doplnit]"
-    elif problem == "foreign-recipient":
+    elif problem in ("foreign-recipient", "foreign-recipient-no-proof"):
         payload["drafts"][1]["recipient"]["upn"] = "someone-else@example.test"
+        if problem == "foreign-recipient-no-proof":
+            payload["drafts"][1]["recipient"]["evidence"] = None
+    elif problem == "foreign-name-no-proof":
+        payload["drafts"][1]["recipient"].update({"name": "Someone else", "evidence": None})
     elif problem == "fabricated-evidence":
         payload["drafts"][1]["recipient"]["evidence"] = PAVEL_EVIDENCE + " Not returned by Work IQ."
     elif problem == "malformed":

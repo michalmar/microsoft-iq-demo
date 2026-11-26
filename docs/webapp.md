@@ -143,6 +143,16 @@ koncepty, v0–v3, reset/zánik relace, deterministická souběžná potvrzení,
 a nejistý výsledek bez opakování. Žádné nové browser/E2E testy, placené modelové
 běhy ani živé tenant testy.
 
+Lokální ověření (Azure Identity je stejný SDK jako v produkčním kontejneru,
+v testu nahrazený na externí tokenové hranici):
+
+```bash
+uv run --with pytest --with azure-identity python -m pytest tests/test_webapp.py -q
+uv run --with mypy --with azure-identity python -m mypy --follow-imports=silent --ignore-missing-imports src/miq_demo/webapp tests/test_webapp.py
+node --check src/miq_demo/webapp/static/app.js
+uv run --with pytest --with azure-identity python -m pytest -q
+```
+
 Ruční kontrolu UI provádí zadavatel: tři tlačítka přímo u konceptů, zakázané
 makety e-mailu/pozvánky, neměnný kompletní náhled Jany a Pavla, zrušení bez zápisu,
 správné stavy, čitelné citace a chování v0–v3. Živá akceptace navíc vyžaduje

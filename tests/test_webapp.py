@@ -453,7 +453,8 @@ class WebDemoHTTP:
     def __init__(self, *, graph_token: str = "graph-jana",
                  config: TeamsConfig = VERIFIED_TEAMS_CONFIG,
                  user_oid: str = "oid-jana", user_upn: str = "jana@example.test",
-                 tenant_id: str = "test-tenant") -> None:
+                 tenant_id: str = "test-tenant",
+                 mi_factory: Callable[[AuthConfig], ManagedIdentityProvider] | None = None) -> None:
         self.output_text = _v4_draft_answer()
         self.foundry_calls: list[dict[str, Any]] = []
         self.graph_calls: list[dict[str, Any]] = []
@@ -470,7 +471,8 @@ class WebDemoHTTP:
         self.graph_response: Callable[[], tuple[int, dict[str, Any]]] = lambda: (201, {"id": "graph-message-1"})
         self.cfg = AuthConfig(tenant_id=tenant_id, client_id="test-client", cookie_secure=False)
         self.mi = FakeMIProvider(self.cfg)
-        self.auth = EntraAuthManager(self.cfg, self.mi, form_post=self.entra_transport)
+        mi = mi_factory(self.cfg) if mi_factory else self.mi
+        self.auth = EntraAuthManager(self.cfg, mi, form_post=self.entra_transport)
         self.session, self.cookie = self.auth.create_direct_session(
             user_oid=user_oid, user_upn=user_upn, user_name="Jana Králová",
             foundry_access_token="foundry-jana",
@@ -483,7 +485,7 @@ class WebDemoHTTP:
         )
         from miq_demo.scenario import load_scenario
         ctx = WebAppContext(
-            auth_config=self.cfg, mi=self.mi, auth=self.auth,
+            auth_config=self.cfg, mi=mi, auth=self.auth,
             agents=AgentRegistryProbe("", lambda: "unused"),
             chat=self.chat, scenario=load_scenario(),
         )
@@ -1026,6 +1028,38 @@ def test_http_in_progress_or_reset_before_completion_never_exposes_send_action(w
     status, history = web_demo.request("/api/chat/conversations?version=v4")
     assert status == 200 and history["messages"] == []
     assert web_demo.graph_calls == []
+
+
+def test_http_azure_sdk_token_failure_rejects_confirmation_without_write(
+    web_demo_factory: Callable[..., WebDemoHTTP], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from azure.core.credentials import AccessToken
+    from azure.core.exceptions import ClientAuthenticationError
+
+    class FakeSDKCredential:
+        def __init__(self, **kwargs: Any) -> None:
+            self.calls = 0
+
+        def get_token(self, scope: str) -> AccessToken:
+            self.calls += 1
+            if self.calls > 1:
+                raise ClientAuthenticationError(message="Simulated Managed Identity failure")
+            return AccessToken("sdk-assertion", int(time.time()) - 1)
+
+    monkeypatch.setenv("IDENTITY_ENDPOINT", "https://identity.example.test/token")
+    monkeypatch.setattr("azure.identity.ManagedIdentityCredential", FakeSDKCredential)
+    demo = web_demo_factory(graph_token="", mi_factory=ManagedIdentityProvider)
+    demo.graph_expires_in = 1
+    assert demo.connect_graph() == 302
+    draft_id = demo.complete()["assistant_message"]["drafts"][1]["draft_id"]
+    status, result = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 502 and result["state"] == "rejected"
+    assert result["error"]
+    status, preview = demo.request(f"/api/teams/drafts/{draft_id}")
+    assert status == 200 and preview["state"] == "rejected"
+    status, repeat = demo.request("/api/teams/send", {"draft_id": draft_id})
+    assert status == 409 and repeat["state"] == "rejected"
+    assert demo.graph_calls == []
 
 
 def test_progress_tracker_lifecycle_dedupe_classification_and_sanitization() -> None:

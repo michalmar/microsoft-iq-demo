@@ -178,8 +178,7 @@ class ManagedIdentityProvider:
         if not http_get and (os.environ.get("IDENTITY_ENDPOINT") or os.environ.get("MSI_ENDPOINT")):
             try:
                 from azure.identity import ManagedIdentityCredential  # type: ignore[import-not-found]
-                kwargs = {"client_id": config.uami_client_id} if config.uami_client_id else {}
-                self._sdk_credential = ManagedIdentityCredential(**kwargs)
+                self._sdk_credential = ManagedIdentityCredential(client_id=config.uami_client_id or None)
             except Exception:
                 self._sdk_credential = None
 
@@ -201,7 +200,11 @@ class ManagedIdentityProvider:
                 return cached[0]
 
         if self._sdk_credential is not None:
-            tok = self._sdk_credential.get_token(scope)
+            from azure.core.exceptions import AzureError  # type: ignore[import-not-found]
+            try:
+                tok = self._sdk_credential.get_token(scope)
+            except AzureError as exc:
+                raise AuthError("Managed Identity token se nepodařilo získat. Ověřte konfiguraci identity.", 502) from exc
             with self._lock:
                 self._cache[resource] = (tok.token, float(tok.expires_on))
             return tok.token
@@ -372,7 +375,7 @@ class EntraAuthManager:
 
     def complete_login(self, *, code: str, state: str, signed_state_cookie: str | None,
                        signed_session_cookie: str | None = None) -> tuple[UserSession, str]:
-        """Exchange auth code + PKCE + Managed Identity client_assertion for delegated Foundry tokens."""
+        """Exchange a PKCE code for Foundry login or a separate session-bound Graph connection."""
         cookie_state = self.unsign_value(signed_state_cookie)
         if not state or not cookie_state or not hmac.compare_digest(state, cookie_state):
             raise AuthError("Neplatný stav přihlášení (ochrana CSRF). Spusťte přihlášení znovu.", 400)

@@ -461,6 +461,7 @@ class WebDemoHTTP:
         self.user_context_only = user_context_only
         self.stream_events: list[tuple[str, dict[str, Any]]] | None = None
         self.foundry_http_status = 200
+        self.foundry_get_http_status = 200
         self.response_status = "completed"
         self.foundry_calls: list[dict[str, Any]] = []
         self.graph_calls: list[dict[str, Any]] = []
@@ -508,6 +509,10 @@ class WebDemoHTTP:
                                    "body": json.loads(body) if body else None})
         if self.foundry_http_status >= 300:
             return self.foundry_http_status, {"error": {"code": "server_error"}}
+        if method == "GET" and self.foundry_get_http_status >= 300:
+            return self.foundry_get_http_status, {"error": {
+                "type": "invalid_request_error", "message": "Private retrieval failure.",
+            }}
         request = json.loads(body) if body else {}
         if self.user_context_only and any(
             item.get("role") in ("developer", "system") for item in request.get("input", [])
@@ -752,6 +757,59 @@ def test_http_v4_stream_error_recovers_stored_answer_without_new_post(
     assert status == 200 and preview["body"] == TEAMS_BODY
     assert [call["method"] for call in demo.foundry_calls] == ["POST", "GET"]
     assert "/responses/response-1?" in demo.foundry_calls[1]["url"]
+    assert demo.graph_calls == []
+
+
+def test_http_v4_missing_recovery_preserves_primary_stream_error_and_safe_tool_state(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(stream=True)
+    demo.foundry_get_http_status = 404
+    demo.stream_events = [
+        ("response.created", {"response": {"id": "response-1", "status": "in_progress"}}),
+        ("response.output_item.added", {"output_index": 0, "item": {
+            "id": "tool-1", "type": "mcp_call", "server_label": "fabric_iq",
+            "name": "query", "arguments": "Private tool arguments.",
+        }}),
+        ("error", {"type": "error", "code": "server_error",
+                   "message": "Private provider message. Bearer private-token"}),
+    ]
+    run = demo.complete(expected_status="failed")
+    assert "server_error" in run["error_message"]
+    assert "HTTP 404" not in run["error_message"] and "HTTP 500" not in run["error_message"]
+    primary, recovery = run["diagnostics"]
+    assert primary["phase"] == "stream_error"
+    assert primary["error"] == {"type": "error", "code": "server_error"}
+    assert primary["activity"]["label"] == "Vyhledávání ve firemních datech"
+    assert primary["steps"][0]["status"] == "in_progress"
+    assert recovery["phase"] == "recovery_failed" and recovery["http_status"] == 404
+    serialized = json.dumps(run)
+    assert "Private" not in serialized and "private-token" not in serialized
+    assert run["assistant_message"] is None
+    assert [call["method"] for call in demo.foundry_calls] == ["POST", "GET"]
+    assert "/responses/response-1?" in demo.foundry_calls[1]["url"]
+    assert demo.graph_calls == []
+
+
+def test_http_v4_stream_diagnostics_do_not_echo_unrecognized_error_fields(
+    web_demo_factory: Callable[..., WebDemoHTTP],
+) -> None:
+    demo = web_demo_factory(stream=True)
+    demo.stream_events = [
+        ("error", {"type": "error", "error": {
+            "code": "private_token_without_punctuation",
+            "type": "private_provider_type",
+            "message": "Private answer and Authorization: Bearer private-token",
+            "param": "Private request",
+        }}),
+    ]
+    run = demo.complete(expected_status="failed")
+    serialized = json.dumps(run)
+    assert "private_" not in serialized and "Private" not in serialized
+    assert "private-token" not in serialized
+    assert run["diagnostics"][0]["error"] == {}
+    assert run["assistant_message"] is None
+    assert [call["method"] for call in demo.foundry_calls] == ["POST"]
     assert demo.graph_calls == []
 
 

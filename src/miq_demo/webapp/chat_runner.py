@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import logging
 import re
 import secrets
 import threading
@@ -66,6 +67,15 @@ from miq_demo.webapp.teams import CanonicalTeamsDraft, TeamsDelivery, TeamsDraft
 MAX_MESSAGE_CHARS = 4000
 AGENT_CACHE_TTL = 60.0
 POLL_INTERVAL_SECONDS = 3.0
+LOGGER = logging.getLogger(__name__)
+SAFE_PROVIDER_ERROR_IDENTIFIERS = frozenset({
+    "error", "server_error", "internal_server_error", "invalid_request_error",
+    "invalid_prompt", "rate_limit_error", "rate_limit_exceeded", "insufficient_quota",
+    "authentication_error", "permission_error", "permission_denied", "not_found_error",
+    "model_error", "model_not_found", "content_filter", "content_policy_violation",
+    "tool_error", "tool_timeout", "mcp_error", "mcp_tool_error", "mcp_connection_error",
+    "response_failed", "timeout", "cancelled",
+})
 
 TOOL_LABELS_CS = {
     "fabric": "Fabric IQ",
@@ -118,9 +128,26 @@ def _sanitize_tool_warnings(resp: dict[str, Any]) -> list[str]:
     return warnings
 
 
-def _sanitize_run_exception(exc: Exception) -> str:
+def _safe_provider_error(payload: Any) -> dict[str, str]:
+    if not isinstance(payload, dict):
+        return {}
+    error = payload.get("error", payload)
+    if not isinstance(error, dict):
+        return {}
+    return {
+        key: value for key in ("type", "code")
+        if isinstance(value := error.get(key), str)
+        and value in SAFE_PROVIDER_ERROR_IDENTIFIERS
+    }
+
+
+def _sanitize_run_exception(exc: Exception, version: str | None = None) -> str:
     if isinstance(exc, AuthError):
         return "Platnost přihlášení vypršela nebo chybí oprávnění. Přihlaste se prosím znovu."
+    if isinstance(exc, ResponseStreamError) and version == "v4":
+        code = _safe_provider_error(exc.payload).get("code")
+        suffix = f" (kód: {code})" if code else ""
+        return f"Microsoft Foundry ohlásil chybu během zpracování odpovědi{suffix}."
     if isinstance(exc, FoundryError):
         raw_lower = str(exc.payload or "").lower()
         if exc.status in (401, 403):
@@ -732,6 +759,7 @@ class RunJob:
     steps: list[dict[str, Any]] = field(default_factory=list)
     denied_approvals: list[dict[str, Any]] = field(default_factory=list)
     error_message: str | None = None
+    diagnostics: list[dict[str, Any]] = field(default_factory=list)
     assistant_message: ChatMessage | None = None
     session_id: str | None = None
     send_authorized: bool = False
@@ -741,7 +769,7 @@ class RunJob:
         return round(max(0.0, end - self.started_mono), 1)
 
     def to_dict(self, session_id: str | None = None) -> dict[str, Any]:
-        return {
+        result = {
             "run_id": self.run_id,
             "version": self.version,
             "agent_name": agent_name(self.version),
@@ -756,6 +784,9 @@ class RunJob:
             "error_message": self.error_message,
             "assistant_message": self.assistant_message.to_dict(session_id) if self.assistant_message else None,
         }
+        if self.diagnostics:
+            result["diagnostics"] = list(self.diagnostics)
+        return result
 
 
 @dataclass
@@ -1092,6 +1123,24 @@ class KarelChatService:
         approvals: list[dict[str, Any]] = []
         tracker = _ProgressTracker()
 
+        def record_diagnostic(phase: str, exc: Exception) -> None:
+            activity, steps = tracker.snapshot()
+            diagnostic: dict[str, Any] = {
+                "phase": phase, "exception_type": type(exc).__name__,
+                "activity": activity, "steps": steps,
+            }
+            if isinstance(exc, FoundryError):
+                diagnostic["error"] = _safe_provider_error(exc.payload)
+                if not isinstance(exc, ResponseStreamError):
+                    diagnostic["http_status"] = exc.status
+            if job.response_id and re.fullmatch(r"resp_[a-f0-9]{16,80}", job.response_id):
+                diagnostic["response_id"] = job.response_id
+            with self._lock:
+                job.diagnostics.append(diagnostic)
+            LOGGER.warning("v4_response_diagnostic %s", json.dumps({
+                "run_id": job.run_id, **diagnostic,
+            }, ensure_ascii=False))
+
         def sync_job_from_tracker(resp_id: str | None = None) -> None:
             activity, steps = tracker.snapshot()
             obs = tracker.observed_tools()
@@ -1191,15 +1240,24 @@ class KarelChatService:
                         http.client.HTTPException, json.JSONDecodeError) as exc:
                     if isinstance(exc, ResponseStreamError) and job.version != "v4":
                         raise
+                    if job.version == "v4":
+                        record_diagnostic("stream_error", exc)
                     if captured_ids and (deadline_at - time.monotonic()) > 0:
                         # Stream broke after Foundry created the background response: recover via GET without re-POSTing.
                         tracker.enter_poll_fallback()
                         sync_job_from_tracker(captured_ids[0])
-                        return settle_poll(
-                            round_idx,
-                            {"id": captured_ids[0], "status": "in_progress"},
-                            skip_initial_sync=True,
-                        )
+                        try:
+                            return settle_poll(
+                                round_idx,
+                                {"id": captured_ids[0], "status": "in_progress"},
+                                skip_initial_sync=True,
+                            )
+                        except (FoundryError, PollError, AuthError, OSError,
+                                http.client.HTTPException, json.JSONDecodeError) as recovery_exc:
+                            if isinstance(exc, ResponseStreamError):
+                                record_diagnostic("recovery_failed", recovery_exc)
+                                raise exc from recovery_exc
+                            raise
                     raise
 
             poll_body = {**base_body, "background": True}
@@ -1347,7 +1405,9 @@ class KarelChatService:
                         conv.active_run_id = None
 
         except (FoundryError, PollError, StreamError, AuthError, OSError) as exc:
-            err_text = _sanitize_run_exception(exc)
+            if job.version == "v4" and not job.diagnostics:
+                record_diagnostic("run_failed", exc)
+            err_text = _sanitize_run_exception(exc, job.version)
             tracker.mark_failed()
             fail_activity, fail_steps = tracker.snapshot()
             with self._lock:
@@ -1361,7 +1421,7 @@ class KarelChatService:
                 if conv and conv.conversation_id == job.conversation_id and conv.active_run_id == job.run_id:
                     conv.active_run_id = None
         except Exception as exc:  # pragma: no cover - defensive catch-all
-            err_text = _sanitize_run_exception(exc)
+            err_text = _sanitize_run_exception(exc, job.version)
             tracker.mark_failed()
             fail_activity, fail_steps = tracker.snapshot()
             with self._lock:

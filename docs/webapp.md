@@ -121,6 +121,17 @@ HTTP odmítnutí se tento recovery nepoužije; skutečně selhaná či neúplná
 uložená odpověď zůstává chybou bez odesílací akce. Platí původní celkový
 časový limit. Chování v0–v3 se nemění.
 
+Pokud toto GET načtení selže (například HTTP 404), nepřepisuje původní chybovou
+událost streamu. UI v4 uvádí původní známý kód chyby, nikoli vymyšlený HTTP 500
+nebo sekundární HTTP 404. Běh má pouze sanitizované `diagnostics`: fázi,
+známé typy/kódy z uzavřeného slovníku, skutečný HTTP stav případného selhání
+načtení a obchodní kroky/stavy zachycené před označením běhu za selhaný.
+Stejná metadata se zaznamenají jako `v4_response_diagnostic` s interním ID běhu
+a případným validním ID odpovědi pro korelaci. Neznámé identifikátory ani
+volný text chyby, prompty, odpovědi, argumenty nástrojů a tokeny se do této
+diagnostiky nepředávají. Úspěšně načtená dokončená odpověď se dál použije;
+samotná diagnostika nic neopakuje, neobnovuje koncept a nic neodesílá.
+
 ### Veřejné HTTP rozhraní a životnost konceptu
 
 Dokončený `GET /api/chat/runs/{run-id}` a historie

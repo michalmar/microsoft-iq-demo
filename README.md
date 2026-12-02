@@ -11,6 +11,20 @@ The commands below are an operator rebuild recipe, not instructions to redeploy 
 The [original specification #1](https://github.com/michalmar/microsoft-iq-demo/issues/1) records the intended design;
 the implementation and qualified evidence below record what actually works.
 
+## Final presentation and architecture
+
+The only final presentation is
+[`docs/presentation/microsof-iq-frontier-day-final.html`](docs/presentation/microsof-iq-frontier-day-final.html).
+Download it and open it in a browser; the HTML is self-contained and works offline.
+The [one-slide PowerPoint](docs/presentation/microsof-iq-frontier-day-final.pptx) contains a clickable GitHub
+link and a QR code pointing to that same HTML file. The GitHub link shows the repository file; download it
+to run the presentation.
+
+The architecture is available as an [interactive HTML diagram](docs/architecture/webapp-architecture.html)
+and a [PNG export](docs/architecture/webapp-architecture.png).
+`presentations/microsoft-iq-demo/` retains historical sources, assets and process notes only;
+its generator does not rebuild the final presentation. The obsolete `demo-output/` exports have been removed.
+
 ## Story and architecture
 
 | Agent | Cumulative context | Business improvement |

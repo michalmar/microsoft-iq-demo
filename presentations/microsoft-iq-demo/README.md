@@ -1,4 +1,14 @@
-# Prezentace dema — Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)
+# Historical presentation sources
+
+> **Not the final presentation.** The only final deck is
+> [`docs/presentation/microsof-iq-frontier-day-final.html`](../../docs/presentation/microsof-iq-frontier-day-final.html).
+> Its [one-slide PowerPoint link and QR code](../../docs/presentation/microsof-iq-frontier-day-final.pptx)
+> are stored alongside it. Architecture exports are in [`docs/architecture/`](../../docs/architecture/).
+> This directory retains the older generator, supporting assets and process history for provenance.
+> The historical instructions below describe earlier outputs, some of which are no longer retained.
+> Running `build_deck.py` does not rebuild or replace the final HTML.
+
+## Prezentace dema — Od jednoho agenta k řízenému prostředí (Work IQ, Fabric IQ, Foundry IQ a Web IQ)
 
 Vizuální projekční prezentace ve vizuální identitě **MS Ignite FY27 (2026 Breakout Design Guide)** (`16:9`, 12 snímků `S01`–`S12`: `1` titulní snímek s originálním pozadím Pathways pro akci **Frontier Transformation day** (`26. 11. 2026`) a autentickým vektorovým logem Microsoft + `2` úvodní snímky k platformě Microsoft IQ a jejím 4 pilířům s oficiálními produktovými ikonami + `8` snímků zjednodušeného příběhu **5 odhalení** s dvojúrovňovým čtením BDM/TDM + `1` platformní závěrečný snímek **Microsoft Agent 365**), offline řečnický pult a balík **5 označených historických záznamů výsledků (`v0`–`v3` + `BACKUP v4`)** pro **30minutové živé vystoupení (LIVE-first)** (`Contoso Moravia a.s.`, příběhové datum `26. 11. 2026`).
 
